@@ -1,0 +1,202 @@
+# Modulo RAG — design
+
+Data: 2026-11-28 · Stato: rivista dal builder check, in attesa dell'approvazione dell'utente · Autore della parte:
+ruolo "Documenti e retrieval"
+
+## 1. Scopo e perché
+
+Il modulo RAG fornisce all'agente di viaggio per il Friuli Venezia Giulia (traccia B del progetto finale) lo strumento
+`cerca_luoghi`: dato un testo e alcuni filtri, restituisce i passaggi di Wikivoyage in italiano più pertinenti, ognuno
+con la sua fonte (località, sezione, URL) e le coordinate.
+
+Conta per due motivi:
+- **Requisiti della consegna** (`PF_ARTI_Assistente_agentico_con_recupero_doc.pdf`, §1.1 e §3): chunk con metadati
+  in un database vettoriale, filtri per località e sezione, fonte citata e presente nei risultati, errori espliciti
+  per "nessun risultato" e "località non coperta", ingestion riproducibile dal README.
+- **Presentazione:** chi ha questo ruolo deve saper motivare ogni scelta (chunking, embedding, retrieval) con le
+  alternative scartate e con misure. Per questo il modulo include un banco di prova che confronta le varianti.
+
+## 2. Obiettivi, non-obiettivi, anti-obiettivi
+
+**Obiettivi**
+1. Corpus completo e riproducibile delle località FVG da un dump fisso di Wikivoyage.
+2. `cerca_luoghi` con filtri per località (con alias e quartieri), sezione, vicinanza geografica, mese, al coperto.
+3. Risultati che bastano al revisore dell'agente per verificare le citazioni con un confronto esatto sull'`id`.
+4. Banco di prova che misura recall@k, MRR e latenza sulla griglia chunking × embedding × strategia di retrieval,
+   usando il set di domande approvato.
+5. Tutto avviabile con `docker compose up` insieme al resto del sistema; ingestion lanciabile con un comando.
+
+**Non-obiettivi**
+- Calcolare distanze in km da mostrare all'utente: è compito del tool `distanza` (altro membro).
+- Meteo, interfaccia web, database delle conversazioni, grafo dell'agente: altri ruoli.
+- Aggiornamento continuo del corpus dall'API di Wikivoyage: si usa un dump fisso.
+- Date precise degli eventi: Wikivoyage riporta al massimo il mese.
+
+**Anti-obiettivi** (cose che renderebbero il lavoro un fallimento anche se "funziona")
+- Restituire passaggi senza fonte verificabile, o fonti che l'agente possa citare senza averle ricevute.
+- Inventare dati assenti dalla fonte (orari, prezzi, telefoni, coordinate presentate come esatte).
+- Rispondere con passaggi di altre località quando la località chiesta non è nel corpus.
+- Scegliere la configurazione finale senza numeri che la giustifichino.
+- Dipendere dagli altri tool per funzionare: il modulo deve funzionare da solo.
+
+## 3. Vincoli
+
+- **Hardware:** portatile i7-1355U, 47,7 GB RAM, nessuna GPU NVIDIA. Embedding e reranking girano su CPU.
+- **Tempo:** risposta completa dell'agente entro **10 s** (valore iniziale, da ritarare con i test attesa/precisione);
+  la quota del retrieval va misurata dentro questo budget.
+- **Consegna:** 16 dicembre 2026, repo Git, `docker compose up` su macchina pulita.
+- **LLM:** locale via LM Studio (API compatibile OpenAI). Il modulo RAG non deve dipendere da LM Studio per funzionare
+  (vedi §6.2 sulla scelta del runtime degli embedding).
+- **Licenza:** CC BY-SA; ogni risultato porta l'URL della pagina; il README cita la fonte.
+- **Principio di autonomia (deciso):** ogni tool funziona da solo; i collegamenti tra tool sono miglioramenti successivi.
+
+## 4. Corpus (deciso)
+
+- **Fonte:** `itwikivoyage-20261101-pages-articles.xml.bz2` (13.891 articoli, 2.512 redirect), salvato in `data/raw/`.
+- **Inclusione:** pagine del namespace principale, non redirect, che
+  (a) dichiarano il FVG nel quickbar (`Regione = [[Friuli-Venezia Giulia]]`) o nel footer (`Regione nazionale* =
+  Friuli-Venezia Giulia`), **oppure**
+  (b) hanno coordinate dentro il **poligono reale** del FVG e non dichiarano un'altra regione o stato.
+  Più la pagina regionale `Friuli-Venezia Giulia`. Dalla ricognizione: 132–134 pagine con (a); la (b) recupera casi
+  come Collio, le pagine "Stazione di …", Pozze smeraldine.
+- **Esclusi:** Dolomiti, Val Visdende (pagine miste; da rivedere se creano problemi).
+- **Quartieri di Trieste** (Centro di Trieste, Periferia nord, Periferia est, Opicina, Prosecco, Contovello, …) sono
+  località a sé ma collegate a Trieste: un filtro `localita = Trieste` li include. Motivo misurato: la pagina
+  "Trieste" ha "Cosa vedere" quasi vuoto, i musei sono in "Centro di Trieste" e Miramare in "Periferia nord".
+- **Alias:** dai 2.512 redirect che puntano a pagine del corpus (Trst, Lignano, Magredi, …) più nomi locali; servono
+  a normalizzare `localita` e `vicino_a`. Anche il titolo senza disambiguazione ("Grado" → "Grado (Italia)").
+- **Elenco delle località** (≥ 20) generato dal corpus finale e scritto nel README.
+
+## 5. Pulizia, chunk e metadati (deciso)
+
+### 5.1 Pulizia
+Wikitext → testo: via commenti HTML, template di servizio, immagini, gallerie; link resi come testo; sezioni vuote
+tolte. Le sezioni hanno i nomi di Wikivoyage ("Cosa vedere", non "Da vedere").
+
+### 5.2 Due tipi di chunk
+- **Scheda** (template `see`, `do`, `eat`, `drink`, `sleep`, `buy`, `go`, `listing`): un chunk per scheda, intera.
+  Testo indicizzato composto dai campi: `Località › Sezione › Sottosezione` + nome + alt + descrizione + indirizzo
+  + orari + prezzo (quelli presenti). Le schede povere (solo nome) si tengono tutte.
+  - Coordinate proprie se presenti; altrimenti quelle della località con `coordinate_approssimative = true` (≈38% delle
+    schede).
+  - `info`: solo i campi presenti nella fonte (orari, prezzo, telefono, sito, email, indirizzo).
+- **Testo libero:** il resto della sezione. Base **~250 token (≈900 caratteri)**, taglio su paragrafo e poi su
+  frase, **overlap 15%**, intestazione `Località › Sezione › Sottosezione` in testa a ogni chunk, mai a cavallo tra
+  due sezioni. Coordinate della località.
+
+### 5.3 Dedup delle schede
+Stessa scheda = nome normalizzato uguale **e** coordinate entro ~100 m. Si tiene una copia con `citata_in` (le altre
+pagine). Mai dedup solo per nome ("Castello": 15 schede, 10 posizioni diverse). Caso noto: i 3 aeroporti copiati in
+~57 pagine ciascuno. Schede senza coordinate proprie: dedup solo se nome uguale **e** stessa località.
+
+**Copia tenuta e filtri** (scelta mia, dopo il builder check): si tiene la copia della pagina la cui località è più
+vicina alle coordinate della scheda (a parità, la prima nell'ordine del dump); `localita`, `id` e `url` sono quelli
+di quella copia. Il filtro per località confronta **sia `localita` sia `citata_in`** (campo multivalore nel payload):
+così con `localita = Aquileia, sezione = Come arrivare` l'aeroporto esce anche se la copia tenuta è altrove.
+
+### 5.4 Metadati per chunk
+`id`, `tipo` (scheda | testo), `nome` (schede), `localita`, `localita_madre` (es. Trieste per i quartieri),
+`sezione`, `sottosezione`, `url`, `lat`, `lon`, `coordinate_approssimative`, `mesi` (eventi), `al_coperto`
+(schede), `info`, `citata_in`, `testo`.
+
+- **`id`** stabile e leggibile: `<Località>#<Sezione>#<n>` con spazi → `_` (es. `Cividale_del_Friuli#Cosa_vedere#3`).
+  Deve restare uguale tra due ingestion dello stesso dump con la stessa configurazione.
+- **`mesi`** (eventi): ricavati dal campo `orari` o dal testo ("luglio", "seconda metà di agosto", "tra giugno e
+  luglio" → [6, 7]). Gli eventi della pagina regionale sono attribuiti al paese che nominano **solo se quel paese è
+  nel corpus** (`localita` = paese, `url` = pagina regionale, campo `fonte_pagina` = Friuli-Venezia Giulia). Se il
+  paese non ha pagina (Cormons, Tarcento, Codroipo, Osoppo) il chunk resta della pagina regionale con un campo
+  `luoghi_citati`: le località coperte sono **solo quelle con una pagina** (scelta mia; coerente con q21).
+- **`localita_madre`** (scelta mia): regola generale, non un elenco fisso. Una pagina è figlia se è un distretto o una
+  frazione dichiarata di un'altra pagina del corpus (intro "è un distretto/una frazione di X" o footer con il livello
+  inferiore della gerarchia). Le **aree** (Carso triestino, Collio, Carnia…) non sono madri dei paesi che contengono:
+  per le aree si usa `vicino_a`. Il filtro `localita = X` include X e le sue figlie.
+- **`al_coperto`** (deciso): sì / no / non so per ogni scheda, dal tipo di luogo (museo, chiesa, teatro → sì; parco,
+  sentiero, lago, spiaggia → no; altrimenti non so). Motivo: la pioggia è nell'esempio ufficiale e in 2 delle 4
+  domande dell'utente, ma Wikivoyage non segna cosa è al chiuso.
+
+## 6. Indicizzazione e retrieval (deciso)
+
+### 6.1 Database vettoriale
+**Qdrant** in container: filtro `geo_radius` nativo, vettori dense e sparse nella stessa collezione, filtri sui
+payload. Una collezione per ogni configurazione della griglia di test.
+
+### 6.2 Embedding
+- **Base: bge-m3** (dense + sparse dallo stesso modello), eseguito **in container** su CPU, così il modulo non
+  dipende da LM Studio.
+- **Varianti da confrontare:** multilingual-e5, Qwen3-Embedding-0.6B, EmbeddingGemma-300m, MiniLM (base debole).
+  Il chunk da 1000 token si prova solo con modelli a contesto lungo.
+
+### 6.3 Pipeline di `cerca_luoghi`
+1. **Validazione e normalizzazione** dei parametri (alias, maiuscole, refusi lievi sulla località).
+2. **Filtri:** località (con quartieri), sezione, `vicino_a` + `raggio_km` (geo_radius sulle coordinate della
+   località, prese dal corpus), mese, al coperto.
+3. **Ricerca ibrida** dense + sparse (bge-m3), fusione dei punteggi.
+4. **Reranking** dei primi ~20 con un cross-encoder (es. bge-reranker-v2-m3).
+5. **Soglia** sul punteggio: sotto soglia → `nessun_risultato`.
+6. Restituzione dei primi `k`.
+
+## 7. Interfaccia di `cerca_luoghi` (decisa, da confermare col gruppo)
+
+Formato completo nel README (§ Strumenti MCP). In sintesi:
+
+- **Parametri:** `query` (obbligatorio); `localita`, `sezione` (elenco chiuso), `vicino_a`, `raggio_km` (default 10),
+  `mese` (1–12), `k` (default 5, max 20).
+- **Risultato:** `{"risultati": [ {id, tipo, nome, testo, localita, sezione, sottosezione, url, punteggio, lat, lon,
+  coordinate_approssimative, info, citata_in} ]}`.
+- **Errori** come risposta strutturata `{errore, messaggio, suggerimenti?}`: `localita_non_coperta` (con nomi simili),
+  `nessun_risultato`, `sezione_non_valida` (con l'elenco), `parametri_non_validi`.
+- **Citazioni:** l'agente cita per `id`; il revisore del grafo (START → router → agente → revisore → END) verifica
+  che ogni `id` citato sia tra i risultati del turno.
+- **Distinzione da rispettare:** località presente ma informazione assente (es. "ristoranti a Pordenone", la pagina
+  non ha "Dove mangiare") → `nessun_risultato`, non `localita_non_coperta`.
+
+## 8. Valutazione (decisa)
+
+- **Set:** `valutazione/domande.yaml`, 53 domande approvate dall'utente. Ogni domanda ha filtri attesi, esito atteso,
+  passaggi `attesi` (recall) e `accettabili` (precisione), descritti come località + sezione + scheda o frase, quindi
+  validi per qualsiasi chunking. q31 usa un criterio geometrico. Verifica sul corpus: `esplorazione/verifica_domande.py`.
+- **Livello retrieval** (domande con `livello` retrieval o entrambi): recall@k (k = 5, 10), MRR, latenza
+  (mediana e p95), precisione su attesi ∪ accettabili. Esiti speciali: le domande con `localita_non_coperta` /
+  `nessun_risultato` contano come corrette solo se il tool restituisce quell'errore.
+- **Query:** in una variante la domanda grezza dell'utente (caso peggiore), nell'altra anche i `filtri` indicati.
+  `cerca_luoghi` **non** estrae la località dal testo della query: è l'agente che la passa come filtro. Per questo
+  (scelta mia) le domande con esito `localita_non_coperta` si valutano solo nella variante con filtri; quelle con
+  esito `chiarimento` e `fuori_ambito` (q24, q25, q44) e le `e2e` non entrano nel livello retrieval: valgono solo
+  per la risposta completa, dove decide l'agente.
+- **Griglia:** chunk 150 / 250 / 350 / 700 / 1000 token, con e senza overlap × modelli di embedding (§6.2) ×
+  strategie (solo dense, solo sparse, ibrida, ibrida + reranking) × `al_coperto` come filtro vs solo semantica.
+  Non serve il prodotto cartesiano completo: si fissa una dimensione alla volta partendo dalla base.
+- **Regola di scelta della configurazione finale** (decisa dall'utente): tetto di **2 s al p95** per una chiamata a
+  `cerca_luoghi` (all'LLM restano ~8 s dei 10); tra le configurazioni sotto il tetto vince la **recall@5 più alta**,
+  a parità decide l'**MRR**. Le varianti sopra il tetto si riportano comunque nella tabella, come confronto.
+- **Livello risposta completa:** le domande con `caso` compilano la tabella dei casi di prova della consegna (§6.2 del
+  PDF) a sistema integrato. Il modulo RAG fornisce le domande e i passaggi attesi; lo strumento che le esegue contro
+  l'agente è lavoro di gruppo e **non** fa parte di questo piano (scelta mia).
+- **Uscite:** tabella dei risultati salvata nel repo, usata nel rapporto di valutazione e in presentazione.
+
+## 8b. Riproducibilità su macchina pulita (decisa dall'utente)
+
+- **Dump:** il file fisso del 01-11-2026 si scarica da un archivio dei dump vecchi (archive.org o mirror Wikimedia),
+  con URL fisso e checksum scritti nel README e nello script di download. `latest` solo come ripiego dichiarato:
+  cambia il corpus e quindi gli `id`.
+- **Modelli** (bge-m3, reranker): scaricati al primo avvio e conservati in un **volume Docker**; immagini leggere.
+- **Ingestion:** **comando separato** documentato nel README (download dump → filtro → pulizia → chunking → embedding
+  → indicizzazione in Qdrant, su un volume). `docker compose up` avvia i servizi; se l'indice manca, `cerca_luoghi`
+  risponde con un errore chiaro che rimanda al comando di ingestion.
+
+## 9. Lasciato a chi costruisce
+
+- Linguaggio e librerie (Python è l'ipotesi naturale), struttura delle cartelle, nomi dei moduli.
+- Parser del wikitext (libreria o regex), tokenizzatore usato per misurare i token.
+- Metodo di fusione dense/sparse (es. RRF) e valore iniziale della soglia, purché misurati sul set.
+- Regole precise di `al_coperto` e di estrazione dei mesi, purché documentate e verificate su campioni.
+- Come si espone il modulo all'agente nel dettaglio (vedi §10).
+
+## 10. Questioni aperte
+
+- **Chi espone `cerca_luoghi` via MCP:** un server MCP del modulo RAG oppure il server MCP dell'agente che importa il
+  modulo. Da concordare col membro "Agente e strumenti".
+- **`al_coperto` come parametro di `cerca_luoghi`** (scelta mia): si aggiunge subito come parametro **facoltativo**
+  (`sì` | `no`; assente = nessun filtro). È retrocompatibile: chi non lo usa non vede differenze. Va segnalato al
+  gruppo insieme al resto del formato.
+- **Formato dei messaggi interfaccia ↔ agente:** di competenza del gruppo, non di questo modulo.

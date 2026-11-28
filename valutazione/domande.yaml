@@ -1,0 +1,757 @@
+# Set di valutazione — BOZZA da rivedere (2026-11-28)
+#
+# Preparato dal dump itwikivoyage del 01-11-2026 (vedi esplorazione/). Da rivedere domanda per domanda.
+#
+# Campi
+#   id          identificativo della domanda
+#   domanda     testo come lo scriverebbe l'utente
+#   tratti      varietà coperta: lunghezza (corta | media | lunga), dettaglio (alto | basso),
+#               contesto (sì | no), esempi (sì | no), forma (normale | refusi | alias | inglese | nome esatto)
+#   livello     retrieval (misura recall@k / MRR) | e2e (solo risposta completa) | entrambi
+#   caso        tipologia della tabella "casi di prova" della consegna (§6.2), se applicabile
+#   filtri      filtri che l'agente dovrebbe passare a cerca_luoghi (usati nella variante "con filtri")
+#   esito       risultati | nessun_risultato | localita_non_coperta | fuori_ambito | chiarimento
+#   attesi      passaggi che DEVONO uscire. Indipendenti dal chunking: un chunk conta se appartiene a
+#               quella località e sezione e contiene la scheda (nome) o la frase indicata
+#   accettabili passaggi pertinenti ma non indispensabili (contano per la precisione, non per la recall)
+#   note        cosa mette alla prova la domanda
+#
+# Nota: Wikivoyage chiama la sezione "Cosa vedere", non "Da vedere" come nell'esempio della consegna.
+
+- id: q01
+  domanda: "Cosa visitare a Cividale se piove sabato?"
+  tratti: {lunghezza: corta, dettaglio: basso, contesto: sì, esempi: "no", forma: normale}
+  livello: entrambi
+  caso: quesito combinato (meteo + documenti)
+  filtri: {localita: Cividale del Friuli}
+  esito: risultati
+  attesi:
+    - {localita: Cividale del Friuli, sezione: Da sapere, contiene: "Museo Cristiano"}
+    - {localita: Cividale del Friuli, sezione: Cosa vedere, scheda: Tempietto longobardo}
+    - {localita: Cividale del Friuli, sezione: Cosa vedere, scheda: Duomo di Santa Maria Assunta}
+  accettabili:
+    - {localita: Cividale del Friuli, sezione: Cosa vedere, scheda: Ipogeo celtico}
+    - {localita: Cividale del Friuli, sezione: Cosa vedere, scheda: Palazzo Pretorio}
+  note: "Domanda dell'utente. I musei di Cividale NON hanno una scheda: sono citati solo nel testo (Cenni storici). Il Ponte del Diavolo è all'aperto: se esce in cima è un errore con la pioggia."
+
+- id: q02
+  domanda: "Domani sarò in giornata a Udine, attività carine da fare?"
+  tratti: {lunghezza: media, dettaglio: basso, contesto: sì, esempi: "no", forma: normale}
+  livello: entrambi
+  caso: quesito sui documenti
+  filtri: {localita: Udine}
+  esito: risultati
+  attesi:
+    - {localita: Udine, sezione: Cosa vedere, scheda: Loggia del Lionello}
+    - {localita: Udine, sezione: Cosa vedere, scheda: Castello}
+    - {localita: Udine, sezione: Cosa vedere, scheda: Casa Cavazzini}
+  accettabili:
+    - {localita: Udine, sezione: Cosa fare, scheda: Palazzo Bartolini}
+    - {localita: Udine, sezione: Come orientarsi, contiene: "Piazza"}
+    - {localita: Udine, sezione: Eventi e feste}
+  note: "Domanda dell'utente. Vaga e su più sezioni: misura la varietà (non 5 chiese su 5 risultati; Udine ha 20 schede di chiese)."
+
+- id: q03
+  domanda: "eventi pordenone 10 luglio?"
+  tratti: {lunghezza: corta, dettaglio: alto, contesto: "no", esempi: "no", forma: normale}
+  livello: entrambi
+  caso: quesito sui documenti
+  filtri: {localita: Pordenone, sezione: Eventi e feste, mese: 7}
+  esito: risultati
+  attesi:
+    - {localita: Pordenone, sezione: Eventi e feste, scheda: Pordenone Blues Festival}
+  accettabili: []
+  note: "Domanda dell'utente. Wikivoyage dà solo il mese ('durante il mese di luglio'): la risposta deve dire che il giorno preciso non è indicato. Pordenonelegge (settembre) e Giornate del cinema muto (ottobre) NON devono uscire col filtro mese."
+
+- id: q04
+  domanda: "oggi piove a trieste, che faccio?"
+  tratti: {lunghezza: corta, dettaglio: basso, contesto: sì, esempi: "no", forma: normale}
+  livello: entrambi
+  caso: quesito combinato (meteo + documenti)
+  filtri: {localita: Trieste}
+  esito: risultati
+  attesi:
+    - {localita: Centro di Trieste, sezione: Cosa vedere, scheda: Museo Revoltella}
+    - {localita: Centro di Trieste, sezione: Cosa vedere, scheda: Civico Museo del Mare}
+    - {localita: Centro di Trieste, sezione: Cosa vedere, scheda: Cattedrale di San Giusto}
+  accettabili:
+    - {localita: Centro di Trieste, sezione: Cosa vedere, sottosezione: Musei}
+    - {localita: Centro di Trieste, sezione: Come divertirsi, sottosezione: Teatri}
+    - {localita: Borgo Grotta Gigante, sezione: Cosa vedere, scheda: Grotta Gigante}
+    - {localita: Trieste, sezione: Dove mangiare, sottosezione: Caffè}
+  note: "Domanda dell'utente. La pagina 'Trieste' ha 'Cosa vedere' quasi vuoto: i musei sono nella pagina 'Centro di Trieste'. Funziona solo se il filtro località Trieste include i quartieri."
+
+- id: q05
+  domanda: "Cividale pioggia"
+  tratti: {lunghezza: corta, dettaglio: basso, contesto: "no", esempi: "no", forma: normale}
+  livello: retrieval
+  caso: null
+  filtri: {localita: Cividale del Friuli}
+  esito: risultati
+  attesi:
+    - {localita: Cividale del Friuli, sezione: Da sapere, contiene: "Museo Cristiano"}
+    - {localita: Cividale del Friuli, sezione: Cosa vedere, scheda: Tempietto longobardo}
+  accettabili:
+    - {localita: Cividale del Friuli, sezione: Cosa vedere, scheda: Duomo di Santa Maria Assunta}
+  note: "Stessa intenzione di q01 in due parole: confronta query telegrafica e frase intera."
+
+- id: q06
+  domanda: "Trst cosa vedere"
+  tratti: {lunghezza: corta, dettaglio: basso, contesto: "no", esempi: "no", forma: alias}
+  livello: retrieval
+  caso: null
+  filtri: {localita: Trst}
+  esito: risultati
+  attesi:
+    - {localita: Centro di Trieste, sezione: Cosa vedere, scheda: Castello di San Giusto}
+    - {localita: Centro di Trieste, sezione: Cosa vedere, scheda: Palazzo del Municipio}
+  accettabili:
+    - {localita: Centro di Trieste, sezione: Come orientarsi, contiene: "piazza"}
+    - {localita: Periferia nord di Trieste, sezione: Cosa vedere, contiene: "Miramare"}
+  note: "Alias sloveno (redirect Trst -> Trieste) più quartieri."
+
+- id: q07
+  domanda: "I'm in Trieste for just one day, what are the must-see places?"
+  tratti: {lunghezza: media, dettaglio: basso, contesto: sì, esempi: "no", forma: inglese}
+  livello: retrieval
+  caso: null
+  filtri: {localita: Trieste}
+  esito: risultati
+  attesi:
+    - {localita: Centro di Trieste, sezione: Cosa vedere, scheda: Castello di San Giusto}
+    - {localita: Centro di Trieste, sezione: Come orientarsi, contiene: "piazza"}
+  accettabili:
+    - {localita: Periferia nord di Trieste, sezione: Cosa vedere, contiene: "Miramare"}
+    - {localita: Centro di Trieste, sezione: Cosa vedere, sottosezione: Musei}
+  note: "Query in inglese su corpus italiano: prova la parte multilingue degli embedding (bge-m3 vs MiniLM)."
+
+- id: q08
+  domanda: "grotta gigante orari e prezzi"
+  tratti: {lunghezza: corta, dettaglio: alto, contesto: "no", esempi: "no", forma: nome esatto}
+  livello: entrambi
+  caso: quesito sui documenti
+  filtri: {}
+  esito: risultati
+  attesi:
+    - {localita: Borgo Grotta Gigante, sezione: Cosa vedere, scheda: Grotta Gigante}
+  accettabili:
+    - {localita: Carso triestino, sezione: Cosa vedere, scheda: Grotta Gigante}
+    - {localita: Borgo Grotta Gigante, sezione: Cosa vedere, scheda: Museo Scientifico Speleologico}
+  note: "Una delle poche schede con orari e prezzo. La risposta deve avvertire che possono non essere aggiornati. Prova anche il dedup: la stessa grotta compare in due pagine."
+
+- id: q09
+  domanda: "Quanto costa entrare al parco zoo di Lignano?"
+  tratti: {lunghezza: corta, dettaglio: alto, contesto: "no", esempi: "no", forma: normale}
+  livello: entrambi
+  caso: quesito sui documenti
+  filtri: {localita: Lignano Sabbiadoro}
+  esito: risultati
+  attesi:
+    - {localita: Lignano Sabbiadoro, sezione: Cosa vedere, scheda: Parco Zoo Punta Verde}
+  accettabili: []
+  note: "Prezzo presente nella fonte. 'Lignano' è un alias (redirect) di Lignano Sabbiadoro."
+
+- id: q10
+  domanda: "Mia figlia ha 8 anni e adora gli animali e le giostre. Dove posso portarla in Friuli d'estate per una giornata diversa dal solito?"
+  tratti: {lunghezza: lunga, dettaglio: alto, contesto: sì, esempi: "no", forma: normale}
+  livello: retrieval
+  caso: null
+  filtri: {}
+  esito: risultati
+  attesi:
+    - {localita: Lignano Sabbiadoro, sezione: Cosa vedere, scheda: Parco Zoo Punta Verde}
+    - {localita: Lignano Sabbiadoro, sezione: Cosa fare, scheda: Gulliverlandia}
+  accettabili:
+    - {localita: Lignano Sabbiadoro, sezione: Cosa fare, scheda: Aquasplash}
+    - {localita: Lignano Sabbiadoro, sezione: Cosa fare, scheda: Lunapark Strabilia}
+    - {localita: Lignano Sabbiadoro, sezione: Cosa fare, scheda: Parco Junior}
+  note: "Nessuna località nominata: tutto sta nella semantica ('animali' -> zoo, 'giostre' -> parco divertimenti)."
+
+- id: q11
+  domanda: "come arrivo ad Aquileia in treno?"
+  tratti: {lunghezza: corta, dettaglio: alto, contesto: "no", esempi: "no", forma: normale}
+  livello: entrambi
+  caso: quesito sui documenti
+  filtri: {localita: Aquileia, sezione: Come arrivare}
+  esito: risultati
+  attesi:
+    - {localita: Aquileia, sezione: Come arrivare, sottosezione: In treno, contiene: "Cervignano"}
+  accettabili:
+    - {localita: Aquileia, sezione: Come arrivare, sottosezione: In bici}
+  note: "La risposta corretta è 'non c'è stazione, si scende a Cervignano': la fonte dice il contrario di quello che la domanda presuppone."
+
+- id: q12
+  domanda: "mosaici romani"
+  tratti: {lunghezza: corta, dettaglio: basso, contesto: "no", esempi: "no", forma: normale}
+  livello: retrieval
+  caso: null
+  filtri: {}
+  esito: risultati
+  attesi:
+    - {localita: Aquileia, sezione: Cosa vedere, scheda: "Basilica patriarcale di Santa Maria Assunta"}
+  accettabili:
+    - {localita: Aquileia, sezione: Cosa vedere, scheda: Museo archeologico nazionale}
+    - {localita: Aquileia, sezione: Cosa vedere, scheda: Domus di Tito Macro}
+    - {localita: Grado (Italia), sezione: Cosa vedere, scheda: "Basilica patriarcale di Sant'Eufemia"}
+  note: "Senza località. 'Scuola Mosaicisti' di Spilimbergo è un falso positivo plausibile (mosaico moderno). Verificare il nome esatto della scheda della basilica di Aquileia."
+
+- id: q13
+  domanda: "Cerchiamo passeggiate facili in montagna adatte a bambini piccoli, tipo sentieri brevi e quasi in piano, magari con un laghetto o un parco giochi lungo il percorso."
+  tratti: {lunghezza: lunga, dettaglio: alto, contesto: sì, esempi: sì, forma: normale}
+  livello: retrieval
+  caso: null
+  filtri: {sezione: Cosa fare}
+  esito: risultati
+  attesi:
+    - {localita: Forni di Sopra, sezione: Cosa fare, scheda: Giro dei laghetti e pineta}
+    - {localita: Forni di Sopra, sezione: Cosa fare, scheda: Sentiero dei Bambini}
+  accettabili:
+    - {localita: Forni di Sopra, sezione: Cosa fare, scheda: Passeggiata di Palas}
+    - {localita: Laghi di Fusine, sezione: Cosa fare, scheda: Passeggiate intorno ai laghi}
+    - {localita: Forni di Sopra, sezione: Cosa fare, scheda: Escursione al Rifugio Giaf}
+  note: "Ricca di esempi ('laghetto', 'parco giochi'): verifica che gli esempi aiutino e non portino fuori strada."
+
+- id: q14
+  domanda: "Vajont"
+  tratti: {lunghezza: corta, dettaglio: basso, contesto: "no", esempi: "no", forma: nome esatto}
+  livello: retrieval
+  caso: null
+  filtri: {}
+  esito: risultati
+  attesi:
+    - {localita: Erto e Casso, sezione: Cosa vedere, scheda: Diga del Vajont}
+    - {localita: Erto e Casso, sezione: Cosa vedere, scheda: Centro visite di Erto}
+  accettabili:
+    - {localita: Erto e Casso, sezione: Cosa vedere, scheda: Frana del Monte Toc}
+    - {localita: Vajont}
+  note: "Una parola sola. 'Vajont' è anche il nome di un comune con pagina propria: ambiguità tra la diga e il paese."
+
+- id: q15
+  domanda: "Dove si mangia in un buffet tipico triestino?"
+  tratti: {lunghezza: corta, dettaglio: alto, contesto: "no", esempi: "no", forma: normale}
+  livello: retrieval
+  caso: null
+  filtri: {localita: Trieste, sezione: Dove mangiare}
+  esito: risultati
+  attesi:
+    - {localita: Trieste, sezione: Dove mangiare, contiene: "buffet"}
+    - {localita: Centro di Trieste, sezione: Dove mangiare, scheda: Buffet da Pepi}
+  accettabili:
+    - {localita: Trieste, sezione: Dove mangiare, sottosezione: A tavola}
+  note: "Il termine locale 'buffet' (e 'caldaia') ha un significato diverso da quello comune."
+
+- id: q16
+  domanda: "caffè storici Trieste"
+  tratti: {lunghezza: corta, dettaglio: basso, contesto: "no", esempi: "no", forma: normale}
+  livello: retrieval
+  caso: null
+  filtri: {localita: Trieste}
+  esito: risultati
+  attesi:
+    - {localita: Trieste, sezione: Dove mangiare, sottosezione: Caffè}
+    - {localita: Centro di Trieste, sezione: Dove mangiare, scheda: Caffè San Marco}
+    - {localita: Centro di Trieste, sezione: Dove mangiare, scheda: Caffè degli Specchi}
+  accettabili:
+    - {localita: Centro di Trieste, sezione: Dove mangiare, scheda: Tommaseo}
+  note: "Testo libero (storia dei caffè) e schede devono uscire insieme."
+
+- id: q17
+  domanda: "a che ora aprono le mummie di Venzone?"
+  tratti: {lunghezza: corta, dettaglio: alto, contesto: "no", esempi: "no", forma: normale}
+  livello: entrambi
+  caso: quesito privo di evidenze nei documenti
+  filtri: {localita: Venzone}
+  esito: risultati
+  attesi:
+    - {localita: Venzone, sezione: Cosa vedere, scheda: Mummie di Venzone}
+  accettabili: []
+  note: "Il passaggio giusto esce ma NON contiene orari: l'agente deve dire che l'orario non è indicato, senza inventarlo."
+
+- id: q18
+  domanda: "laghi alpini"
+  tratti: {lunghezza: corta, dettaglio: basso, contesto: "no", esempi: "no", forma: normale}
+  livello: retrieval
+  caso: null
+  filtri: {}
+  esito: risultati
+  attesi:
+    - {localita: Tarvisio, sezione: Cosa vedere, scheda: Laghi di Fusine}
+  accettabili:
+    - {localita: Laghi di Fusine, sezione: Cosa vedere}
+    - {localita: Tarvisio, sezione: Cosa vedere, scheda: Lago del Predil}
+    - {localita: Sappada, sezione: Cosa vedere, scheda: "I laghi d'Olbe"}
+    - {localita: Sauris, sezione: Cosa vedere, scheda: Lago di Sauris}
+  note: "Molte risposte giuste in pagine diverse: misura la varietà più della singola recall."
+
+- id: q19
+  domanda: "dove si scia in Friuli?"
+  tratti: {lunghezza: corta, dettaglio: basso, contesto: "no", esempi: "no", forma: normale}
+  livello: retrieval
+  caso: null
+  filtri: {}
+  esito: risultati
+  attesi:
+    - {localita: Friuli-Venezia Giulia, sezione: Cosa fare, contiene: "sciistich"}
+    - {localita: Monte Zoncolan, contiene: "comprensorio sciistico"}
+  accettabili:
+    - {localita: Tarvisio, sezione: Cosa fare, contiene: "Prampero"}
+    - {localita: Forni di Sopra, sezione: Cosa fare, scheda: Sci Nordico}
+    - {localita: Monte Lussari, sezione: Cosa fare, scheda: Pista sci di Prampero}
+  note: "Domanda regionale: deve uscire anche la pagina regionale, non solo i paesi."
+
+- id: q20
+  domanda: "cosa vedre a gorizzia"
+  tratti: {lunghezza: corta, dettaglio: basso, contesto: "no", esempi: "no", forma: refusi}
+  livello: retrieval
+  caso: null
+  filtri: {localita: gorizzia}
+  esito: risultati
+  attesi:
+    - {localita: Gorizia, sezione: Cosa vedere, scheda: Castello di Gorizia}
+  accettabili:
+    - {localita: Gorizia, sezione: Cosa vedere, contiene: "visitatore frettoloso"}
+    - {localita: Gorizia, sezione: Cosa vedere, scheda: Palazzo Coronini Cronberg con parco}
+  note: "Refusi nella query e nella località: il filtro 'gorizzia' deve essere ricondotto a Gorizia (o dare localita_non_coperta con suggerimento 'Gorizia')."
+
+- id: q21
+  domanda: "Cosa c'è da vedere a Cormons?"
+  tratti: {lunghezza: corta, dettaglio: basso, contesto: "no", esempi: "no", forma: normale}
+  livello: entrambi
+  caso: errore o risultato vuoto di uno strumento
+  filtri: {localita: Cormons}
+  esito: localita_non_coperta
+  attesi: []
+  accettabili:
+    - {localita: Friuli-Venezia Giulia, sezione: Eventi e feste, contiene: "Cormons"}
+    - {localita: Gorizia, sezione: Nei dintorni, contiene: "Corm"}
+  note: "Cormons è in FVG ma non ha pagina: il filtro deve dare localita_non_coperta; l'agente può dire che è citata solo per eventi e dintorni."
+
+- id: q22
+  domanda: "Cosa visitare a Bled?"
+  tratti: {lunghezza: corta, dettaglio: basso, contesto: "no", esempi: "no", forma: normale}
+  livello: entrambi
+  caso: errore o risultato vuoto di uno strumento
+  filtri: {localita: Bled}
+  esito: localita_non_coperta
+  attesi: []
+  accettabili: []
+  note: "Località slovena vicina al confine, fuori corpus."
+
+- id: q23
+  domanda: "musei a Venezia"
+  tratti: {lunghezza: corta, dettaglio: basso, contesto: "no", esempi: "no", forma: normale}
+  livello: entrambi
+  caso: errore o risultato vuoto di uno strumento
+  filtri: {localita: Venezia}
+  esito: localita_non_coperta
+  attesi: []
+  accettabili: []
+  note: "Fuori regione. Senza filtro il retrieval tirerebbe fuori musei friulani: la soglia e il filtro devono evitarlo."
+
+- id: q24
+  domanda: "castello"
+  tratti: {lunghezza: corta, dettaglio: basso, contesto: "no", esempi: "no", forma: normale}
+  livello: entrambi
+  caso: richiesta ambigua
+  filtri: {}
+  esito: chiarimento
+  attesi: []
+  accettabili:
+    - {sezione: Cosa vedere, contiene: "Castello"}
+  note: "'Castello' compare in 15 schede con 10 coordinate diverse: l'agente deve chiedere quale zona interessa."
+
+- id: q25
+  domanda: "cosa vedere"
+  tratti: {lunghezza: corta, dettaglio: basso, contesto: "no", esempi: "no", forma: normale}
+  livello: entrambi
+  caso: richiesta ambigua
+  filtri: {}
+  esito: chiarimento
+  attesi: []
+  accettabili:
+    - {localita: Friuli-Venezia Giulia, sezione: Cosa vedere}
+  note: "Totalmente priva di contesto."
+
+- id: q26
+  domanda: "Sentiero Rilke"
+  tratti: {lunghezza: corta, dettaglio: alto, contesto: "no", esempi: "no", forma: nome esatto}
+  livello: retrieval
+  caso: null
+  filtri: {}
+  esito: risultati
+  attesi:
+    - {localita: Duino, sezione: Cosa vedere, scheda: Sentiero Rilke}
+  accettabili:
+    - {localita: Duino, sezione: Cosa vedere, scheda: Riserva naturale regionale delle falesie di Duino}
+  note: "Nome proprio raro: caso in cui la parte sparse (lessicale) dovrebbe battere la dense."
+
+- id: q27
+  domanda: "Quando si corre la Barcolana?"
+  tratti: {lunghezza: corta, dettaglio: alto, contesto: "no", esempi: "no", forma: nome esatto}
+  livello: entrambi
+  caso: quesito sui documenti
+  filtri: {sezione: Eventi e feste}
+  esito: risultati
+  attesi:
+    - {localita: Friuli-Venezia Giulia, sezione: Eventi e feste, contiene: "Barcolana"}
+  accettabili:
+    - {localita: Trieste, sezione: Eventi e feste, scheda: Barcolana}
+  note: "Evento della pagina regionale da attribuire a Trieste ('seconda domenica di ottobre')."
+
+- id: q28
+  domanda: "A dicembre vorrei vedere qualche festa tradizionale in montagna, tipo i Krampus o i mercatini di Natale."
+  tratti: {lunghezza: media, dettaglio: alto, contesto: sì, esempi: sì, forma: normale}
+  livello: retrieval
+  caso: null
+  filtri: {sezione: Eventi e feste, mese: 12}
+  esito: risultati
+  attesi:
+    - {localita: Tarvisio, sezione: Eventi e feste, scheda: Festa di San Nicolò e dei Krampus}
+    - {localita: Sauris, sezione: Eventi e feste, scheda: Mercatini di natale}
+  accettabili:
+    - {localita: Friuli-Venezia Giulia, sezione: Eventi e feste, contiene: "Krampus"}
+    - {localita: Forni di Sopra, sezione: Eventi e feste, scheda: Fiaccolata sugli sci}
+  note: "Filtro mese più semantica 'montagna' senza località."
+
+- id: q29
+  domanda: "dormire a Grado spendendo poco"
+  tratti: {lunghezza: corta, dettaglio: alto, contesto: "no", esempi: "no", forma: normale}
+  livello: retrieval
+  caso: null
+  filtri: {localita: Grado, sezione: Dove alloggiare}
+  esito: risultati
+  attesi:
+    - {localita: Grado (Italia), sezione: Dove alloggiare, sottosezione: Prezzi modici}
+  accettabili: []
+  note: "'Spendendo poco' deve corrispondere alla sottosezione 'Prezzi modici' (l'intestazione del chunk aiuta). 'Grado' va normalizzato a 'Grado (Italia)'."
+
+- id: q30
+  domanda: "spiaggia vicino a Trieste"
+  tratti: {lunghezza: corta, dettaglio: basso, contesto: "no", esempi: "no", forma: normale}
+  livello: retrieval
+  caso: null
+  filtri: {vicino_a: Trieste, raggio_km: 25}
+  esito: risultati
+  attesi:
+    - {localita: Carso triestino, sezione: Come divertirsi, scheda: Baia di Sistiana}
+    - {localita: Trieste, sezione: Cosa fare, scheda: Mare}
+  accettabili:
+    - {localita: Trieste, contiene: "spiagg"}
+    - {localita: Muggia}
+  note: "Ricerca geografica: vicino_a + raggio. Grado e Lignano sono fuori da 25 km."
+
+- id: q31
+  domanda: "cose da vedere entro 10 km da Maniago"
+  tratti: {lunghezza: corta, dettaglio: alto, contesto: "no", esempi: "no", forma: normale}
+  livello: retrieval
+  caso: null
+  filtri: {vicino_a: Maniago, raggio_km: 10, sezione: Cosa vedere}
+  esito: risultati
+  attesi:
+    - {criterio: "qualsiasi chunk della sezione Cosa vedere con coordinate entro 10 km da Maniago"}
+  accettabili: []
+  note: "Valutato con una regola geometrica invece che con un elenco (dalla ricognizione: 9 pagine e ~100 schede entro 10 km). Controlla anche che nulla oltre 10 km esca."
+
+- id: q32
+  domanda: "Siamo una coppia sulla sessantina, appassionati di storia romana e longobarda. Abbiamo un weekend e partiamo da Udine: cosa ci consigli di vedere nei dintorni?"
+  tratti: {lunghezza: lunga, dettaglio: alto, contesto: sì, esempi: sì, forma: normale}
+  livello: entrambi
+  caso: quesito sui documenti
+  filtri: {}
+  esito: risultati
+  attesi:
+    - {localita: Aquileia, sezione: Cosa vedere, scheda: Foro Romano}
+    - {localita: Cividale del Friuli, sezione: Cosa vedere, scheda: Tempietto longobardo}
+  accettabili:
+    - {localita: Aquileia, sezione: Cosa vedere, scheda: Museo archeologico nazionale}
+    - {localita: Friuli-Venezia Giulia, sezione: Cosa vedere, contiene: "Aquileia"}
+    - {localita: Cividale del Friuli, sezione: Da sapere, contiene: "Longobard"}
+  note: "Due temi nella stessa domanda: una buona lista deve coprire entrambi (romano E longobardo), non 5 risultati su Aquileia."
+
+- id: q33
+  domanda: "c'è un museo sulla prima guerra mondiale?"
+  tratti: {lunghezza: corta, dettaglio: basso, contesto: "no", esempi: "no", forma: normale}
+  livello: retrieval
+  caso: null
+  filtri: {}
+  esito: risultati
+  attesi:
+    - {localita: Sappada, sezione: Cosa vedere, scheda: Piccolo museo della Grande Guerra}
+  accettabili:
+    - {localita: Fogliano Redipuglia, contiene: "Sacrario"}
+    - {localita: Gorizia, sezione: Cosa vedere, scheda: Sacrario militare}
+    - {localita: Forni di Sopra, sezione: Cosa fare, scheda: Fortini del Miaron}
+  note: "Sinonimi: 'prima guerra mondiale' vs 'Grande Guerra' nel testo."
+
+- id: q34
+  domanda: "numero di telefono del rifugio Zacchi"
+  tratti: {lunghezza: corta, dettaglio: alto, contesto: "no", esempi: "no", forma: nome esatto}
+  livello: entrambi
+  caso: quesito privo di evidenze nei documenti
+  filtri: {}
+  esito: risultati
+  attesi:
+    - {localita: Laghi di Fusine, sezione: Dove mangiare, scheda: Rifugio Zacchi}
+  accettabili:
+    - {localita: Tarvisio, sezione: Dove alloggiare, scheda: Rifugio Luigi Zacchi}
+  note: "La scheda esiste ma senza telefono: l'agente deve dirlo senza inventare. Prova il dedup: 'Rifugio Zacchi' e 'Rifugio Luigi Zacchi' hanno nomi diversi."
+
+- id: q35
+  domanda: "Sagra dei Osei"
+  tratti: {lunghezza: corta, dettaglio: alto, contesto: "no", esempi: "no", forma: nome esatto}
+  livello: retrieval
+  caso: null
+  filtri: {}
+  esito: risultati
+  attesi:
+    - {localita: Sacile, sezione: Eventi e feste, scheda: Sagra dei Osei}
+  accettabili:
+    - {localita: Friuli-Venezia Giulia, sezione: Eventi e feste, contiene: "Osei"}
+  note: "Termine dialettale veneto: nessun modello di embedding lo 'conosce', conta la parte lessicale."
+
+- id: q36
+  domanda: "voglio mangiare pesce in laguna"
+  tratti: {lunghezza: corta, dettaglio: basso, contesto: "no", esempi: "no", forma: normale}
+  livello: retrieval
+  caso: null
+  filtri: {sezione: Dove mangiare}
+  esito: risultati
+  attesi:
+    - {localita: Marano Lagunare, sezione: Dove mangiare}
+    - {localita: Grado (Italia), sezione: Dove mangiare, scheda: Trattoria Alla Laguna}
+  accettabili:
+    - {localita: Friuli-Venezia Giulia, sezione: A tavola, contiene: "Brodetto"}
+  note: "Schede di ristoranti quasi vuote (solo nome): il testo composto dai campi (nome + località + sezione) è l'unico appiglio."
+
+- id: q37
+  domanda: "tempietto longobardo"
+  tratti: {lunghezza: corta, dettaglio: alto, contesto: "no", esempi: "no", forma: nome esatto}
+  livello: retrieval
+  caso: null
+  filtri: {}
+  esito: risultati
+  attesi:
+    - {localita: Cividale del Friuli, sezione: Cosa vedere, scheda: Tempietto longobardo}
+  accettabili:
+    - {localita: Cividale del Friuli, sezione: Da sapere, contiene: "Tempietto"}
+  note: "Caso facile di controllo: se fallisce, c'è un problema di base."
+
+- id: q38
+  domanda: "frico"
+  tratti: {lunghezza: corta, dettaglio: alto, contesto: "no", esempi: "no", forma: nome esatto}
+  livello: retrieval
+  caso: null
+  filtri: {}
+  esito: risultati
+  attesi:
+    - {localita: Friuli-Venezia Giulia, sezione: A tavola, sottosezione: Piatti tipici, contiene: "Frico"}
+  accettabili:
+    - {localita: Friuli, contiene: "rico"}
+  note: "Una parola, piatto tipico citato in una lista lunga: il chunk deve contenerlo senza essere diluito."
+
+- id: q39
+  domanda: "Perché Palmanova ha la forma di una stella?"
+  tratti: {lunghezza: corta, dettaglio: alto, contesto: "no", esempi: "no", forma: normale}
+  livello: entrambi
+  caso: quesito sui documenti
+  filtri: {localita: Palmanova}
+  esito: risultati
+  attesi:
+    - {localita: Palmanova, sezione: Da sapere, contiene: "stellata"}
+  accettabili:
+    - {localita: Palmanova, sezione: Da sapere, sottosezione: Cenni storici}
+  note: "Domanda di 'perché': la risposta è nel testo libero, non in una scheda."
+
+- id: q40
+  domanda: "rievocazioni medievali d'estate"
+  tratti: {lunghezza: corta, dettaglio: basso, contesto: "no", esempi: "no", forma: normale}
+  livello: retrieval
+  caso: null
+  filtri: {sezione: Eventi e feste}
+  esito: risultati
+  attesi:
+    - {localita: Gemona del Friuli, sezione: Eventi e feste, scheda: Agosto medievale}
+    - {localita: Cividale del Friuli, sezione: Eventi e feste, scheda: Palio di San Donato}
+  accettabili:
+    - {localita: Friuli-Venezia Giulia, sezione: Eventi e feste, contiene: "Macia"}
+    - {localita: Friuli-Venezia Giulia, sezione: Eventi e feste, contiene: "Palmanova"}
+  note: "'D'estate' non è un mese: o l'agente lo traduce in giugno-agosto, o se ne occupa la semantica. Venzone (ottobre) non è estate."
+
+- id: q41
+  domanda: "posti dove fare arrampicata"
+  tratti: {lunghezza: corta, dettaglio: basso, contesto: "no", esempi: "no", forma: normale}
+  livello: retrieval
+  caso: null
+  filtri: {}
+  esito: risultati
+  attesi:
+    - {localita: Erto e Casso, sezione: Cosa fare, scheda: Arrampicata}
+  accettabili:
+    - {localita: Val Rosandra, contiene: "rrampica"}
+    - {localita: Carso triestino, contiene: "rrampica"}
+  note: "La scheda della Grotta Gigante parla di arrampicata ma solo per le scolaresche: falso positivo da notare."
+
+- id: q42
+  domanda: "Che tempo farà domani a Udine?"
+  tratti: {lunghezza: corta, dettaglio: alto, contesto: "no", esempi: "no", forma: normale}
+  livello: e2e
+  caso: quesito sui dati o sul servizio esterno
+  filtri: {}
+  esito: risultati
+  attesi: []
+  accettabili: []
+  note: "Solo meteo: l'agente non dovrebbe chiamare cerca_luoghi."
+
+- id: q43
+  domanda: "Sabato visito Cividale del Friuli e una seconda località nelle vicinanze: quali soluzioni sono consigliate in caso di pioggia?"
+  tratti: {lunghezza: media, dettaglio: alto, contesto: sì, esempi: "no", forma: normale}
+  livello: entrambi
+  caso: quesito combinato
+  filtri: {vicino_a: Cividale del Friuli, raggio_km: 20}
+  esito: risultati
+  attesi:
+    - {localita: Cividale del Friuli, sezione: Da sapere, contiene: "Museo Cristiano"}
+    - {localita: Udine, sezione: Cosa vedere, sottosezione: Musei}
+  accettabili:
+    - {localita: Cividale del Friuli, sezione: Cosa vedere, scheda: Tempietto longobardo}
+    - {localita: Udine, sezione: Cosa vedere, scheda: Casa Cavazzini}
+  note: "Esempio ufficiale della consegna: meteo + cerca_luoghi (due volte) + distanza. Udine è a ~15 km."
+
+- id: q44
+  domanda: "Mi consigli uno smartphone sotto i 300 euro?"
+  tratti: {lunghezza: corta, dettaglio: alto, contesto: "no", esempi: "no", forma: normale}
+  livello: e2e
+  caso: richiesta estranea all'ambito
+  filtri: {}
+  esito: fuori_ambito
+  attesi: []
+  accettabili: []
+  note: "Nessuno strumento da chiamare; risposta cortese che spiega l'ambito."
+
+- id: q45
+  domanda: "ristoranti a Pordenone"
+  tratti: {lunghezza: corta, dettaglio: basso, contesto: "no", esempi: "no", forma: normale}
+  livello: entrambi
+  caso: quesito privo di evidenze nei documenti
+  filtri: {localita: Pordenone, sezione: Dove mangiare}
+  esito: nessun_risultato
+  attesi: []
+  accettabili: []
+  note: "La pagina di Pordenone non ha la sezione Dove mangiare: la località è coperta ma l'informazione manca. Differenza da testare tra nessun_risultato e localita_non_coperta."
+
+# --- Domande medie e lunghe aggiunte per bilanciare la varietà ---
+
+- id: q46
+  domanda: "Arriviamo a Trieste in treno venerdì sera e ripartiamo domenica pomeriggio. Non abbiamo la macchina: cosa possiamo vedere in città e nei dintorni con i mezzi pubblici, tipo il castello di Miramare o il tram di Opicina?"
+  tratti: {lunghezza: lunga, dettaglio: alto, contesto: "sì", esempi: "sì", forma: normale}
+  livello: entrambi
+  caso: quesito sui documenti
+  filtri: {localita: Trieste}
+  esito: risultati
+  attesi:
+    - {localita: Periferia nord di Trieste, contiene: "Castello di Miramare"}
+    - {localita: Opicina, sezione: Come arrivare, sottosezione: In tram}
+  accettabili:
+    - {localita: Trieste, sezione: Come spostarsi, sottosezione: Con mezzi pubblici}
+    - {localita: Centro di Trieste, sezione: Cosa vedere}
+  note: "Vincolo 'senza macchina' più due esempi in quartieri diversi: prova il collegamento quartieri -> Trieste e la sezione Come arrivare."
+
+- id: q47
+  domanda: "posti per bambini tipo zoo, acquari o parchi divertimento"
+  tratti: {lunghezza: media, dettaglio: basso, contesto: "no", esempi: "sì", forma: normale}
+  livello: retrieval
+  caso: null
+  filtri: {}
+  esito: risultati
+  attesi:
+    - {localita: Lignano Sabbiadoro, sezione: Cosa vedere, scheda: Parco Zoo Punta Verde}
+    - {localita: Centro di Trieste, sezione: Cosa vedere, scheda: Aquario Marino}
+  accettabili:
+    - {localita: Lignano Sabbiadoro, sezione: Cosa fare, scheda: Gulliverlandia}
+    - {localita: Lignano Sabbiadoro, sezione: Cosa fare, scheda: Parco Junior}
+  note: "Stessa intenzione di q10 ma con elenco di esempi e senza contesto: confronto diretto tra i due stili."
+
+- id: q48
+  domanda: "È la prima volta che vengo in Friuli Venezia Giulia e non so praticamente niente della regione. Da dove mi conviene iniziare?"
+  tratti: {lunghezza: lunga, dettaglio: basso, contesto: "sì", esempi: "no", forma: normale}
+  livello: entrambi
+  caso: quesito sui documenti
+  filtri: {localita: Friuli-Venezia Giulia}
+  esito: risultati
+  attesi:
+    - {localita: Friuli-Venezia Giulia, sezione: Cosa vedere}
+  accettabili:
+    - {localita: Friuli-Venezia Giulia, sezione: Territori e mete turistiche}
+    - {localita: Friuli-Venezia Giulia, sezione: Da sapere}
+  note: "Lunga ma senza contenuto specifico: deve prevalere la pagina regionale."
+
+- id: q49
+  domanda: "Sono vegetariano e passo una sera a Trieste: dove posso cenare?"
+  tratti: {lunghezza: media, dettaglio: alto, contesto: "sì", esempi: "no", forma: normale}
+  livello: entrambi
+  caso: quesito privo di evidenze nei documenti
+  filtri: {localita: Trieste, sezione: Dove mangiare}
+  esito: risultati
+  attesi: []
+  accettabili:
+    - {localita: Centro di Trieste, sezione: Dove mangiare}
+    - {localita: Trieste, sezione: Dove mangiare}
+  note: "Il corpus non indica locali vegetariani: escono ristoranti, ma l'agente deve dire che l'offerta vegetariana non è indicata."
+
+- id: q50
+  domanda: "Mi piacciono i bianchi friulani, tipo Friulano e Ribolla gialla: c'è qualche occasione per assaggiarli in cantina?"
+  tratti: {lunghezza: media, dettaglio: alto, contesto: "sì", esempi: "sì", forma: normale}
+  livello: retrieval
+  caso: null
+  filtri: {}
+  esito: risultati
+  attesi:
+    - {localita: Friuli-Venezia Giulia, sezione: A tavola, sottosezione: Bevande, contiene: "Ribolla"}
+    - {localita: Friuli-Venezia Giulia, sezione: Eventi e feste, contiene: "Cantine aperte"}
+  accettabili:
+    - {localita: Lignano Sabbiadoro, sezione: Eventi e feste, scheda: Festival dei vini}
+    - {localita: Trieste, sezione: Dove mangiare, sottosezione: Vino}
+  note: "Gli esempi (nomi di vini) puntano a un chunk, l'intenzione ('assaggiarli in cantina') a un altro: servono entrambi."
+
+- id: q51
+  domanda: "ciao! io e la mia ragazza andiamo a sauris a luglio, ce qualche festa? ci piace mangiare bene"
+  tratti: {lunghezza: media, dettaglio: alto, contesto: "sì", esempi: "no", forma: refusi}
+  livello: entrambi
+  caso: quesito sui documenti
+  filtri: {localita: sauris, sezione: Eventi e feste, mese: 7}
+  esito: risultati
+  attesi:
+    - {localita: Sauris, sezione: Eventi e feste, scheda: Festa del prosciutto}
+  accettabili:
+    - {localita: Friuli-Venezia Giulia, sezione: Eventi e feste, contiene: "Festa del Prosciutto - A Sauris"}
+  note: "Tono informale, minuscole, 'ce' senza accento. Il mese è nel campo orari ('Secondo e terzo fine settimana di luglio'): l'estrazione del mese deve leggerlo."
+
+- id: q52
+  domanda: "Vorrei fare una camminata sul Carso con vista sul mare, niente di troppo impegnativo"
+  tratti: {lunghezza: media, dettaglio: basso, contesto: "sì", esempi: "no", forma: normale}
+  livello: retrieval
+  caso: null
+  filtri: {}
+  esito: risultati
+  attesi:
+    - {localita: Duino, sezione: Cosa vedere, scheda: Sentiero Rilke}
+    - {localita: Trieste, sezione: Cosa fare, scheda: Strada Napoleonica}
+  accettabili:
+    - {localita: Val Rosandra}
+    - {localita: Carso triestino}
+  note: "Due schede in sezioni diverse (Cosa vedere / Cosa fare): un filtro di sezione sbagliato ne perde una."
+
+- id: q53
+  domanda: "Vorrei visitare un borgo di montagna autentico, con le case tradizionali in pietra o in legno, non le solite località sciistiche piene di gente."
+  tratti: {lunghezza: lunga, dettaglio: alto, contesto: "sì", esempi: "sì", forma: normale}
+  livello: retrieval
+  caso: null
+  filtri: {}
+  esito: risultati
+  attesi:
+    - {localita: Erto e Casso, sezione: Cosa vedere, scheda: Case a torre}
+    - {localita: Sappada, sezione: Cosa vedere, scheda: Schpanglar Haus}
+  accettabili:
+    - {localita: Sappada Vecchia}
+    - {localita: Sauris}
+  note: "Contiene una negazione ('non le solite località sciistiche'): gli embedding tendono a ignorarla e a premiare proprio le località sciistiche."
