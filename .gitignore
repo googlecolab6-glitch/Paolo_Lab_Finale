@@ -13,3 +13,5 @@ __pycache__/
 .env
 # Spazio di lavoro dell'esecuzione con subagenti
 .superpowers/
+data/modelli/
+*.egg-info/
