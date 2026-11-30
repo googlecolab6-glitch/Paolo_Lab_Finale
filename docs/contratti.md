@@ -4,6 +4,10 @@
 > che aggiorna insieme questo documento, la definizione condivisa nel codice, gli esempi e i test.
 > La definizione nel codice (modelli Pydantic) sta in un unico punto condiviso che tutti i componenti
 > importano; il percorso verrà fissato con la struttura del repository.
+>
+> **Modifiche:**
+> - 2026-11-30: aggiunto `SERVIZIO_NON_DISPONIBILE` ai codici di `distanza` (usa anche lui il geocoding
+>   di Open-Meteo). Da segnalare al gruppo.
 
 | Contratto | Da → a | Chi lo concorda |
 |---|---|---|
@@ -38,7 +42,7 @@ Ogni caso non riuscito ha la stessa forma, così l'agente (e l'applicazione) seg
 |---|---|
 | `cerca_luoghi` | `NESSUN_RISULTATO`, `LOCALITA_NON_NEL_CORPUS`, `SEZIONE_NON_VALIDA` |
 | `meteo` | `LOCALITA_NON_TROVATA`, `DATA_NON_VALIDA` (data passata o oltre l'orizzonte di previsione), `SERVIZIO_NON_DISPONIBILE` |
-| `distanza` | `LOCALITA_NON_TROVATA` |
+| `distanza` | `LOCALITA_NON_TROVATA`, `SERVIZIO_NON_DISPONIBILE` (geocoding Open-Meteo non raggiungibile o in timeout) |
 | tutti gli strumenti | `ARGOMENTI_NON_VALIDI` (argomenti del modello non conformi: l'errore gli viene rimandato perché si corregga), `ERRORE_INTERNO` |
 | agente (contratto 2) | `MODELLO_NON_RAGGIUNGIBILE`, `ERRORE_INTERNO` |
 
