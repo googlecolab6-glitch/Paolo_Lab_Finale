@@ -96,6 +96,17 @@ strumenti/            ruolo 1 – servizio "mcp"
 ```
 Le cartelle dei ruoli 2 e 3 le decidono i colleghi. `contratti/` è l'unico codice condiviso.
 
+### Blocco comune (a carico del ruolo 1, approvato 2026-11-30)
+Prima dei lavori in parallelo, il ruolo 1 costruisce:
+- `contratti/`: pacchetto Python installabile (`pip install ./contratti`) con i modelli Pydantic dei due
+  contratti e del formato di errore unico (codici compresi), più gli esempi JSON di `docs/contratti.md`
+  in `contratti/esempi/`;
+- test di contratto sugli esempi (gli esempi sono validi per i modelli); i test che un componente reale
+  produce/accetta il formato li scrive ogni ruolo nel proprio filone, importando `contratti`;
+- un `docker-compose.yml` **provvisorio** con soli `agente` e `mcp`, finché il ruolo 3 non consegna il
+  compose completo (che poi lo sostituisce). Le immagini si costruiscono con la radice del repository
+  come contesto, così possono installare `contratti/` (e, per `mcp`, il pacchetto del ruolo 2).
+
 ## 6. Agente
 
 ### 6.1 Servizio HTTP
@@ -181,9 +192,9 @@ documentati (nel codice e nel README).
   tra i risultati si sceglie il primo con `admin1 == "Friuli Venezia Giulia"`; se nessuno è in FVG →
   `LOCALITA_NON_TROVATA` (dettagli: il nome cercato).
 - Timeout esplicito (predefinito 5 s, da `.env`); timeout o errore HTTP → `SERVIZIO_NON_DISPONIBILE`,
-  sia per `meteo` sia per `distanza`. **Modifica esplicita del contratto** (da approvare): aggiungere
-  `SERVIZIO_NON_DISPONIBILE` alla riga `distanza` della tabella dei codici in `docs/contratti.md`,
-  perché anche `distanza` dipende dal geocoding di Open-Meteo.
+  sia per `meteo` sia per `distanza` (per `distanza` è una modifica esplicita del contratto,
+  approvata il 2026-11-30 e già riportata in `docs/contratti.md`; va segnalata al gruppo).
+  Codici predefiniti in Python e test devono includerla.
 
 ### 7.3 `meteo`
 - Parametri: `localita` (stringa), `data` (stringa: `AAAA-MM-GG` oppure `oggi`, `domani`,

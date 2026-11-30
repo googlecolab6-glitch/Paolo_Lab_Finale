@@ -4,7 +4,8 @@
 > sessione di Claude) parte da qui. Aggiornarlo a ogni passo importante.
 
 **Ultimo aggiornamento:** 2026-11-30
-**Fase attuale:** brainstorming concluso; **design doc del ruolo 1 in scrittura**.
+**Fase attuale:** design doc del ruolo 1 scritto e rivisto, **in attesa di approvazione**
+(`docs/superpowers/specs/2026-11-30-agente-e-strumenti-design.md`).
 **Codice scritto:** nessuno (per regola, nessun codice prima dell'approvazione del design doc).
 
 ## Divisione del lavoro (aggiornata 2026-11-30)
@@ -49,6 +50,9 @@
 | Contratto 2 (`POST /chat`, cronologia mandata dall'applicazione, agente senza stato) | ✅ approvato 2026-11-30 |
 | Date relative (strada B): `meteo` accetta `data` ISO oppure `oggi`/`domani`/`dopodomani`/giorno della settimana; risolve il codice con fuso Europe/Rome; il risultato riporta data e giorno calcolati; data di oggi nel prompt solo come informazione. Regola: giorno della settimana = prossima occorrenza **incluso oggi** (sabato detto di sabato = oggi). Scartate: A (calcolo fatto dal modello, vietato dalla traccia), C (strumento `risolvi_data` in più) | ✅ approvato 2026-11-30 |
 | Verifica citazioni (strada A): l'agente etichetta i risultati di `cerca_luoghi` del turno con `F1`, `F2`… (stesso id = stessa etichetta), il modello cita `[Fn]`, il codice tiene solo etichette esistenti, costruisce `fonti` dai risultati veri, rinumera in `[1]`, `[2]`… e rimuove le citazioni non verificabili aggiungendo una nota. Contratti invariati. Scartate: B (tutte le fonti del turno, anche non usate), C (risposta JSON, poco affidabile con modelli piccoli) | ✅ approvato 2026-11-30 |
+| Modifica contratto 1: `SERVIZIO_NON_DISPONIBILE` anche per `distanza` (geocoding) — da segnalare al gruppo | ✅ approvata 2026-11-30 |
+| Blocco comune (`contratti/` condiviso, esempi, test di contratto, compose provvisorio `agente`+`mcp`) a carico del ruolo 1 | ✅ approvato 2026-11-30 |
+| Git: si lavora su `feature/agente-e-strumenti`, si porta su `dev` con merge; `main` non si tocca | ✅ 2026-11-30 |
 | Stack (sotto), con `cerca_luoghi` integrato secondo la strada A | ✅ approvato 2026-11-30 |
 
 ## Decisione 1 – Stack (APPROVATA 2026-11-30)
