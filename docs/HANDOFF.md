@@ -4,7 +4,7 @@
 > sessione di Claude) parte da qui. Aggiornarlo a ogni passo importante.
 
 **Ultimo aggiornamento:** 2026-11-30
-**Fase attuale:** design doc del ruolo 1 scritto e rivisto, **in attesa di approvazione**
+**Fase attuale:** design doc del ruolo 1 **approvato**; piano in scrittura
 (`docs/superpowers/specs/2026-11-30-agente-e-strumenti-design.md`).
 **Codice scritto:** nessuno (per regola, nessun codice prima dell'approvazione del design doc).
 
@@ -53,6 +53,7 @@
 | Modifica contratto 1: `SERVIZIO_NON_DISPONIBILE` anche per `distanza` (geocoding) — da segnalare al gruppo | ✅ approvata 2026-11-30 |
 | Blocco comune (`contratti/` condiviso, esempi, test di contratto, compose provvisorio `agente`+`mcp`) a carico del ruolo 1 | ✅ approvato 2026-11-30 |
 | Git: si lavora su `feature/agente-e-strumenti`, si porta su `dev` con merge; `main` non si tocca | ✅ 2026-11-30 |
+| Design doc del ruolo 1 (`docs/superpowers/specs/2026-11-30-agente-e-strumenti-design.md`) | ✅ approvato 2026-11-30 |
 | Stack (sotto), con `cerca_luoghi` integrato secondo la strada A | ✅ approvato 2026-11-30 |
 
 ## Decisione 1 – Stack (APPROVATA 2026-11-30)
