@@ -3,7 +3,7 @@
 > Documento di passaggio di consegne: chi riprende il lavoro (un membro del gruppo o una nuova
 > sessione di Claude) parte da qui. Aggiornarlo a ogni passo importante.
 
-**Ultimo aggiornamento:** 2026-11-30 (Task 13)
+**Ultimo aggiornamento:** 2026-11-30 (piano completato, prima valutazione reale)
 **Fase attuale:** design doc e piano del ruolo 1 approvati; **tutti i 14 task fatti**, revisione finale
 fatta con le correzioni applicate; **resta la valutazione reale, in attesa di LM Studio**.
 - Design: `docs/superpowers/specs/2026-11-30-agente-e-strumenti-design.md`
@@ -153,7 +153,8 @@ Non esistono: Codroipo, Cormons, Duino Aurisina.
 - Il Task 14 (valutazione reale) richiede LM Studio acceso con un modello caricato (es. Qwen3 8B).
 
 ## Prossimo passo
-1. **Nuova sessione:** eseguire il piano con superpowers:subagent-driven-development dal Task 1.
+1. Scegliere come migliorare i casi falliti della prima valutazione (vedi sotto): modello più capace
+   (Qwen3 8B) e/o prompt più esplicito; poi ripetere la valutazione e confrontare.
 2. In parallelo (a cura dell'utente): mostrare `docs/contratti.md` ai colleghi — al ruolo 2 i punti
    «Da concordare» del contratto 1 e la modifica di `distanza` (`SERVIZIO_NON_DISPONIBILE`), al ruolo 3
    il contratto 2 e le variabili `.env` del ruolo 1 (spec §8).
@@ -166,3 +167,20 @@ Non esistono: Codroipo, Cormons, Duino Aurisina.
   `cd agente && ../.venv/Scripts/python -m valutazione.valuta` (variabile `URL_AGENTE`, predefinito
   `http://localhost:8000`). Il giudizio sul contenuto per le tipologie 4, 5, 6, 7 è manuale. Da ripetere dopo
   l'integrazione col RAG reale.
+
+## Prima valutazione reale (2026-11-30, `google/gemma-4-e2b`, `cerca_luoghi` finto)
+Unico modello di chat disponibile in LM Studio: `google/gemma-4-e2b` (Qwen3 8B non scaricato). Circa 60 s per
+chiamata al modello su CPU. Risultati: `agente/valutazione/risultati/2026-11-30_1614.json` (ignorato da Git).
+
+| Caso | Strumenti | Automatico | Giudizio manuale |
+|---|---|---|---|
+| T1 Cosa vedere a Udine | cerca_luoghi | ✅ | ✅ due fonti citate [1] [2], coerenti con i passaggi |
+| T2 Meteo domani a Trieste | meteo `data: "domani"` | ✅ | ✅ data non calcolata dal modello, nessuna invenzione |
+| T3 Cividale con pioggia (traccia) | solo cerca_luoghi | ❌ | ❌ non chiama `meteo` né `distanza`, nessuna fonte, chiede quale seconda località |
+| T4 Parchi acquatici a Venzone | cerca_luoghi → LOCALITA_NON_NEL_CORPUS | ✅ | ⚠️ «non ho trovato informazioni»: corretto ma con il finto prova il percorso fuori corpus |
+| T5 Cosa vedere a Codroipo | cerca_luoghi → LOCALITA_NON_NEL_CORPUS | ✅ | ⚠️ non inventa, ma non dice esplicitamente che la località non è coperta |
+| T6 «Che tempo farà?» | nessuno | ✅ | ✅ chiede la località |
+| T7 Poesia sul calcio | nessuno | ✅ | ❌ scrive la poesia invece del rifiuto motivato |
+
+Lettura: con un modello da ~2B il tool calling è corretto nei casi semplici; falliscono la richiesta
+composta (T3) e il rifiuto fuori ambito (T7). Il controllo automatico non vede T7: serve il giudizio manuale.
