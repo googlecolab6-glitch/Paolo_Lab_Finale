@@ -3,9 +3,19 @@
 > Documento di passaggio di consegne: chi riprende il lavoro (un membro del gruppo o una nuova
 > sessione di Claude) parte da qui. Aggiornarlo a ogni passo importante.
 
-**Ultimo aggiornamento:** 2026-11-24
+**Ultimo aggiornamento:** 2026-11-30
 **Fase attuale:** brainstorming, decisione 1 (stack) **proposta, in attesa di approvazione**.
 **Codice scritto:** nessuno (per regola, nessun codice prima dell'approvazione del design doc).
+
+## Divisione del lavoro (aggiornata 2026-11-30)
+- **Il RAG non si fa in questo filone di lavoro:** il ruolo 2 *Documenti e retrieval* (acquisizione da
+  Wikivoyage, pulizia, chunking, metadati, embedding, indice e strumento `cerca_luoghi`) è di un altro
+  membro del gruppo, che lo sviluppa in autonomia.
+- Qui ci si interfaccia con il RAG **solo tramite il contratto 1** (parametri e risultati di `cerca_luoghi`,
+  formato di errore): il contratto va concordato con il collega e, finché il suo modulo non è pronto,
+  si usa un `cerca_luoghi` finto che restituisce esempi conformi al contratto.
+- Scelte su database vettoriale, modello di embedding, chunking e dump vs API Wikivoyage: **decide il
+  collega**, non vanno più discusse qui.
 
 ## Documenti di riferimento
 - `docs/traccia.md`: testo completo della traccia e delle istruzioni di lavoro.
@@ -16,7 +26,8 @@
 1. **Brainstorming** (superpowers:brainstorming), una decisione alla volta, nell'ordine:
    1. Stack ← **siamo qui**
    2. Contratti tra componenti (contratto 1 `cerca_luoghi`, contratto 2 interfaccia ↔ agente), con esempi JSON, da approvare
-   3. Database vettoriale + embedding; dump vs API Wikivoyage; date relative; verifica delle citazioni nel codice
+   3. Date relative; verifica delle citazioni nel codice (database vettoriale, embedding e dump vs API
+      Wikivoyage non sono più di questo filone: li decide il collega del RAG)
 2. **Design doc** in `docs/superpowers/specs/AAAA-MM-GG-<tema>-design.md`, da approvare.
 3. **Piano** (superpowers:writing-plans): blocco comune → tre filoni paralleli (uno per ruolo, con finti
    componenti) → punti di integrazione.
@@ -28,6 +39,7 @@
 |---|---|
 | Repository: `https://github.com/googlecolab6-glitch/Paolo_Lab_Finale`, branch `main` | ✅ fatto |
 | Lingua: italiano per comunicazione e documenti; nomi strumenti come da traccia | ✅ dalla traccia |
+| RAG (ruolo 2, incluso `cerca_luoghi`) affidato a un altro membro del gruppo | ✅ 2026-11-30 |
 | Stack (sotto) | ⏳ proposta, da approvare |
 
 ## Decisione 1 – Stack (PROPOSTA, non ancora approvata)
@@ -52,6 +64,9 @@ corregga; un solo nuovo tentativo poi risposta controllata; in ultima istanza ca
 (lo script di valutazione serve anche a confrontarli).
 
 ## Ricognizione già fatta: pagine Wikivoyage (API, 2026-11-24)
+
+> Solo materiale di riferimento da passare al collega del RAG: l'elenco definitivo delle località del
+> corpus lo decide lui.
 
 Dimensione del wikitesto in byte. Tutte esistono con contenuto utile salvo dove indicato.
 
@@ -92,4 +107,6 @@ Non esistono: Codroipo, Cormons, Duino Aurisina.
 
 ## Prossimo passo
 1. Il gruppo approva (o modifica) lo stack.
-2. Claude propone i due contratti con esempi JSON di successo ed errore.
+2. Chiarire quale/i ruolo/i restano a chi lavora in questo filone (1 *Agente e strumenti*, 3 *Applicazione*).
+3. Claude propone i due contratti con esempi JSON di successo ed errore; il contratto 1 va
+   concordato con il collega del RAG.
