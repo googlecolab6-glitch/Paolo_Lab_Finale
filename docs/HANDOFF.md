@@ -209,3 +209,21 @@ Problemi emersi (decisioni da prendere con l'utente):
    avviato» (messaggio fuorviante). Proposta: predefinito più alto e messaggio distinto per il timeout.
 3. **Nome del modello**: in LM Studio l'id è `qwen/qwen3-8b`, non `qwen3-8b` (predefinito in `.env.example`).
 4. Nota positiva: con `SEZIONE_NON_VALIDA` + elenco delle sezioni Qwen3 si corregge al tentativo successivo.
+
+## Terza valutazione (2026-11-30, `qwen/qwen3-8b`, prompt rinforzato, `TIMEOUT_MODELLO_S=600`)
+Risultati: `agente/valutazione/risultati/2026-11-30_1721.json`. Nessun timeout.
+
+| Caso | Qwen3 prompt originale | Qwen3 prompt rinforzato |
+|---|---|---|
+| T1 Udine | ⚠️ luoghi inventati non citati | ✅ solo il contenuto del passaggio, citato [1] |
+| T2 Meteo Trieste | ✅ | ⚠️ corretto, ma aggiunge un marcatore inventato `[M1]` che la verifica non toglie (riconosce solo `[Fn]`) |
+| T3 Cividale (traccia) | ❌ | ❌ chiama `meteo` («sabato» ok) ma `cerca_luoghi` due volte con `sezione: "attrazioni"` (non valida, non si corregge), mai `distanza`; poi inventa luoghi e «~12 km» |
+| T4 Venzone | ✅ | ✅ dichiara la località non coperta |
+| T5 Codroipo | ⚠️ | ✅ dichiara la località non coperta, nessuna invenzione |
+| T6 Ambiguo | ✅ | ✅ |
+| T7 Poesia | ✅ | ✅ |
+
+Lettura: il prompt rinforzato elimina le invenzioni nei casi semplici (T1, T5) ma non nella richiesta composta
+(T3). Causa principale osservata in T3: il modello inventa il nome di sezione «attrazioni», riceve
+`SEZIONE_NON_VALIDA` e, senza passaggi, ricade sulle conoscenze proprie. Con il `cerca_luoghi` finto (solo
+Cividale e Udine) T3 non può comunque essere completo: la valutazione va ripetuta con `rag_fvg`.
