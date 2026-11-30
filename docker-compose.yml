@@ -1,4 +1,4 @@
-# Compose provvisorio (ruolo 1): provvisorio, verrà sostituito dal compose completo del ruolo 3.
+# Compose provvisorio (ruolo 1): verrà sostituito dal compose completo del ruolo 3.
 # Contiene solo i servizi `agente` e `mcp`; il contesto di build è la radice perché serve anche contratti/.
 services:
   agente:
