@@ -1,0 +1,175 @@
+"""Arricchimento dei metadati: mesi degli eventi, luoghi al coperto, eventi della pagina regionale.
+
+Le regole sono volutamente semplici ed esplicite (parole intere sul testo normalizzato) e vanno verificate
+su campioni del corpus reale con `esplorazione/verifica_arricchimento.py`.
+"""
+import re
+from dataclasses import dataclass, field
+from typing import Literal
+
+from rag_fvg.corpus import PAGINA_REGIONALE, Corpus, normalizza
+from rag_fvg.wikitext import Blocco, Scheda, pulisci
+
+_MESI = {
+    "gennaio": 1, "febbraio": 2, "marzo": 3, "aprile": 4, "maggio": 5, "giugno": 6,
+    "luglio": 7, "agosto": 8, "settembre": 9, "ottobre": 10, "novembre": 11, "dicembre": 12,
+}
+_STAGIONI = {"primavera": [3, 4, 5], "estate": [6, 7, 8], "autunno": [9, 10, 11], "inverno": [12, 1, 2]}
+_AGGETTIVI_STAGIONE = {  # forme aggettivali -> stagione
+    "estivo": "estate", "estiva": "estate", "estivi": "estate", "estive": "estate",
+    "primaverile": "primavera", "primaverili": "primavera",
+    "autunnale": "autunno", "autunnali": "autunno",
+    "invernale": "inverno", "invernali": "inverno",
+}
+_FESTE = {"ferragosto": 8, "epifania": 1, "natale": 12, "carnevale": 2}
+
+_NOMI_MESI = "|".join(_MESI)
+_INTERVALLO = re.compile(rf"\b(?:da|tra|fra)\s+({_NOMI_MESI})\s+(?:a|ad|al|e)\s+({_NOMI_MESI})\b")
+_PAROLA_MESE = re.compile(
+    rf"\b(?:{_NOMI_MESI}|{'|'.join(_STAGIONI)}|{'|'.join(_AGGETTIVI_STAGIONE)}|{'|'.join(_FESTE)})\b"
+)
+
+TIPI_AL_CHIUSO = {"eat", "drink", "sleep", "buy"}
+PAROLE_AL_CHIUSO = {
+    "museo", "chiesa", "chiesetta", "cappella", "pieve", "duomo", "cattedrale", "basilica", "santuario", "oratorio", "battistero", "sinagoga",
+    "tempio", "teatro", "cinema", "biblioteca", "grotta", "terme", "acquario", "aquario", "mummie",
+}
+PAROLE_ALL_APERTO = {
+    "parco", "giardino", "sentiero", "lago", "laghi", "spiaggia", "ponte", "monte", "riserva", "piazza",
+    "porta", "cascata", "passeggiata", "percorso", "pista", "falesia", "orrido", "foresta", "diga", "baia",
+    "molo", "anello", "escursione", "cimitero",
+}
+_PAROLE = re.compile(r"[a-z0-9]+")
+
+_PUNTO_ELENCO = re.compile(r"^\s*\*+\s*")
+_LINK_GREZZO = re.compile(r"\[\[(?!\s*(?:file|immagine|image|categoria|category)\s*:)([^\[\]|#]+)(?:#[^\[\]|]*)?(?:\|[^\[\]]*)?\]\]", re.IGNORECASE)
+_MAIUSC = "A-ZÀ-ÖØ-Þ"
+# Il punto e' ammesso solo in un'abbreviazione di una lettera seguita da una parola maiuscola ("S. Daniele");
+# in coda al nome ("a B.", "a N. 5.") non viene mai catturato.
+_PAROLA_NOME = rf"(?:[{_MAIUSC}]\.(?=\s+[{_MAIUSC}])|[{_MAIUSC}][\w'’-]*)"
+_CONNETTIVO = r"(?:del|della|dello|dei|degli|delle|di|d'|al|sul|sulla|in)"
+_NOME = rf"{_PAROLA_NOME}(?:\s+(?:{_CONNETTIVO}\s+)?{_PAROLA_NOME})*"
+_SEPARATORE_ELENCO = r"(?:\s*,\s*|\s+e\s+)"
+_DOPO_A = re.compile(rf"\b(?:[Aa]|[Aa]d)\s+({_NOME}(?:{_SEPARATORE_ELENCO}{_NOME})*)")
+_SPEZZA_ELENCO = re.compile(_SEPARATORE_ELENCO)
+_SEPARATORE_TITOLO = re.compile(r"\s[-\u2013\u2014]\s")
+_PAROLE_TITOLO = re.compile(r"[\w'\u2019-]+")
+_MAX_PAROLE_NOME = 4
+_MIN_LUNGHEZZA_PAROLA_SOLA = 4
+_CONNETTIVI = {"del", "della", "dello", "dei", "degli", "delle", "di", "d'", "al", "sul", "sulla", "in"}
+
+
+
+def estrai_mesi(testo: str) -> list[int]:
+    """Mesi (1-12, ordinati, senza duplicati) citati nel testo: nomi dei mesi, feste, intervalli e stagioni.
+
+    Se c'e' almeno un mese o una festa espliciti le stagioni si ignorano ("Invito di Primavera - A Gorizia in
+    marzo" -> [3]): spesso la stagione e' solo nel nome dell'evento."""
+    t = normalizza(testo)
+    espliciti: set[int] = set()
+    stagionali: set[int] = set()
+    for m in _INTERVALLO.finditer(t):
+        a, b = _MESI[m.group(1)], _MESI[m.group(2)]
+        espliciti.update(range(a, b + 1) if a <= b else [*range(a, 13), *range(1, b + 1)])  # "da novembre a febbraio"
+    for m in _PAROLA_MESE.finditer(t):
+        p = m.group(0)
+        if p in _MESI:
+            espliciti.add(_MESI[p])
+        elif p in _FESTE:
+            espliciti.add(_FESTE[p])
+        else:
+            stagionali.update(_STAGIONI[_AGGETTIVI_STAGIONE.get(p, p)])
+    return sorted(espliciti or stagionali)
+
+
+def classifica_al_coperto(scheda: Scheda) -> Literal["sì", "no", "non so"]:
+    """Dal tipo di scheda e dalle parole intere del nome. Parole "sì" e "no" insieme ("Piazza del Duomo") -> "non so"."""
+    if scheda.tipo in TIPI_AL_CHIUSO:
+        return "sì"
+    parole = set(_PAROLE.findall(normalizza(scheda.nome)))
+    al_chiuso, all_aperto = parole & PAROLE_AL_CHIUSO, parole & PAROLE_ALL_APERTO
+    if al_chiuso and not all_aperto:
+        return "sì"
+    if all_aperto and not al_chiuso:
+        return "no"
+    return "non so"
+
+
+@dataclass(frozen=True)
+class EventoRegionale:
+    testo: str
+    localita: str | None
+    luoghi_citati: list[str] = field(default_factory=list)
+    mesi: list[int] = field(default_factory=list)
+
+
+def _risolvi_con_prefissi(nome: str, corpus: Corpus) -> str | None:
+    """Il nome intero, poi i prefissi di parole dal piu' lungo ("Opicina sul Carso" -> "Opicina")."""
+    parole = nome.split()
+    for n in range(len(parole), 0, -1):
+        if n < len(parole) and parole[n - 1].lower() in _CONNETTIVI:
+            continue  # un prefisso non finisce con un connettivo ("Torre di")
+        risolto = corpus.risolvi(" ".join(parole[:n]))
+        if risolto is not None:
+            return risolto
+    return None
+
+
+def _localita_dal_titolo(testo: str, corpus: Corpus) -> str | None:
+    """Localita' nominata nel titolo dell'evento (testo prima di " - "), solo se ce n'e' una sola distinta.
+
+    Valgono solo i nomi esatti (titolo o alias di pagina), non le risoluzioni per prefisso o somiglianza, che su
+    parole comuni darebbero falsi positivi. Si cercano sequenze di parole maiuscole dalla piu' lunga alla piu' corta, senza sovrapposizioni."""
+    titolo = _SEPARATORE_TITOLO.split(testo, maxsplit=1)[0]
+    esatti = {normalizza(n) for n in corpus.localita} | set(corpus.alias)  # niente prefissi/similarita': "Valli" no
+    parole = _PAROLE_TITOLO.findall(titolo)
+    trovate: set[str] = set()
+    i = 0
+    while i < len(parole):
+        for n in range(min(_MAX_PAROLE_NOME, len(parole) - i), 0, -1):
+            gruppo = parole[i:i + n]
+            if not gruppo[0][0].isupper() or (n == 1 and len(gruppo[0]) < _MIN_LUNGHEZZA_PAROLA_SOLA):
+                continue
+            nome = " ".join(gruppo)
+            risolto = corpus.risolvi(nome) if normalizza(nome) in esatti else None
+            if risolto is not None and risolto != PAGINA_REGIONALE:
+                trovate.add(risolto)
+                i += n - 1
+                break
+        i += 1
+    return trovate.pop() if len(trovate) == 1 else None
+
+
+def dividi_eventi_regionali(blocco: Blocco, corpus: Corpus) -> list[EventoRegionale]:
+    """Una voce per riga dell'elenco puntato.
+
+    `localita`: il primo link o nome dopo "A"/"ad" che il corpus riconosce (anche come prefisso: "Opicina sul
+    Carso" -> Opicina; un elenco "A Cormons e Gorizia" si spezza se il nome intero non si riconosce); se manca,
+    la localita' unica nominata nel titolo. I nomi dopo "A"/"ad" non riconosciuti restano in `luoghi_citati`."""
+    eventi = []
+    for riga in blocco.testo.splitlines():
+        if not _PUNTO_ELENCO.match(riga):
+            continue
+        grezza = _PUNTO_ELENCO.sub("", riga).strip()
+        testo = pulisci(grezza)
+        if not testo:
+            continue
+        localita = None
+        for nome in (m.group(1).strip() for m in _LINK_GREZZO.finditer(grezza)):
+            localita = localita or corpus.risolvi(nome)
+        citati: list[str] = []
+        for m in _DOPO_A.finditer(testo):
+            intero = m.group(1).strip()
+            risolto = corpus.risolvi(intero)  # "Erto e Casso" e' una localita' con la "e" nel nome
+            nomi = [intero] if risolto else _SPEZZA_ELENCO.split(intero)
+            for nome in nomi:
+                risolto = risolto or _risolvi_con_prefissi(nome, corpus)
+                if risolto is not None:
+                    localita = localita or risolto
+                elif nome not in citati:
+                    citati.append(nome)
+                risolto = None
+        if localita is None:
+            localita = _localita_dal_titolo(testo, corpus)
+        eventi.append(EventoRegionale(testo, localita, citati, estrai_mesi(testo)))
+    return eventi
