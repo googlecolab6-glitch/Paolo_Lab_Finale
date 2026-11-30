@@ -3,20 +3,36 @@
 > Documento di passaggio di consegne: chi riprende il lavoro (un membro del gruppo o una nuova
 > sessione di Claude) parte da qui. Aggiornarlo a ogni passo importante.
 
-**Ultimo aggiornamento:** 2026-11-24
-**Fase attuale:** brainstorming, decisione 1 (stack) **proposta, in attesa di approvazione**.
+**Ultimo aggiornamento:** 2026-11-30
+**Fase attuale:** brainstorming concluso; **design doc del ruolo 1 in scrittura**.
 **Codice scritto:** nessuno (per regola, nessun codice prima dell'approvazione del design doc).
+
+## Divisione del lavoro (aggiornata 2026-11-30)
+- **Il RAG non si fa in questo filone di lavoro:** il ruolo 2 *Documenti e retrieval* (acquisizione da
+  Wikivoyage, pulizia, chunking, metadati, embedding, indice e strumento `cerca_luoghi`) è di un altro
+  membro del gruppo, che lo sviluppa in autonomia.
+- Qui ci si interfaccia con il RAG **solo tramite il contratto 1** (parametri e risultati di `cerca_luoghi`,
+  formato di errore): il contratto va concordato con il collega e, finché il suo modulo non è pronto,
+  si usa un `cerca_luoghi` finto che restituisce esempi conformi al contratto.
+- In questo filone si segue **solo il ruolo 1 *Agente e strumenti*** (ciclo dell'agente, istruzioni di
+  sistema, server MCP, strumenti `meteo` e `distanza`). Il ruolo 3 *Applicazione* (interfaccia, database
+  conversazioni, Docker Compose) è di un altro membro: ci si interfaccia tramite il contratto 2, con
+  un'interfaccia/client finto per i test.
+- Scelte su database vettoriale, modello di embedding, chunking e dump vs API Wikivoyage: **decide il
+  collega**, non vanno più discusse qui.
 
 ## Documenti di riferimento
 - `docs/traccia.md`: testo completo della traccia e delle istruzioni di lavoro.
+- `docs/contratti.md`: i due contratti approvati, con esempi JSON.
 - `CLAUDE.md`: regole di lavoro per Claude (bozza, da completare dal gruppo).
 - `README.md`: README iniziale (da completare man mano).
 
 ## Flusso di lavoro concordato
 1. **Brainstorming** (superpowers:brainstorming), una decisione alla volta, nell'ordine:
-   1. Stack ← **siamo qui**
-   2. Contratti tra componenti (contratto 1 `cerca_luoghi`, contratto 2 interfaccia ↔ agente), con esempi JSON, da approvare
-   3. Database vettoriale + embedding; dump vs API Wikivoyage; date relative; verifica delle citazioni nel codice
+   1. Stack ✅ approvato 2026-11-30
+   2. Contratti tra componenti ✅ approvati 2026-11-30, in `docs/contratti.md`: (contratto 1 `cerca_luoghi`, contratto 2 interfaccia ↔ agente), con esempi JSON, da approvare
+   3. ✅ Date relative; verifica delle citazioni nel codice (database vettoriale, embedding e dump vs API
+      Wikivoyage non sono più di questo filone: li decide il collega del RAG)
 2. **Design doc** in `docs/superpowers/specs/AAAA-MM-GG-<tema>-design.md`, da approvare.
 3. **Piano** (superpowers:writing-plans): blocco comune → tre filoni paralleli (uno per ruolo, con finti
    componenti) → punti di integrazione.
@@ -28,9 +44,21 @@
 |---|---|
 | Repository: `https://github.com/googlecolab6-glitch/Paolo_Lab_Finale`, branch `main` | ✅ fatto |
 | Lingua: italiano per comunicazione e documenti; nomi strumenti come da traccia | ✅ dalla traccia |
-| Stack (sotto) | ⏳ proposta, da approvare |
+| RAG (ruolo 2, incluso `cerca_luoghi`) affidato a un altro membro del gruppo | ✅ 2026-11-30 |
+| Contratto 1 (`cerca_luoghi` + formato di errore unico `{ok:false, errore:{codice,messaggio,dettagli}}`), come proposto in conversazione; da mostrare al collega del RAG (formato `id`, nomi sezioni) | ✅ approvato 2026-11-30 |
+| Contratto 2 (`POST /chat`, cronologia mandata dall'applicazione, agente senza stato) | ✅ approvato 2026-11-30 |
+| Date relative (strada B): `meteo` accetta `data` ISO oppure `oggi`/`domani`/`dopodomani`/giorno della settimana; risolve il codice con fuso Europe/Rome; il risultato riporta data e giorno calcolati; data di oggi nel prompt solo come informazione. Regola: giorno della settimana = prossima occorrenza **incluso oggi** (sabato detto di sabato = oggi). Scartate: A (calcolo fatto dal modello, vietato dalla traccia), C (strumento `risolvi_data` in più) | ✅ approvato 2026-11-30 |
+| Verifica citazioni (strada A): l'agente etichetta i risultati di `cerca_luoghi` del turno con `F1`, `F2`… (stesso id = stessa etichetta), il modello cita `[Fn]`, il codice tiene solo etichette esistenti, costruisce `fonti` dai risultati veri, rinumera in `[1]`, `[2]`… e rimuove le citazioni non verificabili aggiungendo una nota. Contratti invariati. Scartate: B (tutte le fonti del turno, anche non usate), C (risposta JSON, poco affidabile con modelli piccoli) | ✅ approvato 2026-11-30 |
+| Stack (sotto), con `cerca_luoghi` integrato secondo la strada A | ✅ approvato 2026-11-30 |
 
-## Decisione 1 – Stack (PROPOSTA, non ancora approvata)
+## Decisione 1 – Stack (APPROVATA 2026-11-30)
+
+**Integrazione del RAG (strada A, approvata):** il server MCP del ruolo 1 importa il pacchetto Python del
+collega (`rag_fvg`) ed espone `cerca_luoghi` accanto a `meteo` e `distanza`: un solo server, un solo container
+`mcp`. Il punto di contatto è una funzione Python che restituisce il formato del contratto 1.
+Scartata la strada B (server MCP separato del collega, agente collegato a due server): un container e una
+connessione in più senza vantaggi per un prototipo.
+
 
 | Scelta | Proposta | Motivo |
 |---|---|---|
@@ -52,6 +80,9 @@ corregga; un solo nuovo tentativo poi risposta controllata; in ultima istanza ca
 (lo script di valutazione serve anche a confrontarli).
 
 ## Ricognizione già fatta: pagine Wikivoyage (API, 2026-11-24)
+
+> Solo materiale di riferimento da passare al collega del RAG: l'elenco definitivo delle località del
+> corpus lo decide lui.
 
 Dimensione del wikitesto in byte. Tutte esistono con contenuto utile salvo dove indicato.
 
@@ -91,5 +122,5 @@ Non esistono: Codroipo, Cormons, Duino Aurisina.
   Finché non è risolto, i commit restano solo in locale.
 
 ## Prossimo passo
-1. Il gruppo approva (o modifica) lo stack.
-2. Claude propone i due contratti con esempi JSON di successo ed errore.
+1. Mostrare `docs/contratti.md` ai colleghi: al ruolo 2 i punti «Da concordare» del contratto 1, al ruolo 3 il contratto 2.
+2. Design doc del ruolo 1, poi piano.
