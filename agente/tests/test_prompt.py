@@ -14,3 +14,21 @@ def test_prompt_regole():
     for atteso in ["[F1]", "linea d'aria", "cerca_luoghi", "meteo",
                    "LOCALITA_NON_NEL_CORPUS", "possono non essere aggiornati"]:
         assert atteso in p
+
+
+def test_prompt_solo_dai_passaggi():
+    p = prompt_di_sistema(date(2026, 12, 5))
+    assert "solo dai passaggi" in p
+    assert "conoscenze proprie" in p
+
+
+def test_prompt_distanza_vicine_e_divieto_di_stimare():
+    p = prompt_di_sistema(date(2026, 12, 5))
+    assert "vicin" in p and "`distanza`" in p
+    assert "mai distanze" in p
+
+
+def test_prompt_richiesta_con_giorno_e_visita():
+    p = prompt_di_sistema(date(2026, 12, 5))
+    assert "giorno e una visita" in p
+    assert "senza filtro di località" in p

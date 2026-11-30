@@ -58,7 +58,7 @@ Esempio di richiesta che il sistema deve gestire end-to-end:
 2. Avviare **LM Studio sull'host** con il server locale attivo (porta 1234) e caricare un modello con buon
    tool calling: suggerito **Qwen3 8B** (alternative: Qwen2.5 7B Instruct, Llama 3.1 8B Instruct).
    Dai container LM Studio si raggiunge come `host.docker.internal` (già impostato in `LMSTUDIO_URL`).
-3. Adattare `.env` se serve: `MODELLO` deve coincidere col nome del modello caricato in LM Studio.
+3. Adattare `.env` se serve: `MODELLO` deve coincidere col nome del modello caricato in LM Studio (predefinito `qwen/qwen3-8b`).
    Ogni variabile è commentata in `.env.example` (indirizzo di LM Studio, temperatura, numero massimo di
    iterazioni dell'agente, timeout, indirizzo del server MCP, agente finto, `cerca_luoghi` finto).
 
@@ -140,14 +140,16 @@ PYTHONIOENCODING=utf-8 .venv/Scripts/python -m pytest contratti/tests strumenti/
   docker compose up -d
   cd agente && ../.venv/Scripts/python -m valutazione.valuta
   ```
-  L'indirizzo dell'agente si cambia con `URL_AGENTE` (predefinito `http://localhost:8000`). I risultati
+  L'indirizzo dell'agente si cambia con `URL_AGENTE` (predefinito `http://localhost:8000`); il tempo massimo per caso con `TIMEOUT_VALUTAZIONE_S` (secondi, predefinito 3600). I risultati
   finiscono in `agente/valutazione/risultati/`; le tipologie 4, 5, 6 e 7 vanno giudicate a mano.
 - **Limite del cerca_luoghi finto:** finché è attivo (`CERCA_LUOGHI_FINTO=1`) conosce solo Cividale del
   Friuli e Udine, quindi i risultati valgono solo per queste; il caso T4 (Venzone, «nessuna evidenza»)
   prova allora il percorso «località fuori corpus». Lo script lo ricorda all'avvio.
 - **Tempi massimi:** un turno può durare fino a `MAX_ITERAZIONI` × `TIMEOUT_MODELLO_S` (predefiniti
-  6 × 120 s = 720 s). Lo script di valutazione attende 300 s per caso: chi realizza il client (ruolo 3)
-  deve prevedere un timeout adeguato.
+  6 × 600 s = 3600 s). Lo script di valutazione attende `TIMEOUT_VALUTAZIONE_S` secondi per caso (predefinito
+  3600): chi realizza il client (ruolo 3) deve prevedere un timeout adeguato. Se il modello non risponde
+  entro `TIMEOUT_MODELLO_S` l'errore resta `MODELLO_NON_RAGGIUNGIBILE`, ma il messaggio dice che il tempo
+  massimo è scaduto (non che LM Studio è spento).
 
 ## Località coperte
 

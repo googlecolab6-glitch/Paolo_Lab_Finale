@@ -75,8 +75,8 @@ def test_richiesta_malformata():
 def test_config_predefinita():
     c = carica_config({})
     assert c.max_iterazioni == 6 and c.mcp_url == "http://mcp:8001/mcp"
-    assert c.lmstudio_url == "http://host.docker.internal:1234/v1" and c.modello == "qwen3-8b"
-    assert c.temperatura == 0.2 and c.timeout_modello_s == 120 and c.agente_finto is False
+    assert c.lmstudio_url == "http://host.docker.internal:1234/v1" and c.modello == "qwen/qwen3-8b"
+    assert c.temperatura == 0.2 and c.timeout_modello_s == 600 and c.agente_finto is False
     c = carica_config({"MAX_ITERAZIONI": "3", "AGENTE_FINTO": "1"})
     assert c.max_iterazioni == 3 and c.agente_finto is True
     assert carica_config({"AGENTE_FINTO": "Si"}).agente_finto is True

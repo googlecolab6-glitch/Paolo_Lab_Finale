@@ -12,7 +12,7 @@ from datetime import date
 from contratti import (CodiceErrore, ChiamataStrumento, Errore, RichiestaChat, RispostaChat, errore)
 
 from agente_fvg.citazioni import RegistroFonti
-from agente_fvg.modello import ChiamataRichiesta, Modello, ModelloNonRaggiungibile
+from agente_fvg.modello import ChiamataRichiesta, Modello, ModelloLento, ModelloNonRaggiungibile
 from agente_fvg.prompt import prompt_di_sistema
 from agente_fvg.strumenti_mcp import Strumenti
 
@@ -22,6 +22,10 @@ RISPOSTA_LIMITE = (
     "piccole, per esempio una località o un aspetto alla volta."
 )
 MESSAGGIO_MODELLO_SPENTO = "Il modello linguistico non risponde. Verifica che LM Studio sia avviato."
+MESSAGGIO_MODELLO_LENTO = (
+    "Il modello linguistico non ha risposto entro il tempo massimo (TIMEOUT_MODELLO_S). "
+    "Con modelli grandi su CPU può servire un valore più alto."
+)
 MESSAGGIO_ERRORE_INTERNO = "Si è verificato un errore interno durante l'elaborazione della richiesta."
 
 log = logging.getLogger("agente_fvg")
@@ -33,6 +37,8 @@ async def esegui_turno(richiesta: RichiestaChat, modello: Modello, strumenti: St
                        max_iterazioni: int, oggi: date) -> RispostaChat:
     try:
         return await _ciclo(richiesta, modello, strumenti, max_iterazioni, oggi)
+    except ModelloLento:  # prima della classe madre, altrimenti non verrebbe mai raggiunta
+        return _fallita(CodiceErrore.MODELLO_NON_RAGGIUNGIBILE, MESSAGGIO_MODELLO_LENTO)
     except ModelloNonRaggiungibile:
         return _fallita(CodiceErrore.MODELLO_NON_RAGGIUNGIBILE, MESSAGGIO_MODELLO_SPENTO)
     except Exception:

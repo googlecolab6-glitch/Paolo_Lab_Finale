@@ -75,10 +75,12 @@ def main() -> int:
           "del Friuli e Udine; il caso T4 (Venzone, «nessuna evidenza») verifica allora il percorso "
           "«località fuori corpus», non quello «nessun risultato».")
     url = os.environ.get("URL_AGENTE", "http://localhost:8000").rstrip("/")
+    # Un turno può fare fino a MAX_ITERAZIONI chiamate da TIMEOUT_MODELLO_S: il tetto per caso è molto largo.
+    timeout_s = int(os.environ.get("TIMEOUT_VALUTAZIONE_S", "3600"))
     casi = json.loads((CARTELLA / "casi.json").read_text(encoding="utf-8"))
     righe = []
     for caso in casi:
-        with httpx.Client(timeout=300) as client:  # timeout largo: modello locale su CPU
+        with httpx.Client(timeout=timeout_s) as client:
             risposta = chiedi_all_agente(client, url, caso)
         righe.append({"caso": caso, "risposta": risposta, "valutazione": valuta_caso(caso, risposta)})
 

@@ -84,3 +84,39 @@ def test_agente_che_risponde_422_o_non_raggiungibile():
 def test_tipologia_5_da_valutare_a_mano():
     caso = {**CASO_3, "tipologia": 5}
     assert valuta_caso(caso, risposta(["meteo", "cerca_luoghi", "distanza"]))["da_valutare_a_mano"] is True
+
+
+def _timeout_usato_da_main(monkeypatch, tmp_path, ambiente):
+    """Esegue main() con httpx.Client finto e restituisce i timeout con cui è stato creato."""
+    import valutazione.valuta as valuta
+
+    timeout_visti = []
+
+    class ClientFinto:
+        def __init__(self, timeout):
+            timeout_visti.append(timeout)
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+    monkeypatch.delenv("TIMEOUT_VALUTAZIONE_S", raising=False)
+    for k, v in ambiente.items():
+        monkeypatch.setenv(k, v)
+    monkeypatch.setattr(valuta.httpx, "Client", ClientFinto)
+    monkeypatch.setattr(valuta, "chiedi_all_agente", lambda c, u, caso: {"ok": False})
+    monkeypatch.setattr(valuta, "CARTELLA", tmp_path)
+    (tmp_path / "casi.json").write_text(
+        (Path(__file__).parent.parent / "valutazione" / "casi.json").read_text(encoding="utf-8"), encoding="utf-8")
+    valuta.main()
+    return set(timeout_visti)
+
+
+def test_timeout_valutazione_predefinito(monkeypatch, tmp_path):
+    assert _timeout_usato_da_main(monkeypatch, tmp_path, {}) == {3600}
+
+
+def test_timeout_valutazione_da_variabile(monkeypatch, tmp_path):
+    assert _timeout_usato_da_main(monkeypatch, tmp_path, {"TIMEOUT_VALUTAZIONE_S": "900"}) == {900}

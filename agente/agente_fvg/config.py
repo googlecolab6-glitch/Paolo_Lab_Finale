@@ -18,15 +18,18 @@ class Config:
 def carica_config(env: Mapping[str, str] = os.environ) -> Config:
     """Legge le variabili d'ambiente con i predefiniti della spec.
 
+    Il timeout del modello è alto (600 s) perché Qwen3 su CPU ragiona a lungo: misurati 3 min 50 s
+    per un turno con un solo strumento.
+
     Un valore numerico non valido solleva ValueError: scelta voluta (fail fast), l'errore
     di configurazione si vede subito all'avvio e non alla prima richiesta.
     """
     return Config(
         lmstudio_url=env.get("LMSTUDIO_URL", "http://host.docker.internal:1234/v1"),
-        modello=env.get("MODELLO", "qwen3-8b"),
+        modello=env.get("MODELLO", "qwen/qwen3-8b"),
         temperatura=float(env.get("TEMPERATURA", "0.2")),
         max_iterazioni=int(env.get("MAX_ITERAZIONI", "6")),
-        timeout_modello_s=float(env.get("TIMEOUT_MODELLO_S", "120")),
+        timeout_modello_s=float(env.get("TIMEOUT_MODELLO_S", "600")),
         mcp_url=env.get("MCP_URL", "http://mcp:8001/mcp"),
         agente_finto=env.get("AGENTE_FINTO", "0").strip().lower() in ("1", "true", "si"),
     )

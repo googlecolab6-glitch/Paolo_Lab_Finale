@@ -69,6 +69,7 @@ Alla radice: `docker-compose.yml` provvisorio (`agente` + `mcp`) e `.env.example
 | Dipendenza `mcp<2` fissata: il codice usa l'API v1 dell'SDK (`FastMCP`, `streamablehttp_client`) | ✅ 2026-11-30 |
 | Dipendenza `tzdata` (fuso Europe/Rome con `zoneinfo` anche su Windows e nelle immagini slim) | ✅ 2026-11-30 |
 | Installazione editabile in modalità `compat` (`--config-settings editable_mode=compat`): con quella predefinita, pytest dalla radice importa la cartella `contratti/` come pacchetto-namespace vuoto | ✅ 2026-11-30 |
+| Dopo la valutazione reale: prompt più rigido (informazioni solo dai passaggi, `distanza` per le località vicine, mai stimare distanze), `TIMEOUT_MODELLO_S`=600, messaggio distinto per timeout (`ModelloLento`, stesso codice errore), `TIMEOUT_VALUTAZIONE_S`=3600, `MODELLO`=`qwen/qwen3-8b` | ✅ approvato dall'utente 2026-11-30 |
 | Un commit locale per task, autorizzato dall'utente il 2026-11-30 (merge su `dev` a fine blocco); push sempre solo su richiesta | ✅ 2026-11-30 |
 
 ## Decisione 1 – Stack (APPROVATA 2026-11-30)
