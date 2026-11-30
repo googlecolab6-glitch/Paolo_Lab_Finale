@@ -1,0 +1,925 @@
+{
+ "dump": {
+  "sha256_ok": true,
+  "pagine_ns0": 16403,
+  "articoli": 13891,
+  "redirect": 2512,
+  "articoli_vuoti": 0,
+  "titoli_duplicati": 0,
+  "secondi_lettura": 7.9
+ },
+ "chunking": {
+  "150/0.15": {
+   "token": 150,
+   "overlap": 0.15,
+   "statistiche": {
+    "totali": 3513,
+    "schede": 2110,
+    "testo": 1403,
+    "parole_testo": {
+     "min": 1,
+     "mediana": 28,
+     "p95": 142,
+     "max": 150,
+     "n": 1403
+    },
+    "parole_schede": {
+     "min": 1,
+     "mediana": 9.0,
+     "p95": 128,
+     "max": 864,
+     "n": 2110
+    },
+    "testo_sotto_20_parole": 538
+   },
+   "attesi": {
+    "esiti": {
+     "intero": 70
+    },
+    "non_interi": []
+   }
+  },
+  "250/0.15": {
+   "token": 250,
+   "overlap": 0.15,
+   "statistiche": {
+    "totali": 3367,
+    "schede": 2110,
+    "testo": 1257,
+    "parole_testo": {
+     "min": 1,
+     "mediana": 23,
+     "p95": 212,
+     "max": 250,
+     "n": 1257
+    },
+    "parole_schede": {
+     "min": 1,
+     "mediana": 9.0,
+     "p95": 128,
+     "max": 864,
+     "n": 2110
+    },
+    "testo_sotto_20_parole": 538
+   },
+   "attesi": {
+    "esiti": {
+     "intero": 70
+    },
+    "non_interi": []
+   }
+  },
+  "250/0.0": {
+   "token": 250,
+   "overlap": 0.0,
+   "statistiche": {
+    "totali": 3360,
+    "schede": 2110,
+    "testo": 1250,
+    "parole_testo": {
+     "min": 1,
+     "mediana": 23.0,
+     "p95": 202,
+     "max": 250,
+     "n": 1250
+    },
+    "parole_schede": {
+     "min": 1,
+     "mediana": 9.0,
+     "p95": 128,
+     "max": 864,
+     "n": 2110
+    },
+    "testo_sotto_20_parole": 539
+   },
+   "attesi": {
+    "esiti": {
+     "intero": 70
+    },
+    "non_interi": []
+   }
+  },
+  "350/0.15": {
+   "token": 350,
+   "overlap": 0.15,
+   "statistiche": {
+    "totali": 3317,
+    "schede": 2110,
+    "testo": 1207,
+    "parole_testo": {
+     "min": 1,
+     "mediana": 22,
+     "p95": 261,
+     "max": 350,
+     "n": 1207
+    },
+    "parole_schede": {
+     "min": 1,
+     "mediana": 9.0,
+     "p95": 128,
+     "max": 864,
+     "n": 2110
+    },
+    "testo_sotto_20_parole": 538
+   },
+   "attesi": {
+    "esiti": {
+     "intero": 70
+    },
+    "non_interi": []
+   }
+  },
+  "700/0.15": {
+   "token": 700,
+   "overlap": 0.15,
+   "statistiche": {
+    "totali": 3285,
+    "schede": 2110,
+    "testo": 1175,
+    "parole_testo": {
+     "min": 1,
+     "mediana": 21,
+     "p95": 244,
+     "max": 685,
+     "n": 1175
+    },
+    "parole_schede": {
+     "min": 1,
+     "mediana": 9.0,
+     "p95": 128,
+     "max": 864,
+     "n": 2110
+    },
+    "testo_sotto_20_parole": 538
+   },
+   "attesi": {
+    "esiti": {
+     "intero": 70
+    },
+    "non_interi": []
+   }
+  },
+  "1000/0.15": {
+   "token": 1000,
+   "overlap": 0.15,
+   "statistiche": {
+    "totali": 3281,
+    "schede": 2110,
+    "testo": 1171,
+    "parole_testo": {
+     "min": 1,
+     "mediana": 21,
+     "p95": 232,
+     "max": 962,
+     "n": 1171
+    },
+    "parole_schede": {
+     "min": 1,
+     "mediana": 9.0,
+     "p95": 128,
+     "max": 864,
+     "n": 2110
+    },
+    "testo_sotto_20_parole": 538
+   },
+   "attesi": {
+    "esiti": {
+     "intero": 70
+    },
+    "non_interi": []
+   }
+  }
+ },
+ "schede": {
+  "schede_nel_grezzo": 2342,
+  "schede_estratte": 2340,
+  "pagine_con_differenze": [
+   {
+    "pagina": "Tramonti di Sopra",
+    "nel_grezzo": 14,
+    "estratte": 13
+   },
+   {
+    "pagina": "Lignano Pineta",
+    "nel_grezzo": 24,
+    "estratte": 23
+   }
+  ],
+  "lat_scritte": 1993,
+  "lat_lette": 1987,
+  "lat_non_lette_esempi": [
+   {
+    "pagina": "Val Rosandra",
+    "valore": "45.624°N"
+   },
+   {
+    "pagina": "Val Rosandra",
+    "valore": "45.624°N"
+   },
+   {
+    "pagina": "Monfalcone",
+    "valore": "45.808679°"
+   },
+   {
+    "pagina": "Monfalcone",
+    "valore": "45.799039°"
+   },
+   {
+    "pagina": "Clauzetto",
+    "valore": "46.245776, 12.887173"
+   },
+   {
+    "pagina": "Travesio",
+    "valore": "46°11′52N"
+   }
+  ],
+  "chunk_con_residui": {
+   "template {{ }}": 3,
+   "link [[ ]]": 0,
+   "tag html": 0,
+   "grassetto/corsivo ''": 0,
+   "titolo ==": 0,
+   "tabella {| |}": 0,
+   "entita' &...;": 0
+  },
+  "esempi_residui": {
+   "template {{ }}": [
+    {
+     "id": "Tramonti_di_Sopra#Cosa_vedere#2",
+     "estratto": "Tramonti di Sopra › Cosa vedere * {{see | nome=Lago di Cà Selva | alt= | sito= | email"
+    },
+    {
+     "id": "Tramonti_di_Sopra#Cosa_vedere#6",
+     "estratto": " strada che porta al più discosto lago di Cà Zul. }}"
+    },
+    {
+     "id": "Lignano_Pineta#Cosa_fare#5",
+     "estratto": "Lignano Pineta › Cosa fare * {{do | nome=Centro Benessere Fra i Pini | alt= | sit"
+    }
+   ],
+   "link [[ ]]": [],
+   "tag html": [],
+   "grassetto/corsivo ''": [],
+   "titolo ==": [],
+   "tabella {| |}": [],
+   "entita' &...;": []
+  },
+  "chunk_totali": 3367
+ },
+ "localita": {
+  "localita_corpus": 135,
+  "localita_nel_set": 34,
+  "mancanti": [],
+  "filtri_del_set": [
+   {
+    "id": "q01",
+    "valore": "Cividale del Friuli",
+    "risolto": "Cividale del Friuli",
+    "via": "esatto",
+    "esito_domanda": "risultati",
+    "ok": true
+   },
+   {
+    "id": "q02",
+    "valore": "Udine",
+    "risolto": "Udine",
+    "via": "esatto",
+    "esito_domanda": "risultati",
+    "ok": true
+   },
+   {
+    "id": "q03",
+    "valore": "Pordenone",
+    "risolto": "Pordenone",
+    "via": "esatto",
+    "esito_domanda": "risultati",
+    "ok": true
+   },
+   {
+    "id": "q04",
+    "valore": "Trieste",
+    "risolto": "Trieste",
+    "via": "esatto",
+    "esito_domanda": "risultati",
+    "ok": true
+   },
+   {
+    "id": "q05",
+    "valore": "Cividale del Friuli",
+    "risolto": "Cividale del Friuli",
+    "via": "esatto",
+    "esito_domanda": "risultati",
+    "ok": true
+   },
+   {
+    "id": "q06",
+    "valore": "Trst",
+    "risolto": "Trieste",
+    "via": "alias",
+    "esito_domanda": "risultati",
+    "ok": true
+   },
+   {
+    "id": "q07",
+    "valore": "Trieste",
+    "risolto": "Trieste",
+    "via": "esatto",
+    "esito_domanda": "risultati",
+    "ok": true
+   },
+   {
+    "id": "q09",
+    "valore": "Lignano Sabbiadoro",
+    "risolto": "Lignano Sabbiadoro",
+    "via": "esatto",
+    "esito_domanda": "risultati",
+    "ok": true
+   },
+   {
+    "id": "q11",
+    "valore": "Aquileia",
+    "risolto": "Aquileia",
+    "via": "esatto",
+    "esito_domanda": "risultati",
+    "ok": true
+   },
+   {
+    "id": "q15",
+    "valore": "Trieste",
+    "risolto": "Trieste",
+    "via": "esatto",
+    "esito_domanda": "risultati",
+    "ok": true
+   },
+   {
+    "id": "q16",
+    "valore": "Trieste",
+    "risolto": "Trieste",
+    "via": "esatto",
+    "esito_domanda": "risultati",
+    "ok": true
+   },
+   {
+    "id": "q17",
+    "valore": "Venzone",
+    "risolto": "Venzone",
+    "via": "esatto",
+    "esito_domanda": "risultati",
+    "ok": true
+   },
+   {
+    "id": "q20",
+    "valore": "gorizzia",
+    "risolto": "Gorizia",
+    "via": "somiglianza",
+    "esito_domanda": "risultati",
+    "ok": true
+   },
+   {
+    "id": "q21",
+    "valore": "Cormons",
+    "risolto": null,
+    "via": "nessuno",
+    "esito_domanda": "localita_non_coperta",
+    "ok": true
+   },
+   {
+    "id": "q22",
+    "valore": "Bled",
+    "risolto": null,
+    "via": "nessuno",
+    "esito_domanda": "localita_non_coperta",
+    "ok": true
+   },
+   {
+    "id": "q23",
+    "valore": "Venezia",
+    "risolto": "Venezia Giulia",
+    "via": "prefisso",
+    "esito_domanda": "localita_non_coperta",
+    "ok": false
+   },
+   {
+    "id": "q29",
+    "valore": "Grado",
+    "risolto": "Grado (Italia)",
+    "via": "alias",
+    "esito_domanda": "risultati",
+    "ok": true
+   },
+   {
+    "id": "q30",
+    "valore": "Trieste",
+    "risolto": "Trieste",
+    "via": "esatto",
+    "esito_domanda": "risultati",
+    "ok": true
+   },
+   {
+    "id": "q31",
+    "valore": "Maniago",
+    "risolto": "Maniago",
+    "via": "esatto",
+    "esito_domanda": "risultati",
+    "ok": true
+   },
+   {
+    "id": "q39",
+    "valore": "Palmanova",
+    "risolto": "Palmanova",
+    "via": "esatto",
+    "esito_domanda": "risultati",
+    "ok": true
+   },
+   {
+    "id": "q43",
+    "valore": "Cividale del Friuli",
+    "risolto": "Cividale del Friuli",
+    "via": "esatto",
+    "esito_domanda": "risultati",
+    "ok": true
+   },
+   {
+    "id": "q45",
+    "valore": "Pordenone",
+    "risolto": "Pordenone",
+    "via": "esatto",
+    "esito_domanda": "nessun_risultato",
+    "ok": true
+   },
+   {
+    "id": "q46",
+    "valore": "Trieste",
+    "risolto": "Trieste",
+    "via": "esatto",
+    "esito_domanda": "risultati",
+    "ok": true
+   },
+   {
+    "id": "q48",
+    "valore": "Friuli-Venezia Giulia",
+    "risolto": "Friuli-Venezia Giulia",
+    "via": "esatto",
+    "esito_domanda": "risultati",
+    "ok": true
+   },
+   {
+    "id": "q49",
+    "valore": "Trieste",
+    "risolto": "Trieste",
+    "via": "esatto",
+    "esito_domanda": "risultati",
+    "ok": true
+   },
+   {
+    "id": "q51",
+    "valore": "sauris",
+    "risolto": "Sauris",
+    "via": "esatto",
+    "esito_domanda": "risultati",
+    "ok": true
+   }
+  ],
+  "varianti": [
+   {
+    "variante": "udine",
+    "atteso": "Udine",
+    "tipo": "minuscole",
+    "risolto": "Udine",
+    "via": "esatto",
+    "ok": true,
+    "suggerimenti": []
+   },
+   {
+    "variante": "TRIESTE",
+    "atteso": "Trieste",
+    "tipo": "minuscole",
+    "risolto": "Trieste",
+    "via": "esatto",
+    "ok": true,
+    "suggerimenti": []
+   },
+   {
+    "variante": "Cividale",
+    "atteso": "Cividale del Friuli",
+    "tipo": "accorciato",
+    "risolto": "Cividale del Friuli",
+    "via": "prefisso",
+    "ok": true,
+    "suggerimenti": []
+   },
+   {
+    "variante": "Gemona",
+    "atteso": "Gemona del Friuli",
+    "tipo": "accorciato",
+    "risolto": "Gemona del Friuli",
+    "via": "prefisso",
+    "ok": true,
+    "suggerimenti": []
+   },
+   {
+    "variante": "San Daniele",
+    "atteso": "San Daniele del Friuli",
+    "tipo": "accorciato",
+    "risolto": "San Daniele del Friuli",
+    "via": "prefisso",
+    "ok": true,
+    "suggerimenti": []
+   },
+   {
+    "variante": "Gradisca",
+    "atteso": "Gradisca d'Isonzo",
+    "tipo": "accorciato",
+    "risolto": "Gradisca d'Isonzo",
+    "via": "prefisso",
+    "ok": true,
+    "suggerimenti": []
+   },
+   {
+    "variante": "Cervignano",
+    "atteso": "Cervignano del Friuli",
+    "tipo": "accorciato",
+    "risolto": "Cervignano del Friuli",
+    "via": "prefisso",
+    "ok": true,
+    "suggerimenti": []
+   },
+   {
+    "variante": "Grado",
+    "atteso": "Grado (Italia)",
+    "tipo": "alias",
+    "risolto": "Grado (Italia)",
+    "via": "alias",
+    "ok": true,
+    "suggerimenti": []
+   },
+   {
+    "variante": "Lignano",
+    "atteso": "Lignano Sabbiadoro",
+    "tipo": "alias",
+    "risolto": "Lignano Sabbiadoro",
+    "via": "alias",
+    "ok": true,
+    "suggerimenti": []
+   },
+   {
+    "variante": "Ampezzo",
+    "atteso": "Ampezzo (Italia)",
+    "tipo": "alias",
+    "risolto": "Ampezzo (Italia)",
+    "via": "alias",
+    "ok": true,
+    "suggerimenti": []
+   },
+   {
+    "variante": "Collio",
+    "atteso": "Collio (territorio)",
+    "tipo": "alias",
+    "risolto": "Collio (territorio)",
+    "via": "alias",
+    "ok": true,
+    "suggerimenti": []
+   },
+   {
+    "variante": "Lago dei Tre Comuni",
+    "atteso": "Lago di Cavazzo",
+    "tipo": "alias",
+    "risolto": "Lago di Cavazzo",
+    "via": "alias",
+    "ok": true,
+    "suggerimenti": []
+   },
+   {
+    "variante": "Trst",
+    "atteso": "Trieste",
+    "tipo": "lingua_locale",
+    "risolto": "Trieste",
+    "via": "alias",
+    "ok": true,
+    "suggerimenti": []
+   },
+   {
+    "variante": "Zgonik",
+    "atteso": "Sgonico",
+    "tipo": "lingua_locale",
+    "risolto": "Sgonico",
+    "via": "alias",
+    "ok": true,
+    "suggerimenti": []
+   },
+   {
+    "variante": "Gorizzia",
+    "atteso": "Gorizia",
+    "tipo": "refuso",
+    "risolto": "Gorizia",
+    "via": "somiglianza",
+    "ok": true,
+    "suggerimenti": []
+   },
+   {
+    "variante": "Pordenon",
+    "atteso": "Pordenone",
+    "tipo": "refuso",
+    "risolto": "Pordenone",
+    "via": "somiglianza",
+    "ok": true,
+    "suggerimenti": []
+   },
+   {
+    "variante": "Aquilea",
+    "atteso": "Aquileia",
+    "tipo": "refuso",
+    "risolto": "Aquileia",
+    "via": "somiglianza",
+    "ok": true,
+    "suggerimenti": []
+   },
+   {
+    "variante": "Palmanuova",
+    "atteso": "Palmanova",
+    "tipo": "refuso",
+    "risolto": "Palmanova",
+    "via": "somiglianza",
+    "ok": true,
+    "suggerimenti": []
+   },
+   {
+    "variante": "Tarviso",
+    "atteso": "Tarvisio",
+    "tipo": "refuso",
+    "risolto": "Tarvisio",
+    "via": "somiglianza",
+    "ok": true,
+    "suggerimenti": []
+   },
+   {
+    "variante": "Spilimberg",
+    "atteso": "Spilimbergo",
+    "tipo": "refuso",
+    "risolto": "Spilimbergo",
+    "via": "somiglianza",
+    "ok": true,
+    "suggerimenti": []
+   },
+   {
+    "variante": "Gradisca d Isonzo",
+    "atteso": "Gradisca d'Isonzo",
+    "tipo": "senza_accento_o_apostrofo",
+    "risolto": "Gradisca d'Isonzo",
+    "via": "somiglianza",
+    "ok": true,
+    "suggerimenti": []
+   },
+   {
+    "variante": "San Canzian dIsonzo",
+    "atteso": "San Canzian d'Isonzo",
+    "tipo": "senza_accento_o_apostrofo",
+    "risolto": "San Canzian d'Isonzo",
+    "via": "somiglianza",
+    "ok": true,
+    "suggerimenti": []
+   },
+   {
+    "variante": "Opicina",
+    "atteso": "Opicina",
+    "tipo": "quartiere",
+    "risolto": "Opicina",
+    "via": "esatto",
+    "ok": true,
+    "suggerimenti": []
+   },
+   {
+    "variante": "Prosecco",
+    "atteso": "Prosecco",
+    "tipo": "quartiere",
+    "risolto": "Prosecco",
+    "via": "esatto",
+    "ok": true,
+    "suggerimenti": []
+   },
+   {
+    "variante": "Erto",
+    "atteso": "Erto e Casso",
+    "tipo": "accorciato",
+    "risolto": "Erto e Casso",
+    "via": "prefisso",
+    "ok": true,
+    "suggerimenti": []
+   },
+   {
+    "variante": "Malborghetto",
+    "atteso": "Malborghetto-Valbruna",
+    "tipo": "accorciato",
+    "risolto": null,
+    "via": "nessuno",
+    "ok": false,
+    "suggerimenti": [
+     "Malborghetto-Valbruna"
+    ]
+   },
+   {
+    "variante": "Fusine",
+    "atteso": "Laghi di Fusine",
+    "tipo": "accorciato",
+    "risolto": null,
+    "via": "nessuno",
+    "ok": false,
+    "suggerimenti": [
+     "Udine"
+    ]
+   },
+   {
+    "variante": "Venezia",
+    "atteso": null,
+    "tipo": "non_coperta",
+    "risolto": "Venezia Giulia",
+    "via": "prefisso",
+    "ok": false,
+    "suggerimenti": []
+   },
+   {
+    "variante": "Bled",
+    "atteso": null,
+    "tipo": "non_coperta",
+    "risolto": null,
+    "via": "nessuno",
+    "ok": true,
+    "suggerimenti": []
+   },
+   {
+    "variante": "Cormons",
+    "atteso": null,
+    "tipo": "non_coperta",
+    "risolto": null,
+    "via": "nessuno",
+    "ok": true,
+    "suggerimenti": []
+   },
+   {
+    "variante": "Codroipo",
+    "atteso": null,
+    "tipo": "non_coperta",
+    "risolto": null,
+    "via": "nessuno",
+    "ok": true,
+    "suggerimenti": []
+   },
+   {
+    "variante": "Lubiana",
+    "atteso": null,
+    "tipo": "non_coperta",
+    "risolto": null,
+    "via": "nessuno",
+    "ok": true,
+    "suggerimenti": [
+     "Latisana"
+    ]
+   },
+   {
+    "variante": "San Vito",
+    "atteso": "San Vito al Tagliamento",
+    "tipo": "accorciato",
+    "risolto": "San Vito al Tagliamento",
+    "via": "prefisso",
+    "ok": true,
+    "suggerimenti": []
+   },
+   {
+    "variante": "Forni",
+    "atteso": null,
+    "tipo": "ambiguo",
+    "risolto": null,
+    "via": "nessuno",
+    "ok": true,
+    "suggerimenti": []
+   }
+  ]
+ },
+ "campioni_creati": [],
+ "campioni": {
+  "al_coperto": {
+   "etichettate": 50,
+   "su": 50,
+   "matrice": {
+    "sì": {
+     "sì": 17
+    },
+    "no": {
+     "no": 15,
+     "ambiguo": 1
+    },
+    "non so": {
+     "sì": 5,
+     "ambiguo": 3,
+     "no": 9
+    }
+   },
+   "precisione": {
+    "sì": 1.0,
+    "no": 0.938
+   },
+   "errori": [
+    {
+     "id": "Gorizia#Cosa_vedere#18",
+     "nome": "Palazzo Coronini Cronberg con parco",
+     "sezione": "Cosa vedere",
+     "gruppo": "no",
+     "predetto": "no",
+     "testo": "Palazzo Coronini Cronberg con parco Casa museo nel centro di Gorizia. Ultima dimora di Carlo X di Borbone, custodisce nelle sue sale riccamente arredate le collezioni dei conti Coronini. Indirizzo: Viale XX settembre Orari: mer-dom 10-13 15-18",
+     "atteso": "ambiguo",
+     "nota": "casa museo (sale interne) con parco: 'parco' nel nome lo fa finire in 'no'"
+    }
+   ]
+  },
+  "mesi": {
+   "etichettati": 30,
+   "insieme_esatto": 28,
+   "precisione_mesi": 1.0,
+   "recall_mesi": 0.921,
+   "errori": [
+    {
+     "id": "Friuli-Venezia_Giulia#Eventi_e_feste#14",
+     "origine": "regionale",
+     "tipo": "testo",
+     "testo": "Carnavale delle Valli del Natisone.",
+     "mesi_predetti": [],
+     "mesi_attesi": [
+      2
+     ],
+     "localita_predetta": null,
+     "localita_attesa": null,
+     "nota": "'Carnavale' scritto male nella fonte: il mese si perde"
+    },
+    {
+     "id": "Trieste#Eventi_e_feste#11",
+     "origine": "locale",
+     "tipo": "testo",
+     "testo": "* Mittelciok - fiera del cioccolato nel cuore della città, a dicembre. * Corri Trieste - manifestazione podistica a inizio luglio. * Sagre - durante tutti i weekend estivi si svolgono le feste paesane nei paesi sloveni intorno a Trieste. Carne alla griglia, vino e birra, musica dal vivo e ballo. * Nozze carsiche - una tradizione della cultura slovena che ha luogo ogni due anni sul Carso per rievoc",
+     "mesi_predetti": [
+      7,
+      12
+     ],
+     "mesi_attesi": [
+      6,
+      7,
+      8,
+      12
+     ],
+     "nota": "più eventi nello stesso chunk: le sagre 'estive' si perdono perché altre righe hanno un mese esplicito"
+    }
+   ]
+  },
+  "localita_eventi": {
+   "etichettati": 15,
+   "corretti": 15,
+   "errori": []
+  }
+ },
+ "dedup": {
+  "schede_prima": 2340,
+  "schede_dopo": 2110,
+  "doppioni_esatti_rimasti": [],
+  "quasi_doppioni_nome_simile": [
+   {
+    "a": "Ristorante Pizzeria Al Doge (Grado (Italia))",
+    "b": "Ristorante pizzeria Il Panino (Grado (Italia))",
+    "km": 0.078
+   },
+   {
+    "a": "Santa Maria Maddalena (Pievi della Carnia)",
+    "b": "Pieve di Santa Maria Maddalena (Villa Santina)",
+    "km": 0.0
+   },
+   {
+    "a": "Santuario del Monte Lussari (Tarvisio)",
+    "b": "Santuario di Monte Lussari (Sentiero del Pellegrino (Monte Lussari))",
+    "km": 0.014
+   },
+   {
+    "a": "Rifugio Luigi Zacchi (Tarvisio)",
+    "b": "Rifugio Zacchi (Laghi di Fusine)",
+    "km": 0.031
+   },
+   {
+    "a": "Rifugio Locanda Al Convento (Tarvisio)",
+    "b": "Ristorante Locanda al Convento (Monte Lussari)",
+    "km": 0.009
+   },
+   {
+    "a": "Bar trattoria Al Triestino (Cimolais)",
+    "b": "Bar trattoria Al Triestin (Val Cimoliana)",
+    "km": 0.0
+   }
+  ],
+  "stesso_nome_100_500_m": [],
+  "corpi_identici": 158,
+  "esempi_corpi_identici": [
+   "Farmacia",
+   "* Pievi della Carnia — Dieci antiche pievi che furono un tempo, oltre che centri di culto, sedi di potere civile.",
+   "* , a Ronchi dei Legionari * (Catullo)",
+   "* Stazione ferroviaria a Carnia sulla linea Pontebbana Udine-Tarvisio.",
+   "* L'azienda SAF gestisce corse extraurbane indirizzate a Tolmezzo e a Udine."
+  ]
+ },
+ "secondi_totali": 322.7
+}

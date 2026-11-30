@@ -1,0 +1,37 @@
+# Varianti dei nomi di località (APPROVATO dall'utente il 2026-11-30). atteso: nome canonico del corpus, null se la località non
+# è coperta (deve dare "localita_non_coperta", non un paese sbagliato).
+# tipo: ambiguo | minuscole | accorciato | alias | refuso | senza_accento_o_apostrofo | lingua_locale | quartiere | non_coperta
+- {variante: "udine", atteso: "Udine", tipo: minuscole}
+- {variante: "TRIESTE", atteso: "Trieste", tipo: minuscole}
+- {variante: "Cividale", atteso: "Cividale del Friuli", tipo: accorciato}
+- {variante: "Gemona", atteso: "Gemona del Friuli", tipo: accorciato}
+- {variante: "San Daniele", atteso: "San Daniele del Friuli", tipo: accorciato}
+- {variante: "Gradisca", atteso: "Gradisca d'Isonzo", tipo: accorciato}
+- {variante: "Cervignano", atteso: "Cervignano del Friuli", tipo: accorciato}
+- {variante: "Grado", atteso: "Grado (Italia)", tipo: alias}
+- {variante: "Lignano", atteso: "Lignano Sabbiadoro", tipo: alias}
+- {variante: "Ampezzo", atteso: "Ampezzo (Italia)", tipo: alias}
+- {variante: "Collio", atteso: "Collio (territorio)", tipo: alias}
+- {variante: "Lago dei Tre Comuni", atteso: "Lago di Cavazzo", tipo: alias}
+- {variante: "Trst", atteso: "Trieste", tipo: lingua_locale}
+- {variante: "Zgonik", atteso: "Sgonico", tipo: lingua_locale}
+- {variante: "Gorizzia", atteso: "Gorizia", tipo: refuso}
+- {variante: "Pordenon", atteso: "Pordenone", tipo: refuso}
+- {variante: "Aquilea", atteso: "Aquileia", tipo: refuso}
+- {variante: "Palmanuova", atteso: "Palmanova", tipo: refuso}
+- {variante: "Tarviso", atteso: "Tarvisio", tipo: refuso}
+- {variante: "Spilimberg", atteso: "Spilimbergo", tipo: refuso}
+- {variante: "Gradisca d Isonzo", atteso: "Gradisca d'Isonzo", tipo: senza_accento_o_apostrofo}
+- {variante: "San Canzian dIsonzo", atteso: "San Canzian d'Isonzo", tipo: senza_accento_o_apostrofo}
+- {variante: "Opicina", atteso: "Opicina", tipo: quartiere}
+- {variante: "Prosecco", atteso: "Prosecco", tipo: quartiere}
+- {variante: "Erto", atteso: "Erto e Casso", tipo: accorciato}
+- {variante: "Malborghetto", atteso: "Malborghetto-Valbruna", tipo: accorciato}
+- {variante: "Fusine", atteso: "Laghi di Fusine", tipo: accorciato}
+- {variante: "Venezia", atteso: null, tipo: non_coperta}
+- {variante: "Bled", atteso: null, tipo: non_coperta}
+- {variante: "Cormons", atteso: null, tipo: non_coperta}
+- {variante: "Codroipo", atteso: null, tipo: non_coperta}
+- {variante: "Lubiana", atteso: null, tipo: non_coperta}
+- {variante: "San Vito", atteso: "San Vito al Tagliamento", tipo: accorciato}
+- {variante: "Forni", atteso: null, tipo: ambiguo}   # Forni di Sopra, di Sotto, Avoltri: non deve scegliere

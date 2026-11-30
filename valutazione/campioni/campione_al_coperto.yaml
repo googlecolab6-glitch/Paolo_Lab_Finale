@@ -1,0 +1,443 @@
+# APPROVATO dall'utente il 2026-11-30. Campione per al_coperto (seme 20261130). atteso: sì | no | ambiguo (luogo misto o non deducibile).
+# Stratificato sul valore predetto: la precisione si legge per classe.
+- id: Grado_(Italia)#Dove_alloggiare#19
+  nome: Hotel Fonzari
+  sezione: Dove alloggiare
+  gruppo: sì dal tipo
+  predetto: sì
+  testo: 'Hotel Fonzari Indirizzo: Piazza Biagio Marin'
+  atteso: sì
+  nota: null
+- id: Lignano_Pineta#Dove_alloggiare#4
+  nome: Hotel Martini
+  sezione: Dove alloggiare
+  gruppo: sì dal tipo
+  predetto: sì
+  testo: 'Hotel Martini Indirizzo: Viale delle Palme 47'
+  atteso: sì
+  nota: null
+- id: Gorizia#Come_divertirsi#1
+  nome: Teatro comunale Giuseppe Verdi
+  sezione: Come divertirsi
+  gruppo: sì dal tipo
+  predetto: sì
+  testo: Teatro comunale Giuseppe Verdi Il Teatro di Società fu costruito nel 1740 su iniziativa di Giacomo Bandeu,
+    appaltatore dei dazi per la contea di Gorizia, i cui metodi avevano fatto esplodere la cruenta rivolta dei Tolminotti.
+    L'edificio andò a fuoco per un incendio il 26 marzo 1779 (è ironia della s
+  atteso: sì
+  nota: null
+- id: Paluzza#Dove_alloggiare#10
+  nome: B&B Casa Di Centa
+  sezione: Dove alloggiare
+  gruppo: sì dal tipo
+  predetto: sì
+  testo: 'B&B Casa Di Centa Indirizzo: Via Principale n. 12'
+  atteso: sì
+  nota: null
+- id: Cavazzo_Carnico#Dove_mangiare#1
+  nome: Le Bistrot Bar & Cucina Casalinga
+  sezione: Dove mangiare
+  gruppo: sì dal tipo
+  predetto: sì
+  testo: 'Le Bistrot Bar & Cucina Casalinga Indirizzo: Via di Sotto, 2'
+  atteso: sì
+  nota: null
+- id: Paularo#Dove_mangiare#9
+  nome: Malga Zermula
+  sezione: Dove mangiare
+  gruppo: sì dal tipo
+  predetto: sì
+  testo: Malga Zermula Ospitalità e ristorazione a 1570 metri di altitudine.
+  atteso: sì
+  nota: null
+- id: Gradisca_d'Isonzo#Come_divertirsi#1
+  nome: Teatro comunale
+  sezione: Come divertirsi
+  gruppo: sì dal tipo
+  predetto: sì
+  testo: Teatro comunale Nuovo teatro comunale L'attuale teatro sorge al posto di un pubblico granaio, risalente
+    ai tempi del capitanato di Francesco Ulderico della Torre. Nel 1792 il vecchio granaio fu messo dalla deputazione
+    provinciale a disposizione dei patrizi per trasformarlo in teatro. In realtà già d
+  atteso: sì
+  nota: null
+- id: Cima_Sappada#Dove_mangiare#1
+  nome: Trattoria La Rustica
+  sezione: Dove mangiare
+  gruppo: sì dal tipo
+  predetto: sì
+  testo: 'Trattoria La Rustica Indirizzo: Borgata Cima 63 - Sappada'
+  atteso: sì
+  nota: null
+- id: Polcenigo#Cosa_vedere#1
+  nome: Chiesa di San Giacomo Apostolo
+  sezione: Cosa vedere
+  gruppo: sì dal nome
+  predetto: sì
+  testo: Chiesa di San Giacomo Apostolo
+  atteso: sì
+  nota: null
+- id: Centro_di_Trieste#Cosa_vedere#38
+  nome: Museo Revoltella
+  sezione: Cosa vedere
+  gruppo: sì dal nome
+  predetto: sì
+  testo: 'Museo Revoltella Galleria d''arte moderna fondata nel 1872 per volontà del barone Pasquale Revoltella
+    e ospitato inizialmente nel Palazzo Revoltella (1852-1858, architetto Friedrich Hitzig), fu ampliato nel 1907
+    con l''acquisto dell''attiguo palazzo Brunner (ristrutturato nel 1968 su progetto di Carlo '
+  atteso: sì
+  nota: null
+- id: Centro_di_Trieste#Cosa_vedere#14
+  nome: Sinagoga
+  sezione: Cosa vedere
+  gruppo: sì dal nome
+  predetto: sì
+  testo: Sinagoga La sinagoga di Trieste, inaugurata nel 1912, è considerata tra i maggiori edifici di culto ebraici
+    in Europa, seconda per dimensione solo alla Grande Sinagoga di Budapest, a testimonianza dell'importanza economica,
+    culturale e sociale delle Comunità ebraiche in seno all'Impero austroungaric
+  atteso: sì
+  nota: null
+- id: Centro_di_Trieste#Cosa_vedere#48
+  nome: Immaginario Scientifico - Museo della Scienza
+  sezione: Cosa vedere
+  gruppo: sì dal nome
+  predetto: sì
+  testo: 'Immaginario Scientifico - Museo della Scienza Indirizzo: Magazzino 26 del Porto Vecchio'
+  atteso: sì
+  nota: null
+- id: Monfalcone#Cosa_vedere#7
+  nome: Chiesa di San Nicolò
+  sezione: Cosa vedere
+  gruppo: sì dal nome
+  predetto: sì
+  testo: Chiesa di San Nicolò Costruita nella metà del Seicento e ristrutturata tra il 1990 ed il 1995, presenta
+    al suo interno un prezioso altare in legno dorato e riccamente intagliato, affrescato da Giovanni Bartoli e
+    Rodolfo Zernetti nel 1942, raffigura scene del Peccato e della Redenzione.
+  atteso: sì
+  nota: null
+- id: Paluzza#Cosa_vedere#6
+  nome: Chiesa di Cristo Re
+  sezione: Cosa vedere
+  gruppo: sì dal nome
+  predetto: sì
+  testo: Chiesa di Cristo Re
+  atteso: sì
+  nota: null
+- id: Carso_triestino#Cosa_vedere#2
+  nome: Grotta Gigante
+  sezione: Cosa vedere
+  gruppo: sì dal nome
+  predetto: sì
+  testo: Grotta Gigante La più grande caverna turistica al mondo, dal 1995 nel Guinness dei Primati, situata a Borgo
+    Grotta Gigante. La Grande Caverna è alta 107 m, e larga 65 m, ed è ricca di stalagmiti tra le quali la più alta
+    misura 12 m.
+  atteso: sì
+  nota: 'grotta: al riparo dalla pioggia'
+- id: Centro_di_Trieste#Cosa_vedere#41
+  nome: Civico Museo del Mare
+  sezione: Cosa vedere
+  gruppo: sì dal nome
+  predetto: sì
+  testo: 'Civico Museo del Mare Inaugurato nel 1904 come "Museo della pesca" dalla "Società di pesca e piscicultura
+    marina". A questo si aggiunsero materiali provenienti dall''Istituto nautico "Tomaso di Savoia Duca di Genova"
+    di Trieste, con la trasformazione in "Esposizione marina permanente", affidato alla '
+  atteso: sì
+  nota: null
+- id: Cervignano_del_Friuli#Cosa_vedere#4
+  nome: Cappella di Santa Croce
+  sezione: Cosa vedere
+  gruppo: sì dal nome
+  predetto: sì
+  testo: Cappella di Santa Croce Cappella gentilizia delle famiglie Bresciani - Attems - Auersperg sita nel parco
+    dell'omonima villa con ingresso in via Trieste. Nel suo interno si trova un monumentale Crocifisso ligneo del
+    XII secolo di scultore sconosciuto di scuola pusterese. Recentemente restaurato è sta
+  atteso: sì
+  nota: null
+- id: Tarvisio#Cosa_vedere#16
+  nome: Orrido dello Slizza
+  sezione: Cosa vedere
+  gruppo: 'no'
+  predetto: 'no'
+  testo: Orrido dello Slizza
+  atteso: 'no'
+  nota: null
+- id: Clauzetto#Cosa_vedere#2
+  nome: Cimitero di guerra
+  sezione: Cosa vedere
+  gruppo: 'no'
+  predetto: 'no'
+  testo: Cimitero di guerra Piccolo cimitero di guerra italo-tedesco, noto anche come cimitero militare di Val da
+    Ros.
+  atteso: 'no'
+  nota: null
+- id: Raveo#Cosa_vedere#10
+  nome: Parco intercomunale delle colline carniche
+  sezione: Cosa vedere
+  gruppo: 'no'
+  predetto: 'no'
+  testo: Parco intercomunale delle colline carniche Istituito nel 1999 con i comuni di Villa Santina ed Enemonzo
+    si è poi ampliato con l’adesione dei comuni di Verzegnis e Lauco.
+  atteso: 'no'
+  nota: null
+- id: San_Daniele_del_Friuli#Cosa_vedere#6
+  nome: Porta Gemona
+  sezione: Cosa vedere
+  gruppo: 'no'
+  predetto: 'no'
+  testo: Porta Gemona
+  atteso: 'no'
+  nota: null
+- id: Lauco#Cosa_vedere#5
+  nome: Parco intercomunale delle colline carniche
+  sezione: Cosa vedere
+  gruppo: 'no'
+  predetto: 'no'
+  testo: Parco intercomunale delle colline carniche Istituito nel 1999 con i comuni di Villa Santina, Raveo ed Enemonzo
+    si è poi ampliato con l’adesione dei comuni di Verzegnis e Lauco.
+  atteso: 'no'
+  nota: null
+- id: Fogliano_Redipuglia#Cosa_vedere#2
+  nome: Parco della Rimembranza
+  sezione: Cosa vedere
+  gruppo: 'no'
+  predetto: 'no'
+  testo: Parco della Rimembranza Nasce nel 1923 sul Colle Sant'Elia come "Cimitero degli Invitti" della Terza Armata,
+    il primo sacrario monumentale della zona per i caduti della Grande Guerra. Subì pesanti trasformazioni negli
+    anni '30 fino all'attuale strutturazione (le salme furono traslate all'adiacente s
+  atteso: 'no'
+  nota: null
+- id: Fiumicello#Cosa_fare#1
+  nome: Parco Scolastico "Giulio Regeni"
+  sezione: Cosa fare
+  gruppo: 'no'
+  predetto: 'no'
+  testo: 'Parco Scolastico "Giulio Regeni" Indirizzo: Via Ugo Pellis 8'
+  atteso: 'no'
+  nota: null
+- id: Gorizia#Cosa_vedere#18
+  nome: Palazzo Coronini Cronberg con parco
+  sezione: Cosa vedere
+  gruppo: 'no'
+  predetto: 'no'
+  testo: 'Palazzo Coronini Cronberg con parco Casa museo nel centro di Gorizia. Ultima dimora di Carlo X di Borbone,
+    custodisce nelle sue sale riccamente arredate le collezioni dei conti Coronini. Indirizzo: Viale XX settembre
+    Orari: mer-dom 10-13 15-18'
+  atteso: ambiguo
+  nota: 'casa museo (sale interne) con parco: ''parco'' nel nome lo fa finire in ''no'''
+- id: Montereale_Valcellina#Cosa_vedere#13
+  nome: Lago di Ravedis
+  sezione: Cosa vedere
+  gruppo: 'no'
+  predetto: 'no'
+  testo: Lago di Ravedis È un lago artificiale. La diga di Ravedis ha lo scopo di preservare i centri abitati della
+    valle da possibili alluvioni rovinose in caso di abbondanti precipitazioni.
+  atteso: 'no'
+  nota: null
+- id: Lignano_Pineta#Cosa_vedere#1
+  nome: Parco Hemingway
+  sezione: Cosa vedere
+  gruppo: 'no'
+  predetto: 'no'
+  testo: 'Parco Hemingway Dedicato allo scrittore che ha soggiornato a Lignano per vacanza e lavoro. Indirizzo:
+    Viale degli Alisei'
+  atteso: 'no'
+  nota: null
+- id: Preone#Cosa_fare#1
+  nome: Bar Parco Giochi - Centro Turismo Preone
+  sezione: Cosa fare
+  gruppo: 'no'
+  predetto: 'no'
+  testo: Bar Parco Giochi - Centro Turismo Preone Il chiosco del parco giochi comunale è situato nel cuore del piccolo
+    abitato di Preone, accanto al municipio. Aperto nei mesi estivi, da giugno a settembre, organizza serate di
+    intrattenimento, manifestazioni sportive e culturali, musica dal vivo e degustazio
+  atteso: 'no'
+  nota: chiosco di un parco giochi, aperto d'estate
+- id: Palmanova#Cosa_vedere#9
+  nome: Porta Udine
+  sezione: Cosa vedere
+  gruppo: 'no'
+  predetto: 'no'
+  testo: Porta Udine
+  atteso: 'no'
+  nota: null
+- id: Sacile#Cosa_vedere#4
+  nome: Piazza del Popolo
+  sezione: Cosa vedere
+  gruppo: 'no'
+  predetto: 'no'
+  testo: Piazza del Popolo Ampia piazza di forma irregolare, ospita palazzi porticati in stile veneto.
+  atteso: 'no'
+  nota: null
+- id: Cimolais#Cosa_fare#2
+  nome: Percorso dei mulini
+  sezione: Cosa fare
+  gruppo: 'no'
+  predetto: 'no'
+  testo: Percorso dei mulini Il Sentiero dei Mulini realizzato dal Comune di Cimolais ripercorre la storia e la
+    localizzazione di mulini che in Cimolais si trovano lungo la roggia che costeggiava il torrente Cimoliana. Il
+    percorso è segnalato da cartelli indicatori. Dopo aver visto i siti dei Mulini si giung
+  atteso: 'no'
+  nota: null
+- id: Enemonzo#Cosa_vedere#7
+  nome: Parco intercomunale delle colline carniche
+  sezione: Cosa vedere
+  gruppo: 'no'
+  predetto: 'no'
+  testo: Parco intercomunale delle colline carniche Istituito nel 1999 con i comuni di Villa Santina e Raveo si
+    è poi ampliato con l’adesione dei comuni di Verzegnis e Lauco.
+  atteso: 'no'
+  nota: null
+- id: Tarvisio#Cosa_vedere#13
+  nome: Laghi di Fusine
+  sezione: Cosa vedere
+  gruppo: 'no'
+  predetto: 'no'
+  testo: 'Laghi di Fusine Di origine glaciale, sono due specchi d''acqua: il Lago Superiore ed il Lago Inferiore,
+    fra i più begli esempi di lago alpino collocati in un anfiteatro calcareo. La valle che li ospita corre parallela
+    al confine italo-sloveno e dal 1971 è un''area protetta, con il nome di Parco natura'
+  atteso: 'no'
+  nota: null
+- id: Ampezzo_(Italia)#Cosa_vedere#5
+  nome: Pinacoteca M.Davanzo
+  sezione: Cosa vedere
+  gruppo: non so
+  predetto: non so
+  testo: Pinacoteca M.Davanzo
+  atteso: sì
+  nota: 'pinacoteca: manca la parola nell''elenco al chiuso'
+- id: Sappada#Cosa_vedere#16
+  nome: Schpanglar Haus
+  sezione: Cosa vedere
+  gruppo: non so
+  predetto: non so
+  testo: Schpanglar Haus vecchia abitazione della seconda metà 1700 rimasta nel suo stato originale
+  atteso: ambiguo
+  nota: 'casa storica: non è chiaro se si visita dentro'
+- id: Opicina#Cosa_vedere#3
+  nome: Foiba di Monrupino
+  sezione: Cosa vedere
+  gruppo: non so
+  predetto: non so
+  testo: Foiba di Monrupino
+  atteso: 'no'
+  nota: null
+- id: Polcenigo#Eventi_e_feste#1
+  nome: Fortajada
+  sezione: Eventi e feste
+  gruppo: non so
+  predetto: non so
+  testo: 'Fortajada Frittata Orari: ad aprile'
+  atteso: ambiguo
+  nota: 'sagra: il testo non dice dove'
+- id: Forni_di_Sopra#Cosa_fare#4
+  nome: Centro Sportivo Polifunzionale
+  sezione: Cosa fare
+  gruppo: non so
+  predetto: non so
+  testo: Centro Sportivo Polifunzionale
+  atteso: ambiguo
+  nota: centro sportivo con impianti interni ed esterni
+- id: San_Daniele_del_Friuli#Eventi_e_feste#2
+  nome: Festa Ladina
+  sezione: Eventi e feste
+  gruppo: non so
+  predetto: non so
+  testo: Festa Ladina Il primo fine settimana di settembre, tra cultura latina, gastronomia, artigianato e folklore
+    nel centro storico.
+  atteso: 'no'
+  nota: festa nel centro storico
+- id: Parco_naturale_delle_Prealpi_Giulie#Cosa_fare#3
+  nome: Percorsi e sentieri
+  sezione: Cosa fare
+  gruppo: non so
+  predetto: non so
+  testo: 'Percorsi e sentieri Sono stati creati percorsi immersi nella natura di differente difficoltà, descritti
+    ne sito del parco: .Sentiero geologico del Foran dal Mus; sentiero per tutti; percorso botanico del Plauris;
+    percorso botanico del Bila Pec; sentiero natura Valle Musi; anello borgo Cros Rio Serai'
+  atteso: 'no'
+  nota: null
+- id: Ampezzo_(Italia)#Sicurezza#1
+  nome: Farmacia Ampezzo
+  sezione: Sicurezza
+  gruppo: non so
+  predetto: non so
+  testo: 'Farmacia Ampezzo Indirizzo: Piazza Zona Libera 1944'
+  atteso: sì
+  nota: farmacia (servizio, non attrazione)
+- id: Forni_di_Sopra#Cosa_vedere#8
+  nome: Sito archeologico fortificato di Cuol di Ciastel
+  sezione: Cosa vedere
+  gruppo: non so
+  predetto: non so
+  testo: Sito archeologico fortificato di Cuol di Ciastel
+  atteso: 'no'
+  nota: sito archeologico all'aperto
+- id: Cordovado#Cosa_vedere#9
+  nome: Palazzi Cecchini, Mainardi e Marzin
+  sezione: Cosa vedere
+  gruppo: non so
+  predetto: non so
+  testo: Palazzi Cecchini, Mainardi e Marzin Sono tutte abitazioni signorili ricavate dal complesso conventuale
+    dei Domenicani venduto a privati nell'Ottocento. Palazzo Cecchini ha una facciata rifatta in gusto medievaleggiante.
+    Le altre due residenze hanno mantenuto il porticato che caratterizza tutta la fa
+  atteso: 'no'
+  nota: 'abitazioni private: si vedono da fuori'
+- id: Udine#Eventi_e_feste#5
+  nome: Bianco&Nero
+  sezione: Eventi e feste
+  gruppo: non so
+  predetto: non so
+  testo: Bianco&Nero Arte, musica, cinema e teatro da settembre a febbraio
+  atteso: sì
+  nota: arte, cinema, teatro
+- id: Preone#Cosa_vedere#6
+  nome: Val di Preone
+  sezione: Cosa vedere
+  gruppo: non so
+  predetto: non so
+  testo: Val di Preone Valle disabitata ubicata nelle immediate vicinanze del paese, caratterizzata da una immensa
+    distesa verde che, specialmente in estate, attira una discreta quantità di turisti da tutta Italia.
+  atteso: 'no'
+  nota: null
+- id: Aeroporto_di_Trieste-Ronchi_dei_Legionari#Come_arrivare#12
+  nome: Stazione di Trieste Airport
+  sezione: Come arrivare
+  gruppo: non so
+  predetto: non so
+  testo: Stazione di Trieste Airport Collegamenti con Trieste e Venezia con i treni ad alta velocità e interregionali
+    (con questi ultimi anche Udine). Anche il treno MICOTRA Trieste-Udine-Villaco ferma qui.
+  atteso: sì
+  nota: stazione (servizio)
+- id: Ampezzo_(Italia)#Eventi_e_feste#14
+  nome: La not dalis muars
+  sezione: Eventi e feste
+  gruppo: non so
+  predetto: non so
+  testo: 'La not dalis muars Capodanno celtico. Musiche per le vie del paese, addobbate con zucche intagliate contenenti
+    lumi. Orari: 31 ottobre'
+  atteso: 'no'
+  nota: musiche per le vie
+- id: Maniago#Come_orientarsi#5
+  nome: Area di sosta per camper
+  sezione: Come orientarsi
+  gruppo: non so
+  predetto: non so
+  testo: 'Area di sosta per camper Indirizzo: Via Battiferri, 2'
+  atteso: 'no'
+  nota: null
+- id: Tramonti_di_Sopra#Informazioni_utili#1
+  nome: IAT - Ufficio informazioni turistiche
+  sezione: Informazioni utili
+  gruppo: non so
+  predetto: non so
+  testo: 'IAT - Ufficio informazioni turistiche Indirizzo: Villaggio VI Maggio, 3'
+  atteso: sì
+  nota: ufficio (servizio)
+- id: Malborghetto-Valbruna#Cosa_fare#3
+  nome: Bivacco-Rifugio Carlo e Giani Stuparich - Jôf di Montasio
+  sezione: Cosa fare
+  gruppo: non so
+  predetto: non so
+  testo: Bivacco-Rifugio Carlo e Giani Stuparich - Jôf di Montasio A 1.587 m di altitudine. Non gestito-Informazioni
+    presso Marco Giordani, P.zza Matteotti 8, Udine - ai recapiti indicati
+  atteso: 'no'
+  nota: 'bivacco a 1587 m: ci si arriva a piedi'

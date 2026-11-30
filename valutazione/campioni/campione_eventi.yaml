@@ -1,0 +1,335 @@
+# APPROVATO dall'utente il 2026-11-30. Campione eventi (seme 20261130). mesi_attesi: lista di mesi 1-12 ([] se il testo non ne indica).
+# localita_attesa (solo regionali): localita' del corpus dove si svolge, null se nessuna del corpus.
+- id: Friuli-Venezia_Giulia#Eventi_e_feste#17
+  origine: regionale
+  tipo: testo
+  testo: Festival Jazz and Wine of Peace -A Cormons (GO) in ottobre. Cormons (GO), a 12 km da Gorizia, a 9 km da
+    Gradisca d'Isonzo
+  mesi_predetti:
+  - 10
+  mesi_attesi:
+  - 10
+  localita_predetta: null
+  localita_attesa: null
+  nota: 'Cormons non ha pagina: resta regionale con coordinate del comune'
+- id: Carnia#Eventi_e_feste#1
+  origine: regionale
+  tipo: testo
+  testo: Carnia in Tavola.
+  mesi_predetti: []
+  mesi_attesi: []
+  localita_predetta: Carnia
+  localita_attesa: Carnia
+  nota: null
+- id: Friuli-Venezia_Giulia#Eventi_e_feste#6
+  origine: regionale
+  tipo: testo
+  testo: Cantine aperte in maggio.
+  mesi_predetti:
+  - 5
+  mesi_attesi:
+  - 5
+  localita_predetta: null
+  localita_attesa: null
+  nota: null
+- id: Muggia#Eventi_e_feste#2
+  origine: regionale
+  tipo: testo
+  testo: Carnevale Muggesano — A Muggia (Trieste).
+  mesi_predetti:
+  - 2
+  mesi_attesi:
+  - 2
+  localita_predetta: Muggia
+  localita_attesa: Muggia
+  nota: null
+- id: Friuli-Venezia_Giulia#Eventi_e_feste#7
+  origine: regionale
+  tipo: testo
+  testo: Castelli aperti FVG in primavera.
+  mesi_predetti:
+  - 3
+  - 4
+  - 5
+  mesi_attesi:
+  - 3
+  - 4
+  - 5
+  localita_predetta: null
+  localita_attesa: null
+  nota: null
+- id: Sesto_al_Reghena#Eventi_e_feste#3
+  origine: regionale
+  tipo: testo
+  testo: Presepe Vivente - A Sesto al Reghéna (PN), 24 e 26 dicembre.
+  mesi_predetti:
+  - 12
+  mesi_attesi:
+  - 12
+  localita_predetta: Sesto al Reghena
+  localita_attesa: Sesto al Reghena
+  nota: null
+- id: Valvasone#Eventi_e_feste#7
+  origine: regionale
+  tipo: testo
+  testo: Medioevo a Valvasone(PN) in settembre.
+  mesi_predetti:
+  - 9
+  mesi_attesi:
+  - 9
+  localita_predetta: Valvasone
+  localita_attesa: Valvasone
+  nota: null
+- id: Cividale_del_Friuli#Eventi_e_feste#3
+  origine: regionale
+  tipo: testo
+  testo: Messa dello Spadone - A Cividale del Friuli (UD) in gennaio.
+  mesi_predetti:
+  - 1
+  mesi_attesi:
+  - 1
+  localita_predetta: Cividale del Friuli
+  localita_attesa: Cividale del Friuli
+  nota: null
+- id: San_Daniele_del_Friuli#Eventi_e_feste#3
+  origine: regionale
+  tipo: testo
+  testo: Aria di Festa — Festa del prosciutto a San Daniele a giugno.
+  mesi_predetti:
+  - 6
+  mesi_attesi:
+  - 6
+  localita_predetta: San Daniele del Friuli
+  localita_attesa: San Daniele del Friuli
+  nota: null
+- id: Trieste#Eventi_e_feste#17
+  origine: regionale
+  tipo: testo
+  testo: Le Nuove Rotte del Jazz -A Trieste in maggio.
+  mesi_predetti:
+  - 5
+  mesi_attesi:
+  - 5
+  localita_predetta: Trieste
+  localita_attesa: Trieste
+  nota: null
+- id: Trieste#Eventi_e_feste#13
+  origine: regionale
+  tipo: testo
+  testo: Bavisela — Maratona d'Europa che si svolge nel mese di maggio a Trieste.
+  mesi_predetti:
+  - 5
+  mesi_attesi:
+  - 5
+  localita_predetta: Trieste
+  localita_attesa: Trieste
+  nota: null
+- id: Maniago#Eventi_e_feste#10
+  origine: regionale
+  tipo: testo
+  testo: Maniago in Festa, tra agosto e settembre.
+  mesi_predetti:
+  - 8
+  - 9
+  mesi_attesi:
+  - 8
+  - 9
+  localita_predetta: Maniago
+  localita_attesa: Maniago
+  nota: null
+- id: Friuli-Venezia_Giulia#Eventi_e_feste#20
+  origine: regionale
+  tipo: testo
+  testo: Estate musicale Villa Manin
+  mesi_predetti:
+  - 6
+  - 7
+  - 8
+  mesi_attesi:
+  - 6
+  - 7
+  - 8
+  localita_predetta: null
+  localita_attesa: null
+  nota: Villa Manin è a Passariano (Codroipo), fuori dal corpus
+- id: Friuli-Venezia_Giulia#Eventi_e_feste#14
+  origine: regionale
+  tipo: testo
+  testo: Carnavale delle Valli del Natisone.
+  mesi_predetti: []
+  mesi_attesi:
+  - 2
+  localita_predetta: null
+  localita_attesa: null
+  nota: '''Carnavale'' scritto male nella fonte: il mese si perde'
+- id: Pordenone#Eventi_e_feste#5
+  origine: regionale
+  tipo: testo
+  testo: Pordenonelegge - A Pordenone in settembre.
+  mesi_predetti:
+  - 9
+  mesi_attesi:
+  - 9
+  localita_predetta: Pordenone
+  localita_attesa: Pordenone
+  nota: null
+- id: Fogliano_Redipuglia#Eventi_e_feste#2
+  origine: locale
+  tipo: scheda
+  testo: Maggio Musicale Manifestazione musicale che nasce dalla metà degli anni '90.
+  mesi_predetti:
+  - 5
+  mesi_attesi:
+  - 5
+  nota: null
+- id: Trieste#Eventi_e_feste#11
+  origine: locale
+  tipo: testo
+  testo: '* Mittelciok - fiera del cioccolato nel cuore della città, a dicembre. * Corri Trieste - manifestazione
+    podistica a inizio luglio. * Sagre - durante tutti i weekend estivi si svolgono le feste paesane nei paesi sloveni
+    intorno a Trieste. Carne alla griglia, vino e birra, musica dal vivo e ballo. * Nozze carsiche - una tradizione
+    della cultura slovena che ha luogo ogni due anni sul Carso per rievoc'
+  mesi_predetti:
+  - 7
+  - 12
+  mesi_attesi:
+  - 6
+  - 7
+  - 8
+  - 12
+  nota: 'più eventi nello stesso chunk: le sagre ''estive'' si perdono perché altre righe hanno un mese esplicito'
+- id: Carso_triestino#Eventi_e_feste#2
+  origine: locale
+  tipo: scheda
+  testo: Carnevale carsico Sfilata di carri e maschere il sabato di carnevale a Opicina.
+  mesi_predetti:
+  - 2
+  mesi_attesi:
+  - 2
+  nota: null
+- id: Aviano#Eventi_e_feste#1
+  origine: locale
+  tipo: scheda
+  testo: Festival Internazionale del Folklore di Aviano-Piancavallo Nel mese di agosto, partecipano numerosi gruppi
+    folkloristici provenienti da diverse nazioni.
+  mesi_predetti:
+  - 8
+  mesi_attesi:
+  - 8
+  nota: null
+- id: Trieste#Eventi_e_feste#8
+  origine: locale
+  tipo: scheda
+  testo: 'Barcolana è l''evento simbolo della città. La regata si svolge ogni anno la seconda domenica di ottobre
+    ed è arricchita da esposizioni, concerti gratuiti e una serie di altri eventi. Orari: seconda domenica di ottobre'
+  mesi_predetti:
+  - 10
+  mesi_attesi:
+  - 10
+  nota: null
+- id: Aviano#Eventi_e_feste#8
+  origine: locale
+  tipo: scheda
+  testo: 10 miglia internazionale Aviano Piancavallo A fine giugno, manifestazione podistica che da Aviano raggiunge
+    la località turistica montana tramite strade e sentieri turistici.
+  mesi_predetti:
+  - 6
+  mesi_attesi:
+  - 6
+  nota: null
+- id: Fiumicello_Villa_Vicentina#Eventi_e_feste#1
+  origine: locale
+  tipo: testo
+  testo: Nel mese di luglio viene organizzata la "Mostra regionale delle pesche", molto nota nel Friuli. In questa
+    festa si organizzano gare per chi ha il frutteto più bello, ma anche chi possiede le pesche dal migliore aspetto.
+    Il comune di Fiumicello Villa Vicentina (e prima di esso il comune di Fiumicello) è incluso nell'organo gestore
+    della Riserva Naturale della Foce dell'Isonzo insieme ai comuni di S
+  mesi_predetti:
+  - 7
+  mesi_attesi:
+  - 7
+  nota: null
+- id: Paularo#Eventi_e_feste#2
+  origine: locale
+  tipo: scheda
+  testo: Femenate La tradizione della Femenate si lega ad antichi riti celtici che celebravano la qualità purificatrice
+    del fuoco. Una grande struttura lignea sorregge una ingente quantità di legna, fieno, viticci, foglie secche.
+    Al tramonto la popolazione vi si raccoglie intorno ed un giovane viene incaricato di appiccarvi il fuoco. Un
+    Vecchio Saggio trae previsioni riguardo ai raccolti dell’annata in bas
+  mesi_predetti:
+  - 1
+  mesi_attesi:
+  - 1
+  nota: null
+- id: Trasaghis#Eventi_e_feste#1
+  origine: locale
+  tipo: scheda
+  testo: 'Festa del Lampone e del Mirtillo Organizzata dalla Pro Loco, celebra i frutti di bosco particolarmente
+    abbondanti nel suo territorio. Le donne del paese li raccolgono in estate e li trasformano poi in confetture,
+    grappe, sciroppi ed elisir conosciuti ed apprezzati già nel XIX secolo. Orari: a Ferragosto'
+  mesi_predetti:
+  - 8
+  mesi_attesi:
+  - 8
+  nota: null
+- id: Forni_di_Sopra#Eventi_e_feste#14
+  origine: locale
+  tipo: scheda
+  testo: 'Sky Race - Truoi dai Sclops Orari: in agosto'
+  mesi_predetti:
+  - 8
+  mesi_attesi:
+  - 8
+  nota: null
+- id: Forni_di_Sopra#Eventi_e_feste#16
+  origine: locale
+  tipo: scheda
+  testo: 'Forni Funghi e ..Gastronomia Orari: in settembre'
+  mesi_predetti:
+  - 9
+  mesi_attesi:
+  - 9
+  nota: null
+- id: Cordovado#Eventi_e_feste#1
+  origine: locale
+  tipo: scheda
+  testo: Palio Il Palio di Cordovado è un evento agonistico-culturale che si svolge ogni prima domenica di settembre
+    in occasione della rievocazione storica di Cordovado. È una delle più antiche rievocazioni storiche nel Friuli-Venezia
+    Giulia. I Rioni Borgo, Saccudello, Suzzolins e Villa Belvedere si sfidano, la domenica della Rievocazione Storica,
+    ai giochi del Palio. I giochi che assegnano i punteggi nec
+  mesi_predetti:
+  - 9
+  mesi_attesi:
+  - 9
+  nota: null
+- id: Ampezzo_(Italia)#Eventi_e_feste#4
+  origine: locale
+  tipo: scheda
+  testo: 'Giro delle sorgenti Gara campestre non competitiva aperta a tutti gli sportivi appassionati. Orari: nel
+    mese di giugno'
+  mesi_predetti:
+  - 6
+  mesi_attesi:
+  - 6
+  nota: null
+- id: Monfalcone#Eventi_e_feste#5
+  origine: locale
+  tipo: scheda
+  testo: 'Scimmie in gabbia - Festival dei nuovi linguaggi urbani Manifestazione che si svolge dal 2002 per promuovere
+    la cultura Hip-Hop, la musica balcanica, elettronica, rock e reggae. Orari: agosto-settembre'
+  mesi_predetti:
+  - 8
+  - 9
+  mesi_attesi:
+  - 8
+  - 9
+  nota: null
+- id: Forni_di_Sopra#Eventi_e_feste#10
+  origine: locale
+  tipo: scheda
+  testo: 'Festa della montagna Orari: in agosto'
+  mesi_predetti:
+  - 8
+  mesi_attesi:
+  - 8
+  nota: null
