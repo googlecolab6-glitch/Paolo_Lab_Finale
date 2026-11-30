@@ -1,0 +1,3 @@
+{"ok": false, "errore": {"codice": "SEZIONE_NON_VALIDA",
+  "messaggio": "La sezione «Da vedere» non esiste.",
+  "dettagli": {"sezioni_disponibili": ["Cosa vedere", "Come arrivare", "Dove mangiare", "…"]}}}

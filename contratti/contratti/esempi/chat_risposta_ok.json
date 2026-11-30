@@ -1,0 +1,14 @@
+{
+  "ok": true,
+  "risposta": "Con la pioggia ti consiglio il **Museo archeologico nazionale**…",
+  "fonti": [
+    {"id": "cividale-del-friuli/cosa-vedere/2", "localita": "Cividale del Friuli",
+     "sezione": "Cosa vedere", "url": "https://it.wikivoyage.org/wiki/Cividale_del_Friuli#Cosa_vedere"}
+  ],
+  "strumenti": [
+    {"nome": "meteo", "argomenti": {"localita": "Cividale del Friuli", "data": "2026-12-05"},
+     "esito": "ok", "codice_errore": null, "durata_ms": 412}
+  ],
+  "arresto": "risposta",
+  "errore": null
+}

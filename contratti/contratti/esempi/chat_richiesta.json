@@ -1,0 +1,8 @@
+{
+  "conversazione_id": "c-42",
+  "messaggio": "Sabato vado a Cividale, cosa faccio se piove?",
+  "cronologia": [
+    {"ruolo": "utente", "testo": "Ciao, sto organizzando un weekend in FVG"},
+    {"ruolo": "assistente", "testo": "Volentieri! Quali località ti interessano?"}
+  ]
+}
