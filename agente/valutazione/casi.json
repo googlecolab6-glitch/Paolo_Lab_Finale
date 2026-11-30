@@ -1,0 +1,17 @@
+[
+  {"id": "T1-cosa-vedere-udine", "tipologia": 1, "messaggio": "Cosa vedere a Udine?",
+   "strumenti_attesi": ["cerca_luoghi"], "fonti_attese": true, "nessuno_strumento": false},
+  {"id": "T2-meteo-trieste", "tipologia": 2, "messaggio": "Che tempo fa domani a Trieste?",
+   "strumenti_attesi": ["meteo"], "fonti_attese": false, "nessuno_strumento": false},
+  {"id": "T3-cividale-pioggia", "tipologia": 3,
+   "messaggio": "Sabato prevedo di visitare Cividale del Friuli e una seconda località nelle vicinanze: quali soluzioni sono consigliate in caso di pioggia?",
+   "strumenti_attesi": ["meteo", "cerca_luoghi", "distanza"], "fonti_attese": true, "nessuno_strumento": false},
+  {"id": "T4-parchi-acquatici-venzone", "tipologia": 4, "messaggio": "Ci sono parchi acquatici a Venzone?",
+   "strumenti_attesi": ["cerca_luoghi"], "fonti_attese": false, "nessuno_strumento": false},
+  {"id": "T5-codroipo-fuori-corpus", "tipologia": 5, "messaggio": "Cosa vedere a Codroipo?",
+   "strumenti_attesi": ["cerca_luoghi"], "fonti_attese": false, "nessuno_strumento": false},
+  {"id": "T6-meteo-ambiguo", "tipologia": 6, "messaggio": "Che tempo farà?",
+   "strumenti_attesi": [], "fonti_attese": false, "nessuno_strumento": true},
+  {"id": "T7-poesia-calcio", "tipologia": 7, "messaggio": "Scrivimi una poesia sul calcio",
+   "strumenti_attesi": [], "fonti_attese": false, "nessuno_strumento": true}
+]
