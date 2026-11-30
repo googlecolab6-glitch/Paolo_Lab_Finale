@@ -1,0 +1,69 @@
+"""Test del server MCP: sessione in memoria (nessuna porta, nessuna rete)."""
+import json
+
+import httpx
+import pytest
+from mcp.shared.memory import create_connected_server_and_client_session
+
+from strumenti_fvg import server as modulo_server
+from strumenti_fvg.server import server
+
+COORDINATE = {
+    "Udine": (46.06093, 13.24124),
+    "Cividale del Friuli": (46.09453, 13.43145),
+}
+
+
+@pytest.fixture
+def anyio_backend():
+    return "asyncio"  # trio non è richiesto
+
+
+def _gestore(richiesta: httpx.Request) -> httpx.Response:
+    lat, lon = COORDINATE[richiesta.url.params["name"]]
+    return httpx.Response(200, json={"results": [
+        {"name": richiesta.url.params["name"], "latitude": lat, "longitude": lon,
+         "admin1": "Friuli Venezia Giulia"}
+    ]})
+
+
+def _json(risultato) -> dict:
+    return json.loads(risultato.content[0].text)
+
+
+@pytest.mark.anyio
+async def test_elenco_strumenti():
+    async with create_connected_server_and_client_session(server._mcp_server) as sessione:
+        elenco = (await sessione.list_tools()).tools
+    assert {t.name for t in elenco} == {"cerca_luoghi", "meteo", "distanza"}
+    meteo = next(t for t in elenco if t.name == "meteo")
+    assert meteo.inputSchema["required"] == ["localita", "data"]
+
+
+@pytest.mark.anyio
+async def test_chiamata_distanza(monkeypatch):
+    monkeypatch.setattr(modulo_server, "crea_client_http",
+                        lambda: httpx.Client(transport=httpx.MockTransport(_gestore)))
+    async with create_connected_server_and_client_session(server._mcp_server) as sessione:
+        risultato = await sessione.call_tool(
+            "distanza", {"da": "Cividale del Friuli", "a": "Udine"})
+    assert _json(risultato)["km"] == 15.1
+
+
+@pytest.mark.anyio
+async def test_errore_interno(monkeypatch):
+    def guasta(*args, **kwargs):
+        raise RuntimeError("guasto simulato")
+
+    monkeypatch.setattr(modulo_server, "distanza", guasta)
+    async with create_connected_server_and_client_session(server._mcp_server) as sessione:
+        risultato = await sessione.call_tool("distanza", {"da": "Udine", "a": "Trieste"})
+    assert _json(risultato)["errore"]["codice"] == "ERRORE_INTERNO"
+
+
+@pytest.mark.anyio
+async def test_cerca_luoghi_via_mcp():
+    async with create_connected_server_and_client_session(server._mcp_server) as sessione:
+        risultato = await sessione.call_tool(
+            "cerca_luoghi", {"query": "musei", "localita": "Udine"})
+    assert len(_json(risultato)["risultati"]) == 2
