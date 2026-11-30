@@ -56,3 +56,14 @@ def test_segnaposto_reale(monkeypatch):
     monkeypatch.setenv("CERCA_LUOGHI_FINTO", "0")
     risposta = cerca_luoghi("x")
     assert risposta["errore"]["codice"] == CodiceErrore.ERRORE_INTERNO.value
+
+
+@pytest.mark.parametrize("valore", ["true", " TRUE ", "Si", "1"])
+def test_finto_accetta_gli_stessi_valori_dell_agente(monkeypatch, valore):
+    monkeypatch.setenv("CERCA_LUOGHI_FINTO", valore)
+    assert cerca_luoghi("x")["ok"] is True
+
+
+def test_finto_spento_con_zero_o_altro(monkeypatch):
+    monkeypatch.setenv("CERCA_LUOGHI_FINTO", "0")
+    assert cerca_luoghi("x")["ok"] is False

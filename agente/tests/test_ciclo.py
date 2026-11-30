@@ -159,3 +159,12 @@ async def test_codice_errore_sconosciuto_non_manda_in_crash():
     modello = ModelloFinto([_con_chiamate(_chiamata("a", "meteo", {})), _solo_testo("Boh.")])
     r = await _turno(modello, StrumentiFinti({"meteo": [strano]}))
     assert r.strumenti[0].codice_errore == "ERRORE_INTERNO"
+
+
+async def test_errore_interno_lasciato_in_log(caplog):
+    modello = ModelloFinto([_con_chiamate(_chiamata("a", "meteo", {"localita": "Udine"}))])
+    with caplog.at_level("ERROR", logger="agente_fvg"):
+        await _turno(modello, StrumentiFinti({"meteo": [ConnectionError("giù")]}))
+    registrazioni = [r for r in caplog.records if r.name == "agente_fvg" and r.levelname == "ERROR"]
+    assert len(registrazioni) == 1
+    assert registrazioni[0].exc_info is not None

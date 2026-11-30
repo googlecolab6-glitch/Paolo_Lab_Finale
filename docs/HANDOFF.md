@@ -4,8 +4,8 @@
 > sessione di Claude) parte da qui. Aggiornarlo a ogni passo importante.
 
 **Ultimo aggiornamento:** 2026-11-30 (Task 13)
-**Fase attuale:** design doc e piano del ruolo 1 approvati; **esecuzione in corso**: Task 1–13 fatti,
-**Task 14 (valutazione con LM Studio reale) è il prossimo**.
+**Fase attuale:** design doc e piano del ruolo 1 approvati; **tutti i 14 task fatti**, revisione finale
+fatta con le correzioni applicate; **resta la valutazione reale, in attesa di LM Studio**.
 - Design: `docs/superpowers/specs/2026-11-30-agente-e-strumenti-design.md`
 - Piano: `docs/superpowers/plans/2026-11-30-agente-e-strumenti.md` (14 task)
 **Codice scritto:** tre pacchetti Python, installati in editabile nel venv `.venv/`:

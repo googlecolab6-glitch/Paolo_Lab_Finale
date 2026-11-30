@@ -15,7 +15,7 @@ FONTE = {"id": "F1", "localita": "Udine", "sezione": "Cosa vedere", "url": "http
 
 def risposta(strumenti, fonti=(FONTE,), ok=True):
     return {"ok": ok, "risposta": "testo", "fonti": list(fonti),
-            "strumenti": [{"nome": n} for n in strumenti], "arresto": "risposta_finale", "errore": None}
+            "strumenti": [{"nome": n} for n in strumenti], "arresto": "risposta", "errore": None}
 
 
 def test_caso_superato():

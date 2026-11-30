@@ -71,6 +71,9 @@ def chiedi_all_agente(client: httpx.Client, url: str, caso: dict) -> dict:
 
 
 def main() -> int:
+    print("ATTENZIONE: con il cerca_luoghi finto (CERCA_LUOGHI_FINTO=1) i risultati coprono solo Cividale "
+          "del Friuli e Udine; il caso T4 (Venzone, «nessuna evidenza») verifica allora il percorso "
+          "«località fuori corpus», non quello «nessun risultato».")
     url = os.environ.get("URL_AGENTE", "http://localhost:8000").rstrip("/")
     casi = json.loads((CARTELLA / "casi.json").read_text(encoding="utf-8"))
     righe = []
