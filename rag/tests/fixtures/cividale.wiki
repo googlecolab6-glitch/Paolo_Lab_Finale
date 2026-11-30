@@ -1,0 +1,244 @@
+{{QuickbarCity
+| Nome ufficiale = <!--Solo per città non italiane-->
+| Banner = Cividale del Friuli banner.JPG
+| DidascaliaBanner = Veduta
+| Immagine = Cividale 0904 Duomo and Ponte del Diavolo.jpg
+| Didascalia = Ponte del Diavolo
+| Appellativi =
+| Patrono =
+| Stato = [[Italia]]
+| Stato federato =
+| Regione = [[Friuli-Venezia Giulia]]
+| Territorio = [[Pianura friulana]]
+| Superficie = 50,65
+| Abitanti = 11.095 <small>(censimento 2019)</small>
+| Nome abitanti =
+| Prefisso = +39 0432
+| CAP = 33043
+| Fuso orario = UTC+1
+| Sito del turismo = https://www.cividale.com/it/turismo
+| Map = it
+| Lat = 46.0905
+| Long = 13.435
+| Unesco = sì
+}}
+
+'''Cividale del Friuli''' è una città del [[Friuli-Venezia Giulia]].
+
+== Da sapere ==
+La città un tempo più importante del Friuli è ricca di testimonianze di una storia lunga e movimentata.
+
+Nel giugno 2011 Cividale e altre sei città dei Longobardi insieme sono state nominate Patrimonio dell'Umanità dall'[[UNESCO]], ''Italia Langobardorum'': Cividale del Friuli, [[Brescia]], [[Castelseprio]], [[Spoleto]], [[Campello sul Clitunno]], [[Benevento]] e [[Monte Sant'Angelo]]. Il riconoscimento premia i notevoli tesori medievali di Cividale.
+<!--=== Cenni geografici ===-->
+<!--=== Quando andare ===-->
+=== Cenni storici ===
+La città ad est di [[Udine]] risale a un insediamento originariamente celtico che acquistò importanza come città commerciale durante l'epoca romana. Il nome della regione Friuli, la cui città più importante sarebbe diventata l'odierna Cividale, quando fu conquistata dai Longobardi nel corso della migrazione dei popoli nel VI secolo e si sviluppò nel centro del dominio, deriva dal suo nome precedente, ''Forum Iulii''. Con l'insediamento del Patriarca di Aquileia la città divenne anche un importante centro ecclesiastico, che rimase sotto il dominio dei Franchi dall'VIII secolo fino al XIII secolo come sede del Patriarcato di Udine. In epoca francone la città prese il nome di ''Civitas Austriae'' ("città orientale"), da cui è emerso l'attuale nome. Nel XV secolo Cividale passò sotto il dominio di Venezia per più di trecento anni. Le prove di tutte queste epoche si possono ancora trovare nella città oggi.
+
+Il centro storico medievale si trova in alto sopra la ripida sponda rocciosa del Natisone, attraversata dal famoso Ponte del Diavolo, il simbolo della città. Particolarmente importante dal punto di vista della storia dell'arte è il Tempietto Longobardo che, insieme alla circostante zona di Gastaldaga, fa parte del patrimonio mondiale dell'{{Simbolo|UNESCO}}[[UNESCO]]. Importante dal punto di vista della storia dell'arte il complesso attorno alla Piazza del Duomo, dove con la cattedrale, il Museo Cristiano e un museo archeologico vi sono alcuni degli altri luoghi più importanti della città.
+{{-}}
+
+== Come orientarsi ==
+{{MappaDinamica
+| Lat= 46.0905
+| Long= 13.435
+| h= 450 | w= 450 | z= 15
+}}
+
+<!--=== Quartieri ===-->
+{{-}}
+
+== Come arrivare ==
+[[File:Cividale, man, esterno, palazzo palladio.JPG|thumb|Palazzo pretorio]]
+=== In aereo ===
+L'aeroporto internazionale più vicino è quello di [[Aeroporto di Trieste-Ronchi dei Legionari|Trieste]]. In alternativa potete atterrare all'[[aeroporto di Venezia-Marco Polo]] (circa 100 km a sud-ovest).
+
+=== In auto ===
+Dal centro di Udine sulla SS54 direttamente a Cividale.
+<!--=== In nave ===-->
+=== In treno ===
+Collegamenti ferroviari per [[Udine]], da lì con treni delle Ferrovie Udine Cividale (FUC) ogni mezz'ora o ora per Cividale in circa 20 minuti.
+=== In autobus ===
+Collegamenti autobus per Udine. Dalla stazione degli autobus con autobus SAF a intervalli variabili più volte al giorno in circa 30-45 minuti fino a Cividale Centro Intermodale.
+{{-}}
+
+== Come spostarsi ==
+<!--=== Con mezzi pubblici ===-->
+<!--=== In taxi ===-->
+<!--=== In auto ===-->
+{{-}}
+
+== Cosa vedere ==
+[[File:The Gastaldaga and the Episcopal complex..jpg|thumb|Particolare del ''Tempietto longobardo''.]]
+* {{see
+| nome=Ipogeo celtico | alt= | sito= | email=
+| indirizzo= | lat=46.092318 | long=13.431618 | indicazioni=
+| tel= | numero verde= | fax=
+| orari= | prezzo=
+| descrizione=
+}}
+*{{Simbolo|UNESCO}}{{Simbolo|Attrazione principale}} {{see
+| nome=Tempietto longobardo | alt=Oratorio di Santa Maria in Valle | sito= | email=
+| indirizzo= | lat=46.093577 | long=13.433298 | indicazioni=
+| tel= | numero verde= | fax=
+| orari= | prezzo=
+| descrizione=[[Siti longobardi|Iscritto]] alla Lista dei patrimoni dell'umanità dell'[[UNESCO]] ([[Siti longobardi]]) nel giugno 2011.
+}}
+* {{see
+| nome=Ponte del Diavolo | alt= | sito= | email=
+| indirizzo= | lat=46.09191 | long=13.43166 | indicazioni=
+| tel= | numero verde= | fax=
+| orari= | prezzo=
+| descrizione=
+}}
+* {{see
+| nome=Duomo di Santa Maria Assunta | alt= | sito= | email=
+| indirizzo= | lat=46.093098 | long=13.431699 | indicazioni=
+| tel= | numero verde= | fax=
+| orari= | prezzo=
+| descrizione=
+}}
+* {{see
+| nome=Palazzo Pretorio | alt= | sito= | email=
+| indirizzo= | lat=46.09351 | long=13.43213 | indicazioni=
+| tel= | numero verde= | fax=
+| orari= | prezzo=
+| descrizione=
+}}
+{{-}}
+
+== Eventi e feste ==
+* {{listing
+| nome=Palio di San Donato | alt= | sito= | email=
+| indirizzo= | lat= | long= | indicazioni=
+| tel= | numero verde= | fax=
+| orari=seconda metà di agosto | prezzo=
+| descrizione=Festa medievale tradizionale con costumi e cucina storici, sfilate e mercati. Il focus è sulle gare tra le contrade di Cividale.
+}}
+{{-}}
+
+== Cosa fare ==
+<!--* {{do
+| nome= | alt= | sito= | email=
+| indirizzo= | lat= | long= | indicazioni=
+| tel= | numero verde= | fax=
+| orari= | prezzo=
+| descrizione=
+}}-->
+{{-}}
+
+== Acquisti ==
+<!--* {{buy
+| nome= | alt= | sito= | email=
+| indirizzo= | lat= | long= | indicazioni=
+| tel= | numero verde= | fax=
+| orari= | prezzo=
+| descrizione=
+}}-->
+{{-}}
+
+== Come divertirsi ==
+<!--=== Spettacoli ===-->
+<!--* {{drink
+| nome= | alt= | sito= | email=
+| indirizzo= | lat= | long= | indicazioni=
+| tel= | numero verde= | fax=
+| orari= | prezzo=
+| descrizione=
+}}-->
+<!--=== Locali notturni ===-->
+<!--* {{drink
+| nome= | alt= | sito= | email=
+| indirizzo= | lat= | long= | indicazioni=
+| tel= | numero verde= | fax=
+| orari= | prezzo=
+| descrizione=
+}}-->
+{{-}}
+
+== Dove mangiare ==
+<!--=== Prezzi modici ===-->
+<!--* {{eat
+| nome= | alt= | sito= | email=
+| indirizzo= | lat= | long= | indicazioni=
+| tel= | numero verde= | fax=
+| orari= | prezzo=
+| descrizione=
+}}-->
+=== Prezzi medi ===
+* {{eat
+| nome=Al Campanile | alt= | sito=http://alcampanile.com | email=
+| indirizzo=Via G. B. Candotti 4 | lat= | long= | indicazioni=
+| tel= | numero verde= | fax=
+| orari= | prezzo=
+| descrizione=
+}}
+* {{eat
+| nome=Taverna Longobarda | alt= | sito= | email=
+| indirizzo=Via Monastero Maggiore 8 | lat= | long= | indicazioni=
+| tel= | numero verde= | fax=
+| orari= | prezzo=
+| descrizione=
+}}
+<!--=== Prezzi elevati ===-->
+<!--* {{eat
+| nome= | alt= | sito= | email=
+| indirizzo= | lat= | long= | indicazioni=
+| tel= | numero verde= | fax=
+| orari= | prezzo=
+| descrizione=
+}}-->
+{{-}}
+
+== Dove alloggiare ==
+<!--=== Prezzi modici ===-->
+<!--* {{sleep
+| nome= | alt= | sito= | email=
+| indirizzo= | lat= | long= | indicazioni=
+| tel= | numero verde= | fax=
+| checkin= | checkout= | prezzo=
+| descrizione=
+}}-->
+<!--=== Prezzi medi ===-->
+<!--* {{sleep
+| nome= | alt= | sito= | email=
+| indirizzo= | lat= | long= | indicazioni=
+| tel= | numero verde= | fax=
+| checkin= | checkout= | prezzo=
+| descrizione=
+}}-->
+=== Prezzi elevati ===
+* {{sleep
+| nome=Locanda Al Castello | alt= | sito=https://alcastello.net/ | email=
+| indirizzo=Via del Castello 12 | lat=46.10210 | long=13.42407 | indicazioni=
+| tel= | numero verde= | fax=
+| checkin= | checkout= | prezzo=
+| descrizione=
+}}
+{{-}}
+
+== Sicurezza ==
+{{-}}
+
+== Come restare in contatto ==
+<!--=== Poste ===-->
+<!--=== Telefonia ===-->
+<!--=== Internet ===-->
+
+<!--== Tenersi informati ==-->
+{{-}}
+
+== Nei dintorni ==
+<!--=== Itinerari ===-->
+
+<!--== Informazioni utili ==-->
+{{-}}
+{{interprogetto}}
+{{Quickfooter|Città
+| Continente = Europa
+| Stato = Italia
+| Regione nazionale = Italia nordorientale
+| Regione nazionale2 = Friuli-Venezia Giulia
+| Regione nazionale3 = Friuli
+| Regione nazionale4 = Pianura friulana
+| Livello = 1
+}}
