@@ -8,6 +8,11 @@
 > **Modifiche:**
 > - 2026-11-30: aggiunto `SERVIZIO_NON_DISPONIBILE` ai codici di `distanza` (usa anche lui il geocoding
 >   di Open-Meteo). Da segnalare al gruppo.
+> - 2026-11-30: nell'esempio della risposta riuscita del contratto 2, l'argomento `data` di `meteo` è
+>   ora `"sabato"` invece di `"2026-12-05"`. In `strumenti[].argomenti` vanno gli argomenti **così come li
+>   ha mandati il modello** (spec §6.2): la data la calcola `meteo`, non il modello. Formato invariato,
+>   cambia solo l'esempio (anche in `contratti/esempi/chat_risposta_ok.json`, usato dall'agente finto).
+>   Da segnalare al gruppo.
 
 | Contratto | Da → a | Chi lo concorda |
 |---|---|---|
@@ -153,7 +158,7 @@ database e limitata alla conversazione selezionata.
      "sezione": "Cosa vedere", "url": "https://it.wikivoyage.org/wiki/Cividale_del_Friuli#Cosa_vedere"}
   ],
   "strumenti": [
-    {"nome": "meteo", "argomenti": {"localita": "Cividale del Friuli", "data": "2026-12-05"},
+    {"nome": "meteo", "argomenti": {"localita": "Cividale del Friuli", "data": "sabato"},
      "esito": "ok", "codice_errore": null, "durata_ms": 412}
   ],
   "arresto": "risposta",
