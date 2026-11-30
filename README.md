@@ -52,21 +52,81 @@ Esempio di richiesta che il sistema deve gestire end-to-end:
 - [LM Studio](https://lmstudio.ai/) in esecuzione sull'host con il server locale attivo e un modello che
   supporta il tool calling (es. Qwen3 8B). È l'unico prerequisito esterno.
 
-## Configurazione *(da completare)*
+## Configurazione
 
-Copiare `.env.example` in `.env` e adattare i valori (indirizzo di LM Studio, nome del modello,
-numero massimo di iterazioni dell'agente, ...).
+1. Copiare il modello di configurazione: `cp .env.example .env` (il file `.env` è ignorato da Git).
+2. Avviare **LM Studio sull'host** con il server locale attivo (porta 1234) e caricare un modello con buon
+   tool calling: suggerito **Qwen3 8B** (alternative: Qwen2.5 7B Instruct, Llama 3.1 8B Instruct).
+   Dai container LM Studio si raggiunge come `host.docker.internal` (già impostato in `LMSTUDIO_URL`).
+3. Adattare `.env` se serve: `MODELLO` deve coincidere col nome del modello caricato in LM Studio.
+   Ogni variabile è commentata in `.env.example` (indirizzo di LM Studio, temperatura, numero massimo di
+   iterazioni dell'agente, timeout, indirizzo del server MCP, agente finto, `cerca_luoghi` finto).
 
 ## Ingestion dei documenti *(da completare)*
 
 Comando separato che scarica (o rilegge dalla copia salvata, anche senza rete) le pagine Wikivoyage,
 le ripulisce, le divide in chunk per sezione e le indicizza.
 
-## Avvio *(da completare)*
+## Avvio
+
+Compose **provvisorio** (solo i servizi `agente` e `mcp`; sarà sostituito dal compose completo del ruolo 3):
 
 ```
-docker compose up
+docker compose up --build
 ```
+
+Verifica che l'agente sia vivo e prova una domanda (contratto 2, vedi `docs/contratti.md`):
+
+```
+curl -s localhost:8000/salute
+# {"stato":"ok"}
+
+curl -s -X POST localhost:8000/chat -H "Content-Type: application/json"   -d '{"conversazione_id":"prova","messaggio":"Cosa posso vedere a Cividale del Friuli?","cronologia":[]}'
+```
+
+Se LM Studio è spento la risposta è un errore controllato con `"codice":"MODELLO_NON_RAGGIUNGIBILE"`.
+Con `AGENTE_FINTO=1` nel `.env` l'agente risponde con un testo d'esempio senza usare il modello (utile
+per sviluppare l'interfaccia). Con `CERCA_LUOGHI_FINTO=1` (predefinito) `cerca_luoghi` restituisce gli
+esempi del contratto invece di interrogare l'indice reale.
+
+## Strumenti MCP
+
+Il server `mcp` (SDK `mcp`, Streamable HTTP, `http://mcp:8001/mcp`) espone tre strumenti. Ognuno valida i
+parametri e restituisce **sempre** un JSON: in caso di successo `{"ok": true, ...}`, altrimenti il formato di
+errore unico `{"ok": false, "errore": {"codice", "messaggio", "dettagli"}}` (nessuna eccezione esce dallo
+strumento; `ERRORE_INTERNO` è l'ultima rete). Dettagli ed esempi JSON in `docs/contratti.md`.
+
+| Strumento | Descrizione | Parametri | Risultato | Errori |
+|---|---|---|---|---|
+| `cerca_luoghi` | Cerca in Wikivoyage passaggi su luoghi, attrazioni, cibo e consigli di viaggio in FVG | `query` (testo), `localita` (facoltativo), `sezione` (facoltativo), `k` (predefinito 5) | `risultati`: passaggi ordinati per `punteggio` decrescente, con testo, località, sezione, URL | `NESSUN_RISULTATO`, `LOCALITA_NON_NEL_CORPUS`, `SEZIONE_NON_VALIDA` |
+| `meteo` | Previsione per una località FVG e una data (Open-Meteo) | `localita`, `data`: `AAAA-MM-GG`, `oggi`, `domani`, `dopodomani` o giorno della settimana (prossima occorrenza, oggi incluso; fuso Europe/Rome) | `localita`, `data`, `giorno`, `temperatura_min`, `temperatura_max`, `probabilita_precipitazione`, `descrizione`, `fonte` | `LOCALITA_NON_TROVATA`, `DATA_NON_VALIDA` (passata o oltre 16 giorni), `SERVIZIO_NON_DISPONIBILE`, `ARGOMENTI_NON_VALIDI` |
+| `distanza` | Distanza **in linea d'aria** (non stradale) tra due località FVG, calcolata dal codice (emisenoverso) | `da`, `a` | `da`, `a`, `km` (0,1 km), `tipo` | `LOCALITA_NON_TROVATA` (dettagli: quale delle due), `SERVIZIO_NON_DISPONIBILE` |
+
+Errori comuni a tutti gli strumenti: `ARGOMENTI_NON_VALIDI` (l'errore torna al modello perché si corregga) ed
+`ERRORE_INTERNO`. Finché il modulo `rag_fvg` del ruolo 2 non è integrato, `cerca_luoghi` è la versione
+finta (`CERCA_LUOGHI_FINTO=1`).
+
+## Sviluppo e test
+
+Pacchetti Python del ruolo 1: `contratti/` (modelli condivisi), `strumenti/` (server MCP), `agente/`
+(servizio FastAPI e ciclo dell'agente).
+
+```
+python -m venv .venv
+.venv/Scripts/python -m pip install -e ./contratti ./strumenti ./agente --config-settings editable_mode=compat
+PYTHONIOENCODING=utf-8 .venv/Scripts/python -m pytest contratti/tests strumenti/tests agente/tests -q
+```
+
+- **Perché `editable_mode=compat`:** con l'installazione editabile predefinita, lanciando pytest dalla radice
+  del repo la cartella `contratti/` (che contiene il pacchetto `contratti/contratti/`) viene importata come
+  pacchetto-namespace vuoto e `from contratti import ...` fallisce. La modalità `compat` crea file `.pth`
+  che puntano alle cartelle dei pacchetti ed evita l'ambiguità.
+- `PYTHONIOENCODING=utf-8` serve su Windows per l'output con lettere accentate.
+- I test di `agente/` richiedono installato anche `strumenti`: due test (`test_con_server_vero` e
+  `test_integrazione`) girano contro il vero server MCP collegato in memoria.
+- La dipendenza `mcp<2` è fissata di proposito: il codice usa l'API della versione 1 dell'SDK
+  (`FastMCP`, `streamablehttp_client`), cambiata nella 2.
+- I test non richiedono rete né LM Studio.
 
 ## Test e valutazione *(da completare)*
 

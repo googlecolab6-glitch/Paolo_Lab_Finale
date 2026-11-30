@@ -3,12 +3,18 @@
 > Documento di passaggio di consegne: chi riprende il lavoro (un membro del gruppo o una nuova
 > sessione di Claude) parte da qui. Aggiornarlo a ogni passo importante.
 
-**Ultimo aggiornamento:** 2026-11-30
-**Fase attuale:** design doc e piano del ruolo 1 **approvati**; **esecuzione da avviare in una nuova
-sessione** con superpowers:subagent-driven-development, partendo dal Task 1.
+**Ultimo aggiornamento:** 2026-11-30 (Task 13)
+**Fase attuale:** design doc e piano del ruolo 1 approvati; **esecuzione in corso**: Task 1–13 fatti,
+**Task 14 (valutazione con LM Studio reale) è il prossimo**.
 - Design: `docs/superpowers/specs/2026-11-30-agente-e-strumenti-design.md`
 - Piano: `docs/superpowers/plans/2026-11-30-agente-e-strumenti.md` (14 task)
-**Codice scritto:** nessuno.
+**Codice scritto:** tre pacchetti Python, installati in editabile nel venv `.venv/`:
+- `contratti/`: modelli Pydantic condivisi, esempi JSON, funzione `errore`, test di contratto;
+- `strumenti/` (`strumenti_fvg`): server MCP con `cerca_luoghi` (finto), `meteo`, `distanza`, geocoding,
+  date relative; Dockerfile;
+- `agente/` (`agente_fvg`): client del modello LM Studio, prompt, client MCP, verifica citazioni, ciclo
+  dell'agente, servizio FastAPI (`/chat`, `/salute`), agente finto; Dockerfile.
+Alla radice: `docker-compose.yml` provvisorio (`agente` + `mcp`) e `.env.example`.
 
 ## Divisione del lavoro (aggiornata 2026-11-30)
 - **Il RAG non si fa in questo filone di lavoro:** il ruolo 2 *Documenti e retrieval* (acquisizione da
@@ -60,6 +66,10 @@ sessione** con superpowers:subagent-driven-development, partendo dal Task 1.
 | Piano del ruolo 1 (14 task) | ✅ approvato 2026-11-30 |
 | Esecuzione: **un subagente per task** (superpowers:subagent-driven-development), revisione dopo ogni task e revisione finale del ramo; in una **nuova sessione** | ✅ 2026-11-30 |
 | Stack (sotto), con `cerca_luoghi` integrato secondo la strada A | ✅ approvato 2026-11-30 |
+| Dipendenza `mcp<2` fissata: il codice usa l'API v1 dell'SDK (`FastMCP`, `streamablehttp_client`) | ✅ 2026-11-30 |
+| Dipendenza `tzdata` (fuso Europe/Rome con `zoneinfo` anche su Windows e nelle immagini slim) | ✅ 2026-11-30 |
+| Installazione editabile in modalità `compat` (`--config-settings editable_mode=compat`): con quella predefinita, pytest dalla radice importa la cartella `contratti/` come pacchetto-namespace vuoto | ✅ 2026-11-30 |
+| Un commit locale per task, autorizzato dall'utente il 2026-11-30 (merge su `dev` a fine blocco); push sempre solo su richiesta | ✅ 2026-11-30 |
 
 ## Decisione 1 – Stack (APPROVATA 2026-11-30)
 
