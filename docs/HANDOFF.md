@@ -4,10 +4,11 @@
 > sessione di Claude) parte da qui. Aggiornarlo a ogni passo importante.
 
 **Ultimo aggiornamento:** 2026-11-30
-**Fase attuale:** design doc del ruolo 1 **approvato**; piano scritto in
-`docs/superpowers/plans/2026-11-30-agente-e-strumenti.md` (14 task), **in attesa di revisione dell'utente**
-(`docs/superpowers/specs/2026-11-30-agente-e-strumenti-design.md`).
-**Codice scritto:** nessuno (per regola, nessun codice prima dell'approvazione del design doc).
+**Fase attuale:** design doc e piano del ruolo 1 **approvati**; **esecuzione da avviare in una nuova
+sessione** con superpowers:subagent-driven-development, partendo dal Task 1.
+- Design: `docs/superpowers/specs/2026-11-30-agente-e-strumenti-design.md`
+- Piano: `docs/superpowers/plans/2026-11-30-agente-e-strumenti.md` (14 task)
+**Codice scritto:** nessuno.
 
 ## Divisione del lavoro (aggiornata 2026-11-30)
 - **Il RAG non si fa in questo filone di lavoro:** il ruolo 2 *Documenti e retrieval* (acquisizione da
@@ -32,12 +33,13 @@
 ## Flusso di lavoro concordato
 1. **Brainstorming** (superpowers:brainstorming), una decisione alla volta, nell'ordine:
    1. Stack ✅ approvato 2026-11-30
-   2. Contratti tra componenti ✅ approvati 2026-11-30, in `docs/contratti.md`: (contratto 1 `cerca_luoghi`, contratto 2 interfaccia ↔ agente), con esempi JSON, da approvare
+   2. Contratti tra componenti ✅ approvati 2026-11-30, in `docs/contratti.md` (contratto 1 `cerca_luoghi`, contratto 2 interfaccia ↔ agente)
    3. ✅ Date relative; verifica delle citazioni nel codice (database vettoriale, embedding e dump vs API
       Wikivoyage non sono più di questo filone: li decide il collega del RAG)
-2. **Design doc** in `docs/superpowers/specs/AAAA-MM-GG-<tema>-design.md`, da approvare.
-3. **Piano** (superpowers:writing-plans): blocco comune → tre filoni paralleli (uno per ruolo, con finti
-   componenti) → punti di integrazione.
+2. **Design doc** ✅ approvato 2026-11-30.
+3. **Piano** ✅ approvato 2026-11-30: blocco comune (Task 1) → filone strumenti (Task 2–7) → filone agente
+   (Task 8–12) → integrazione e valutazione (Task 13–14). Integrazione col RAG reale e con l'applicazione
+   fuori dal piano (si pianificano dopo gli accordi con i colleghi).
 4. **Esecuzione** con subagent-driven-development, TDD su ogni task, worktree, code review a fine blocco,
    verification-before-completion.
 
@@ -55,6 +57,8 @@
 | Blocco comune (`contratti/` condiviso, esempi, test di contratto, compose provvisorio `agente`+`mcp`) a carico del ruolo 1 | ✅ approvato 2026-11-30 |
 | Git: si lavora su `feature/agente-e-strumenti`, si porta su `dev` con merge; `main` non si tocca | ✅ 2026-11-30 |
 | Design doc del ruolo 1 (`docs/superpowers/specs/2026-11-30-agente-e-strumenti-design.md`) | ✅ approvato 2026-11-30 |
+| Piano del ruolo 1 (14 task) | ✅ approvato 2026-11-30 |
+| Esecuzione: **un subagente per task** (superpowers:subagent-driven-development), revisione dopo ogni task e revisione finale del ramo; in una **nuova sessione** | ✅ 2026-11-30 |
 | Stack (sotto), con `cerca_luoghi` integrato secondo la strada A | ✅ approvato 2026-11-30 |
 
 ## Decisione 1 – Stack (APPROVATA 2026-11-30)
@@ -127,6 +131,20 @@ Non esistono: Codroipo, Cormons, Duino Aurisina.
   collaboratore del repo, oppure fare il push con le credenziali del proprietario.
   Finché non è risolto, i commit restano solo in locale.
 
+## Note per chi esegue il piano
+- **Git:** lavorare su `feature/agente-e-strumenti`; a fine blocco (Task 1, 7, 12, 13, 14) merge `--no-ff`
+  su `dev`; `main` non si tocca; nessun push senza richiesta esplicita.
+- **`CLAUDE.md` non va committato:** nella copia di lavoro c'è una versione modificata (sembra quella del
+  collega del RAG, dice che il ruolo dell'utente è "Documenti e retrieval"). L'utente ha chiesto di lasciarla
+  così: non toccarla e non includerla nei commit. Il ruolo dell'utente è **solo il ruolo 1** (vedi sopra).
+- **Python:** in locale c'è Python 3.14 (niente 3.12): va bene per venv e test; le immagini Docker usano
+  `python:3.12-slim`. Venv in `.venv/` alla radice; su Windows `PYTHONIOENCODING=utf-8`.
+- **Distanza Trieste–Udine:** il test fissa 61,7 km (coordinate Open-Meteo), non il «≈ 64» stimato nella spec.
+- Il Task 14 (valutazione reale) richiede LM Studio acceso con un modello caricato (es. Qwen3 8B).
+
 ## Prossimo passo
-1. Mostrare `docs/contratti.md` ai colleghi: al ruolo 2 i punti «Da concordare» del contratto 1, al ruolo 3 il contratto 2.
-2. Design doc del ruolo 1, poi piano.
+1. **Nuova sessione:** eseguire il piano con superpowers:subagent-driven-development dal Task 1.
+2. In parallelo (a cura dell'utente): mostrare `docs/contratti.md` ai colleghi — al ruolo 2 i punti
+   «Da concordare» del contratto 1 e la modifica di `distanza` (`SERVIZIO_NON_DISPONIBILE`), al ruolo 3
+   il contratto 2 e le variabili `.env` del ruolo 1 (spec §8).
+3. Dopo gli accordi col ruolo 2: pianificare l'integrazione di `rag_fvg` al posto del `cerca_luoghi` finto.
