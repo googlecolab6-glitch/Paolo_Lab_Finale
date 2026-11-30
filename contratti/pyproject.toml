@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "contratti"
+version = "0.1.0"
+description = "Modelli condivisi dei contratti tra i componenti (strumenti, agente, applicazione)"
+requires-python = ">=3.11"
+dependencies = ["pydantic>=2"]
+
+[tool.setuptools]
+packages = ["contratti"]
+
+[tool.setuptools.package-data]
+contratti = ["esempi/*.json"]
+
+[tool.pytest.ini_options]
+# Con `python -m pytest` dalla radice del repo la cartella `contratti/` verrebbe scambiata
+# per un pacchetto namespace: si mette davanti il pacchetto vero.
+pythonpath = ["."]
