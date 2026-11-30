@@ -164,5 +164,5 @@ Non esistono: Codroipo, Cormons, Duino Aurisina.
   `agente/tests/test_valutazione.py`). I risultati vanno in `agente/valutazione/risultati/` (ignorata da Git).
 - **Da fare: la valutazione reale.** Richiede LM Studio acceso con un modello caricato e l'agente avviato:
   `cd agente && ../.venv/Scripts/python -m valutazione.valuta` (variabile `URL_AGENTE`, predefinito
-  `http://localhost:8000`). Il giudizio sul contenuto per le tipologie 4, 6, 7 è manuale. Da ripetere dopo
+  `http://localhost:8000`). Il giudizio sul contenuto per le tipologie 4, 5, 6, 7 è manuale. Da ripetere dopo
   l'integrazione col RAG reale.

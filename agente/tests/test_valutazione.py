@@ -2,7 +2,10 @@
 import json
 from pathlib import Path
 
-from valutazione.valuta import valuta_caso
+import httpx
+from contratti import RichiestaChat
+
+from valutazione.valuta import chiedi_all_agente, valuta_caso
 
 CASO_3 = {"id": "t3", "tipologia": 3, "messaggio": "...",
           "strumenti_attesi": ["meteo", "cerca_luoghi", "distanza"],
@@ -49,3 +52,35 @@ def test_risposta_errore():
 def test_casi_file_valido():
     casi = json.loads((Path(__file__).parent.parent / "valutazione" / "casi.json").read_text(encoding="utf-8"))
     assert {c["tipologia"] for c in casi} == {1, 2, 3, 4, 5, 6, 7}
+
+
+def test_richiesta_valida_per_il_contratto():
+    visti = []
+
+    def gestore(req):
+        visti.append(json.loads(req.content))
+        return httpx.Response(200, json=risposta([]))
+
+    with httpx.Client(transport=httpx.MockTransport(gestore)) as c:
+        chiedi_all_agente(c, "http://agente", CASO_3)
+    corpo = visti[0]
+    assert {"conversazione_id", "messaggio", "cronologia"} <= corpo.keys()
+    RichiestaChat.model_validate(corpo)
+
+
+def test_agente_che_risponde_422_o_non_raggiungibile():
+    def da_422(req):
+        return httpx.Response(422, json={"detail": "x"})
+
+    def giu(req):
+        raise httpx.ConnectError("rifiutata")
+
+    for gestore in (da_422, giu, lambda req: httpx.Response(200, json=[1])):
+        with httpx.Client(transport=httpx.MockTransport(gestore)) as c:
+            r = chiedi_all_agente(c, "http://agente", CASO_3)
+        assert r["ok"] is False and r["errore"]["codice"] == "RICHIESTA_FALLITA"
+
+
+def test_tipologia_5_da_valutare_a_mano():
+    caso = {**CASO_3, "tipologia": 5}
+    assert valuta_caso(caso, risposta(["meteo", "cerca_luoghi", "distanza"]))["da_valutare_a_mano"] is True

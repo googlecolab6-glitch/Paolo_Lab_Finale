@@ -12,7 +12,7 @@ from pathlib import Path
 import httpx
 
 CARTELLA = Path(__file__).parent
-TIPOLOGIE_A_MANO = {4, 6, 7}  # il contenuto della risposta va letto da una persona
+TIPOLOGIE_A_MANO = {4, 5, 6, 7}  # il contenuto della risposta va letto da una persona
 
 
 def valuta_caso(caso: dict, risposta: dict) -> dict:
@@ -55,20 +55,28 @@ def _stampa_tabella(righe: list[dict]) -> None:
         print("  ".join(cella.ljust(larghezze[i]) for i, cella in enumerate(riga)))
 
 
+def chiedi_all_agente(client: httpx.Client, url: str, caso: dict) -> dict:
+    """POST /chat per un caso. Qualunque problema diventa una risposta d'errore: la run continua."""
+    corpo = {"conversazione_id": f"valutazione-{caso['id']}", "messaggio": caso["messaggio"], "cronologia": []}
+    try:
+        r = client.post(f"{url}/chat", json=corpo)
+        r.raise_for_status()
+        risposta = r.json()
+        if not isinstance(risposta, dict):
+            raise ValueError("la risposta non è un oggetto JSON")
+    except (httpx.HTTPError, ValueError) as e:
+        return {"ok": False, "risposta": "", "fonti": [], "strumenti": [], "arresto": None,
+                "errore": {"codice": "RICHIESTA_FALLITA", "messaggio": str(e) or type(e).__name__}}
+    return risposta
+
+
 def main() -> int:
     url = os.environ.get("URL_AGENTE", "http://localhost:8000").rstrip("/")
     casi = json.loads((CARTELLA / "casi.json").read_text(encoding="utf-8"))
     righe = []
     for caso in casi:
-        try:
-            # Timeout largo: un modello locale su CPU può impiegare minuti per più giri di strumenti.
-            r = httpx.post(f"{url}/chat", json={"messaggio": caso["messaggio"]}, timeout=300)
-            r.raise_for_status()
-            risposta = r.json()
-        except (httpx.HTTPError, ValueError) as e:
-            # Un caso che fallisce non ferma gli altri: lo registriamo come errore.
-            risposta = {"ok": False, "risposta": "", "fonti": [], "strumenti": [], "arresto": None,
-                        "errore": {"codice": "RICHIESTA_FALLITA", "messaggio": str(e) or type(e).__name__}}
+        with httpx.Client(timeout=300) as client:  # timeout largo: modello locale su CPU
+            risposta = chiedi_all_agente(client, url, caso)
         righe.append({"caso": caso, "risposta": risposta, "valutazione": valuta_caso(caso, risposta)})
 
     cartella = CARTELLA / "risultati"
