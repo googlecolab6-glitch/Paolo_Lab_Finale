@@ -1,7 +1,10 @@
 """Server MCP (Streamable HTTP, endpoint /mcp) con i tre strumenti dell'assistente.
 
-Gli strumenti sono funzioni sincrone: per un prototipo con un utente alla volta va
-bene (FastMCP le esegue comunque senza bloccare il server). Ogni chiamata apre il
+Gli strumenti sono funzioni sincrone: FastMCP le esegue direttamente sul ciclo degli
+eventi, quindi durante la chiamata HTTP a Open-Meteo (fino a 5 s, due chiamate per
+`distanza`) il server resta bloccato. Va bene per un prototipo con un utente alla volta;
+se servisse, la correzione sarebbe usare wrapper `async` con `anyio.to_thread.run_sync`.
+Ogni chiamata apre il
 proprio client HTTP e lo chiude alla fine; qualsiasi eccezione imprevista (ad esempio
 dati malformati dal servizio esterno) diventa un errore ERRORE_INTERNO, così l'agente
 riceve sempre una risposta nel formato concordato.
