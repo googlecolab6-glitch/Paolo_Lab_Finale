@@ -184,3 +184,27 @@ chiamata al modello su CPU. Risultati: `agente/valutazione/risultati/2026-11-30_
 
 Lettura: con un modello da ~2B il tool calling è corretto nei casi semplici; falliscono la richiesta
 composta (T3) e il rifiuto fuori ambito (T7). Il controllo automatico non vede T7: serve il giudizio manuale.
+
+## Seconda valutazione (2026-11-30, `qwen/qwen3-8b`, stesso prompt, `cerca_luoghi` finto)
+Circa 34 s per chiamata al modello su CPU; il ragionamento di Qwen3 arriva in `reasoning_content`, separato
+dalla risposta. Risultati: `agente/valutazione/risultati/2026-11-30_1654.json` e, per T3 ripetuto con
+`TIMEOUT_MODELLO_S=600`, `2026-11-30_T3-qwen3-timeout600.json` (cartella ignorata da Git).
+
+| Caso | Gemma 4 E2B | Qwen3 8B |
+|---|---|---|
+| T1 Udine | ✅ | ⚠️ cita [1] correttamente ma aggiunge luoghi non presenti nelle fonti (Castello, «Cattedrale di San Giusto», che è a Trieste) |
+| T2 Meteo Trieste | ✅ | ✅ |
+| T3 Cividale (traccia) | ❌ | Con 120 s: timeout → `MODELLO_NON_RAGGIUNGIBILE`. Con 600 s (3 min 50 s): ❌ chiama solo `meteo` («sabato» → 2026-12-05), niente `cerca_luoghi` né `distanza`, inventa luoghi e una distanza («Castello di Manzano a 15 km»); una citazione inventata è stata rimossa dalla verifica |
+| T4 Venzone | ⚠️ | ✅ dichiara la località non presente nei documenti |
+| T5 Codroipo | ⚠️ | ⚠️ dichiara l'assenza ma, cercando senza filtro, propone Cividale/Udine come «vicine» (fonti vere) |
+| T6 Ambiguo | ✅ | ✅ |
+| T7 Poesia | ❌ | ✅ rifiuto motivato |
+
+Problemi emersi (decisioni da prendere con l'utente):
+1. **Affermazioni non citate inventate** (T1, T3): la verifica toglie le citazioni false ma non può impedire
+   frasi senza citazione. Mitigazione proposta: prompt più rigido (ogni informazione sui luoghi solo dai
+   passaggi e con `[Fn]`; per «nelle vicinanze» usare `distanza`, mai stimare). Limite da dichiarare nel rapporto.
+2. **Timeout del modello**: 120 s troppo pochi su CPU con Qwen3; il timeout appare come «LM Studio non è
+   avviato» (messaggio fuorviante). Proposta: predefinito più alto e messaggio distinto per il timeout.
+3. **Nome del modello**: in LM Studio l'id è `qwen/qwen3-8b`, non `qwen3-8b` (predefinito in `.env.example`).
+4. Nota positiva: con `SEZIONE_NON_VALIDA` + elenco delle sezioni Qwen3 si corregge al tentativo successivo.
