@@ -3,9 +3,13 @@
 > Documento di passaggio di consegne: chi riprende il lavoro (un membro del gruppo o una nuova
 > sessione di Claude) parte da qui. Aggiornarlo a ogni passo importante.
 
-**Ultimo aggiornamento:** 2026-11-30 (piano completato, prima valutazione reale)
-**Fase attuale:** design doc e piano del ruolo 1 approvati; **tutti i 14 task fatti**, revisione finale
-fatta con le correzioni applicate; **resta la valutazione reale, in attesa di LM Studio**.
+**Ultimo aggiornamento:** 2026-11-30, fine sessione (piano completato, tre valutazioni reali, due giri di
+miglioramenti)
+**Fase attuale:** **tutti i 14 task fatti**, revisione finale fatta con le correzioni applicate; tre
+valutazioni reali (Gemma 4 E2B, Qwen3 8B, Qwen3 8B con prompt rinforzato) e due giri di miglioramenti.
+**Da fare per primo nella prossima sessione:** la quarta valutazione con Qwen3 8B sul codice attuale (vedi
+«Prossimo passo»). Ramo `feature/agente-e-strumenti` = `dev` (ultimo merge 08ac815 + questo aggiornamento),
+182 test verdi, nessun push.
 - Design: `docs/superpowers/specs/2026-11-30-agente-e-strumenti-design.md`
 - Piano: `docs/superpowers/plans/2026-11-30-agente-e-strumenti.md` (14 task)
 **Codice scritto:** tre pacchetti Python, installati in editabile nel venv `.venv/`:
@@ -145,21 +149,30 @@ Non esistono: Codroipo, Cormons, Duino Aurisina.
 ## Note per chi esegue il piano
 - **Git:** lavorare su `feature/agente-e-strumenti`; a fine blocco (Task 1, 7, 12, 13, 14) merge `--no-ff`
   su `dev`; `main` non si tocca; nessun push senza richiesta esplicita.
-- **`CLAUDE.md` non va committato:** nella copia di lavoro c'è una versione modificata (sembra quella del
-  collega del RAG, dice che il ruolo dell'utente è "Documenti e retrieval"). L'utente ha chiesto di lasciarla
-  così: non toccarla e non includerla nei commit. Il ruolo dell'utente è **solo il ruolo 1** (vedi sopra).
+- **`CLAUDE.md`:** dal 2026-11-30 è quello del ruolo 1, committato (regole, struttura, comandi). La versione
+  del collega del RAG che stava nella copia di lavoro è salvata in `CLAUDE.collega-ruolo2.md`, ignorato da Git.
+- **Commit:** commit locali a fine task autorizzati dall'utente (2026-11-30); push solo su richiesta.
 - **Python:** in locale c'è Python 3.14 (niente 3.12): va bene per venv e test; le immagini Docker usano
   `python:3.12-slim`. Venv in `.venv/` alla radice; su Windows `PYTHONIOENCODING=utf-8`.
 - **Distanza Trieste–Udine:** il test fissa 61,7 km (coordinate Open-Meteo), non il «≈ 64» stimato nella spec.
-- Il Task 14 (valutazione reale) richiede LM Studio acceso con un modello caricato (es. Qwen3 8B).
+- La valutazione reale richiede LM Studio acceso con `qwen/qwen3-8b` caricato e `.env` con
+  `MODELLO=qwen/qwen3-8b`, `TIMEOUT_MODELLO_S=600` (ora predefiniti in `.env.example`). Su CPU un turno
+  dura da 30 s a 4 min; l'intera valutazione 20–40 min.
 
 ## Prossimo passo
-1. Scegliere come migliorare i casi falliti della prima valutazione (vedi sotto): modello più capace
-   (Qwen3 8B) e/o prompt più esplicito; poi ripetere la valutazione e confrontare.
-2. In parallelo (a cura dell'utente): mostrare `docs/contratti.md` ai colleghi — al ruolo 2 i punti
+1. **Quarta valutazione** con Qwen3 8B sul codice attuale (commit c7c8d21: esempi di sezione nella
+   descrizione di `cerca_luoghi`, rimozione dei marcatori inventati tipo `[M1]`, prompt rifinito). Era stata
+   avviata il 2026-11-30 e interrotta su richiesta dell'utente prima che finisse un caso. Comandi:
+   `docker compose up --build -d`, poi `cd agente && ../.venv/Scripts/python -m valutazione.valuta`.
+   Confrontare con la tabella della terza valutazione, soprattutto T2 (`[M1]`) e T3 (sezione «attrazioni»).
+2. Per il rapporto di valutazione, limiti da dichiarare: la verifica toglie le citazioni false ma non può
+   impedire frasi inventate senza citazione; numeri tra parentesi quadre come `[1, 2, 3]` vengono trattati
+   come marcatori e tolti; con il `cerca_luoghi` finto (solo Cividale e Udine) T3 e T4 non sono significativi.
+3. Segnalare ai colleghi le modifiche all'esempio del contratto 2 («sabato» e `[1]`, vedi `docs/contratti.md`).
+4. In parallelo (a cura dell'utente): mostrare `docs/contratti.md` ai colleghi — al ruolo 2 i punti
    «Da concordare» del contratto 1 e la modifica di `distanza` (`SERVIZIO_NON_DISPONIBILE`), al ruolo 3
    il contratto 2 e le variabili `.env` del ruolo 1 (spec §8).
-3. Dopo gli accordi col ruolo 2: pianificare l'integrazione di `rag_fvg` al posto del `cerca_luoghi` finto.
+5. Dopo gli accordi col ruolo 2: pianificare l'integrazione di `rag_fvg` al posto del `cerca_luoghi` finto.
 
 ## Aggiornamento Task 14 (2026-11-30)
 - Task 14 fatto: `agente/valutazione/` (`casi.json` con 7 casi, uno per tipologia; `valuta.py`; test in
@@ -227,3 +240,14 @@ Lettura: il prompt rinforzato elimina le invenzioni nei casi semplici (T1, T5) m
 (T3). Causa principale osservata in T3: il modello inventa il nome di sezione «attrazioni», riceve
 `SEZIONE_NON_VALIDA` e, senza passaggi, ricade sulle conoscenze proprie. Con il `cerca_luoghi` finto (solo
 Cividale e Udine) T3 non può comunque essere completo: la valutazione va ripetuta con `rag_fvg`.
+
+## Miglioramenti dopo le valutazioni (2026-11-30, approvati dall'utente)
+- Commit fb73e1b: prompt più rigido (luoghi solo dai passaggi con `[Fn]`, `distanza` per «vicino», mai stimare
+  distanze; regola giorno + visita); `TIMEOUT_MODELLO_S` predefinito 600; timeout del modello con messaggio
+  distinto (`ModelloLento`, codice `MODELLO_NON_RAGGIUNGIBILE` invariato); `MODELLO` predefinito
+  `qwen/qwen3-8b`; `TIMEOUT_VALUTAZIONE_S` (predefinito 3600) per lo script di valutazione.
+- Commit c7c8d21: esempi di sezione e «se non sei sicuro, ometti il filtro» nella descrizione di
+  `cerca_luoghi`; la verifica delle citazioni toglie anche marcatori inventati (`[M1]`, `[1]`, `[f9]`) con la
+  stessa nota, lasciando intatti date e link Markdown; spec §6.4–6.5 aggiornata; rifiniture di prompt e README.
+- Entrambi revisionati e approvati (regex delle citazioni provata con input avversari). Contratti invariati.
+- Minor rimasti: `[[F9]]` lascia `[]`; `[F1](url)` resta come testo (scelta prudente per i link).
