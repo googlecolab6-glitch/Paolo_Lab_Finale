@@ -5,3 +5,22 @@ agente/valutazione/risultati/
 *.egg-info/
 build/
 .pytest_cache/
+
+# File locali da non pubblicare
+.superpowers/
+CLAUDE.local.md
+CLAUDE.collega-ruolo2.md
+.claude/settings.local.json
+cosa_mi_serve*.md
+
+# Dati scaricati (dump Wikivoyage ecc.)
+data/
+
+# Strumenti, log e sistema
+.coverage
+htmlcov/
+*.log
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
