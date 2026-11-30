@@ -24,7 +24,7 @@ con i motivi e i passi successivi. Va aggiornato alla fine di ogni sessione.
   approvato dall'utente prima di eseguirlo.** Il PDF della consegna e `data/` sono esclusi da `.gitignore`.
   `gh` installato (C:\Program Files\GitHub CLI\gh.exe), login fatto.
 
-- **Fase (aggiornata 2026-11-30):** implementazione con subagenti, un task alla volta. Committati su `feature_rag` Task 1–4 e Task 4 bis (`62b1b2d`), caricati sia sulla repo del gruppo (`gruppo`) sia sulla privata (`origin`). Task 5 committato `8248111` "task 5: chunking a 250 tk" (caricato su gruppo e origin). Task 6 committato `6755672` "task 6: dedup delle schede" (non pushato). Prossimo: misure di qualità per i Task 1–6 (decisione utente), poi Task 7. Chunk di testo corti (mediana 30 parole) lasciati così per decisione dell'utente: si rivede se la griglia mostra problemi..
+- **Fase (aggiornata 2026-11-30, notte):** implementazione con subagenti, un task alla volta. Committati e caricati su `feature_rag` (remoti `gruppo` e `origin`) i Task 1–6 e le misure (`76dac75`). Le correzioni del **Task 6 bis** sono fatte e verificate ma **non ancora committate** (attesa conferma del messaggio e del push). Poi Task 7.
 - Dump scaricato in `data/raw/`; script di esplorazione in `esplorazione/` (estrai_pagine, panoramica,
   verifica_domande); risultati intermedi in `data/interim/`.
 - La cartella contiene: PDF della consegna, `handoff.md`, `CLAUDE.md` e `README.md` (bozze), `valutazione/domande.yaml`.
@@ -184,18 +184,55 @@ LM Studio con bge-m3 Q8, gemma-4 E2B/E4B, Qwen3.5-9B. Deploy locale (docker + LM
     approvate dall'utente (stagione ignorata se c'è un mese; Carnevale=2, aggettivi stagionali; località dal titolo
     solo con nomi esatti; "e" non è più connettivo; conflitto sì/no → non so; chiesetta/cappella/pieve sì, cimitero no).
     Dati veri: al_coperto 1134 sì / 141 no / 1065 non so su 2340 schede; eventi regionali 56/78 con località, 11 senza mese.
-  - **Task 4 bis `62b1b2d` "task 4 bis: comuni e posizioni degli eventi" (committato, caricato su gruppo/feature_rag):** (1) prefissi accorciati dei nomi solo su titoli esatti/alias — fatto,
-    nessun cambiamento sul dump; (2) comuni FVG da OSM in `rag/dati/comuni_fvg.json` per i paesi senza pagina:
-    coordinate vere + dettaglio "Osoppo (UD), a x km da Udine, a y km da <località vicina>" (spec aggiornata,
-    blocco "Aggiornamento 2026-11-30"). `comuni_fvg.json` già scaricato: 215 comuni (es. Osoppo UD 46.256,
-    13.08092 → 25 km da Udine, 3 km da Trasaghis). Dopo: revisione → recap → commit **solo su conferma dell'utente**.
-    Nel prossimo commit va anche `.gitignore` (esclude `cosa_mi_serve(agente_e_tool).md`).
-  - Push: `main` (9916718) e `feature_rag` fino a `36cc091` su origin (repo privata temporanea). **Repo del gruppo:** remoto `gruppo` = `https://github.com/googlecolab6-glitch/Paolo_Lab_Finale` (pubblica, ok dell'utente; ha un `main` suo con storia separata, non toccato): `feature_rag` caricato fino a `62b1b2d` (2026-11-30).
+  - Task 4 bis `62b1b2d` "task 4 bis: comuni e posizioni degli eventi": prefissi accorciati dei nomi solo su titoli
+    esatti/alias; `rag/dati/comuni_fvg.json` (215 comuni da OSM) per i paesi senza pagina: coordinate vere + dettaglio
+    "Osoppo (UD), a 25 km da Udine, a 3 km da Trasaghis" (località vicina = solo comuni del corpus, senza madre);
+    `.gitignore` esclude `cosa_mi_serve(agente_e_tool).md`.
+  - Task 5 `8248111` "task 5: chunking a 250 tk": schede intere + testo libero 250 token, overlap 15–30% (tetto dopo la
+    revisione), mai a cavallo di sezioni, `id` stabili; `dettaglio_posizione` accodato agli eventi regionali. Dump:
+    3.597 chunk (2.340 schede, 1.257 testo), mediana del testo 30 parole → **lasciati così per decisione dell'utente**,
+    da rivedere se la griglia mostra problemi. Conteggio token ancora finto (1 parola = 1 token) fino al Task 7.
+  - Task 6 `0cfa01c` "task 6: dedup delle schede" (commit riscritto con amend per includere la documentazione):
+    record linkage deterministico (nome normalizzato + ≤100 m dall'ancora; senza coordinate solo stessa località);
+    schede 2.340 → 2.110, 50 gruppi; aeroporti 59/57/55 copie (copia tenuta FVG a Laguna di Marano: le pagine più
+    vicine non contengono la scheda); 13 "Castello" separati. Nel commit anche README (sezione "Scelte tecniche e
+    motivazioni", 14 voci, e "Limiti noti"), spec §11, CLAUDE.md.
+  - Push: `feature_rag` a `0cfa01c` su `gruppo` (https://github.com/googlecolab6-glitch/Paolo_Lab_Finale, pubblica, ok
+    dell'utente; il suo `main` ha storia separata, non toccarlo) e su `origin` (repo privata temporanea).
   - URL dump = mirror Wikimedia ftp.acc.umu.se (archive.org non ha il dump completo): conservare data/raw.
+- **Decisioni del 2026-11-30 sera (spec §11):** misure di qualità per ogni task, anche a ritroso per i Task 1–6
+  (`valutazione/misure_pipeline.py`; campione etichettato di ~50 schede + ~30 eventi da far approvare all'utente;
+  conteggio dei "quasi doppioni"); latenza misurata al Task 7; misura anticipata sulle 53 domande dopo il Task 9 con
+  taratura della soglia `nessun_risultato`; varianti nella griglia: località di riserva dalla domanda e al_coperto
+  "sì + non so".
+- **Comando "aggiorna" (dall'utente, 2026-11-30):** aggiornare insieme memoria di Claude, `CLAUDE.md`, `handoff.md`,
+  `README.md` e `cosa_mi_serve(agente_e_tool).md`; non comporta commit.
 - **Regole di lavoro (dall'utente):** un task alla volta, a fine task ci si ferma e si riferisce; commit e push solo
-  su sua conferma esplicita (lui sceglie il messaggio, stile "task N: …"); prima dei test embedding elencare i modelli.
-- **Prossimo:** Task 5 (chunking: dovrà accodare `dettaglio_posizione` al testo dei
-  chunk degli eventi regionali, Ruling 10 nel ledger).
+  su sua conferma esplicita (lui sceglie il messaggio, stile "task N: …"); ogni scelta tecnica va subito nel README
+  (sezione "Scelte tecniche e motivazioni"); prima dei test embedding elencare e descrivere i modelli.
+- **Misure Task 1–6 (2026-11-30):** `valutazione/misure_pipeline.py` → `valutazione/risultati/misure_pipeline.md`;
+  campioni etichettati e **approvati dall'utente** in `valutazione/campioni/` (34 varianti di nomi, 50 schede per
+  al_coperto stratificate sul valore previsto, 30 eventi con mesi e località). Commit `76dac75` "task 6 bis: misure dal
+  task 1 al 6", pushato su gruppo e origin. Le predizioni dei campioni si ricalcolano dal codice attuale per id.
+  Esiti iniziali: dump ok (16.403 pagine); schede 2.340/2.342 (2 errori nella fonte: Tramonti di Sopra, Lignano
+  Pineta → markup in 3 chunk); coordinate 1.987/1.993; varianti nomi 31/34 (**"Venezia" → "Venezia Giulia"** via
+  prefisso, Malborghetto e Fusine non risolti); al_coperto precisione sì 17/17, no 15/16; mesi recall 0,92; località
+  eventi regionali 15/15; passaggi attesi interi 70/70 a ogni dimensione (misura poco discriminante: quasi tutti
+  schede); dedup 0 doppioni esatti, 5 quasi doppioni veri + 1 falso (pizzerie di Grado a 78 m), 158 chunk con corpo
+  identico.
+- **Task 6 bis, correzioni (decise dall'utente, NON committate):** (a) prefisso mai verso aree/pagina regionale,
+  trattino come separatore, `suggerisci` mette prima i nomi che iniziano così (aree comprese); testa geografica
+  (Lago/Laghi/Monte/Val/Valle/Sella/Passo/Foresta/Bosco + nome: "Fusine", "Zoncolan"), solo se nessun prefisso; scartata
+  la regola "qualsiasi fine di titolo" ("Terme" → Arta Terme). (d) "pinacoteca" al chiuso, nome valutato prima di
+  " con ". (e) mesi riga per riga nei chunk di testo degli eventi; refusi su mesi/feste ≥7 lettere con una sola
+  lettera sbagliata o mancante (scartata la somiglianza difflib: "naturale" → Natale 192 volte). Esiti: varianti
+  **34/34**, al_coperto sì 18/18 e no 15/15 ("non so" = 9 no, 4 sì, 4 incerti), mesi **30/30** (P=R=1,0). Test: 149
+  veloci + 4 lenti ok. Revisione (giro 1, a+d+e): Approved, solo Minor (frase spezzata su due righe fuori elenco;
+  test mancanti); Fusine e refusi non rivisti dal revisore. README aggiornato (scelte + limiti noti).
+  **Non si correggono (limiti nel README):** (b) schede non chiuse nella fonte, (c) 4 formati di coordinate, (f) dedup
+  per nomi simili.
+- **Messaggio proposto:** `task 6 bis: correzioni nomi, al coperto e mesi` (in attesa dell'ok dell'utente; poi push?).
+- **Prossimo:** commit 6 bis → Task 7 (embedding, con latenza e token veri; prima elenco descritto dei modelli).
 
 ## 6b. Promemoria per dopo il RAG
 

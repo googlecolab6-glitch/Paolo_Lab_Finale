@@ -24,7 +24,7 @@ import yaml
 
 from rag_fvg.chunking import SEZIONE_EVENTI, Chunk, ParametriChunk, chunk_corpus
 from rag_fvg.config import NOME_DUMP, SHA256_DUMP
-from rag_fvg.corpus import CUTOFF_RISOLVI, LUNGHEZZA_MIN_PREFISSO, PAGINA_REGIONALE, Corpus, costruisci_corpus, normalizza
+from rag_fvg.corpus import CUTOFF_RISOLVI, PAGINA_REGIONALE, Corpus, costruisci_corpus, normalizza
 from rag_fvg.dedup import SOGLIA_KM, deduplica
 from rag_fvg.dump import Pagina, leggi_pagine
 from rag_fvg.geo import carica_comuni, distanza_km
@@ -152,8 +152,10 @@ def _come_risolve(corpus: Corpus, nome: str) -> str:
     if k in corpus.alias:
         return "alias"
     chiavi = corpus._chiavi()
-    if len(k) >= LUNGHEZZA_MIN_PREFISSO and len({n for c, n in chiavi.items() if c.startswith(k + " ")}) == 1:
+    if len(corpus.prefissati(nome)) == 1:
         return "prefisso"
+    if not corpus.prefissati(nome) and len(corpus.senza_testa_geografica(nome)) == 1:
+        return "testa geografica"
     vicini = {chiavi[c] for c in difflib.get_close_matches(k, chiavi, n=3, cutoff=CUTOFF_RISOLVI)}
     return "somiglianza" if len(vicini) == 1 else "nessuno"
 
@@ -248,10 +250,29 @@ def _tipo_scheda(corpus: Corpus, c: Chunk) -> str:
     return _TIPI.get((c.localita, normalizza(c.nome or "")), "?")
 
 
-def misura_campioni() -> dict:
+def _aggiorna_predizioni(voci: list[dict], chunks: list[Chunk], eventi: bool) -> int:
+    """Rimette nelle voci i valori prodotti dal codice ATTUALE (per id): le etichette restano, le predizioni no.
+    Restituisce quante voci non hanno piu' un chunk con quell'id (restano con la predizione salvata)."""
+    per_id = {c.id: c for c in chunks}
+    mancanti = 0
+    for v in voci:
+        c = per_id.get(v["id"])
+        if c is None:
+            mancanti += 1
+        elif eventi:
+            v["mesi_predetti"] = c.mesi
+            if "localita_predetta" in v:
+                v["localita_predetta"] = c.localita if c.localita != PAGINA_REGIONALE else None
+        else:
+            v["predetto"] = c.al_coperto
+    return mancanti
+
+
+def misura_campioni(chunks: list[Chunk]) -> dict:
     out = {}
     f = CAMPIONI / "campione_al_coperto.yaml"
     voci = yaml.safe_load(f.read_text(encoding="utf-8")) if f.exists() else []
+    out["id_non_trovati"] = _aggiorna_predizioni(voci, chunks, eventi=False)
     etichettate = [v for v in voci if v.get("atteso")]
     if etichettate:
         per_classe = defaultdict(Counter)
@@ -265,6 +286,7 @@ def misura_campioni() -> dict:
         }
     f = CAMPIONI / "campione_eventi.yaml"
     voci = yaml.safe_load(f.read_text(encoding="utf-8")) if f.exists() else []
+    out["id_non_trovati"] += _aggiorna_predizioni(voci, chunks, eventi=True)
     etichettate = [v for v in voci if v.get("mesi_attesi") is not None]
     if etichettate:
         esatti = sum(set(v["mesi_predetti"]) == set(v["mesi_attesi"]) for v in etichettate)
@@ -428,7 +450,8 @@ def report(m: dict) -> str:
     r.append("")
     r += ["## 4. al_coperto e mesi (Task 4) — campioni etichettati a mano", ""]
     c = m["campioni"]
-    if not c:
+    r.append(f"Predizioni ricalcolate dal codice attuale; voci senza chunk con lo stesso id: {c.get('id_non_trovati', 0)}.")
+    if "al_coperto" not in c and "mesi" not in c:
         r.append("Campioni non ancora etichettati (`valutazione/campioni/`).")
     if "al_coperto" in c:
         a = c["al_coperto"]
@@ -501,7 +524,7 @@ def main() -> None:
     m["schede"] = misura_schede(corpus, base_dopo)
     m["localita"] = misura_localita(corpus, domande)
     m["campioni_creati"] = crea_campioni(corpus, base_dopo)
-    m["campioni"] = misura_campioni()
+    m["campioni"] = misura_campioni(base_dopo)
     m["dedup"] = misura_dedup(base_prima, base_dopo)
     m["secondi_totali"] = round(time.perf_counter() - t0, 1)
     RISULTATI.mkdir(parents=True, exist_ok=True)

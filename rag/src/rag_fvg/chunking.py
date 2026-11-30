@@ -166,6 +166,12 @@ def _corpi_testo(testo: str, p: ParametriChunk, contatore: Callable[[str], int])
     return corpi
 
 
+def _mesi_per_riga(testo: str) -> list[int]:
+    """Unione dei mesi di ogni riga: la regola "stagione ignorata se c'e' un mese" vale dentro la riga (un evento
+    dell'elenco), non per tutto il chunk ("Sagre estive" non sparisce perche' un'altra riga dice "dicembre")."""
+    return sorted({m for riga in testo.splitlines() for m in estrai_mesi(riga)})
+
+
 def _testo_scheda(s: Scheda) -> str:
     righe = []
     for campo in CAMPI_TESTO_SCHEDA:
@@ -245,7 +251,7 @@ def chunk_pagina(
                 **base, tipo="testo", sezione=blocco.sezione, sottosezione=blocco.sottosezione,
                 testo=f"{intest}\n{corpo}", nome=None, lat=coord_pagina[0], lon=coord_pagina[1],
                 coordinate_approssimative=coord_pagina[0] is not None,
-                mesi=estrai_mesi(corpo) if blocco.sezione == SEZIONE_EVENTI else [],
+                mesi=_mesi_per_riga(corpo) if blocco.sezione == SEZIONE_EVENTI else [],
             ))
     return chunks
 

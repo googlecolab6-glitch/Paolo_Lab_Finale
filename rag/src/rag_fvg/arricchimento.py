@@ -25,6 +25,7 @@ _AGGETTIVI_STAGIONE = {  # forme aggettivali -> stagione
 _FESTE = {"ferragosto": 8, "epifania": 1, "natale": 12, "carnevale": 2}
 
 _NOMI_MESI = "|".join(_MESI)
+_MIN_LUNGHEZZA_REFUSO = 7  # sotto questa lunghezza un errore di una lettera cambia parola ("marzo"/"mazzo")
 _INTERVALLO = re.compile(rf"\b(?:da|tra|fra)\s+({_NOMI_MESI})\s+(?:a|ad|al|e)\s+({_NOMI_MESI})\b")
 _PAROLA_MESE = re.compile(
     rf"\b(?:{_NOMI_MESI}|{'|'.join(_STAGIONI)}|{'|'.join(_AGGETTIVI_STAGIONE)}|{'|'.join(_FESTE)})\b"
@@ -33,7 +34,7 @@ _PAROLA_MESE = re.compile(
 TIPI_AL_CHIUSO = {"eat", "drink", "sleep", "buy"}
 PAROLE_AL_CHIUSO = {
     "museo", "chiesa", "chiesetta", "cappella", "pieve", "duomo", "cattedrale", "basilica", "santuario", "oratorio", "battistero", "sinagoga",
-    "tempio", "teatro", "cinema", "biblioteca", "grotta", "terme", "acquario", "aquario", "mummie",
+    "tempio", "teatro", "cinema", "biblioteca", "grotta", "terme", "acquario", "aquario", "mummie", "pinacoteca",
 }
 PAROLE_ALL_APERTO = {
     "parco", "giardino", "sentiero", "lago", "laghi", "spiaggia", "ponte", "monte", "riserva", "piazza",
@@ -41,6 +42,7 @@ PAROLE_ALL_APERTO = {
     "molo", "anello", "escursione", "cimitero",
 }
 _PAROLE = re.compile(r"[a-z0-9]+")
+_CON = re.compile(r"\s+con\s+")
 
 _PUNTO_ELENCO = re.compile(r"^\s*\*+\s*")
 _LINK_GREZZO = re.compile(r"\[\[(?!\s*(?:file|immagine|image|categoria|category)\s*:)([^\[\]|#]+)(?:#[^\[\]|]*)?(?:\|[^\[\]]*)?\]\]", re.IGNORECASE)
@@ -80,14 +82,44 @@ def estrai_mesi(testo: str) -> list[int]:
             espliciti.add(_FESTE[p])
         else:
             stagionali.update(_STAGIONI[_AGGETTIVI_STAGIONE.get(p, p)])
+    espliciti.update(_mesi_con_refusi(t))
     return sorted(espliciti or stagionali)
 
 
+def _mesi_con_refusi(t: str) -> set[int]:
+    """Mesi e feste con un errore di battitura ("Carnavale", "Carneval", "febraio"): parole di almeno 7 lettere, non
+    piu' lunghe della parola giusta, che ne differiscono per una sola lettera sbagliata o mancante.
+
+    Niente somiglianza generica: sul dump trasformerebbe "naturale" in Natale (192 volte) e "maggiore" in maggio (121);
+    escludere le parole piu' lunghe toglie anche "maggior" e "omaggio"."""
+    noti = {**_MESI, **_FESTE}
+    trovati = set()
+    for parola in set(_PAROLE.findall(t)):
+        if len(parola) < _MIN_LUNGHEZZA_REFUSO or parola in noti or parola in _STAGIONI or parola in _AGGETTIVI_STAGIONE:
+            continue
+        for giusta, mese in noti.items():
+            if len(parola) <= len(giusta) and _una_lettera(parola, giusta):
+                trovati.add(mese)
+    return trovati
+
+
+def _una_lettera(a: str, b: str) -> bool:
+    """True se `a` si ottiene da `b` cambiando o togliendo una sola lettera (len(a) <= len(b))."""
+    if len(a) == len(b):
+        return sum(x != y for x, y in zip(a, b)) == 1
+    if len(a) == len(b) - 1:
+        return any(b[:i] + b[i + 1:] == a for i in range(len(b)))
+    return False
+
+
 def classifica_al_coperto(scheda: Scheda) -> Literal["sì", "no", "non so"]:
-    """Dal tipo di scheda e dalle parole intere del nome. Parole "sì" e "no" insieme ("Piazza del Duomo") -> "non so"."""
+    """Dal tipo di scheda e dalle parole intere del nome, prima di un eventuale " con " ("Palazzo X con parco" guarda
+    solo "Palazzo X"). Parole "sì" e "no" insieme ("Piazza del Duomo") -> "non so"."""
     if scheda.tipo in TIPI_AL_CHIUSO:
         return "sì"
-    parole = set(_PAROLE.findall(normalizza(scheda.nome)))
+    nome = normalizza(scheda.nome)
+    principale = _CON.split(nome, maxsplit=1)[0]  # "Palazzo X con parco": il parco e' un accessorio del palazzo
+    parole = set(_PAROLE.findall(principale or nome))
     al_chiuso, all_aperto = parole & PAROLE_AL_CHIUSO, parole & PAROLE_ALL_APERTO
     if al_chiuso and not all_aperto:
         return "sì"

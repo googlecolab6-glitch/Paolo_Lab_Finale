@@ -19,6 +19,10 @@ ITALIA = "italia"
 
 _SEPARATORI_REGIONI = re.compile(r"\s*(?:,|;|/|&)\s*|\s+(?:e|-)\s+")
 _PARENTESI_FINALE = re.compile(r"\s*\([^)]*\)\s*$")
+# Testa geografica generica: "Laghi di Fusine" si chiama anche solo "Fusine", "Monte Zoncolan" solo "Zoncolan"
+_TESTA_GEOGRAFICA = re.compile(
+    r"^(?:lago|laghi|monte|monti|val|valle|sella|passo|foresta|bosco)\s+(?:(?:di|del|della|dei|degli|delle)\s+|d')?"
+)
 _TIPO_MADRE = re.compile(r"\b(?:distretto|frazione|quartiere)\b", re.IGNORECASE)
 _LINK = re.compile(r"\[\[([^\[\]|#]+)(?:#[^\[\]|]*)?(?:\|[^\[\]]*)?\]\]")
 _TITOLO_SEZIONE = re.compile(r"^=+", re.MULTILINE)
@@ -48,9 +52,12 @@ class Corpus:
     localita: dict[str, Localita]
     alias: dict[str, str]  # chiave normalizzata -> nome canonico
     _canonici: dict[str, str] = field(init=False, repr=False)
+    _aree: set[str] = field(init=False, repr=False)
 
     def __post_init__(self):
         self._canonici = {normalizza(n): n for n in self.localita}
+        # aree e pagina regionale: raggiungibili per nome intero o alias, mai per prefisso ("Venezia" -> "Venezia Giulia")
+        self._aree = {n for n, p in self.pagine.items() if n == PAGINA_REGIONALE or _e_area(p)}
 
     def _chiavi(self) -> dict[str, str]:
         return {**self.alias, **self._canonici}  # il titolo esatto vince sull'alias
@@ -61,17 +68,42 @@ class Corpus:
         k = normalizza(nome)
         if k in chiavi:
             return chiavi[k]
-        if len(k) >= LUNGHEZZA_MIN_PREFISSO:  # "Cividale" -> "Cividale del Friuli", se unico
-            prefissati = {n for c, n in chiavi.items() if c.startswith(k + " ")}
-            if len(prefissati) == 1:
-                return prefissati.pop()
+        prefissati = self.prefissati(k)
+        if len(prefissati) == 1:  # "Cividale" -> "Cividale del Friuli", se unico
+            return prefissati.pop()
+        senza_testa = self.senza_testa_geografica(k)
+        if not prefissati and len(senza_testa) == 1:  # "Fusine" -> "Laghi di Fusine", se unico
+            return senza_testa.pop()
         vicini = {chiavi[c] for c in difflib.get_close_matches(k, chiavi, n=3, cutoff=CUTOFF_RISOLVI)}
         return vicini.pop() if len(vicini) == 1 else None
 
+    def prefissati(self, nome: str) -> set[str]:
+        """Localita' (non aree) il cui nome inizia con `nome` a parola intera ("Malborghetto" -> "Malborghetto-Valbruna")."""
+        k = normalizza(nome)
+        if len(k) < LUNGHEZZA_MIN_PREFISSO:
+            return set()
+        return {n for c, n in self._chiavi().items()
+                if (c.startswith(k + " ") or c.startswith(k + "-")) and n not in self._aree}
+
+    def senza_testa_geografica(self, nome: str) -> set[str]:
+        """Localita' (non aree) il cui titolo e' "Lago/Monte/Val... (di) <nome>" ("Fusine" -> "Laghi di Fusine").
+
+        Solo dopo una testa geografica: una parola comune in fondo a un titolo ("Terme" in "Arta Terme", "Pineta" in
+        "Lignano Pineta") non basta a indicare una localita'."""
+        k = normalizza(nome)
+        if len(k) < LUNGHEZZA_MIN_PREFISSO:
+            return set()
+        return {n for c, n in self._canonici.items()
+                if n not in self._aree and _TESTA_GEOGRAFICA.match(c) and _TESTA_GEOGRAFICA.sub("", c, count=1) == k}
+
     def suggerisci(self, nome: str, n: int = 3) -> list[str]:
-        """Fino a `n` nomi canonici simili a `nome`, dal piu' simile."""
+        """Fino a `n` nomi canonici simili a `nome`: prima quelli che iniziano con `nome` a parola intera, aree
+        comprese ("Carso" -> "Carso triestino", che `risolvi` non sceglie da solo), poi i piu' simili."""
         chiavi = self._chiavi()
-        risultato: list[str] = []
+        k = normalizza(nome)
+        risultato: list[str] = sorted({
+            n for c, n in chiavi.items() if len(k) >= LUNGHEZZA_MIN_PREFISSO and (c.startswith(k + " ") or c.startswith(k + "-"))
+        })
         for c in difflib.get_close_matches(normalizza(nome), chiavi, n=n * 3, cutoff=CUTOFF_SUGGERISCI):
             if chiavi[c] not in risultato:
                 risultato.append(chiavi[c])

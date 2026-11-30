@@ -1,12 +1,12 @@
 # Misure di qualità dei Task 1–6
 
-Generato da `valutazione/misure_pipeline.py` il 2026-11-30 15:52. Token = parole (contatore provvisorio fino al Task 7).
+Generato da `valutazione/misure_pipeline.py` il 2026-11-30 16:54. Token = parole (contatore provvisorio fino al Task 7).
 
 ## 1. Dump (Task 1)
 
 - sha256 uguale a quello in `config.py`: **sì**
 - pagine ns0: 16403 = 13891 articoli + 2512 redirect; articoli vuoti: 0; titoli duplicati: 0
-- lettura in streaming: 7.9 s
+- lettura in streaming: 8.9 s
 
 ## 2. Schede e pulizia (Task 2)
 
@@ -54,7 +54,7 @@ Generato da `valutazione/misure_pipeline.py` il 2026-11-30 15:52. Token = parole
 | q20 | gorizzia | Gorizia | somiglianza | risultati | ✓ |
 | q21 | Cormons | None | nessuno | localita_non_coperta | ✓ |
 | q22 | Bled | None | nessuno | localita_non_coperta | ✓ |
-| q23 | Venezia | Venezia Giulia | prefisso | localita_non_coperta | ✗ |
+| q23 | Venezia | None | nessuno | localita_non_coperta | ✓ |
 | q29 | Grado | Grado (Italia) | alias | risultati | ✓ |
 | q30 | Trieste | Trieste | esatto | risultati | ✓ |
 | q31 | Maniago | Maniago | esatto | risultati | ✓ |
@@ -66,7 +66,7 @@ Generato da `valutazione/misure_pipeline.py` il 2026-11-30 15:52. Token = parole
 | q49 | Trieste | Trieste | esatto | risultati | ✓ |
 | q51 | sauris | Sauris | esatto | risultati | ✓ |
 
-- varianti dei nomi (`campioni/varianti_nomi.yaml`): **31/34** corrette
+- varianti dei nomi (`campioni/varianti_nomi.yaml`): **34/34** corrette
 
 | variante | atteso | risolto | via | ok | suggerimenti |
 |---|---|---|---|---|---|
@@ -95,24 +95,22 @@ Generato da `valutazione/misure_pipeline.py` il 2026-11-30 15:52. Token = parole
 | Opicina | Opicina | Opicina | esatto | ✓ |  |
 | Prosecco | Prosecco | Prosecco | esatto | ✓ |  |
 | Erto | Erto e Casso | Erto e Casso | prefisso | ✓ |  |
-| Malborghetto | Malborghetto-Valbruna | None | nessuno | ✗ | Malborghetto-Valbruna |
-| Fusine | Laghi di Fusine | None | nessuno | ✗ | Udine |
-| Venezia | None | Venezia Giulia | prefisso | ✗ |  |
+| Malborghetto | Malborghetto-Valbruna | Malborghetto-Valbruna | prefisso | ✓ |  |
+| Fusine | Laghi di Fusine | Laghi di Fusine | testa geografica | ✓ |  |
+| Venezia | None | None | nessuno | ✓ | Venezia Giulia |
 | Bled | None | None | nessuno | ✓ |  |
 | Cormons | None | None | nessuno | ✓ |  |
 | Codroipo | None | None | nessuno | ✓ |  |
 | Lubiana | None | None | nessuno | ✓ | Latisana |
 | San Vito | San Vito al Tagliamento | San Vito al Tagliamento | prefisso | ✓ |  |
-| Forni | None | None | nessuno | ✓ |  |
+| Forni | None | None | nessuno | ✓ | Forni Avoltri, Forni di Sopra, Forni di Sotto |
 
 ## 4. al_coperto e mesi (Task 4) — campioni etichettati a mano
 
-- al_coperto: 50/50 etichettate; precisione per classe predetta: {'sì': 1.0, 'no': 0.938}
-- matrice predetto → atteso: {'sì': {'sì': 17}, 'no': {'no': 15, 'ambiguo': 1}, 'non so': {'sì': 5, 'ambiguo': 3, 'no': 9}}
-  - errore: Palazzo Coronini Cronberg con parco (Gorizia#Cosa_vedere#18): predetto no, atteso ambiguo
-- mesi: 30 eventi; insieme esatto 28; precisione 1.0, recall 0.921
-  - `Friuli-Venezia_Giulia#Eventi_e_feste#14`: predetti [], attesi [2]
-  - `Trieste#Eventi_e_feste#11`: predetti [7, 12], attesi [6, 7, 8, 12]
+Predizioni ricalcolate dal codice attuale; voci senza chunk con lo stesso id: 0.
+- al_coperto: 50/50 etichettate; precisione per classe predetta: {'sì': 1.0, 'no': 1.0}
+- matrice predetto → atteso: {'sì': {'sì': 18}, 'no': {'no': 15}, 'non so': {'ambiguo': 4, 'no': 9, 'sì': 4}}
+- mesi: 30 eventi; insieme esatto 30; precisione 1.0, recall 1.0
 - località degli eventi regionali: 15/15 corrette
 
 ## 5. Chunking (Task 5): passaggi attesi rimasti interi
@@ -147,4 +145,4 @@ Scheda: esiste un chunk-scheda con quel nome nella località (o in `citata_in`) 
   - «* Stazione ferroviaria a Carnia sulla linea Pontebbana Udine-Tarvisio.»
   - «* L'azienda SAF gestisce corse extraurbane indirizzate a Tolmezzo e a Udine.»
 
-Tempo totale: 322.7 s.
+Tempo totale: 121.5 s.

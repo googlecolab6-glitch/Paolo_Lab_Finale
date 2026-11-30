@@ -6,7 +6,7 @@
   "redirect": 2512,
   "articoli_vuoti": 0,
   "titoli_duplicati": 0,
-  "secondi_lettura": 7.9
+  "secondi_lettura": 8.9
  },
  "chunking": {
   "150/0.15": {
@@ -394,10 +394,10 @@
    {
     "id": "q23",
     "valore": "Venezia",
-    "risolto": "Venezia Giulia",
-    "via": "prefisso",
+    "risolto": null,
+    "via": "nessuno",
     "esito_domanda": "localita_non_coperta",
-    "ok": false
+    "ok": true
    },
    {
     "id": "q29",
@@ -710,32 +710,30 @@
     "variante": "Malborghetto",
     "atteso": "Malborghetto-Valbruna",
     "tipo": "accorciato",
-    "risolto": null,
-    "via": "nessuno",
-    "ok": false,
-    "suggerimenti": [
-     "Malborghetto-Valbruna"
-    ]
+    "risolto": "Malborghetto-Valbruna",
+    "via": "prefisso",
+    "ok": true,
+    "suggerimenti": []
    },
    {
     "variante": "Fusine",
     "atteso": "Laghi di Fusine",
     "tipo": "accorciato",
-    "risolto": null,
-    "via": "nessuno",
-    "ok": false,
-    "suggerimenti": [
-     "Udine"
-    ]
+    "risolto": "Laghi di Fusine",
+    "via": "testa geografica",
+    "ok": true,
+    "suggerimenti": []
    },
    {
     "variante": "Venezia",
     "atteso": null,
     "tipo": "non_coperta",
-    "risolto": "Venezia Giulia",
-    "via": "prefisso",
-    "ok": false,
-    "suggerimenti": []
+    "risolto": null,
+    "via": "nessuno",
+    "ok": true,
+    "suggerimenti": [
+     "Venezia Giulia"
+    ]
    },
    {
     "variante": "Bled",
@@ -791,83 +789,45 @@
     "risolto": null,
     "via": "nessuno",
     "ok": true,
-    "suggerimenti": []
+    "suggerimenti": [
+     "Forni Avoltri",
+     "Forni di Sopra",
+     "Forni di Sotto"
+    ]
    }
   ]
  },
  "campioni_creati": [],
  "campioni": {
+  "id_non_trovati": 0,
   "al_coperto": {
    "etichettate": 50,
    "su": 50,
    "matrice": {
     "sì": {
-     "sì": 17
+     "sì": 18
     },
     "no": {
-     "no": 15,
-     "ambiguo": 1
+     "no": 15
     },
     "non so": {
-     "sì": 5,
-     "ambiguo": 3,
-     "no": 9
+     "ambiguo": 4,
+     "no": 9,
+     "sì": 4
     }
    },
    "precisione": {
     "sì": 1.0,
-    "no": 0.938
+    "no": 1.0
    },
-   "errori": [
-    {
-     "id": "Gorizia#Cosa_vedere#18",
-     "nome": "Palazzo Coronini Cronberg con parco",
-     "sezione": "Cosa vedere",
-     "gruppo": "no",
-     "predetto": "no",
-     "testo": "Palazzo Coronini Cronberg con parco Casa museo nel centro di Gorizia. Ultima dimora di Carlo X di Borbone, custodisce nelle sue sale riccamente arredate le collezioni dei conti Coronini. Indirizzo: Viale XX settembre Orari: mer-dom 10-13 15-18",
-     "atteso": "ambiguo",
-     "nota": "casa museo (sale interne) con parco: 'parco' nel nome lo fa finire in 'no'"
-    }
-   ]
+   "errori": []
   },
   "mesi": {
    "etichettati": 30,
-   "insieme_esatto": 28,
+   "insieme_esatto": 30,
    "precisione_mesi": 1.0,
-   "recall_mesi": 0.921,
-   "errori": [
-    {
-     "id": "Friuli-Venezia_Giulia#Eventi_e_feste#14",
-     "origine": "regionale",
-     "tipo": "testo",
-     "testo": "Carnavale delle Valli del Natisone.",
-     "mesi_predetti": [],
-     "mesi_attesi": [
-      2
-     ],
-     "localita_predetta": null,
-     "localita_attesa": null,
-     "nota": "'Carnavale' scritto male nella fonte: il mese si perde"
-    },
-    {
-     "id": "Trieste#Eventi_e_feste#11",
-     "origine": "locale",
-     "tipo": "testo",
-     "testo": "* Mittelciok - fiera del cioccolato nel cuore della città, a dicembre. * Corri Trieste - manifestazione podistica a inizio luglio. * Sagre - durante tutti i weekend estivi si svolgono le feste paesane nei paesi sloveni intorno a Trieste. Carne alla griglia, vino e birra, musica dal vivo e ballo. * Nozze carsiche - una tradizione della cultura slovena che ha luogo ogni due anni sul Carso per rievoc",
-     "mesi_predetti": [
-      7,
-      12
-     ],
-     "mesi_attesi": [
-      6,
-      7,
-      8,
-      12
-     ],
-     "nota": "più eventi nello stesso chunk: le sagre 'estive' si perdono perché altre righe hanno un mese esplicito"
-    }
-   ]
+   "recall_mesi": 1.0,
+   "errori": []
   },
   "localita_eventi": {
    "etichettati": 15,
@@ -921,5 +881,5 @@
    "* L'azienda SAF gestisce corse extraurbane indirizzate a Tolmezzo e a Udine."
   ]
  },
- "secondi_totali": 322.7
+ "secondi_totali": 121.5
 }

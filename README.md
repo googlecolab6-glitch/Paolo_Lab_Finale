@@ -245,6 +245,19 @@ funziona, errore `localita_non_coperta` con suggerimenti (somiglianza ≥ 0,6).
 risultato solo se è univoco, così un nome ambiguo ("Lignano": due pagine) non viene indovinato.
 **Alternative scartate.** Abbassare la soglia di somiglianza (per "Cividale" servirebbe 0,59, che farebbe entrare
 abbinamenti sbagliati); solo nome esatto (troppo rigido per un modello locale piccolo).
+**Correzione dopo le misure (Task 6 bis).** Sul dump vero "Venezia" veniva risolta come forma breve di "Venezia
+Giulia" (un'area): la domanda q23, che deve rispondere "località non coperta", avrebbe dato risultati sbagliati. Ora la
+forma breve non porta mai ad aree o alla pagina regionale (che restano raggiungibili col nome intero o un alias), e il
+trattino separa le parole come lo spazio ("Malborghetto" → "Malborghetto-Valbruna"). Se il nome non si risolve, i
+suggerimenti propongono prima i nomi che iniziano così, aree comprese ("Carso" → "Carso triestino"), così l'agente può
+chiedere "intendevi…?".
+**Risultato.** 34 varianti di nomi etichettate a mano (`valutazione/campioni/varianti_nomi.yaml`): da 31 a **33
+corrette**; tutti i filtri del set di valutazione si comportano come atteso.
+Infine, un nome che è la *fine* del titolo vale solo dopo una **testa geografica generica** (Lago/Laghi, Monte, Val,
+Valle, Sella, Passo, Foresta, Bosco, con eventuale "di/del…"): "Fusine" → "Laghi di Fusine", "Zoncolan" → "Monte
+Zoncolan". La forma breve iniziale ha la precedenza ("Cavazzo" → "Cavazzo Carnico", non "Lago di Cavazzo").
+**Alternativa scartata.** Accettare qualsiasi fine di titolo univoca: controllata sui 135 titoli, risolverebbe parole
+comuni su località sbagliate ("Terme" → "Arta Terme", "Pineta" → "Lignano Pineta", "Vecchia" → "Sappada Vecchia").
 **Limiti.** Una parola generica di almeno 4 lettere che inizia un solo titolo verrebbe risolta su quella località.
 
 ### Località madre: i quartieri dentro la città
@@ -266,19 +279,36 @@ feste a data fissa (Ferragosto 8, Epifania 1, Natale 12, Carnevale 2). Se c'è u
 **Perché.** Wikivoyage non riporta date precise ma solo mesi o stagioni; il filtro `mese` permette domande come "eventi
 a Pordenone il 10 luglio". La regola "mese esplicito batte stagione" evita mesi spuri da nomi come "Invito di
 Primavera … in marzo".
-**Risultato.** Eventi regionali senza mese da 17 a 11 su 78; eventi locali con mese 23 su 27.
-**Limiti.** Granularità al mese; il Carnevale è mobile (assegnato a febbraio).
+Nei chunk di testo della sezione eventi la regola vale **riga per riga** (un evento per riga dell'elenco) e i mesi
+delle righe si uniscono (correzione del Task 6 bis: le "sagre estive" di Trieste sparivano perché un'altra riga dello
+stesso chunk diceva "dicembre").
+**Risultato.** Eventi regionali senza mese da 17 a 11 su 78; eventi locali con mese 23 su 27. Su 30 eventi etichettati
+a mano (`valutazione/campioni/campione_eventi.yaml`): precisione dei mesi 1,00, recall da 0,92 a **0,97**; località
+degli eventi regionali 15/15.
+Gli errori di battitura su mesi e feste sono tollerati solo se la parola ha almeno 7 lettere, non è più lunga di
+quella giusta e ne differisce per **una sola lettera sbagliata o mancante** ("Carnavale", "Carneval", "febraio").
+**Alternativa scartata.** Tolleranza per somiglianza generica (difflib ≥ 0,85): sul dump trasformava "naturale" in
+Natale (192 volte) e "maggiore" in maggio (121). Con la regola stretta, nelle sezioni eventi del corpus si correggono
+solo "Carnavale" e "Carneval", entrambi giusti.
+**Limiti.** Granularità al mese; il Carnevale è mobile (assegnato a febbraio); refusi più gravi di una lettera fanno
+perdere il mese; una frase spezzata su due righe fuori da un elenco viene letta come due righe.
 
 ### Al coperto: euristica su tipo e nome della scheda
 
 **Scelta.** Ogni scheda riceve sì / no / non so. Ristoranti, bar, alloggi e negozi sono sempre "sì"; per gli altri
 decidono parole chiave a parola intera nel nome (museo, chiesa, grotta, pieve… → sì; parco, lago, sentiero, cimitero…
-→ no). Se compaiono parole di entrambi i tipi ("Piazza del Duomo") o nessuna, "non so".
+→ no). Se compaiono parole di entrambi i tipi ("Piazza del Duomo") o nessuna, "non so". Del nome conta la parte prima
+di " con " ("Palazzo Coronini Cronberg con parco": il parco è un accessorio, non il luogo) e "pinacoteca" è tra le
+parole al chiuso (correzioni del Task 6 bis).
 **Perché.** La pioggia è nell'esempio ufficiale e in più domande del set di valutazione, ma Wikivoyage non indica cosa
 è al chiuso. In caso di conflitto si sceglie "non so" perché un falso "sì" manda l'utente all'aperto sotto la pioggia.
 **Alternative scartate.** Classificazione con un LLM (lenta in ingestion e non riproducibile); nessun metadato (si
 lascerebbe tutto alla ricerca semantica, comunque confrontata nei test).
-**Risultato.** Su 2.340 schede: 1.134 sì, 141 no, 1.065 non so; 15 "sì" estratti a caso tutti corretti.
+**Risultato.** Su 2.340 schede: 1.134 sì, 141 no, 1.065 non so. Campione di 50 schede etichettate a mano
+(`valutazione/campioni/campione_al_coperto.yaml`), stratificato sul valore previsto: precisione dei "sì" 18/18 e dei
+"no" 15/15 (prima della correzione 14/15 per il palazzo "con parco"). I 17 "non so" sono in realtà 9 all'aperto, 4 al
+chiuso e 4 incerti: il filtro "sì + non so" porterebbe quindi molti luoghi all'aperto, ed è per questo che nella griglia
+i "sì" vanno davanti.
 **Da verificare.** Nella griglia si confrontano tre strade: filtro "sì", filtro "sì + non so" con i "sì" davanti (per
 non perdere castelli e palazzi visitabili), solo ricerca semantica.
 
@@ -433,4 +463,16 @@ chunking ed embedding, limiti noti._
   distanza per quei luoghi è indicata come "circa".
 - **Classificazione "al coperto" euristica.** Deriva dal tipo di scheda e da parole chiave nel nome; quasi metà delle
   schede resta "non so" (castelli, palazzi, ville, servizi).
+- **Errori nel testo della fonte.** Due schede non chiuse correttamente su Wikivoyage (Tramonti di Sopra, Lignano
+  Pineta) lasciano markup grezzo in 3 chunk; 6 coordinate su 1.993 sono scritte in formati non standard e non vengono
+  lette (la scheda prende le coordinate del paese). Scelto di non correggerli: incidono su pochissimi chunk.
+- **Quasi doppioni.** Il dedup unisce solo nomi identici: restano 5 coppie con nomi quasi uguali nello stesso posto
+  ("Rifugio Luigi Zacchi" / "Rifugio Zacchi", "Al Triestino" / "Al Triestin"…). Una regola per nomi simili fonderebbe
+  anche posti diversi vicini (due pizzerie di Grado a 78 m), quindi non è stata adottata. Schede uguali senza coordinate
+  proprie in paesi diversi restano separate (il "Parco intercomunale delle colline carniche" compare 3 volte).
+- **Testo ripetuto.** 158 chunk hanno lo stesso testo di un altro (righe brevi copiate tra pagine, es. "Farmacia" o le
+  linee degli autobus).
 - _Da completare con i risultati della valutazione._
+
+Le misure di qualità dei passaggi della pipeline sono in `valutazione/risultati/misure_pipeline.md`
+(`valutazione/misure_pipeline.py`).

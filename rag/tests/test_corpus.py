@@ -86,3 +86,45 @@ def test_corpus_dump_vero():
     # "Collio (Italia)" (Lombardia) e "Collio (Slovenia)" non sono nel corpus: la base "Collio" e' univoca
     assert c.risolvi("Collio") == "Collio (territorio)"
     assert c.risolvi("Cividale") == "Cividale del Friuli"
+
+
+def test_prefisso_mai_verso_aree(corpus_piccolo):
+    """Task 6 bis (a): "Venezia" non deve diventare "Venezia Giulia" (area). Qui l'area e' "Carso triestino"."""
+    assert corpus_piccolo.risolvi("Carso") is None
+    assert corpus_piccolo.risolvi("Carso triestino") == "Carso triestino"  # il nome intero resta valido
+    assert "Carso triestino" in corpus_piccolo.suggerisci("Carso")
+
+
+def test_prefisso_con_trattino():
+    """Task 6 bis (a): "Malborghetto" -> "Malborghetto-Valbruna" (il trattino separa le parole come lo spazio)."""
+    from conftest import _pagina
+    fvg = "Friuli-Venezia Giulia"
+    c = costruisci_corpus([
+        _pagina("Malborghetto-Valbruna", "'''Malborghetto''' è un comune.", 46.5, 13.44, fvg),
+        _pagina("Venezia Giulia", "Area.", 45.8, 13.6, fvg, area=True),
+    ])
+    assert c.risolvi("Malborghetto") == "Malborghetto-Valbruna"
+    assert c.risolvi("Venezia") is None
+
+
+def _corpus_testa_generica():
+    from conftest import _pagina
+    fvg = "Friuli-Venezia Giulia"
+    return costruisci_corpus([
+        _pagina("Laghi di Fusine", "Laghi.", 46.47, 13.67, fvg),
+        _pagina("Monte Zoncolan", "Monte.", 46.5, 12.92, fvg),
+        _pagina("Lago di Cavazzo", "Lago.", 46.33, 13.07, fvg),
+        _pagina("Cavazzo Carnico", "Paese.", 46.37, 13.04, fvg),
+        _pagina("Arta Terme", "Paese.", 46.48, 13.02, fvg),
+        _pagina("Val Canale", "Area.", 46.5, 13.5, fvg, area=True),
+    ])
+
+
+def test_nome_dopo_testa_geografica():
+    """Task 6 bis: "Fusine" -> "Laghi di Fusine" (Lago/Monte/Val... + nome), ma mai una parola comune a fine titolo."""
+    c = _corpus_testa_generica()
+    assert c.risolvi("Fusine") == "Laghi di Fusine"
+    assert c.risolvi("zoncolan") == "Monte Zoncolan"
+    assert c.risolvi("Cavazzo") == "Cavazzo Carnico"  # la forma breve iniziale viene prima
+    assert c.risolvi("Terme") is None  # "Arta Terme": nessuna testa geografica
+    assert c.risolvi("Canale") is None  # "Val Canale" e' un'area

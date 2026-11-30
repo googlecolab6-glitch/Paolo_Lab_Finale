@@ -29,6 +29,14 @@ from rag_fvg.wikitext import Blocco, Scheda
     ("mercatini autunnali", [9, 10, 11]),
     ("mostra invernale", [12, 1, 2]),
     ("rassegna estiva a luglio", [7]),
+    # Task 6 bis: errori di battitura su mesi e feste di almeno 7 lettere
+    ("Carnavale delle Valli del Natisone.", [2]),
+    ("sagra a febraio", [2]),
+    ("mostra a settenbre", [9]),
+    ("Marzo", [3]), ("mazzo di fiori", []),  # parole corte: nessuna tolleranza
+    ("Agostiniani in festa", []),
+    ("Carneval di Muggia", [2]),
+    ("Riserva naturale, maggiore affluenza, in omaggio", []),  # falsi positivi visti sul dump
 ])
 def test_estrai_mesi(testo, mesi):
     assert estrai_mesi(testo) == sorted(mesi)
@@ -47,6 +55,11 @@ def test_estrai_mesi(testo, mesi):
     ("see", "Chiesetta di San Rocco", "sì"), ("see", "Cappella Ottoboni", "sì"), ("see", "Pieve di Rosa", "sì"),
     ("see", "Cimitero militare", "no"),
     ("see", "Castello di Miramare", "non so"), ("see", "Villa Manin", "non so"), ("see", "Palazzo Ducale", "non so"),
+    # Task 6 bis (d)
+    ("see", "Pinacoteca M.Davanzo", "sì"),
+    ("see", "Palazzo Coronini Cronberg con parco", "non so"),  # "con parco": accessorio, non il luogo
+    ("see", "Museo con giardino", "sì"),
+    ("see", "Parco con laghetto", "no"),
 ])
 def test_al_coperto(tipo, nome, atteso):
     assert classifica_al_coperto(Scheda(tipo, nome, {}, None, None)) == atteso

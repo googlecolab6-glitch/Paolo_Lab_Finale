@@ -1,6 +1,6 @@
 # CLAUDE.md — Progetto finale: assistente di viaggio FVG
 
-> Bozza (aggiornata 2026-11-30), da aggiornare quando si definiscono struttura del repo, linguaggio e comandi.
+> Bozza (aggiornata 2026-11-30, dopo il Task 6 bis), da aggiornare quando si definiscono struttura del repo, linguaggio e comandi.
 
 ## Il progetto
 
@@ -18,16 +18,19 @@ compose) vanno toccate solo se l'utente lo chiede.
 - `handoff.md` — stato del lavoro, decisioni prese con i motivi, prossimi passi. **Leggilo a inizio sessione e
   aggiornalo a fine sessione.**
 - `README.md` — documento di consegna: prerequisiti, configurazione, ingestion, avvio, formato concordato tra i
-  componenti, elenco delle località.
+  componenti, **scelte tecniche e motivazioni** (una voce per scelta), limiti noti, elenco delle località.
 - `PF_ARTI_Assistente_agentico_con_recupero_doc.pdf` — requisiti ufficiali. In caso di dubbio vale questo.
 - `data/raw/` — dump `itwikivoyage-20261101-pages-articles.xml.bz2` (~51 MB, da non mettere su Git).
 - `data/interim/` — risultati intermedi dell'esplorazione (pagine candidate, panoramica, redirect).
 - `esplorazione/` — script di ricognizione del corpus (non codice di prodotto).
 - `valutazione/domande.yaml` — set di valutazione: domande, filtri, esito e passaggi attesi/accettabili.
+- `valutazione/misure_pipeline.py` — misure di qualità dei passaggi della pipeline (Task 1–6) sul dump vero; report in
+  `valutazione/risultati/misure_pipeline.md`; campioni etichettati e approvati dall'utente in `valutazione/campioni/`
+  (varianti dei nomi, al_coperto, eventi). Rilanciarlo dopo ogni modifica alla pipeline (prima/dopo).
 - `docs/superpowers/specs/2026-11-28-modulo-rag-design.md` — spec approvata del modulo RAG (autorità di riferimento).
 - `docs/superpowers/plans/2026-11-28-modulo-rag.md` — piano di implementazione in 13 task (esecuzione con subagenti).
 - `rag/` — pacchetto Python `rag_fvg` (in costruzione secondo il piano): finora `dump`, `wikitext`, `geo`, `corpus`,
-  `arricchimento`. `rag/dati/` contiene dati versionati da OpenStreetMap (ODbL): confine FVG e comuni FVG.
+  `arricchimento`, `chunking`, `dedup` (Task 1–6). `rag/dati/` contiene dati versionati da OpenStreetMap (ODbL): confine FVG e comuni FVG.
 - `.superpowers/sdd/2026-11-28-modulo-rag/progress.md` — registro dell'esecuzione del piano (fuori da Git).
 - `cosa_mi_serve(agente_e_tool).md` — richieste al collega "Agente e strumenti" (formato `cerca_luoghi`, MCP,
   citazioni, comuni condivisi, domande aperte). **Escluso da Git** (`.gitignore`): non deve finire nella repo.
@@ -46,6 +49,8 @@ compose) vanno toccate solo se l'utente lo chiede.
   (stile "task N: …"), poi aspetta.
 - **Scelte nel README:** ogni scelta tecnica approvata va aggiunta subito al `README.md`, sezione "Scelte
   tecniche e motivazioni": problema, tecnica, perché, alternative scartate, risultato misurato, limiti.
+- **Comando "aggiorna":** quando l'utente scrive "aggiorna", aggiornare insieme la memoria di Claude, `CLAUDE.md`,
+  `handoff.md`, `README.md` e `cosa_mi_serve(agente_e_tool).md` con stato e decisioni correnti (senza committare).
 - **Ritmo:** un task del piano alla volta; finito un task (revisione compresa) ti fermi e riferisci.
 - **Promemoria per dopo il RAG** (vedi handoff §6b): streaming della risposta; strumenti chiamati visibili
   nell'interfaccia; prima dei test sugli embedding, elenco descritto di tutti i modelli candidati.
@@ -91,5 +96,11 @@ PYTHONIOENCODING=utf-8 ../.venv/Scripts/python -m pytest -m lento          # sul
 ```
 
 Verifica delle regole di arricchimento sui dati veri: `python -I esplorazione/verifica_arricchimento.py` (~4 min).
+
+Misure di qualità della pipeline (dalla cartella del progetto, ~3–5 min):
+
+```bash
+PYTHONIOENCODING=utf-8 .venv/Scripts/python valutazione/misure_pipeline.py
+```
 
 _Ingestion e avvio: da definire (Task 10–11 del piano)._

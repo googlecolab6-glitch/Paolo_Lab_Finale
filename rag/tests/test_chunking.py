@@ -214,3 +214,12 @@ def test_chunk_corpus_dump_vero():
         f"alla regione con comune {sum(c.localita == fvg and not c.coordinate_approssimative and c.lat is not None for c in reg)}, "
         f"alla regione senza coordinate proprie {sum(c.localita == fvg and c.lat is None for c in reg)}"
     )
+
+
+def test_mesi_del_testo_eventi_riga_per_riga(corpus_piccolo):
+    """Task 6 bis (e): la stagione si ignora solo nella riga che ha un mese, non in tutto il chunk."""
+    testo = ("* Mittelciok - fiera del cioccolato, a dicembre.\n"
+             "* Sagre - durante tutti i weekend estivi.\n"
+             "* Invito di Primavera - in marzo.")
+    c = chunk_pagina("Cividale del Friuli", [Blocco("Eventi e feste", None, testo, [])], corpus_piccolo, parole, PAR)
+    assert c[0].mesi == [3, 6, 7, 8, 12]
