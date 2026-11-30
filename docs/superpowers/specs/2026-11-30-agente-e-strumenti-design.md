@@ -1,6 +1,6 @@
 # Design – Ruolo 1: Agente e strumenti
 
-> Stato: **bozza, in attesa di approvazione** (2026-11-30).
+> Stato: **approvato** (2026-11-30).
 > Riferimenti: traccia completa in `docs/traccia.md`, contratti approvati in `docs/contratti.md`,
 > decisioni e motivi in `docs/HANDOFF.md`.
 
