@@ -4,7 +4,7 @@
 > sessione di Claude) parte da qui. Aggiornarlo a ogni passo importante.
 
 **Ultimo aggiornamento:** 2026-11-30
-**Fase attuale:** brainstorming, decisione 1 (stack) **proposta, in attesa di approvazione**.
+**Fase attuale:** brainstorming, decisione 3 (date relative, verifica citazioni) **in discussione**.
 **Codice scritto:** nessuno (per regola, nessun codice prima dell'approvazione del design doc).
 
 ## Divisione del lavoro (aggiornata 2026-11-30)
@@ -14,19 +14,24 @@
 - Qui ci si interfaccia con il RAG **solo tramite il contratto 1** (parametri e risultati di `cerca_luoghi`,
   formato di errore): il contratto va concordato con il collega e, finché il suo modulo non è pronto,
   si usa un `cerca_luoghi` finto che restituisce esempi conformi al contratto.
+- In questo filone si segue **solo il ruolo 1 *Agente e strumenti*** (ciclo dell'agente, istruzioni di
+  sistema, server MCP, strumenti `meteo` e `distanza`). Il ruolo 3 *Applicazione* (interfaccia, database
+  conversazioni, Docker Compose) è di un altro membro: ci si interfaccia tramite il contratto 2, con
+  un'interfaccia/client finto per i test.
 - Scelte su database vettoriale, modello di embedding, chunking e dump vs API Wikivoyage: **decide il
   collega**, non vanno più discusse qui.
 
 ## Documenti di riferimento
 - `docs/traccia.md`: testo completo della traccia e delle istruzioni di lavoro.
+- `docs/contratti.md`: i due contratti approvati, con esempi JSON.
 - `CLAUDE.md`: regole di lavoro per Claude (bozza, da completare dal gruppo).
 - `README.md`: README iniziale (da completare man mano).
 
 ## Flusso di lavoro concordato
 1. **Brainstorming** (superpowers:brainstorming), una decisione alla volta, nell'ordine:
-   1. Stack ← **siamo qui**
-   2. Contratti tra componenti (contratto 1 `cerca_luoghi`, contratto 2 interfaccia ↔ agente), con esempi JSON, da approvare
-   3. Date relative; verifica delle citazioni nel codice (database vettoriale, embedding e dump vs API
+   1. Stack ✅ approvato 2026-11-30
+   2. Contratti tra componenti ✅ approvati 2026-11-30, in `docs/contratti.md`: (contratto 1 `cerca_luoghi`, contratto 2 interfaccia ↔ agente), con esempi JSON, da approvare
+   3. ← **siamo qui** Date relative; verifica delle citazioni nel codice (database vettoriale, embedding e dump vs API
       Wikivoyage non sono più di questo filone: li decide il collega del RAG)
 2. **Design doc** in `docs/superpowers/specs/AAAA-MM-GG-<tema>-design.md`, da approvare.
 3. **Piano** (superpowers:writing-plans): blocco comune → tre filoni paralleli (uno per ruolo, con finti
@@ -40,9 +45,18 @@
 | Repository: `https://github.com/googlecolab6-glitch/Paolo_Lab_Finale`, branch `main` | ✅ fatto |
 | Lingua: italiano per comunicazione e documenti; nomi strumenti come da traccia | ✅ dalla traccia |
 | RAG (ruolo 2, incluso `cerca_luoghi`) affidato a un altro membro del gruppo | ✅ 2026-11-30 |
-| Stack (sotto) | ⏳ proposta, da approvare |
+| Contratto 1 (`cerca_luoghi` + formato di errore unico `{ok:false, errore:{codice,messaggio,dettagli}}`), come proposto in conversazione; da mostrare al collega del RAG (formato `id`, nomi sezioni) | ✅ approvato 2026-11-30 |
+| Contratto 2 (`POST /chat`, cronologia mandata dall'applicazione, agente senza stato) | ✅ approvato 2026-11-30 |
+| Stack (sotto), con `cerca_luoghi` integrato secondo la strada A | ✅ approvato 2026-11-30 |
 
-## Decisione 1 – Stack (PROPOSTA, non ancora approvata)
+## Decisione 1 – Stack (APPROVATA 2026-11-30)
+
+**Integrazione del RAG (strada A, approvata):** il server MCP del ruolo 1 importa il pacchetto Python del
+collega (`rag_fvg`) ed espone `cerca_luoghi` accanto a `meteo` e `distanza`: un solo server, un solo container
+`mcp`. Il punto di contatto è una funzione Python che restituisce il formato del contratto 1.
+Scartata la strada B (server MCP separato del collega, agente collegato a due server): un container e una
+connessione in più senza vantaggi per un prototipo.
+
 
 | Scelta | Proposta | Motivo |
 |---|---|---|
@@ -106,7 +120,7 @@ Non esistono: Codroipo, Cormons, Duino Aurisina.
   Finché non è risolto, i commit restano solo in locale.
 
 ## Prossimo passo
-1. Il gruppo approva (o modifica) lo stack.
-2. Chiarire quale/i ruolo/i restano a chi lavora in questo filone (1 *Agente e strumenti*, 3 *Applicazione*).
-3. Claude propone i due contratti con esempi JSON di successo ed errore; il contratto 1 va
-   concordato con il collega del RAG.
+1. Mostrare `docs/contratti.md` ai colleghi: al ruolo 2 i punti «Da concordare» del contratto 1, al ruolo 3 il contratto 2.
+2. Decidere la gestione delle date relative («sabato», «domani», fuso Europe/Rome).
+3. Decidere come il codice verifica le citazioni (tramite `id` del chunk).
+4. Design doc del ruolo 1, poi piano.
