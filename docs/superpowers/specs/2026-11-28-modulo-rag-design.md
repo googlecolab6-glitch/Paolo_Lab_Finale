@@ -207,3 +207,20 @@ Formato completo nel README (§ Strumenti MCP). In sintesi:
   (`sì` | `no`; assente = nessun filtro). È retrocompatibile: chi non lo usa non vede differenze. Va segnalato al
   gruppo insieme al resto del formato.
 - **Formato dei messaggi interfaccia ↔ agente:** di competenza del gruppo, non di questo modulo.
+
+## 11. Aggiornamento 2026-11-30 (decisioni dell'utente dopo il Task 6)
+
+- **Misure per ogni fase:** oltre al banco di prova finale, ogni task ha una misura di qualità. Per i Task 1–6, fatte
+  a ritroso in `valutazione/misure_pipeline.py` → `valutazione/risultati/misure_pipeline.md`: integrità del dump;
+  schede estratte / schede presenti nel testo grezzo; copertura delle località del set e riconoscimento di ~30
+  varianti di nomi; precisione di `al_coperto` e dei mesi su un campione etichettato a mano (approvato dall'utente);
+  passaggi attesi del set rimasti interi dopo il chunking (anche per 150/350/700/1000); doppioni rimasti e "quasi
+  doppioni" (nomi simili entro 100 m) dopo il dedup. Dal Task 7 in poi ogni task porta la sua misura.
+- **Latenza** di embedding e reranking misurata già al Task 7 (non solo nel Task 13).
+- **Misura anticipata** sulle 53 domande con la configurazione base subito dopo il Task 9; lì si tara anche la
+  **soglia** di `nessun_risultato` (domande senza risposta vs con risposta), ritarata per configurazione nel Task 13.
+- **Varianti in più nella griglia:** (a) *località di riserva*: se l'agente non passa `localita`, `cerca_luoghi`
+  cerca nella domanda i nomi esatti delle località del corpus e li usa come filtro; (b) `al_coperto` "sì + non so"
+  (esclude solo i "no", i "sì" davanti) accanto a filtro "sì" e solo semantica.
+- **Chunk di testo corti** (mediana 30 parole) lasciati così; si correggono solo se la griglia mostra un peggioramento.
+- **Limiti noti** e **scelte tecniche con motivazioni** documentati nel README, aggiornati a ogni nuova scelta.

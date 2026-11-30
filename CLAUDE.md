@@ -44,6 +44,8 @@ compose) vanno toccate solo se l'utente lo chiede.
   temporanea `eliafilippomezzasalma/rag_agente_gruppo_6` (copia).
 - **Git:** commit e push **solo su conferma esplicita** dell'utente, anche a task finito. Proponi il messaggio
   (stile "task N: …"), poi aspetta.
+- **Scelte nel README:** ogni scelta tecnica approvata va aggiunta subito al `README.md`, sezione "Scelte
+  tecniche e motivazioni": problema, tecnica, perché, alternative scartate, risultato misurato, limiti.
 - **Ritmo:** un task del piano alla volta; finito un task (revisione compresa) ti fermi e riferisci.
 - **Promemoria per dopo il RAG** (vedi handoff §6b): streaming della risposta; strumenti chiamati visibili
   nell'interfaccia; prima dei test sugli embedding, elenco descritto di tutti i modelli candidati.

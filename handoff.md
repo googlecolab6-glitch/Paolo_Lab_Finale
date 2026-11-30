@@ -24,7 +24,7 @@ con i motivi e i passi successivi. Va aggiornato alla fine di ogni sessione.
   approvato dall'utente prima di eseguirlo.** Il PDF della consegna e `data/` sono esclusi da `.gitignore`.
   `gh` installato (C:\Program Files\GitHub CLI\gh.exe), login fatto.
 
-- **Fase (aggiornata 2026-11-30):** implementazione con subagenti, un task alla volta. Committati su `feature_rag` Task 1–4 e Task 4 bis (`62b1b2d`), caricati sia sulla repo del gruppo (`gruppo`) sia sulla privata (`origin`). Task 5 (chunking) fatto e revisionato, NON committato (attesa ok al commit). Chunk di testo corti (mediana 30 parole) lasciati così per decisione dell'utente: si rivede se la griglia mostra problemi..
+- **Fase (aggiornata 2026-11-30):** implementazione con subagenti, un task alla volta. Committati su `feature_rag` Task 1–4 e Task 4 bis (`62b1b2d`), caricati sia sulla repo del gruppo (`gruppo`) sia sulla privata (`origin`). Task 5 committato `8248111` "task 5: chunking a 250 tk" (caricato su gruppo e origin). Task 6 committato `6755672` "task 6: dedup delle schede" (non pushato). Prossimo: misure di qualità per i Task 1–6 (decisione utente), poi Task 7. Chunk di testo corti (mediana 30 parole) lasciati così per decisione dell'utente: si rivede se la griglia mostra problemi..
 - Dump scaricato in `data/raw/`; script di esplorazione in `esplorazione/` (estrai_pagine, panoramica,
   verifica_domande); risultati intermedi in `data/interim/`.
 - La cartella contiene: PDF della consegna, `handoff.md`, `CLAUDE.md` e `README.md` (bozze), `valutazione/domande.yaml`.

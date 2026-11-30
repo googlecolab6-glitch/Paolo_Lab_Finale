@@ -191,6 +191,224 @@ presenti nel corpus e non dipende da altri strumenti.
 
 _TODO: elenco generato dal corpus finale (almeno 20)._
 
+## Scelte tecniche e motivazioni
+
+Ogni scelta del modulo RAG è riportata qui con il motivo, le alternative considerate e i limiti, nell'ordine
+della pipeline (dump → corpus → parsing → arricchimento → chunking → dedup → embedding → ricerca → valutazione). Le
+scelte segnate *da verificare* sono decise ma saranno confermate o corrette dai numeri del banco di prova.
+
+### Fonte: dump fisso di Wikivoyage invece dell'API
+
+**Scelta.** Il corpus si costruisce dal dump `itwikivoyage-20261101-pages-articles.xml.bz2`, scaricato da un mirror
+Wikimedia con SHA-256 verificato.
+**Perché.** Gli `id` dei passaggi dipendono dal contenuto: con l'API o con il dump `latest` il corpus cambia nel tempo
+e gli `id` citati dall'agente smetterebbero di corrispondere. Con un file fisso due ingestion danno lo stesso indice
+e i risultati della valutazione restano confrontabili. Il dump contiene anche i redirect, che servono per gli alias.
+**Alternative scartate.** API MediaWiki (dati che cambiano, limiti di richieste, più lento); scraping HTML (fragile e
+senza la struttura dei template).
+**Limiti.** Le informazioni sono ferme al 01-11-2026 (vedi Limiti noti). Il sito ufficiale e archive.org non
+conservano più il dump completo: per questo si usa un mirror e il file va conservato.
+
+### Selezione del corpus: regione dichiarata oppure coordinate nel confine reale
+
+**Scelta.** Entra una pagina che dichiara il FVG (quickbar o footer), oppure che ha coordinate dentro il **poligono
+reale** della regione (OpenStreetMap, semplificato a 317 vertici) e non dichiara un'altra regione né solo stati esteri;
+più la pagina regionale. Escluse Dolomiti e Val Visdende (a cavallo con altre regioni).
+**Perché.** La categoria "Friuli-Venezia Giulia" di Wikivoyage è incompleta (Opicina, Prosecco e i quartieri di
+Trieste non ci sono): prendere tutto dal dump evita buchi. Il rettangolo delle coordinate prenderebbe pagine di Veneto,
+Slovenia e Austria; il poligono no. Il controllo dello stato esclude pagine slovene vicine al confine (Nova Gorica).
+**Alternative scartate.** Solo la categoria (incompleta); solo la regione dichiarata (perde Collio (territorio));
+rettangolo di coordinate (prende pagine fuori regione).
+**Risultato.** 135 località: 133 per regione dichiarata, 1 per coordinate, 1 pagina regionale.
+**Limiti.** Il poligono semplificato ha un errore di circa 500 m sul bordo; una pagina senza regione e senza coordinate
+non può entrare.
+
+### Parsing del wikitext: conteggio delle graffe, non espressioni regolari
+
+**Scelta.** Le schede (`{{see …}}`, `{{eat …}}`, …) si trovano contando le graffe aperte e chiuse; i campi si dividono
+solo sulle `|` di primo livello; i commenti `<!-- -->` si tolgono per primi.
+**Perché.** Una scheda può contenere altri template (`{{Simbolo|UNESCO}}`) e link con barra (`[[Siti longobardi|siti]]`):
+una regex non-greedy si ferma al primo `}}` interno e taglia la scheda, e una divisione ingenua sulle `|` spezza i
+link. Togliendo prima i commenti le schede commentate non diventano schede fantasma. Le coordinate accettano anche
+la virgola decimale e i gradi/primi/secondi (il quickbar di Gorizia è in `45°56′06.72″`).
+**Alternative scartate.** Regex sui template (si rompe con l'annidamento); librerie di parsing completo del wikitext
+(dipendenza pesante per un sottoinsieme piccolo di template).
+**Risultato.** 3.487 schede con nome nelle pagine candidate, nessuna eccezione sul dump intero.
+
+### Nomi delle località: esatto → alias → forma breve univoca → errore di battitura
+
+**Scelta.** `localita` e `vicino_a` si risolvono in quest'ordine: nome esatto (senza maiuscole e accenti); alias dai
+redirect e dai titoli senza parentesi (`Trst`, `Grado`, `Collio`); forma breve a parola intera di almeno 4 lettere se
+porta a una sola località (`Cividale`); somiglianza ≥ 0,85 se porta a una sola località (`gorizzia`). Se nulla
+funziona, errore `localita_non_coperta` con suggerimenti (somiglianza ≥ 0,6).
+**Perché.** L'utente e l'agente scrivono i nomi in molti modi; la catena va dal più sicuro al meno sicuro e accetta un
+risultato solo se è univoco, così un nome ambiguo ("Lignano": due pagine) non viene indovinato.
+**Alternative scartate.** Abbassare la soglia di somiglianza (per "Cividale" servirebbe 0,59, che farebbe entrare
+abbinamenti sbagliati); solo nome esatto (troppo rigido per un modello locale piccolo).
+**Limiti.** Una parola generica di almeno 4 lettere che inizia un solo titolo verrebbe risolta su quella località.
+
+### Località madre: i quartieri dentro la città
+
+**Scelta.** Una pagina è figlia di un'altra se la sua introduzione la dichiara distretto, frazione o quartiere di una
+pagina del corpus; le aree (Carso triestino, Carnia) non sono mai madri. Il filtro `localita = X` include X e tutte le
+figlie, anche su più livelli (Opicina → Periferia est di Trieste → Trieste).
+**Perché.** La pagina "Trieste" ha "Cosa vedere" quasi vuoto: i musei sono in "Centro di Trieste", Miramare in
+"Periferia nord". Senza questo legame, "cosa vedere a Trieste" non troverebbe quasi nulla.
+**Alternative scartate.** Un elenco fisso di quartieri (non si aggiorna e non vale per altre città); considerare madri
+anche le aree (porterebbe dentro paesi che non c'entrano).
+**Risultato.** 8 località con madre.
+
+### Mesi degli eventi
+
+**Scelta.** Dal testo dell'evento si estraggono i mesi: nomi dei mesi a parola intera; intervalli inclusivi anche a
+cavallo d'anno ("da novembre a febbraio" → 11, 12, 1, 2); stagioni e aggettivi stagionali (estate, estivo → 6, 7, 8);
+feste a data fissa (Ferragosto 8, Epifania 1, Natale 12, Carnevale 2). Se c'è un mese esplicito, la stagione si ignora.
+**Perché.** Wikivoyage non riporta date precise ma solo mesi o stagioni; il filtro `mese` permette domande come "eventi
+a Pordenone il 10 luglio". La regola "mese esplicito batte stagione" evita mesi spuri da nomi come "Invito di
+Primavera … in marzo".
+**Risultato.** Eventi regionali senza mese da 17 a 11 su 78; eventi locali con mese 23 su 27.
+**Limiti.** Granularità al mese; il Carnevale è mobile (assegnato a febbraio).
+
+### Al coperto: euristica su tipo e nome della scheda
+
+**Scelta.** Ogni scheda riceve sì / no / non so. Ristoranti, bar, alloggi e negozi sono sempre "sì"; per gli altri
+decidono parole chiave a parola intera nel nome (museo, chiesa, grotta, pieve… → sì; parco, lago, sentiero, cimitero…
+→ no). Se compaiono parole di entrambi i tipi ("Piazza del Duomo") o nessuna, "non so".
+**Perché.** La pioggia è nell'esempio ufficiale e in più domande del set di valutazione, ma Wikivoyage non indica cosa
+è al chiuso. In caso di conflitto si sceglie "non so" perché un falso "sì" manda l'utente all'aperto sotto la pioggia.
+**Alternative scartate.** Classificazione con un LLM (lenta in ingestion e non riproducibile); nessun metadato (si
+lascerebbe tutto alla ricerca semantica, comunque confrontata nei test).
+**Risultato.** Su 2.340 schede: 1.134 sì, 141 no, 1.065 non so; 15 "sì" estratti a caso tutti corretti.
+**Da verificare.** Nella griglia si confrontano tre strade: filtro "sì", filtro "sì + non so" con i "sì" davanti (per
+non perdere castelli e palazzi visitabili), solo ricerca semantica.
+
+### Eventi della pagina regionale e paesi senza pagina
+
+**Scelta.** Gli eventi della pagina regionale vanno al paese che nominano se è nel corpus (fonte = pagina regionale).
+Se il paese non ha pagina, l'evento resta regionale ma prende le coordinate vere del comune e un dettaglio di
+posizione nel testo, es. "Osoppo (UD), a 25 km da Udine, a 3 km da Trasaghis" (capoluogo + comune del corpus più
+vicino). Le coordinate vengono da un elenco statico dei 215 comuni del FVG (OpenStreetMap, ODbL), versionato nel repo.
+**Perché.** Così una ricerca "vicino a Gemona" trova anche l'evento di Osoppo, e la risposta sa dire dove si trova il
+paese. Il file statico rende l'ingestion riproducibile e senza rete.
+**Alternative scartate.** Usare il tool `distanza` del collega durante l'ingestion (dipendenza da un altro componente,
+richieste in rete, risultato non riproducibile): il file è invece proposto come fonte comune anche per quel tool.
+Prefissi accorciati dei nomi risolti con la ricerca permissiva ("Valli" → "Valli e Dolomiti friulane", sbagliato):
+si accettano solo nomi esatti.
+**Risultato.** Eventi regionali con paese da 48 a 56 su 78; 9 eventi di paesi senza pagina con coordinate e dettaglio.
+
+### Chunking: schede intere e testo libero a 250 token
+
+**Scelta.** Due tipi di passaggi. *Scheda*: un luogo, un passaggio intero (intestazione "Località › Sezione" + nome,
+alt, descrizione, indirizzo, orari, prezzo). *Testo libero*: tagli su paragrafo, poi frase, poi parola; base 250
+token; sovrapposizione tra il 15% e il 30% (le ultime frasi del passaggio precedente); mai a cavallo di due sezioni.
+`id` stabili `Località#Sezione#n`.
+**Perché.** Il chunking a lunghezza fissa spezza i luoghi a metà; una scheda intera porta insieme nome, orari e
+posizione. L'intestazione dà al passaggio il contesto di dove si trova. La sovrapposizione evita di perdere una frase
+che cade sul taglio; il tetto al 30% evita duplicati (prima della correzione un paragrafo intero poteva essere
+copiato, fino all'83%). 250 token sono un compromesso tra precisione (passaggi corti) e contesto (passaggi lunghi).
+**Alternative scartate.** Lunghezza fissa per caratteri; chunking semantico con embedding (costoso e meno
+riproducibile); un passaggio per sezione intera (troppo lungo per le pagine grandi come Trieste).
+**Risultato.** 3.597 passaggi prima del dedup (2.340 schede, 1.257 di testo); mediana del testo 30 parole.
+**Da verificare.** I passaggi di testo sono spesso corti perché molte sezioni di Wikivoyage lo sono: si lasciano così e
+si correggono solo se la griglia mostra che peggiorano la ricerca. Le lunghezze 150 / 350 / 700 / 1000 si confrontano
+nella griglia; i token sono contati con il tokenizer del modello di embedding.
+
+### Dedup delle schede: record linkage deterministico a regole
+
+**Problema.** Wikivoyage copia la stessa scheda in molte pagine: l'aeroporto del FVG compare in 59 pagine, quelli di
+Venezia e Verona in 57 e 55, la stazione di Maniago in 10. Senza dedup una domanda come "come arrivare a X" riempie i
+primi risultati con copie dello stesso luogo.
+
+**Tecnica.** Due schede sono lo stesso luogo se hanno **lo stesso nome normalizzato** (senza maiuscole, accenti, spazi
+doppi) **e** sono **entro 100 m** l'una dall'altra.
+1. *Blocking per nome:* si confrontano solo le schede con lo stesso nome, quindi poche decine di confronti invece di
+   milioni di coppie.
+2. *Distanza dall'ancora:* la prima copia del gruppo fa da ancora e una copia entra solo se dista al massimo 100 m da
+   lei, senza catene: A–B a 80 m e B–C a 80 m non uniscono A e C, che distano 160 m.
+3. Le schede senza coordinate proprie si fondono solo se sono anche nella **stessa località** ("Poste italiane" a
+   Sauris e a Venzone restano due uffici).
+4. Si tiene la copia della pagina più vicina al luogo; le altre pagine vanno in `citata_in` (il filtro per località
+   le considera, quindi l'aeroporto esce anche cercando in una di quelle pagine); i campi `info` mancanti si prendono
+   dalle altre copie.
+
+**Perché questa tecnica.**
+- *Chiavi affidabili:* le schede sono dati strutturati con nome e, nel 62% dei casi, coordinate. Due luoghi diversi
+  con lo stesso nome a meno di 100 m sono praticamente impossibili.
+- *Nessun dato etichettato:* il record linkage probabilistico (Fellegi–Sunter) richiede di stimare i pesi dei campi e
+  un classificatore di machine learning migliaia di coppie etichettate; non ne abbiamo.
+- *Riproducibilità:* gli `id` dei passaggi devono restare identici tra due ingestion, perché l'agente li cita e il
+  revisore li controlla. Un metodo deterministico dà sempre lo stesso risultato.
+- *Spiegabilità:* ogni fusione si motiva in una frase ("stesso nome, 0,04 km"), e gli errori si trovano guardando le
+  coppie vicino alla soglia.
+- *Precisione prima di tutto:* fondere due luoghi diversi fa sparire un posto dall'indice; un doppione rimasto costa
+  al più un risultato ripetuto.
+- *Scala:* 2.340 schede si deduplicano in meno di un secondo.
+
+**Alternative scartate.**
+
+| Tecnica | Perché no |
+|---|---|
+| Solo nome uguale | Fonderebbe i 13 "Castello" che sono in posti diversi |
+| Testo identico (hash) | Le copie hanno descrizioni a volte diverse: molte sfuggirebbero |
+| Somiglianza dei nomi (fuzzy) | Con nomi brevi e generici fonde luoghi diversi ("Chiesa di San Rocco" / "di San Marco") |
+| Somiglianza degli embedding | Due chiese diverse dello stesso paese hanno vettori vicini: falsi positivi difficili da spiegare |
+| MinHash/LSH | Pensata per milioni di documenti, aggiunge parametri senza benefici a questa scala |
+| Clustering spaziale (DBSCAN) | Raggruppa a catena: i gruppi si allargano oltre la soglia |
+
+**Risultato sul corpus.** Schede da 2.340 a 2.110 (50 gruppi fusi); passaggi totali da 3.597 a 3.367; i 13 "Castello"
+restano separati.
+
+**Limiti.** Le varianti del nome non vengono fuse (es. "Aeroporto Friuli-Venezia Giulia" e la pagina "Aeroporto di
+Trieste-Ronchi dei Legionari"), per cui la copia tenuta dell'aeroporto risulta nella pagina di Laguna di Marano, la
+più vicina tra quelle che lo citano; la soglia di 100 m è una scelta; il risultato dipende dall'ordine delle pagine
+(l'ancora). La quota di "quasi doppioni" (nomi simili entro 100 m) viene misurata: se è alta si aggiunge una seconda
+regola deterministica (somiglianza del nome > 0,9 **e** distanza < 50 m).
+
+### Embedding: bge-m3 in container, su CPU (*da verificare*)
+
+**Scelta.** Modello base bge-m3, eseguito nel container del RAG e non in LM Studio.
+**Perché.** È multilingue con buon italiano, regge testi lunghi (fino a 8.192 token, utile per provare passaggi da
+1.000) e produce dallo stesso modello vettori densi e sparsi, quindi la ricerca ibrida non richiede un secondo modello.
+Eseguirlo nel container rende il modulo indipendente dal resto del sistema.
+**Alternative da confrontare nella griglia.** multilingual-e5, Qwen3-Embedding-0.6B, EmbeddingGemma-300m, MiniLM (base
+debole di riferimento).
+**Limiti.** Su CPU il calcolo è lento in ingestion; la latenza di ricerca si misura al Task 7.
+
+### Database e ricerca: Qdrant, ricerca ibrida e reranking (*da verificare*)
+
+**Scelta.** Qdrant con filtri sui metadati (località e figlie, `citata_in`, sezione, raggio geografico, mese, al
+coperto); ricerca ibrida densa + sparsa; reranking dei primi 20 con un cross-encoder (bge-reranker-v2-m3); soglia sul
+punteggio per restituire `nessun_risultato`.
+**Perché.** Qdrant ha il filtro per raggio geografico nativo e tiene vettori densi e sparsi nella stessa collezione.
+La ricerca densa capisce il significato ("piove" ≈ musei), quella sparsa i nomi propri esatti ("Tempietto
+longobardo"); il reranker rilegge le coppie domanda–passaggio e ordina meglio dei soli vettori. La soglia evita di
+passare all'agente passaggi irrilevanti, da cui potrebbe inventare.
+**Alternative scartate.** Database senza filtro geografico nativo; solo ricerca densa (debole sui nomi propri).
+**Da verificare.** Il reranker su CPU potrebbe superare il tetto di 2 s: si misura al Task 7 e, se serve, si riducono i
+candidati o si usa un reranker più piccolo. La soglia si tara dopo il Task 9 sulle domande senza risposta del set e
+poi per ogni configurazione nel Task 13.
+
+### `cerca_luoghi` non estrae la località dalla domanda (*con variante da verificare*)
+
+**Scelta.** I filtri (località, sezione, mese, al coperto) li passa l'agente; il tool non indovina la località dal
+testo della domanda.
+**Perché.** Separa le responsabilità: il tool è prevedibile e testabile, e l'agente decide cosa chiedere.
+**Rischio e variante.** Il modello locale dell'agente è piccolo e potrebbe dimenticare i filtri. Nella griglia si prova
+una variante con *località di riserva*: se manca il filtro, il tool cerca nella domanda i nomi esatti delle località
+del corpus e li usa come filtro.
+
+### Valutazione: recall@5 sotto un tetto di latenza
+
+**Scelta.** 53 domande con passaggi attesi descritti come località + sezione + scheda o frase (indipendenti dal
+chunking); metriche recall@5 e @10, MRR, latenza mediana e p95. La configurazione finale è quella con la recall@5 più
+alta tra quelle sotto **2 s al p95**; a parità decide l'MRR.
+**Perché.** All'agente arrivano i primi 5 risultati: conta che il passaggio giusto ci sia (recall@5) e che sia in alto
+(MRR). Il tetto di 2 s lascia all'LLM circa 8 s del budget di 10 s per la risposta completa.
+**Misure per ogni fase.** Oltre al banco di prova finale, ogni passaggio della pipeline ha una misura di qualità
+(schede estratte su schede presenti, copertura delle località del set, precisione di al coperto e mesi su un campione
+etichettato, passaggi attesi rimasti interi dopo il chunking, doppioni rimasti dopo il dedup) e una misura anticipata
+sulle 53 domande arriva subito dopo il Task 9.
+
 ## Valutazione
 
 Il set di domande è in `valutazione/domande.yaml` (53 domande, approvate). Ogni domanda riporta i filtri attesi,
@@ -204,4 +422,15 @@ chunking ed embedding, limiti noti._
 
 ## Limiti noti
 
-_TODO._
+- **Pagine povere nella fonte.** Su Wikivoyage italiano molte pagine del FVG sono abbozzi (67 nella ricognizione del
+  27-11-2026): per alcune località mancano sezioni intere (es. Pordenone non ha "Dove mangiare") o le informazioni sono
+  poche. In questi casi l'assistente risponde che nei documenti l'informazione non c'è: nessuna tecnica di retrieval
+  può recuperare ciò che la fonte non contiene.
+- **Informazioni non aggiornate.** Orari, prezzi e recapiti vengono dal dump del 01-11-2026 e possono essere cambiati;
+  le risposte lo segnalano.
+- **Eventi senza data precisa.** Wikivoyage riporta al massimo il mese (o la stagione): il filtro per data lavora al mese.
+- **Coordinate approssimative.** Circa il 38% delle schede non ha coordinate proprie e usa quelle del paese; la
+  distanza per quei luoghi è indicata come "circa".
+- **Classificazione "al coperto" euristica.** Deriva dal tipo di scheda e da parole chiave nel nome; quasi metà delle
+  schede resta "non so" (castelli, palazzi, ville, servizi).
+- _Da completare con i risultati della valutazione._
