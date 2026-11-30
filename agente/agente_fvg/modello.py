@@ -23,6 +23,10 @@ class ModelloNonRaggiungibile(Exception):
     """LM Studio spento, irraggiungibile o troppo lento."""
 
 
+class ModelloLento(ModelloNonRaggiungibile):
+    """Il modello c'è ma non ha risposto entro TIMEOUT_MODELLO_S (stesso codice d'errore del contratto)."""
+
+
 class Modello(Protocol):
     async def completa(self, messaggi: list[dict], strumenti: list[dict]) -> RispostaModello: ...
 
@@ -44,7 +48,9 @@ class ModelloLMStudio:
         try:
             risposta = await self._client.chat.completions.create(
                 model=self._nome, messages=messaggi, temperature=self._temperatura, **parametri)
-        except (openai.APIConnectionError, openai.APITimeoutError) as e:
+        except openai.APITimeoutError as e:  # prima: è sottoclasse di APIConnectionError
+            raise ModelloLento(str(e)) from e
+        except openai.APIConnectionError as e:
             raise ModelloNonRaggiungibile(str(e)) from e
         messaggio = risposta.choices[0].message
         chiamate = [ChiamataRichiesta(tc.id, tc.function.name, tc.function.arguments)

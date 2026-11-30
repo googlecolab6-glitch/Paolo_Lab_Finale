@@ -5,7 +5,7 @@ import pytest
 from contratti import CodiceErrore, MessaggioCronologia, RichiestaChat, RispostaChat, carica_esempio, errore
 
 from agente_fvg.ciclo import RISPOSTA_LIMITE, esegui_turno
-from agente_fvg.modello import ChiamataRichiesta, ModelloNonRaggiungibile, RispostaModello
+from agente_fvg.modello import ChiamataRichiesta, ModelloLento, ModelloNonRaggiungibile, RispostaModello
 from tests.finti import ModelloFinto, StrumentiFinti
 
 pytestmark = pytest.mark.anyio
@@ -145,6 +145,14 @@ async def test_modello_spento():
     r = await _turno(ModelloFinto([ModelloNonRaggiungibile()]), StrumentiFinti({}))
     assert r.ok is False and r.errore.codice == "MODELLO_NON_RAGGIUNGIBILE"
     assert "LM Studio" in r.errore.messaggio
+
+
+async def test_modello_lento():
+    r = await _turno(ModelloFinto([ModelloLento()]), StrumentiFinti({}))
+    # stesso codice del contratto, messaggio diverso: il modello c'è ma non ha risposto in tempo
+    assert r.ok is False and r.errore.codice == "MODELLO_NON_RAGGIUNGIBILE"
+    assert "TIMEOUT_MODELLO_S" in r.errore.messaggio
+    assert "LM Studio" not in r.errore.messaggio
 
 
 async def test_strumenti_spenti():

@@ -228,14 +228,19 @@ documentati (nel codice e nel README).
 | Variabile | Predefinito | Uso |
 |---|---|---|
 | `LMSTUDIO_URL` | `http://host.docker.internal:1234/v1` | endpoint OpenAI-compatibile |
-| `MODELLO` | `qwen3-8b` | nome del modello in LM Studio |
+| `MODELLO` | `qwen/qwen3-8b` | nome del modello in LM Studio |
 | `TEMPERATURA` | `0.2` | |
 | `MAX_ITERAZIONI` | `6` | limite del ciclo |
-| `TIMEOUT_MODELLO_S` | `120` | timeout di una chiamata al modello |
+| `TIMEOUT_MODELLO_S` | `600` | timeout di una chiamata al modello |
 | `MCP_URL` | `http://mcp:8001/mcp` | indirizzo del server MCP |
 | `TIMEOUT_HTTP_S` | `5` | timeout verso Open-Meteo |
 | `AGENTE_FINTO` | `0` | agente finto per il ruolo 3 |
 | `CERCA_LUOGHI_FINTO` | `1` finché `rag_fvg` non è pronto | |
+
+Modificato il 2026-11-30 dopo la valutazione reale: `MODELLO` è `qwen/qwen3-8b` (id reale in LM Studio) e
+`TIMEOUT_MODELLO_S` sale a 600 (Qwen3 su CPU: 3 min 50 s per un turno); il timeout dà ora un messaggio proprio
+(stesso codice `MODELLO_NON_RAGGIUNGIBILE`); lo script di valutazione legge `TIMEOUT_VALUTAZIONE_S` (predefinito 3600);
+il prompt (§6.4) è più rigido su fonti solo dai passaggi e su `distanza` per località vicine.
 
 ## 9. Test
 

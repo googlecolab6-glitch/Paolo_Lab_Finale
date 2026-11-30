@@ -4,7 +4,7 @@ import httpx
 import openai
 import pytest
 
-from agente_fvg.modello import ChiamataRichiesta, ModelloLMStudio, ModelloNonRaggiungibile, RispostaModello
+from agente_fvg.modello import ChiamataRichiesta, ModelloLento, ModelloLMStudio, ModelloNonRaggiungibile, RispostaModello
 
 pytestmark = pytest.mark.anyio
 
@@ -46,10 +46,19 @@ async def test_conversione_risposta():
     assert "tools" not in corpi[1]  # lista vuota: la chiave viene omessa
 
 
-@pytest.mark.parametrize("errore", [httpx.ConnectError("spento"), httpx.ReadTimeout("lento")])
-async def test_modello_spento(errore):
+async def test_modello_spento():
     def gestore(richiesta: httpx.Request) -> httpx.Response:
-        raise errore
+        raise httpx.ConnectError("spento")
 
-    with pytest.raises(ModelloNonRaggiungibile):
+    with pytest.raises(ModelloNonRaggiungibile) as e:
+        await _modello(gestore).completa([{"role": "user", "content": "x"}], [])
+    assert not isinstance(e.value, ModelloLento)  # connessione rifiutata: non è un timeout
+
+
+async def test_modello_lento():
+    def gestore(richiesta: httpx.Request) -> httpx.Response:
+        raise httpx.ReadTimeout("lento")
+
+    # ModelloLento è sottoclasse di ModelloNonRaggiungibile: chi non distingue continua a funzionare
+    with pytest.raises(ModelloLento):
         await _modello(gestore).completa([{"role": "user", "content": "x"}], [])
