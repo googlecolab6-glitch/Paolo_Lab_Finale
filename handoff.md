@@ -24,7 +24,7 @@ con i motivi e i passi successivi. Va aggiornato alla fine di ogni sessione.
   approvato dall'utente prima di eseguirlo.** Il PDF della consegna e `data/` sono esclusi da `.gitignore`.
   `gh` installato (C:\Program Files\GitHub CLI\gh.exe), login fatto.
 
-- **Fase (aggiornata 2026-11-30):** implementazione con subagenti, un task alla volta. Committati su `feature_rag`: Task 1 `e7a6414`, Task 2 `94d1d4c`, Task 3 `36cc091` (pushati fino a qui), Task 4 `80ca9a1` (NON pushato). In corso il **Task 4 bis** (modifiche decise dall'utente dopo il commit del Task 4, vedi §6a-bis), non committato.
+- **Fase (aggiornata 2026-11-30):** implementazione con subagenti, un task alla volta. Committati su `feature_rag` Task 1–4 e Task 4 bis (`62b1b2d`), caricati sia sulla repo del gruppo (`gruppo`) sia sulla privata (`origin`). Task 5 (chunking) fatto e revisionato, NON committato (attesa ok al commit). Chunk di testo corti (mediana 30 parole) lasciati così per decisione dell'utente: si rivede se la griglia mostra problemi..
 - Dump scaricato in `data/raw/`; script di esplorazione in `esplorazione/` (estrai_pagine, panoramica,
   verifica_domande); risultati intermedi in `data/interim/`.
 - La cartella contiene: PDF della consegna, `handoff.md`, `CLAUDE.md` e `README.md` (bozze), `valutazione/domande.yaml`.
@@ -184,17 +184,17 @@ LM Studio con bge-m3 Q8, gemma-4 E2B/E4B, Qwen3.5-9B. Deploy locale (docker + LM
     approvate dall'utente (stagione ignorata se c'è un mese; Carnevale=2, aggettivi stagionali; località dal titolo
     solo con nomi esatti; "e" non è più connettivo; conflitto sì/no → non so; chiesetta/cappella/pieve sì, cimitero no).
     Dati veri: al_coperto 1134 sì / 141 no / 1065 non so su 2340 schede; eventi regionali 56/78 con località, 11 senza mese.
-  - **Task 4 bis (fatto e revisionato, NON committato, attesa ok):** (1) prefissi accorciati dei nomi solo su titoli esatti/alias — fatto,
+  - **Task 4 bis `62b1b2d` "task 4 bis: comuni e posizioni degli eventi" (committato, caricato su gruppo/feature_rag):** (1) prefissi accorciati dei nomi solo su titoli esatti/alias — fatto,
     nessun cambiamento sul dump; (2) comuni FVG da OSM in `rag/dati/comuni_fvg.json` per i paesi senza pagina:
     coordinate vere + dettaglio "Osoppo (UD), a x km da Udine, a y km da <località vicina>" (spec aggiornata,
     blocco "Aggiornamento 2026-11-30"). `comuni_fvg.json` già scaricato: 215 comuni (es. Osoppo UD 46.256,
     13.08092 → 25 km da Udine, 3 km da Trasaghis). Dopo: revisione → recap → commit **solo su conferma dell'utente**.
     Nel prossimo commit va anche `.gitignore` (esclude `cosa_mi_serve(agente_e_tool).md`).
-  - Push: `main` (9916718) e `feature_rag` fino a `36cc091` su origin (repo privata temporanea). **Repo del gruppo:** remoto `gruppo` = `https://github.com/googlecolab6-glitch/Paolo_Lab_Finale` (pubblica, ok dell'utente; ha un `main` suo con storia separata, non toccato): `feature_rag` caricato fino a `80ca9a1` (2026-11-30).
+  - Push: `main` (9916718) e `feature_rag` fino a `36cc091` su origin (repo privata temporanea). **Repo del gruppo:** remoto `gruppo` = `https://github.com/googlecolab6-glitch/Paolo_Lab_Finale` (pubblica, ok dell'utente; ha un `main` suo con storia separata, non toccato): `feature_rag` caricato fino a `62b1b2d` (2026-11-30).
   - URL dump = mirror Wikimedia ftp.acc.umu.se (archive.org non ha il dump completo): conservare data/raw.
 - **Regole di lavoro (dall'utente):** un task alla volta, a fine task ci si ferma e si riferisce; commit e push solo
   su sua conferma esplicita (lui sceglie il messaggio, stile "task N: …"); prima dei test embedding elencare i modelli.
-- **Prossimo:** chiudere il Task 4 bis, poi Task 5 (chunking: dovrà accodare `dettaglio_posizione` al testo dei
+- **Prossimo:** Task 5 (chunking: dovrà accodare `dettaglio_posizione` al testo dei
   chunk degli eventi regionali, Ruling 10 nel ledger).
 
 ## 6b. Promemoria per dopo il RAG

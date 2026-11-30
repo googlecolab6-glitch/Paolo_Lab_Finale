@@ -7,6 +7,9 @@ Giulia: luoghi da visitare, come arrivare, dove mangiare, tenendo conto del mete
 
 Progetto finale del corso ITS Alto Adriatico, traccia B.
 
+Repository del gruppo: https://github.com/googlecolab6-glitch/Paolo_Lab_Finale. La parte RAG si sviluppa sul ramo
+`feature_rag` (pacchetto Python in `rag/`).
+
 ## Architettura
 
 | Componente | Descrizione |

@@ -39,6 +39,9 @@ compose) vanno toccate solo se l'utente lo chiede.
   le alternative scartate e i limiti; valuta i risultati con numeri e casi concreti, non fermarti a "funziona".
 - **Decisioni:** proponi, non imporre. Le scelte di design (chunking, embedding, retrieval, formati) le approva
   l'utente. Quando ci sono varianti da confrontare, prevedi il test e misura.
+- **Remoti Git:** `gruppo` = https://github.com/googlecolab6-glitch/Paolo_Lab_Finale (repo del gruppo, **pubblica**:
+  il lavoro va sul ramo `feature_rag`; il `main` del gruppo ha una storia sua, non toccarlo); `origin` = repo privata
+  temporanea `eliafilippomezzasalma/rag_agente_gruppo_6` (copia).
 - **Git:** commit e push **solo su conferma esplicita** dell'utente, anche a task finito. Proponi il messaggio
   (stile "task N: …"), poi aspetta.
 - **Ritmo:** un task del piano alla volta; finito un task (revisione compresa) ti fermi e riferisci.
