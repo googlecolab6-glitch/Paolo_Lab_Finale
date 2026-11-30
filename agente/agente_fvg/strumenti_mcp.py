@@ -14,7 +14,8 @@ class Strumenti(Protocol):
         """Strumenti nel formato OpenAI {"type": "function", "function": {...}}."""
 
     async def chiama(self, nome: str, argomenti: dict) -> dict:
-        """Esegue lo strumento; restituisce il risultato o l'errore unico, senza sollevare."""
+        """Esegue lo strumento. Gli errori dello strumento tornano come JSON d'errore unico; un guasto di
+        trasporto verso il server MCP invece solleva, e lo gestisce il ciclo (ERRORE_INTERNO)."""
 
 
 def converti_strumento(strumento: tipi.Tool) -> dict:
