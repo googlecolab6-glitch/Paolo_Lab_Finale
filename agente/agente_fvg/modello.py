@@ -20,7 +20,7 @@ class RispostaModello:
 
 
 class ModelloNonRaggiungibile(Exception):
-    """LM Studio spento, irraggiungibile o troppo lento."""
+    """LM Studio spento o irraggiungibile."""
 
 
 class ModelloLento(ModelloNonRaggiungibile):

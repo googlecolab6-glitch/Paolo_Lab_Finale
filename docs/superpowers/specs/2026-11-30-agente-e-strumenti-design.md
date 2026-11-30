@@ -155,6 +155,11 @@ Prima dei lavori in parallelo, il ruolo 1 costruisce:
 - Orari, prezzi e recapiti solo se presenti nei passaggi, con l'avvertenza che possono non essere aggiornati.
 - Località non presenti nel corpus (errore `LOCALITA_NON_NEL_CORPUS`): dichiararle non coperte.
 - `distanza` è in linea d'aria: dirlo sempre, mai presentarla come percorso stradale.
+- Aggiunti il 2026-11-30 dopo la valutazione reale: informazioni sui luoghi solo dai passaggi con `[Fn]`, mai da
+  conoscenze proprie; mai stimare distanze o tempi di percorrenza, per «vicino» usare `distanza`; regola
+  giorno + visita (`meteo` con la parola dell'utente, `cerca_luoghi` per le località, `distanza` solo se c'è una
+  seconda località); «nelle vicinanze» senza nome: `cerca_luoghi` senza filtro di località, solo località presenti
+  nei risultati, distanza verificata con `distanza`.
 - Errore di uno strumento: segnalarlo all'utente e proseguire con le informazioni disponibili
   (es. meteo non disponibile).
 - Richieste fuori ambito (non turismo in FVG): rifiuto motivato senza risposta nel merito.
@@ -169,6 +174,11 @@ Prima dei lavori in parallelo, il ruolo 1 costruisce:
     `sezione`, `url` **presi dal risultato reale**; il marcatore diventa `[k]`, posizione in `fonti`;
   - etichetta inesistente → il marcatore viene tolto e in fondo al testo si aggiunge
     «⚠️ Una citazione non verificabile è stata rimossa.» (una volta sola).
+- Aggiunto il 2026-11-30 dopo la valutazione reale: il modello a volte scrive marcatori simili a citazioni ma
+  non validi (`[M1]`, `[1]`). Un gruppo tra parentesi quadre fatto solo di «token» (lettera facoltativa + 1-3 cifre)
+  separati da virgole e/o spazi è trattato come marcatore: `F<n>`/`f<n>` registrati diventano fonti, ogni altro
+  token viene tolto (nota in fondo, una volta sola; un gruppo svuotato sparisce con gli spazi/tab che lo precedono,
+  non con l'a capo). Testo di altra forma (`[nota]`, date, link Markdown `[testo](url)`) resta invariato.
 - Le etichette non escono dall'agente: i contratti restano invariati.
 
 ## 7. Server MCP e strumenti

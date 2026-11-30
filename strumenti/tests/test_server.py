@@ -41,6 +41,17 @@ async def test_elenco_strumenti():
 
 
 @pytest.mark.anyio
+async def test_descrizione_cerca_luoghi_guida_sulla_sezione():
+    # Dopo la terza valutazione: il modello inventava sezioni («attrazioni»). La descrizione dà
+    # esempi di nomi validi e dice di omettere il filtro nel dubbio.
+    async with create_connected_server_and_client_session(server._mcp_server) as sessione:
+        elenco = (await sessione.list_tools()).tools
+    descrizione = next(t for t in elenco if t.name == "cerca_luoghi").description
+    assert "Cosa vedere" in descrizione
+    assert "ometti il filtro" in descrizione
+
+
+@pytest.mark.anyio
 async def test_chiamata_distanza(monkeypatch):
     monkeypatch.setattr(modulo_server, "crea_client_http",
                         lambda: httpx.Client(transport=httpx.MockTransport(_gestore)))

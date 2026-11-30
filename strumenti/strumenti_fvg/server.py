@@ -35,7 +35,9 @@ def crea_client_http() -> httpx.Client:
     name="cerca_luoghi",
     description=(
         "Cerca nei documenti di Wikivoyage passaggi su luoghi, attrazioni, cibo e consigli "
-        "di viaggio in Friuli Venezia Giulia. I filtri «localita» e «sezione» sono facoltativi; "
+        "di viaggio in Friuli Venezia Giulia. I filtri «localita» e «sezione» sono facoltativi. "
+        "Esempi di nomi di «sezione» come in Wikivoyage: «Cosa vedere», «Cosa fare», «Dove mangiare», "
+        "«Come arrivare»; se non sei sicuro del nome, ometti il filtro. "
         "«k» è il numero massimo di passaggi (predefinito 5). Ogni passaggio riporta la fonte (URL)."
     ),
 )
