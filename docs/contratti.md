@@ -13,6 +13,10 @@
 >   ha mandati il modello** (spec §6.2): la data la calcola `meteo`, non il modello. Formato invariato,
 >   cambia solo l'esempio (anche in `contratti/esempi/chat_risposta_ok.json`, usato dall'agente finto).
 >   Da segnalare al gruppo.
+> - 2026-11-30: nello stesso esempio il testo della risposta ora contiene il marcatore `[1]`, che rimanda
+>   alla prima voce di `fonti`, e parla del Tempietto longobardo, cioè proprio del passaggio con id
+>   `cividale-del-friuli/cosa-vedere/2` (come nell'esempio del contratto 1). Prima citava il Museo
+>   archeologico, che non è il contenuto di quella fonte. Formato invariato. Da segnalare al gruppo.
 
 | Contratto | Da → a | Chi lo concorda |
 |---|---|---|
@@ -152,7 +156,7 @@ database e limitata alla conversazione selezionata.
 ```json
 {
   "ok": true,
-  "risposta": "Con la pioggia ti consiglio il **Museo archeologico nazionale**…",
+  "risposta": "Con la pioggia ti consiglio il **Tempietto longobardo**, uno dei monumenti altomedievali meglio conservati d'Europa [1]…",
   "fonti": [
     {"id": "cividale-del-friuli/cosa-vedere/2", "localita": "Cividale del Friuli",
      "sezione": "Cosa vedere", "url": "https://it.wikivoyage.org/wiki/Cividale_del_Friuli#Cosa_vedere"}
