@@ -145,3 +145,60 @@ def test_titolo_solo_corrispondenze_esatte(corpus_piccolo):
     assert e.localita is None
     (e,) = _eventi(corpus_piccolo, "Grado Film - in luglio")  # un alias esatto vale
     assert e.localita == "Grado (Italia)"
+
+
+def test_prefisso_solo_esatto_nei_luoghi(corpus_piccolo):
+    # "Cividale" da solo risolverebbe per prefisso unico: un prefisso accorciato deve essere un titolo/alias esatto
+    (e,) = _eventi(corpus_piccolo, "Festa - A Cividale Alta in luglio.")
+    assert e.localita is None and e.luoghi_citati == ["Cividale Alta"]
+    (e,) = _eventi(corpus_piccolo, "Festa - A Opicina Alta in luglio.")  # "Opicina" e' un titolo esatto
+    assert e.localita == "Opicina" and e.luoghi_citati == []
+    (e,) = _eventi(corpus_piccolo, "Festa - A Cividale.")  # il nome intero usa ancora `risolvi` (prefisso unico)
+    assert e.localita == "Cividale del Friuli"
+
+
+@pytest.fixture
+def comuni():
+    from rag_fvg.geo import Comune
+
+    return {c.nome.lower(): c for c in [
+        Comune("Osoppo", "UD", 46.2546, 13.0786), Comune("Udine", "UD", 46.0627, 13.2347),
+        Comune("Cormons", "GO", 45.9564, 13.4695), Comune("Gorizia", "GO", 45.9402, 13.6204),
+        Comune("Cividale del Friuli", "UD", 46.0905, 13.435),
+        Comune("Prova", "GO", 45.93, 13.65),  # comune di prova, piu' vicino a Gorizia che a ogni altra citta'
+    ]}
+
+
+def test_comune_senza_pagina_ha_coordinate_e_dettaglio(corpus_piccolo, comuni):
+    # la citta' del corpus piu' vicina a Osoppo e' Cividale del Friuli
+    (e,) = dividi_eventi_regionali(Blocco("Eventi e feste", None, "* Sunsplash - ad Osoppo a luglio.", []), corpus_piccolo, comuni)
+    assert e.localita is None and e.luoghi_citati == ["Osoppo"]
+    assert (e.lat, e.lon) == (46.2546, 13.0786)
+    assert e.dettaglio_posizione == "Osoppo (UD), a 24 km da Udine, a 33 km da Cividale del Friuli"
+    assert e.testo == "Sunsplash - ad Osoppo a luglio."  # il testo non cambia
+
+
+def test_localita_vicina_deve_essere_un_comune(corpus_piccolo, comuni):
+    # Collio (6 km) e' una pagina senza madre piu' vicina di Gorizia (12 km), ma non e' un comune: non si sceglie
+    (e,) = dividi_eventi_regionali(Blocco("Eventi e feste", None, "* Festa - A Cormons (GO) in settembre.", []), corpus_piccolo, comuni)
+    assert e.dettaglio_posizione == "Cormons (GO), a 12 km da Gorizia"
+
+
+def test_dettaglio_senza_duplicato_se_la_piu_vicina_e_il_capoluogo(corpus_piccolo, comuni):
+    (e,) = dividi_eventi_regionali(Blocco("Eventi e feste", None, "* Festa - A Prova (GO) in settembre.", []), corpus_piccolo, comuni)
+    assert e.dettaglio_posizione == "Prova (GO), a 3 km da Gorizia"
+
+
+def test_evento_con_localita_risolta_non_cambia(corpus_piccolo, comuni):
+    (e,) = dividi_eventi_regionali(Blocco("Eventi e feste", None, "* Festa - A Gorizia in maggio.", []), corpus_piccolo, comuni)
+    assert e.localita == "Gorizia" and e.lat is None and e.dettaglio_posizione is None
+
+
+def test_nome_non_comune_senza_coordinate(corpus_piccolo, comuni):
+    (e,) = dividi_eventi_regionali(Blocco("Eventi e feste", None, "* A Tavola nelle Valli del Natisone.", []), corpus_piccolo, comuni)
+    assert e.lat is None and e.dettaglio_posizione is None
+
+
+def test_senza_comuni_comportamento_invariato(corpus_piccolo):
+    (e,) = dividi_eventi_regionali(Blocco("Eventi e feste", None, "* Sunsplash - ad Osoppo a luglio.", []), corpus_piccolo)
+    assert e.lat is None and e.dettaglio_posizione is None

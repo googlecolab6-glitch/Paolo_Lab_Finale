@@ -7,7 +7,8 @@ import re
 from dataclasses import dataclass, field
 from typing import Literal
 
-from rag_fvg.corpus import PAGINA_REGIONALE, Corpus, normalizza
+from rag_fvg.corpus import PAGINA_REGIONALE, Corpus, _e_area, normalizza
+from rag_fvg.geo import CAPOLUOGHI, Comune, distanza_km
 from rag_fvg.wikitext import Blocco, Scheda, pulisci
 
 _MESI = {
@@ -101,17 +102,32 @@ class EventoRegionale:
     localita: str | None
     luoghi_citati: list[str] = field(default_factory=list)
     mesi: list[int] = field(default_factory=list)
+    lat: float | None = None
+    lon: float | None = None
+    dettaglio_posizione: str | None = None
+
+
+def _nomi_esatti(corpus: Corpus) -> set[str]:
+    """Titoli di pagina e alias normalizzati: senza prefissi unici ne' somiglianza ("Valli", "Monte" no)."""
+    return {normalizza(n) for n in corpus.localita} | set(corpus.alias)
 
 
 def _risolvi_con_prefissi(nome: str, corpus: Corpus) -> str | None:
-    """Il nome intero, poi i prefissi di parole dal piu' lungo ("Opicina sul Carso" -> "Opicina")."""
+    """Il nome intero (con `risolvi`), poi i prefissi di parole dal piu' lungo ("Opicina sul Carso" -> "Opicina").
+
+    I prefissi accorciati valgono solo se sono titoli o alias esatti: se "Monte" non e' una localita' e' un
+    attributo del nome, non un luogo."""
     parole = nome.split()
-    for n in range(len(parole), 0, -1):
-        if n < len(parole) and parole[n - 1].lower() in _CONNETTIVI:
+    risolto = corpus.risolvi(nome)
+    if risolto is not None:
+        return risolto
+    esatti = _nomi_esatti(corpus)
+    for n in range(len(parole) - 1, 0, -1):
+        if parole[n - 1].lower() in _CONNETTIVI:
             continue  # un prefisso non finisce con un connettivo ("Torre di")
-        risolto = corpus.risolvi(" ".join(parole[:n]))
-        if risolto is not None:
-            return risolto
+        prefisso = " ".join(parole[:n])
+        if normalizza(prefisso) in esatti:
+            return corpus.risolvi(prefisso)
     return None
 
 
@@ -121,7 +137,7 @@ def _localita_dal_titolo(testo: str, corpus: Corpus) -> str | None:
     Valgono solo i nomi esatti (titolo o alias di pagina), non le risoluzioni per prefisso o somiglianza, che su
     parole comuni darebbero falsi positivi. Si cercano sequenze di parole maiuscole dalla piu' lunga alla piu' corta, senza sovrapposizioni."""
     titolo = _SEPARATORE_TITOLO.split(testo, maxsplit=1)[0]
-    esatti = {normalizza(n) for n in corpus.localita} | set(corpus.alias)  # niente prefissi/similarita': "Valli" no
+    esatti = _nomi_esatti(corpus)
     parole = _PAROLE_TITOLO.findall(titolo)
     trovate: set[str] = set()
     i = 0
@@ -140,12 +156,43 @@ def _localita_dal_titolo(testo: str, corpus: Corpus) -> str | None:
     return trovate.pop() if len(trovate) == 1 else None
 
 
-def dividi_eventi_regionali(blocco: Blocco, corpus: Corpus) -> list[EventoRegionale]:
+def _citta_di_riferimento(corpus: Corpus, comuni: dict[str, Comune]) -> list[tuple[str, tuple[float, float]]]:
+    """Localita' del corpus con coordinate che sono comuni FVG (anche via alias: "Grado (Italia)"), non la
+    regione, ne' un'area, ne' una frazione (con madre). Le coordinate sono quelle della pagina."""
+    nomi_comuni = {corpus.alias.get(k, "") for k in comuni} | {n for n in corpus.localita if normalizza(n) in comuni}
+    return [
+        (nome, (loc.lat, loc.lon)) for nome, loc in corpus.localita.items()
+        if nome in nomi_comuni and loc.lat is not None and loc.lon is not None and loc.madre is None
+        and nome != PAGINA_REGIONALE and not _e_area(corpus.pagine[nome])
+    ]
+
+
+def _dettaglio_posizione(comune: Comune, corpus: Corpus, comuni: dict[str, Comune]) -> str:
+    """"Osoppo (UD), a 28 km da Udine, a 5 km da Gemona del Friuli": capoluogo + citta' del corpus piu' vicina."""
+    punto = (comune.lat, comune.lon)
+    capoluogo = CAPOLUOGHI[comune.provincia]
+    parti = [f"{comune.nome} ({comune.provincia})"]
+    c = comuni.get(normalizza(capoluogo))
+    if c is not None:
+        parti.append(f"a {round(distanza_km(punto, (c.lat, c.lon)))} km da {capoluogo}")
+    citta = _citta_di_riferimento(corpus, comuni)
+    if citta:
+        vicina, coord = min(citta, key=lambda t: distanza_km(punto, t[1]))
+        if normalizza(vicina) != normalizza(capoluogo):
+            parti.append(f"a {round(distanza_km(punto, coord))} km da {vicina}")
+    return ", ".join(parti)
+
+
+def dividi_eventi_regionali(
+    blocco: Blocco, corpus: Corpus, comuni: dict[str, Comune] | None = None
+) -> list[EventoRegionale]:
     """Una voce per riga dell'elenco puntato.
 
     `localita`: il primo link o nome dopo "A"/"ad" che il corpus riconosce (anche come prefisso: "Opicina sul
     Carso" -> Opicina; un elenco "A Cormons e Gorizia" si spezza se il nome intero non si riconosce); se manca,
-    la localita' unica nominata nel titolo. I nomi dopo "A"/"ad" non riconosciuti restano in `luoghi_citati`."""
+    la localita' unica nominata nel titolo. I nomi dopo "A"/"ad" non riconosciuti restano in `luoghi_citati`.
+    Se `localita` e' vuota e un nome citato e' un comune di `comuni` (chiavi normalizzate, da `carica_comuni`),
+    l'evento riceve le coordinate del comune e `dettaglio_posizione`; il testo non cambia."""
     eventi = []
     for riga in blocco.testo.splitlines():
         if not _PUNTO_ELENCO.match(riga):
@@ -171,5 +218,11 @@ def dividi_eventi_regionali(blocco: Blocco, corpus: Corpus) -> list[EventoRegion
                 risolto = None
         if localita is None:
             localita = _localita_dal_titolo(testo, corpus)
-        eventi.append(EventoRegionale(testo, localita, citati, estrai_mesi(testo)))
+        lat = lon = dettaglio = None
+        comune = None
+        if localita is None and comuni:
+            comune = next((comuni[normalizza(n)] for n in citati if normalizza(n) in comuni), None)
+        if comune is not None:
+            lat, lon, dettaglio = comune.lat, comune.lon, _dettaglio_posizione(comune, corpus, comuni)
+        eventi.append(EventoRegionale(testo, localita, citati, estrai_mesi(testo), lat, lon, dettaglio))
     return eventi

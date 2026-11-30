@@ -15,3 +15,6 @@ __pycache__/
 .superpowers/
 data/modelli/
 *.egg-info/
+
+# Documenti interni al gruppo, non da versionare
+cosa_mi_serve(agente_e_tool).md

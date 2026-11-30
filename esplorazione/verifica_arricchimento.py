@@ -13,6 +13,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "rag" / "src"))
 from rag_fvg.arricchimento import classifica_al_coperto, dividi_eventi_regionali, estrai_mesi  # noqa: E402
 from rag_fvg.corpus import PAGINA_REGIONALE, costruisci_corpus, normalizza  # noqa: E402
 from rag_fvg.dump import leggi_pagine  # noqa: E402
+from rag_fvg.geo import carica_comuni  # noqa: E402
 from rag_fvg.wikitext import analizza_pagina  # noqa: E402
 
 
@@ -21,6 +22,7 @@ def main(percorso: str) -> None:
     corpus = costruisci_corpus(pagine)
     print(f"localita nel corpus: {len(corpus.localita)}")
     esiti: dict[str, list[tuple[str, str, str]]] = {"sì": [], "no": [], "non so": []}
+    comuni = carica_comuni()
     righe_eventi = []
     regionali = []
     for titolo, p in corpus.pagine.items():
@@ -32,7 +34,7 @@ def main(percorso: str) -> None:
                     if riga.lstrip().startswith("*"):
                         righe_eventi.append((titolo, riga.strip()))
             if b.sezione == "Eventi e feste" and titolo == PAGINA_REGIONALE:
-                regionali += dividi_eventi_regionali(b, corpus)
+                regionali += dividi_eventi_regionali(b, corpus, comuni)
     tot = sum(len(v) for v in esiti.values())
     print(f"\n== al_coperto su {tot} schede ==")
     for k, v in esiti.items():
@@ -61,6 +63,11 @@ def main(percorso: str) -> None:
     print(f"con localita: {len(con_loc)}; solo luoghi_citati: {len(regionali) - len(con_loc)}; senza mesi: {sum(not e.mesi for e in regionali)}")
     for e in regionali:
         print(f"  loc={e.localita!r} citati={e.luoghi_citati} mesi={e.mesi} | {e.testo[:110]}")
+    print()
+    print("== eventi regionali senza localita': dettaglio di posizione ==")
+    for e in regionali:
+        if e.localita is None:
+            print(f"  {e.dettaglio_posizione or 'nessun comune'}  | {e.testo[:80]}")
 
 
 if __name__ == "__main__":

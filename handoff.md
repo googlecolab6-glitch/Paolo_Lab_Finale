@@ -18,7 +18,13 @@ con i motivi e i passi successivi. Va aggiornato alla fine di ogni sessione.
 
 ## 2. Stato attuale
 
-- **Fase:** design concluso (spec e piano approvati); inizio implementazione con subagenti (2026-11-28). Nessun codice di prodotto, nessun repo Git inizializzato.
+- **Git (2026-11-28):** repo locale nella cartella del progetto; remoto privato temporaneo
+  `https://github.com/eliafilippomezzasalma/rag_agente_gruppo_6` (la repo definitiva del gruppo non esiste ancora).
+  `main` = commit iniziale 9916718; tutto il lavoro sul ramo **`feature_rag`**. **Ogni commit, push e init va
+  approvato dall'utente prima di eseguirlo.** Il PDF della consegna e `data/` sono esclusi da `.gitignore`.
+  `gh` installato (C:\Program Files\GitHub CLI\gh.exe), login fatto.
+
+- **Fase (aggiornata 2026-11-30):** implementazione con subagenti, un task alla volta. Committati su `feature_rag`: Task 1 `e7a6414`, Task 2 `94d1d4c`, Task 3 `36cc091` (pushati fino a qui), Task 4 `80ca9a1` (NON pushato). In corso il **Task 4 bis** (modifiche decise dall'utente dopo il commit del Task 4, vedi §6a-bis), non committato.
 - Dump scaricato in `data/raw/`; script di esplorazione in `esplorazione/` (estrai_pagine, panoramica,
   verifica_domande); risultati intermedi in `data/interim/`.
 - La cartella contiene: PDF della consegna, `handoff.md`, `CLAUDE.md` e `README.md` (bozze), `valutazione/domande.yaml`.
@@ -157,14 +163,57 @@ LM Studio con bge-m3 Q8, gemma-4 E2B/E4B, Qwen3.5-9B. Deploy locale (docker + LM
   esecuzione griglia). Piano APPROVATO; metodo scelto: **subagent-driven** (un implementatore + un revisore per task, revisione finale complessiva). Avanzamento nel ledger `.superpowers/sdd/…/progress.md` (creato all'avvio).
   Ogni commit e il `git init` solo con l'ok dell'utente.
 
+## 6a-bis. Esecuzione del piano (in corso)
+
+- **Registro di avanzamento (ledger):** `.superpowers/sdd/2026-11-28-modulo-rag/progress.md` (fuori da Git). Contiene
+  il pre-flight scan, le decisioni prese durante l'esecuzione ("Ruling") e una riga per ogni task completato.
+  **Dopo una pausa o una sessione nuova, ripartire da lì**, senza rilanciare i task già segnati come completi.
+- **Flusso per ogni task:** implementatore (subagente) → modifiche lasciate NON committate → revisore sul diff
+  (`git add -N` + `git diff BASE`) → eventuali correzioni → ok dell'utente → commit su `feature_rag`.
+- **Decisioni prese all'avvio:** `git init` già fatto (il passo del Task 1 si salta); modelli scaricati in
+  `data/modelli/` (fuori da Git); dati del RAG in `data/rag/`.
+- **Stato (2026-11-30):**
+  - Task 1 `e7a6414` "task 1: inizializzazione della struttura" (messaggio corretto dall'utente con amend).
+  - Task 2 `94d1d4c` "task 2: parsing delle sezioni": `wikitext.py` (sezioni, schede contando le graffe, pulizia,
+    coordinate anche in gradi/primi/secondi come nel quickbar di Gorizia).
+  - Task 3 `36cc091` "task 3: selezione del corpus": `geo.py` + `corpus.py`; **135 località** (133 regione dichiarata,
+    1 poligono = Collio (territorio), 1 pagina regionale); confine OSM 317 vertici; esclusi stati esteri (es. Nova
+    Gorica); `risolvi`: esatto → alias (16) → prefisso a parola intera ≥4 lettere se unico ("Cividale") → fuzzy 0,85;
+    8 località madre, `figlie()` transitiva (Opicina → Periferia est → Trieste); aree mai madri.
+  - Task 4 `80ca9a1` "task 4: arricchimento del testo": mesi, `al_coperto`, eventi regionali, con le 6 regole
+    approvate dall'utente (stagione ignorata se c'è un mese; Carnevale=2, aggettivi stagionali; località dal titolo
+    solo con nomi esatti; "e" non è più connettivo; conflitto sì/no → non so; chiesetta/cappella/pieve sì, cimitero no).
+    Dati veri: al_coperto 1134 sì / 141 no / 1065 non so su 2340 schede; eventi regionali 56/78 con località, 11 senza mese.
+  - **Task 4 bis (fatto e revisionato, NON committato, attesa ok):** (1) prefissi accorciati dei nomi solo su titoli esatti/alias — fatto,
+    nessun cambiamento sul dump; (2) comuni FVG da OSM in `rag/dati/comuni_fvg.json` per i paesi senza pagina:
+    coordinate vere + dettaglio "Osoppo (UD), a x km da Udine, a y km da <località vicina>" (spec aggiornata,
+    blocco "Aggiornamento 2026-11-30"). `comuni_fvg.json` già scaricato: 215 comuni (es. Osoppo UD 46.256,
+    13.08092 → 25 km da Udine, 3 km da Trasaghis). Dopo: revisione → recap → commit **solo su conferma dell'utente**.
+    Nel prossimo commit va anche `.gitignore` (esclude `cosa_mi_serve(agente_e_tool).md`).
+  - Push: `main` (9916718) e `feature_rag` fino a `36cc091` su origin (repo privata temporanea). **Repo del gruppo:** remoto `gruppo` = `https://github.com/googlecolab6-glitch/Paolo_Lab_Finale` (pubblica, ok dell'utente; ha un `main` suo con storia separata, non toccato): `feature_rag` caricato fino a `80ca9a1` (2026-11-30).
+  - URL dump = mirror Wikimedia ftp.acc.umu.se (archive.org non ha il dump completo): conservare data/raw.
+- **Regole di lavoro (dall'utente):** un task alla volta, a fine task ci si ferma e si riferisce; commit e push solo
+  su sua conferma esplicita (lui sceglie il messaggio, stile "task N: …"); prima dei test embedding elencare i modelli.
+- **Prossimo:** chiudere il Task 4 bis, poi Task 5 (chunking: dovrà accodare `dettaglio_posizione` al testo dei
+  chunk degli eventi regionali, Ruling 10 nel ledger).
+
 ## 6b. Promemoria per dopo il RAG
 
 - **Streaming della risposta** (richiesto dall'utente il 2026-11-28): una volta finito il RAG, ricordare all'utente di
   implementare la visualizzazione progressiva della risposta. È un'estensione facoltativa della consegna (§5.3 del
   PDF) e tocca agente e interfaccia (ruoli "Agente e strumenti" e "Applicazione"): va concordata col gruppo.
+- **Tool chiamati visibili nell'interfaccia** (richiesto dall'utente il 2026-11-30): quando il modello restituisce la
+  risposta, l'interfaccia web deve mostrare se sono stati chiamati strumenti e quali (es. `cerca_luoghi`, `meteo`,
+  `distanza`, eventualmente con i parametri). Serve che l'agente passi all'interfaccia l'elenco delle chiamate del
+  turno. Tocca agente e interfaccia: da concordare col gruppo insieme allo streaming.
+- **Modelli di embedding** (richiesto dall'utente il 2026-11-30): prima dei test sugli embedding (Task 12–13), elencare
+  tutti i modelli candidati con una descrizione e cosa cambia rispetto agli altri (architettura, dimensione dei vettori,
+  contesto massimo, lingue, dense/sparse, costo su CPU), così l'utente sa cosa sta testando prima di lanciarlo.
 
 ## 7. Questioni aperte
 
 - Nomi e ruoli degli altri due membri, repo condiviso: da inserire.
 - Framework dell'agente e lingua del codice (Python?): da concordare col gruppo.
 - Elenco delle ≥20 località da riportare nel README: si genera dal corpus finale.
+- **Documento per il collega "Agente e strumenti"** (2026-11-30): `cosa_mi_serve(agente_e_tool).md` (formato cerca_luoghi, MCP A/B, filtri, citazioni, comuni condivisi, compose, 6 domande aperte). In attesa delle sue risposte.
+- **Da proporre al collega del tool `distanza`** (2026-11-30): usare `rag/dati/comuni_fvg.json` (comuni FVG da OSM con coordinate e provincia) come prima fonte del suo tool, così trova anche paesi poco noti senza rete e dà le stesse coordinate del RAG.

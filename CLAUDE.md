@@ -1,6 +1,6 @@
 # CLAUDE.md — Progetto finale: assistente di viaggio FVG
 
-> Bozza (aggiornata 2026-11-28), da aggiornare quando si definiscono struttura del repo, linguaggio e comandi.
+> Bozza (aggiornata 2026-11-30), da aggiornare quando si definiscono struttura del repo, linguaggio e comandi.
 
 ## Il progetto
 
@@ -26,7 +26,11 @@ compose) vanno toccate solo se l'utente lo chiede.
 - `valutazione/domande.yaml` — set di valutazione: domande, filtri, esito e passaggi attesi/accettabili.
 - `docs/superpowers/specs/2026-11-28-modulo-rag-design.md` — spec approvata del modulo RAG (autorità di riferimento).
 - `docs/superpowers/plans/2026-11-28-modulo-rag.md` — piano di implementazione in 13 task (esecuzione con subagenti).
-- `rag/` — pacchetto Python `rag_fvg` (in costruzione secondo il piano).
+- `rag/` — pacchetto Python `rag_fvg` (in costruzione secondo il piano): finora `dump`, `wikitext`, `geo`, `corpus`,
+  `arricchimento`. `rag/dati/` contiene dati versionati da OpenStreetMap (ODbL): confine FVG e comuni FVG.
+- `.superpowers/sdd/2026-11-28-modulo-rag/progress.md` — registro dell'esecuzione del piano (fuori da Git).
+- `cosa_mi_serve(agente_e_tool).md` — richieste al collega "Agente e strumenti" (formato `cerca_luoghi`, MCP,
+  citazioni, comuni condivisi, domande aperte). **Escluso da Git** (`.gitignore`): non deve finire nella repo.
 
 ## Come lavorare
 
@@ -35,7 +39,11 @@ compose) vanno toccate solo se l'utente lo chiede.
   le alternative scartate e i limiti; valuta i risultati con numeri e casi concreti, non fermarti a "funziona".
 - **Decisioni:** proponi, non imporre. Le scelte di design (chunking, embedding, retrieval, formati) le approva
   l'utente. Quando ci sono varianti da confrontare, prevedi il test e misura.
-- **Git:** commit e push **solo su richiesta esplicita** dell'utente. Puoi proporre il messaggio di commit.
+- **Git:** commit e push **solo su conferma esplicita** dell'utente, anche a task finito. Proponi il messaggio
+  (stile "task N: …"), poi aspetta.
+- **Ritmo:** un task del piano alla volta; finito un task (revisione compresa) ti fermi e riferisci.
+- **Promemoria per dopo il RAG** (vedi handoff §6b): streaming della risposta; strumenti chiamati visibili
+  nell'interfaccia; prima dei test sugli embedding, elenco descritto di tutti i modelli candidati.
 - **File durevoli:** script, dati derivati e risultati dei test stanno nel progetto, non in cartelle temporanee
   (gli script di ricognizione del 27-11 sono andati persi così).
 - **Dati scaricati** (dump Wikivoyage ecc.): in `data/raw/`, ignorata da Git.
@@ -70,4 +78,13 @@ python -I esplorazione/verifica_domande.py valutazione/domande.yaml data/interim
 `verifica_domande.py` va rilanciato dopo ogni modifica a `domande.yaml`: controlla che località, sezioni, schede e
 frasi attese esistano nel corpus.
 
-_Ingestion, avvio e test: da definire quando esiste il codice._
+Test del pacchetto RAG (da `rag/`, con il venv del progetto):
+
+```bash
+PYTHONIOENCODING=utf-8 ../.venv/Scripts/python -m pytest -m "not lento"   # veloci, nessun modello né dump
+PYTHONIOENCODING=utf-8 ../.venv/Scripts/python -m pytest -m lento          # sul dump vero, alcuni minuti
+```
+
+Verifica delle regole di arricchimento sui dati veri: `python -I esplorazione/verifica_arricchimento.py` (~4 min).
+
+_Ingestion e avvio: da definire (Task 10–11 del piano)._

@@ -1,0 +1,1292 @@
+[
+ {
+  "nome": "Aiello del Friuli",
+  "provincia": "UD",
+  "lat": 45.87292,
+  "lon": 13.36363
+ },
+ {
+  "nome": "Amaro",
+  "provincia": "UD",
+  "lat": 46.37403,
+  "lon": 13.09536
+ },
+ {
+  "nome": "Ampezzo",
+  "provincia": "UD",
+  "lat": 46.41709,
+  "lon": 12.79027
+ },
+ {
+  "nome": "Andreis",
+  "provincia": "PN",
+  "lat": 46.2005,
+  "lon": 12.61367
+ },
+ {
+  "nome": "Aquileia",
+  "provincia": "UD",
+  "lat": 45.76961,
+  "lon": 13.3698
+ },
+ {
+  "nome": "Arba",
+  "provincia": "PN",
+  "lat": 46.14498,
+  "lon": 12.7914
+ },
+ {
+  "nome": "Arta Terme",
+  "provincia": "UD",
+  "lat": 46.47238,
+  "lon": 13.02667
+ },
+ {
+  "nome": "Artegna",
+  "provincia": "UD",
+  "lat": 46.2391,
+  "lon": 13.15565
+ },
+ {
+  "nome": "Attimis",
+  "provincia": "UD",
+  "lat": 46.18933,
+  "lon": 13.30713
+ },
+ {
+  "nome": "Aviano",
+  "provincia": "PN",
+  "lat": 46.06854,
+  "lon": 12.58911
+ },
+ {
+  "nome": "Azzano Decimo",
+  "provincia": "PN",
+  "lat": 45.88142,
+  "lon": 12.71431
+ },
+ {
+  "nome": "Bagnaria Arsa",
+  "provincia": "UD",
+  "lat": 45.88359,
+  "lon": 13.28496
+ },
+ {
+  "nome": "Barcis",
+  "provincia": "PN",
+  "lat": 46.19025,
+  "lon": 12.55821
+ },
+ {
+  "nome": "Basiliano",
+  "provincia": "UD",
+  "lat": 46.01632,
+  "lon": 13.10713
+ },
+ {
+  "nome": "Bertiolo",
+  "provincia": "UD",
+  "lat": 45.94267,
+  "lon": 13.04918
+ },
+ {
+  "nome": "Bicinicco",
+  "provincia": "UD",
+  "lat": 45.93571,
+  "lon": 13.25117
+ },
+ {
+  "nome": "Bordano",
+  "provincia": "UD",
+  "lat": 46.31533,
+  "lon": 13.10462
+ },
+ {
+  "nome": "Brugnera",
+  "provincia": "PN",
+  "lat": 45.90351,
+  "lon": 12.52599
+ },
+ {
+  "nome": "Budoia",
+  "provincia": "PN",
+  "lat": 46.04296,
+  "lon": 12.53259
+ },
+ {
+  "nome": "Buja",
+  "provincia": "UD",
+  "lat": 46.20668,
+  "lon": 13.11856
+ },
+ {
+  "nome": "Buttrio",
+  "provincia": "UD",
+  "lat": 46.01042,
+  "lon": 13.33383
+ },
+ {
+  "nome": "Camino al Tagliamento",
+  "provincia": "UD",
+  "lat": 45.92702,
+  "lon": 12.94512
+ },
+ {
+  "nome": "Campoformido",
+  "provincia": "UD",
+  "lat": 46.01953,
+  "lon": 13.1602
+ },
+ {
+  "nome": "Campolongo Tapogliano",
+  "provincia": "UD",
+  "lat": 45.86414,
+  "lon": 13.39293
+ },
+ {
+  "nome": "Caneva",
+  "provincia": "PN",
+  "lat": 45.96866,
+  "lon": 12.4481
+ },
+ {
+  "nome": "Capriva del Friuli",
+  "provincia": "GO",
+  "lat": 45.94142,
+  "lon": 13.51363
+ },
+ {
+  "nome": "Carlino",
+  "provincia": "UD",
+  "lat": 45.80225,
+  "lon": 13.18822
+ },
+ {
+  "nome": "Casarsa della Delizia",
+  "provincia": "PN",
+  "lat": 45.95594,
+  "lon": 12.84269
+ },
+ {
+  "nome": "Cassacco",
+  "provincia": "UD",
+  "lat": 46.17359,
+  "lon": 13.18793
+ },
+ {
+  "nome": "Castelnovo del Friuli",
+  "provincia": "PN",
+  "lat": 46.2002,
+  "lon": 12.90352
+ },
+ {
+  "nome": "Castions di Strada",
+  "provincia": "UD",
+  "lat": 45.90831,
+  "lon": 13.18534
+ },
+ {
+  "nome": "Cavasso Nuovo",
+  "provincia": "PN",
+  "lat": 46.19656,
+  "lon": 12.77031
+ },
+ {
+  "nome": "Cavazzo Carnico",
+  "provincia": "UD",
+  "lat": 46.36749,
+  "lon": 13.03997
+ },
+ {
+  "nome": "Cercivento",
+  "provincia": "UD",
+  "lat": 46.52727,
+  "lon": 12.98923
+ },
+ {
+  "nome": "Cervignano del Friuli",
+  "provincia": "UD",
+  "lat": 45.82283,
+  "lon": 13.33638
+ },
+ {
+  "nome": "Chions",
+  "provincia": "PN",
+  "lat": 45.8621,
+  "lon": 12.75289
+ },
+ {
+  "nome": "Chiopris Viscone",
+  "provincia": "UD",
+  "lat": 45.92708,
+  "lon": 13.40219
+ },
+ {
+  "nome": "Chiusaforte",
+  "provincia": "UD",
+  "lat": 46.40833,
+  "lon": 13.30903
+ },
+ {
+  "nome": "Cimolais",
+  "provincia": "PN",
+  "lat": 46.28764,
+  "lon": 12.43805
+ },
+ {
+  "nome": "Cividale del Friuli",
+  "provincia": "UD",
+  "lat": 46.09362,
+  "lon": 13.43033
+ },
+ {
+  "nome": "Claut",
+  "provincia": "PN",
+  "lat": 46.26667,
+  "lon": 12.51571
+ },
+ {
+  "nome": "Clauzetto",
+  "provincia": "PN",
+  "lat": 46.2299,
+  "lon": 12.91555
+ },
+ {
+  "nome": "Codroipo",
+  "provincia": "UD",
+  "lat": 45.96112,
+  "lon": 12.97895
+ },
+ {
+  "nome": "Colloredo di Monte Albano",
+  "provincia": "UD",
+  "lat": 46.16641,
+  "lon": 13.13902
+ },
+ {
+  "nome": "Comeglians",
+  "provincia": "UD",
+  "lat": 46.51523,
+  "lon": 12.8678
+ },
+ {
+  "nome": "Cordenons",
+  "provincia": "PN",
+  "lat": 45.98818,
+  "lon": 12.70679
+ },
+ {
+  "nome": "Cordovado",
+  "provincia": "PN",
+  "lat": 45.84578,
+  "lon": 12.88066
+ },
+ {
+  "nome": "Cormons",
+  "provincia": "GO",
+  "lat": 45.95779,
+  "lon": 13.47095
+ },
+ {
+  "nome": "Corno di Rosazzo",
+  "provincia": "UD",
+  "lat": 45.99706,
+  "lon": 13.44159
+ },
+ {
+  "nome": "Coseano",
+  "provincia": "UD",
+  "lat": 46.09701,
+  "lon": 13.01939
+ },
+ {
+  "nome": "Dignano",
+  "provincia": "UD",
+  "lat": 46.08503,
+  "lon": 12.93929
+ },
+ {
+  "nome": "Doberdò del Lago",
+  "provincia": "GO",
+  "lat": 45.84463,
+  "lon": 13.54014
+ },
+ {
+  "nome": "Dogna",
+  "provincia": "UD",
+  "lat": 46.44787,
+  "lon": 13.31506
+ },
+ {
+  "nome": "Dolegna del Collio",
+  "provincia": "GO",
+  "lat": 46.03132,
+  "lon": 13.47933
+ },
+ {
+  "nome": "Drenchia",
+  "provincia": "UD",
+  "lat": 46.1741,
+  "lon": 13.62295
+ },
+ {
+  "nome": "Duino Aurisina",
+  "provincia": "TS",
+  "lat": 45.75043,
+  "lon": 13.67087
+ },
+ {
+  "nome": "Enemonzo",
+  "provincia": "UD",
+  "lat": 46.4109,
+  "lon": 12.87872
+ },
+ {
+  "nome": "Erto e Casso",
+  "provincia": "PN",
+  "lat": 46.27443,
+  "lon": 12.37209
+ },
+ {
+  "nome": "Faedis",
+  "provincia": "UD",
+  "lat": 46.15033,
+  "lon": 13.34643
+ },
+ {
+  "nome": "Fagagna",
+  "provincia": "UD",
+  "lat": 46.11344,
+  "lon": 13.08457
+ },
+ {
+  "nome": "Fanna",
+  "provincia": "PN",
+  "lat": 46.18712,
+  "lon": 12.75308
+ },
+ {
+  "nome": "Farra d'Isonzo",
+  "provincia": "GO",
+  "lat": 45.90802,
+  "lon": 13.51654
+ },
+ {
+  "nome": "Fiume Veneto",
+  "provincia": "PN",
+  "lat": 45.92794,
+  "lon": 12.73218
+ },
+ {
+  "nome": "Fiumicello Villa Vicentina",
+  "provincia": "UD",
+  "lat": 45.79201,
+  "lon": 13.41166
+ },
+ {
+  "nome": "Flaibano",
+  "provincia": "UD",
+  "lat": 46.05833,
+  "lon": 12.98364
+ },
+ {
+  "nome": "Fogliano Redipuglia",
+  "provincia": "GO",
+  "lat": 45.86536,
+  "lon": 13.48122
+ },
+ {
+  "nome": "Fontanafredda",
+  "provincia": "PN",
+  "lat": 45.98921,
+  "lon": 12.54732
+ },
+ {
+  "nome": "Forgaria nel Friuli",
+  "provincia": "UD",
+  "lat": 46.22282,
+  "lon": 12.97349
+ },
+ {
+  "nome": "Forni Avoltri",
+  "provincia": "UD",
+  "lat": 46.58683,
+  "lon": 12.77691
+ },
+ {
+  "nome": "Forni di Sopra",
+  "provincia": "UD",
+  "lat": 46.42023,
+  "lon": 12.5856
+ },
+ {
+  "nome": "Forni di Sotto",
+  "provincia": "UD",
+  "lat": 46.39505,
+  "lon": 12.67023
+ },
+ {
+  "nome": "Frisanco",
+  "provincia": "PN",
+  "lat": 46.21278,
+  "lon": 12.72706
+ },
+ {
+  "nome": "Gemona del Friuli",
+  "provincia": "UD",
+  "lat": 46.27701,
+  "lon": 13.1401
+ },
+ {
+  "nome": "Gonars",
+  "provincia": "UD",
+  "lat": 45.89592,
+  "lon": 13.23713
+ },
+ {
+  "nome": "Gorizia",
+  "provincia": "GO",
+  "lat": 45.94413,
+  "lon": 13.62523
+ },
+ {
+  "nome": "Gradisca d'Isonzo",
+  "provincia": "GO",
+  "lat": 45.88955,
+  "lon": 13.50033
+ },
+ {
+  "nome": "Grado",
+  "provincia": "GO",
+  "lat": 45.67811,
+  "lon": 13.39791
+ },
+ {
+  "nome": "Grimacco",
+  "provincia": "UD",
+  "lat": 46.15641,
+  "lon": 13.59361
+ },
+ {
+  "nome": "Latisana",
+  "provincia": "UD",
+  "lat": 45.77769,
+  "lon": 12.9967
+ },
+ {
+  "nome": "Lauco",
+  "provincia": "UD",
+  "lat": 46.42404,
+  "lon": 12.93303
+ },
+ {
+  "nome": "Lestizza",
+  "provincia": "UD",
+  "lat": 45.95495,
+  "lon": 13.14174
+ },
+ {
+  "nome": "Lignano Sabbiadoro",
+  "provincia": "UD",
+  "lat": 45.69016,
+  "lon": 13.14077
+ },
+ {
+  "nome": "Lusevera",
+  "provincia": "UD",
+  "lat": 46.26485,
+  "lon": 13.26016
+ },
+ {
+  "nome": "Magnano in Riviera",
+  "provincia": "UD",
+  "lat": 46.23133,
+  "lon": 13.17677
+ },
+ {
+  "nome": "Majano",
+  "provincia": "UD",
+  "lat": 46.18521,
+  "lon": 13.06821
+ },
+ {
+  "nome": "Malborghetto-Valbruna",
+  "provincia": "UD",
+  "lat": 46.50704,
+  "lon": 13.43912
+ },
+ {
+  "nome": "Maniago",
+  "provincia": "PN",
+  "lat": 46.17097,
+  "lon": 12.7074
+ },
+ {
+  "nome": "Manzano",
+  "provincia": "UD",
+  "lat": 45.99051,
+  "lon": 13.3815
+ },
+ {
+  "nome": "Marano Lagunare",
+  "provincia": "UD",
+  "lat": 45.76499,
+  "lon": 13.1675
+ },
+ {
+  "nome": "Mariano del Friuli",
+  "provincia": "GO",
+  "lat": 45.91605,
+  "lon": 13.45875
+ },
+ {
+  "nome": "Martignacco",
+  "provincia": "UD",
+  "lat": 46.09772,
+  "lon": 13.1348
+ },
+ {
+  "nome": "Medea",
+  "provincia": "GO",
+  "lat": 45.91772,
+  "lon": 13.42253
+ },
+ {
+  "nome": "Meduno",
+  "provincia": "PN",
+  "lat": 46.21678,
+  "lon": 12.78587
+ },
+ {
+  "nome": "Mereto di Tomba",
+  "provincia": "UD",
+  "lat": 46.04975,
+  "lon": 13.04275
+ },
+ {
+  "nome": "Moggio Udinese",
+  "provincia": "UD",
+  "lat": 46.4097,
+  "lon": 13.19514
+ },
+ {
+  "nome": "Moimacco",
+  "provincia": "UD",
+  "lat": 46.09132,
+  "lon": 13.37703
+ },
+ {
+  "nome": "Monfalcone",
+  "provincia": "GO",
+  "lat": 45.80495,
+  "lon": 13.53306
+ },
+ {
+  "nome": "Monrupino",
+  "provincia": "TS",
+  "lat": 45.71709,
+  "lon": 13.81107
+ },
+ {
+  "nome": "Montenars",
+  "provincia": "UD",
+  "lat": 46.25503,
+  "lon": 13.17882
+ },
+ {
+  "nome": "Montereale Valcellina",
+  "provincia": "PN",
+  "lat": 46.16051,
+  "lon": 12.66214
+ },
+ {
+  "nome": "Moraro",
+  "provincia": "GO",
+  "lat": 45.93057,
+  "lon": 13.49653
+ },
+ {
+  "nome": "Morsano al Tagliamento",
+  "provincia": "PN",
+  "lat": 45.85814,
+  "lon": 12.92934
+ },
+ {
+  "nome": "Mortegliano",
+  "provincia": "UD",
+  "lat": 45.94581,
+  "lon": 13.1728
+ },
+ {
+  "nome": "Moruzzo",
+  "provincia": "UD",
+  "lat": 46.12024,
+  "lon": 13.12315
+ },
+ {
+  "nome": "Mossa",
+  "provincia": "GO",
+  "lat": 45.93859,
+  "lon": 13.54824
+ },
+ {
+  "nome": "Muggia",
+  "provincia": "TS",
+  "lat": 45.59862,
+  "lon": 13.77105
+ },
+ {
+  "nome": "Muzzana del Turgnano",
+  "provincia": "UD",
+  "lat": 45.81815,
+  "lon": 13.1293
+ },
+ {
+  "nome": "Nimis",
+  "provincia": "UD",
+  "lat": 46.20067,
+  "lon": 13.26625
+ },
+ {
+  "nome": "Osoppo",
+  "provincia": "UD",
+  "lat": 46.256,
+  "lon": 13.08092
+ },
+ {
+  "nome": "Ovaro",
+  "provincia": "UD",
+  "lat": 46.48294,
+  "lon": 12.86539
+ },
+ {
+  "nome": "Pagnacco",
+  "provincia": "UD",
+  "lat": 46.12421,
+  "lon": 13.18696
+ },
+ {
+  "nome": "Palazzolo dello Stella",
+  "provincia": "UD",
+  "lat": 45.80483,
+  "lon": 13.07958
+ },
+ {
+  "nome": "Palmanova",
+  "provincia": "UD",
+  "lat": 45.90546,
+  "lon": 13.30993
+ },
+ {
+  "nome": "Paluzza",
+  "provincia": "UD",
+  "lat": 46.53081,
+  "lon": 13.01821
+ },
+ {
+  "nome": "Pasian di Prato",
+  "provincia": "UD",
+  "lat": 46.04851,
+  "lon": 13.1876
+ },
+ {
+  "nome": "Pasiano di Pordenone",
+  "provincia": "PN",
+  "lat": 45.84975,
+  "lon": 12.62651
+ },
+ {
+  "nome": "Paularo",
+  "provincia": "UD",
+  "lat": 46.53035,
+  "lon": 13.11656
+ },
+ {
+  "nome": "Pavia di Udine",
+  "provincia": "UD",
+  "lat": 45.98028,
+  "lon": 13.28946
+ },
+ {
+  "nome": "Pinzano al Tagliamento",
+  "provincia": "PN",
+  "lat": 46.18307,
+  "lon": 12.94545
+ },
+ {
+  "nome": "Pocenia",
+  "provincia": "UD",
+  "lat": 45.83552,
+  "lon": 13.10083
+ },
+ {
+  "nome": "Polcenigo",
+  "provincia": "PN",
+  "lat": 46.0307,
+  "lon": 12.50163
+ },
+ {
+  "nome": "Pontebba",
+  "provincia": "UD",
+  "lat": 46.50653,
+  "lon": 13.30643
+ },
+ {
+  "nome": "Porcia",
+  "provincia": "PN",
+  "lat": 45.95951,
+  "lon": 12.61335
+ },
+ {
+  "nome": "Pordenone",
+  "provincia": "PN",
+  "lat": 45.95625,
+  "lon": 12.65972
+ },
+ {
+  "nome": "Porpetto",
+  "provincia": "UD",
+  "lat": 45.85817,
+  "lon": 13.21785
+ },
+ {
+  "nome": "Povoletto",
+  "provincia": "UD",
+  "lat": 46.11818,
+  "lon": 13.2988
+ },
+ {
+  "nome": "Pozzuolo del Friuli",
+  "provincia": "UD",
+  "lat": 45.98602,
+  "lon": 13.19503
+ },
+ {
+  "nome": "Pradamano",
+  "provincia": "UD",
+  "lat": 46.03382,
+  "lon": 13.30263
+ },
+ {
+  "nome": "Prata di Pordenone",
+  "provincia": "PN",
+  "lat": 45.89328,
+  "lon": 12.59604
+ },
+ {
+  "nome": "Prato Carnico",
+  "provincia": "UD",
+  "lat": 46.52031,
+  "lon": 12.79725
+ },
+ {
+  "nome": "Pravisdomini",
+  "provincia": "PN",
+  "lat": 45.81891,
+  "lon": 12.69442
+ },
+ {
+  "nome": "Precenicco",
+  "provincia": "UD",
+  "lat": 45.78891,
+  "lon": 13.07743
+ },
+ {
+  "nome": "Premariacco",
+  "provincia": "UD",
+  "lat": 46.06069,
+  "lon": 13.39478
+ },
+ {
+  "nome": "Preone",
+  "provincia": "UD",
+  "lat": 46.39368,
+  "lon": 12.8662
+ },
+ {
+  "nome": "Prepotto",
+  "provincia": "UD",
+  "lat": 46.04572,
+  "lon": 13.47943
+ },
+ {
+  "nome": "Pulfero",
+  "provincia": "UD",
+  "lat": 46.17303,
+  "lon": 13.48413
+ },
+ {
+  "nome": "Ragogna",
+  "provincia": "UD",
+  "lat": 46.17352,
+  "lon": 12.98242
+ },
+ {
+  "nome": "Ravascletto",
+  "provincia": "UD",
+  "lat": 46.52294,
+  "lon": 12.92212
+ },
+ {
+  "nome": "Raveo",
+  "provincia": "UD",
+  "lat": 46.43443,
+  "lon": 12.87111
+ },
+ {
+  "nome": "Reana del Rojale",
+  "provincia": "UD",
+  "lat": 46.14574,
+  "lon": 13.23512
+ },
+ {
+  "nome": "Remanzacco",
+  "provincia": "UD",
+  "lat": 46.08558,
+  "lon": 13.32432
+ },
+ {
+  "nome": "Resia",
+  "provincia": "UD",
+  "lat": 46.37388,
+  "lon": 13.30436
+ },
+ {
+  "nome": "Resiutta",
+  "provincia": "UD",
+  "lat": 46.39309,
+  "lon": 13.21858
+ },
+ {
+  "nome": "Rigolato",
+  "provincia": "UD",
+  "lat": 46.55283,
+  "lon": 12.85211
+ },
+ {
+  "nome": "Rive d'Arcano",
+  "provincia": "UD",
+  "lat": 46.12607,
+  "lon": 13.03158
+ },
+ {
+  "nome": "Rivignano Teor",
+  "provincia": "UD",
+  "lat": 45.87443,
+  "lon": 13.04133
+ },
+ {
+  "nome": "Romans d'Isonzo",
+  "provincia": "GO",
+  "lat": 45.89061,
+  "lon": 13.43822
+ },
+ {
+  "nome": "Ronchi dei Legionari",
+  "provincia": "GO",
+  "lat": 45.82781,
+  "lon": 13.50185
+ },
+ {
+  "nome": "Ronchis",
+  "provincia": "UD",
+  "lat": 45.80661,
+  "lon": 12.99783
+ },
+ {
+  "nome": "Roveredo in Piano",
+  "provincia": "PN",
+  "lat": 46.01106,
+  "lon": 12.62029
+ },
+ {
+  "nome": "Ruda",
+  "provincia": "UD",
+  "lat": 45.83823,
+  "lon": 13.40193
+ },
+ {
+  "nome": "Sacile",
+  "provincia": "PN",
+  "lat": 45.9548,
+  "lon": 12.50344
+ },
+ {
+  "nome": "Sagrado",
+  "provincia": "GO",
+  "lat": 45.87584,
+  "lon": 13.48552
+ },
+ {
+  "nome": "San Canzian d'Isonzo",
+  "provincia": "GO",
+  "lat": 45.80966,
+  "lon": 13.4448
+ },
+ {
+  "nome": "San Daniele del Friuli",
+  "provincia": "UD",
+  "lat": 46.16005,
+  "lon": 13.0106
+ },
+ {
+  "nome": "San Dorligo della Valle",
+  "provincia": "TS",
+  "lat": 45.60089,
+  "lon": 13.85927
+ },
+ {
+  "nome": "San Floriano del Collio",
+  "provincia": "GO",
+  "lat": 45.98311,
+  "lon": 13.58708
+ },
+ {
+  "nome": "San Giorgio della Richinvelda",
+  "provincia": "PN",
+  "lat": 46.04531,
+  "lon": 12.868
+ },
+ {
+  "nome": "San Giorgio di Nogaro",
+  "provincia": "UD",
+  "lat": 45.83202,
+  "lon": 13.21115
+ },
+ {
+  "nome": "San Giovanni al Natisone",
+  "provincia": "UD",
+  "lat": 45.97792,
+  "lon": 13.40108
+ },
+ {
+  "nome": "San Leonardo",
+  "provincia": "UD",
+  "lat": 46.12204,
+  "lon": 13.52799
+ },
+ {
+  "nome": "San Lorenzo Isontino",
+  "provincia": "GO",
+  "lat": 45.93122,
+  "lon": 13.52855
+ },
+ {
+  "nome": "San Martino al Tagliamento",
+  "provincia": "PN",
+  "lat": 46.02083,
+  "lon": 12.86376
+ },
+ {
+  "nome": "San Pier d'Isonzo",
+  "provincia": "GO",
+  "lat": 45.84692,
+  "lon": 13.46014
+ },
+ {
+  "nome": "San Pietro al Natisone",
+  "provincia": "UD",
+  "lat": 46.12673,
+  "lon": 13.48523
+ },
+ {
+  "nome": "San Quirino",
+  "provincia": "PN",
+  "lat": 46.03617,
+  "lon": 12.68004
+ },
+ {
+  "nome": "San Vito al Tagliamento",
+  "provincia": "PN",
+  "lat": 45.9145,
+  "lon": 12.8566
+ },
+ {
+  "nome": "San Vito al Torre",
+  "provincia": "UD",
+  "lat": 45.8958,
+  "lon": 13.37059
+ },
+ {
+  "nome": "San Vito di Fagagna",
+  "provincia": "UD",
+  "lat": 46.09062,
+  "lon": 13.06702
+ },
+ {
+  "nome": "Santa Maria la Longa",
+  "provincia": "UD",
+  "lat": 45.93305,
+  "lon": 13.28802
+ },
+ {
+  "nome": "Sappada",
+  "provincia": "UD",
+  "lat": 46.56554,
+  "lon": 12.68026
+ },
+ {
+  "nome": "Sauris",
+  "provincia": "UD",
+  "lat": 46.46537,
+  "lon": 12.70872
+ },
+ {
+  "nome": "Savogna",
+  "provincia": "UD",
+  "lat": 46.15946,
+  "lon": 13.52947
+ },
+ {
+  "nome": "Savogna d'Isonzo",
+  "provincia": "GO",
+  "lat": 45.90588,
+  "lon": 13.57486
+ },
+ {
+  "nome": "Sedegliano",
+  "provincia": "UD",
+  "lat": 46.01437,
+  "lon": 12.97743
+ },
+ {
+  "nome": "Sequals",
+  "provincia": "PN",
+  "lat": 46.16552,
+  "lon": 12.82878
+ },
+ {
+  "nome": "Sesto al Reghena",
+  "provincia": "PN",
+  "lat": 45.84764,
+  "lon": 12.81553
+ },
+ {
+  "nome": "Sgonico",
+  "provincia": "TS",
+  "lat": 45.73602,
+  "lon": 13.74824
+ },
+ {
+  "nome": "Socchieve",
+  "provincia": "UD",
+  "lat": 46.40358,
+  "lon": 12.82309
+ },
+ {
+  "nome": "Spilimbergo",
+  "provincia": "PN",
+  "lat": 46.11134,
+  "lon": 12.90163
+ },
+ {
+  "nome": "Staranzano",
+  "provincia": "GO",
+  "lat": 45.80582,
+  "lon": 13.50026
+ },
+ {
+  "nome": "Stregna",
+  "provincia": "UD",
+  "lat": 46.12692,
+  "lon": 13.57751
+ },
+ {
+  "nome": "Sutrio",
+  "provincia": "UD",
+  "lat": 46.512,
+  "lon": 12.99076
+ },
+ {
+  "nome": "Taipana",
+  "provincia": "UD",
+  "lat": 46.24853,
+  "lon": 13.34093
+ },
+ {
+  "nome": "Talmassons",
+  "provincia": "UD",
+  "lat": 45.92956,
+  "lon": 13.11706
+ },
+ {
+  "nome": "Tarcento",
+  "provincia": "UD",
+  "lat": 46.21565,
+  "lon": 13.22211
+ },
+ {
+  "nome": "Tarvisio",
+  "provincia": "UD",
+  "lat": 46.50526,
+  "lon": 13.57837
+ },
+ {
+  "nome": "Tavagnacco",
+  "provincia": "UD",
+  "lat": 46.10305,
+  "lon": 13.21272
+ },
+ {
+  "nome": "Terzo d'Aquileia",
+  "provincia": "UD",
+  "lat": 45.80085,
+  "lon": 13.34575
+ },
+ {
+  "nome": "Tolmezzo",
+  "provincia": "UD",
+  "lat": 46.40537,
+  "lon": 13.01584
+ },
+ {
+  "nome": "Torreano",
+  "provincia": "UD",
+  "lat": 46.12853,
+  "lon": 13.43113
+ },
+ {
+  "nome": "Torviscosa",
+  "provincia": "UD",
+  "lat": 45.82222,
+  "lon": 13.27693
+ },
+ {
+  "nome": "Tramonti di Sopra",
+  "provincia": "PN",
+  "lat": 46.30886,
+  "lon": 12.7885
+ },
+ {
+  "nome": "Tramonti di Sotto",
+  "provincia": "PN",
+  "lat": 46.28493,
+  "lon": 12.79565
+ },
+ {
+  "nome": "Trasaghis",
+  "provincia": "UD",
+  "lat": 46.28218,
+  "lon": 13.07545
+ },
+ {
+  "nome": "Travesio",
+  "provincia": "PN",
+  "lat": 46.19654,
+  "lon": 12.87099
+ },
+ {
+  "nome": "Treppo Grande",
+  "provincia": "UD",
+  "lat": 46.19062,
+  "lon": 13.15812
+ },
+ {
+  "nome": "Treppo Ligosullo",
+  "provincia": "UD",
+  "lat": 46.53323,
+  "lon": 13.04292
+ },
+ {
+  "nome": "Tricesimo",
+  "provincia": "UD",
+  "lat": 46.16056,
+  "lon": 13.21254
+ },
+ {
+  "nome": "Trieste",
+  "provincia": "TS",
+  "lat": 45.64965,
+  "lon": 13.77728
+ },
+ {
+  "nome": "Trivignano Udinese",
+  "provincia": "UD",
+  "lat": 45.94341,
+  "lon": 13.34064
+ },
+ {
+  "nome": "Turriaco",
+  "provincia": "GO",
+  "lat": 45.81998,
+  "lon": 13.44669
+ },
+ {
+  "nome": "Udine",
+  "provincia": "UD",
+  "lat": 46.06346,
+  "lon": 13.23584
+ },
+ {
+  "nome": "Vajont",
+  "provincia": "PN",
+  "lat": 46.14614,
+  "lon": 12.69745
+ },
+ {
+  "nome": "Valvasone Arzene",
+  "provincia": "PN",
+  "lat": 45.99615,
+  "lon": 12.8644
+ },
+ {
+  "nome": "Varmo",
+  "provincia": "UD",
+  "lat": 45.88701,
+  "lon": 12.98773
+ },
+ {
+  "nome": "Venzone",
+  "provincia": "UD",
+  "lat": 46.33377,
+  "lon": 13.13935
+ },
+ {
+  "nome": "Verzegnis",
+  "provincia": "UD",
+  "lat": 46.38824,
+  "lon": 12.9926
+ },
+ {
+  "nome": "Villa Santina",
+  "provincia": "UD",
+  "lat": 46.4141,
+  "lon": 12.92075
+ },
+ {
+  "nome": "Villesse",
+  "provincia": "GO",
+  "lat": 45.85948,
+  "lon": 13.4372
+ },
+ {
+  "nome": "Visco",
+  "provincia": "UD",
+  "lat": 45.89217,
+  "lon": 13.34686
+ },
+ {
+  "nome": "Vito d'Asio",
+  "provincia": "PN",
+  "lat": 46.234,
+  "lon": 12.95921
+ },
+ {
+  "nome": "Vivaro",
+  "provincia": "PN",
+  "lat": 46.078,
+  "lon": 12.77585
+ },
+ {
+  "nome": "Zoppola",
+  "provincia": "PN",
+  "lat": 45.96625,
+  "lon": 12.77156
+ },
+ {
+  "nome": "Zuglio",
+  "provincia": "UD",
+  "lat": 46.4618,
+  "lon": 13.02604
+ }
+]

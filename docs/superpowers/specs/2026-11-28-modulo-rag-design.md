@@ -106,6 +106,13 @@ così con `localita = Aquileia, sezione = Come arrivare` l'aeroporto esce anche 
   nel corpus** (`localita` = paese, `url` = pagina regionale, campo `fonte_pagina` = Friuli-Venezia Giulia). Se il
   paese non ha pagina (Cormons, Tarcento, Codroipo, Osoppo) il chunk resta della pagina regionale con un campo
   `luoghi_citati`: le località coperte sono **solo quelle con una pagina** (scelta mia; coerente con q21).
+  **Aggiornamento 2026-11-30 (deciso dall'utente):** per i paesi citati senza pagina si usa un elenco statico dei
+  comuni FVG (`rag/dati/comuni_fvg.json`, da OpenStreetMap, ODbL, scaricato una volta e versionato) con coordinate e
+  sigla di provincia (UD/PN/GO/TS). L'evento resta della pagina regionale (`localita` vuota, filtro per nome invariato)
+  ma: (1) prende le coordinate vere del paese, con `coordinate_approssimative = false`, così `vicino_a` lo trova;
+  (2) riceve un dettaglio di posizione aggiunto al testo, es. "Osoppo (UD), a 25 km da Udine, a 3 km da Trasaghis" (capoluogo della provincia + località del corpus più vicina, distanze in linea d'aria arrotondate al km).
+  Lo stesso file è proposto al gruppo come fonte comune per il tool `distanza`, così i due componenti danno le stesse
+  coordinate. I prefissi accorciati dei nomi di luogo si confrontano solo con titoli esatti e alias.
 - **`localita_madre`** (scelta mia): regola generale, non un elenco fisso. Una pagina è figlia se è un distretto o una
   frazione dichiarata di un'altra pagina del corpus (intro "è un distretto/una frazione di X" o footer con il livello
   inferiore della gerarchia). Le **aree** (Carso triestino, Collio, Carnia…) non sono madri dei paesi che contengono:
