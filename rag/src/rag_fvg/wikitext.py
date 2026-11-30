@@ -239,3 +239,24 @@ def regioni_dichiarate(testo: str) -> set[str]:
             regioni.add(pulisci(v))
     regioni.discard("")
     return regioni
+
+
+def stati_dichiarati(testo: str) -> set[str]:
+    """Stati dichiarati nel quickbar (`Stato`) e nel footer (`Stato`, `Stato2`, ...); non `Stato federato`."""
+    stati = set()
+    for prefisso in ("quickbar", "quickfooter"):
+        for k, v in _template_chiamato(testo, prefisso).items():
+            if re.fullmatch(r"stato\d*", k):
+                stati.add(pulisci(v))
+    stati.discard("")
+    return stati
+
+
+def tipo_quickbar(testo: str) -> str | None:
+    """Nome (minuscolo) del template quickbar della pagina, es. "quickbarcity", "quickbarregion"; None se assente."""
+    testo = _COMMENTI.sub("", testo)
+    for a, b in _template_primo_livello(testo):
+        nome = _campi_template(testo[a:b])[0].lower()
+        if nome.startswith("quickbar"):
+            return nome
+    return None

@@ -9,6 +9,8 @@ from rag_fvg.wikitext import (
     numero,
     pulisci,
     regioni_dichiarate,
+    stati_dichiarati,
+    tipo_quickbar,
 )
 
 RADICE = Path(__file__).resolve().parents[2]
@@ -118,3 +120,19 @@ def test_numero_ovest_italiano_negativo():
 
 def test_pulisci_br_diventa_spazio():
     assert pulisci("lun-ven 9-12<br>sab 9-11<BR />dom chiuso<br/>") == "lun-ven 9-12 sab 9-11 dom chiuso"
+
+
+def test_stati_dichiarati():
+    testo = (
+        "{{QuickbarCity\n| Stato = [[Slovenia]]\n| Stato federato = Goriziano\n}}\n"
+        "{{Quickfooter|Città\n| Stato = Slovenia\n| Stato2 = [[Italia]]\n| Regione nazionale = X\n}}"
+    )
+    assert stati_dichiarati(testo) == {"Slovenia", "Italia"}
+    assert stati_dichiarati("{{QuickbarCity | Stato = }}") == set()
+    assert stati_dichiarati("niente") == set()
+
+
+def test_tipo_quickbar():
+    assert tipo_quickbar("{{pagebanner|x.jpg}}\n{{QuickbarRegion | Stato = Italia }}") == "quickbarregion"
+    assert tipo_quickbar("{{QuickbarCity}}") == "quickbarcity"
+    assert tipo_quickbar("niente") is None
