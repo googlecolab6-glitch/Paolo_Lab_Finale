@@ -4,7 +4,7 @@
 > sessione di Claude) parte da qui. Aggiornarlo a ogni passo importante.
 
 **Ultimo aggiornamento:** 2026-11-30
-**Fase attuale:** brainstorming, decisione 3 (date relative, verifica citazioni) **in discussione**.
+**Fase attuale:** brainstorming concluso; **design doc del ruolo 1 in scrittura**.
 **Codice scritto:** nessuno (per regola, nessun codice prima dell'approvazione del design doc).
 
 ## Divisione del lavoro (aggiornata 2026-11-30)
@@ -31,7 +31,7 @@
 1. **Brainstorming** (superpowers:brainstorming), una decisione alla volta, nell'ordine:
    1. Stack ✅ approvato 2026-11-30
    2. Contratti tra componenti ✅ approvati 2026-11-30, in `docs/contratti.md`: (contratto 1 `cerca_luoghi`, contratto 2 interfaccia ↔ agente), con esempi JSON, da approvare
-   3. ← **siamo qui** Date relative; verifica delle citazioni nel codice (database vettoriale, embedding e dump vs API
+   3. ✅ Date relative; verifica delle citazioni nel codice (database vettoriale, embedding e dump vs API
       Wikivoyage non sono più di questo filone: li decide il collega del RAG)
 2. **Design doc** in `docs/superpowers/specs/AAAA-MM-GG-<tema>-design.md`, da approvare.
 3. **Piano** (superpowers:writing-plans): blocco comune → tre filoni paralleli (uno per ruolo, con finti
@@ -47,6 +47,8 @@
 | RAG (ruolo 2, incluso `cerca_luoghi`) affidato a un altro membro del gruppo | ✅ 2026-11-30 |
 | Contratto 1 (`cerca_luoghi` + formato di errore unico `{ok:false, errore:{codice,messaggio,dettagli}}`), come proposto in conversazione; da mostrare al collega del RAG (formato `id`, nomi sezioni) | ✅ approvato 2026-11-30 |
 | Contratto 2 (`POST /chat`, cronologia mandata dall'applicazione, agente senza stato) | ✅ approvato 2026-11-30 |
+| Date relative (strada B): `meteo` accetta `data` ISO oppure `oggi`/`domani`/`dopodomani`/giorno della settimana; risolve il codice con fuso Europe/Rome; il risultato riporta data e giorno calcolati; data di oggi nel prompt solo come informazione. Regola: giorno della settimana = prossima occorrenza **incluso oggi** (sabato detto di sabato = oggi). Scartate: A (calcolo fatto dal modello, vietato dalla traccia), C (strumento `risolvi_data` in più) | ✅ approvato 2026-11-30 |
+| Verifica citazioni (strada A): l'agente etichetta i risultati di `cerca_luoghi` del turno con `F1`, `F2`… (stesso id = stessa etichetta), il modello cita `[Fn]`, il codice tiene solo etichette esistenti, costruisce `fonti` dai risultati veri, rinumera in `[1]`, `[2]`… e rimuove le citazioni non verificabili aggiungendo una nota. Contratti invariati. Scartate: B (tutte le fonti del turno, anche non usate), C (risposta JSON, poco affidabile con modelli piccoli) | ✅ approvato 2026-11-30 |
 | Stack (sotto), con `cerca_luoghi` integrato secondo la strada A | ✅ approvato 2026-11-30 |
 
 ## Decisione 1 – Stack (APPROVATA 2026-11-30)
@@ -121,6 +123,4 @@ Non esistono: Codroipo, Cormons, Duino Aurisina.
 
 ## Prossimo passo
 1. Mostrare `docs/contratti.md` ai colleghi: al ruolo 2 i punti «Da concordare» del contratto 1, al ruolo 3 il contratto 2.
-2. Decidere la gestione delle date relative («sabato», «domani», fuso Europe/Rome).
-3. Decidere come il codice verifica le citazioni (tramite `id` del chunk).
-4. Design doc del ruolo 1, poi piano.
+2. Design doc del ruolo 1, poi piano.
