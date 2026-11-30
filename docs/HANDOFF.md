@@ -4,7 +4,8 @@
 > sessione di Claude) parte da qui. Aggiornarlo a ogni passo importante.
 
 **Ultimo aggiornamento:** 2026-11-30
-**Fase attuale:** design doc del ruolo 1 **approvato**; piano in scrittura
+**Fase attuale:** design doc del ruolo 1 **approvato**; piano scritto in
+`docs/superpowers/plans/2026-11-30-agente-e-strumenti.md` (14 task), **in attesa di revisione dell'utente**
 (`docs/superpowers/specs/2026-11-30-agente-e-strumenti-design.md`).
 **Codice scritto:** nessuno (per regola, nessun codice prima dell'approvazione del design doc).
 
