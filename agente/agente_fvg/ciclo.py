@@ -5,6 +5,7 @@ Un turno = un solo `for`. Il ciclo si ferma in due soli modi, entrambi espliciti
   2. sono finite le `max_iterazioni`                -> arresto "limite_iterazioni".
 """
 import json
+import logging
 import time
 from datetime import date
 
@@ -23,6 +24,8 @@ RISPOSTA_LIMITE = (
 MESSAGGIO_MODELLO_SPENTO = "Il modello linguistico non risponde. Verifica che LM Studio sia avviato."
 MESSAGGIO_ERRORE_INTERNO = "Si è verificato un errore interno durante l'elaborazione della richiesta."
 
+log = logging.getLogger("agente_fvg")
+
 _RUOLI = {"utente": "user", "assistente": "assistant"}
 
 
@@ -34,7 +37,9 @@ async def esegui_turno(richiesta: RichiestaChat, modello: Modello, strumenti: St
         return _fallita(CodiceErrore.MODELLO_NON_RAGGIUNGIBILE, MESSAGGIO_MODELLO_SPENTO)
     except Exception:
         # Qualunque altro guasto (anche il server MCP irraggiungibile: per scelta, spec §6.2,
-        # il turno termina con ERRORE_INTERNO). Il messaggio è generico: niente traceback all'utente.
+        # il turno termina con ERRORE_INTERNO). Il messaggio è generico: niente traceback all'utente,
+        # ma il guasto vero resta nel log (es. modello non caricato in LM Studio, risposta senza scelte).
+        log.exception("Turno fallito")
         return _fallita(CodiceErrore.ERRORE_INTERNO, MESSAGGIO_ERRORE_INTERNO)
 
 

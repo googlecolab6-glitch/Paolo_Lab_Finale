@@ -1,8 +1,10 @@
 """Server MCP (Streamable HTTP, endpoint /mcp) con i tre strumenti dell'assistente.
 
 Gli strumenti sono funzioni sincrone: FastMCP le esegue direttamente sul ciclo degli
-eventi, quindi durante la chiamata HTTP a Open-Meteo (fino a 5 s, due chiamate per
-`distanza`) il server resta bloccato. Va bene per un prototipo con un utente alla volta;
+eventi, quindi durante le chiamate HTTP ai servizi esterni il server resta bloccato. `meteo` (geocoding +
+previsione) e `distanza` (due geocoding) fanno due chiamate ciascuno; il timeout di `TIMEOUT_HTTP_S`
+(predefinito 5 s) vale per ogni fase di ogni chiamata (connessione, lettura, ...), quindi non è un
+limite complessivo. Va bene per un prototipo con un utente alla volta;
 se servisse, la correzione sarebbe usare wrapper `async` con `anyio.to_thread.run_sync`.
 Ogni chiamata apre il
 proprio client HTTP e lo chiude alla fine; qualsiasi eccezione imprevista (ad esempio
@@ -40,6 +42,11 @@ def crea_client_http() -> httpx.Client:
 def strumento_cerca_luoghi(
     query: str, localita: str | None = None, sezione: str | None = None, k: int = 5
 ) -> dict:
+    # I modelli piccoli mandano "" (o solo spazi) per dire «nessun filtro»: lo trattiamo come None,
+    # altrimenti si otterrebbe LOCALITA_NON_NEL_CORPUS «La località «»». Qui nel server, così vale
+    # anche quando il finto sarà sostituito da rag_fvg.
+    localita = localita if localita and localita.strip() else None
+    sezione = sezione if sezione and sezione.strip() else None
     try:
         return cerca_luoghi(query, localita, sezione, k)
     except Exception:

@@ -69,7 +69,8 @@ def cerca_luoghi(
     k: int = K_PREDEFINITO,
 ) -> dict:
     # Letta a ogni chiamata (non all'import), così i test possono cambiarla.
-    if os.environ.get("CERCA_LUOGHI_FINTO", "1") == "1":
+    # Stessi valori accettati dall'agente per i suoi interruttori (AGENTE_FINTO).
+    if os.environ.get("CERCA_LUOGHI_FINTO", "1").strip().lower() in ("1", "true", "si"):
         return cerca_luoghi_finto(query, localita, sezione, k)
     # Segnaposto: qui si innesta il modulo RAG vero (integrazione col ruolo 2).
     return errore(CodiceErrore.ERRORE_INTERNO, "Modulo RAG non ancora integrato.")

@@ -67,3 +67,14 @@ async def test_cerca_luoghi_via_mcp():
         risultato = await sessione.call_tool(
             "cerca_luoghi", {"query": "musei", "localita": "Udine"})
     assert len(_json(risultato)["risultati"]) == 2
+
+
+@pytest.mark.anyio
+async def test_cerca_luoghi_filtri_vuoti_sono_nessun_filtro():
+    # I modelli piccoli mandano "" per dire «nessun filtro».
+    async with create_connected_server_and_client_session(server._mcp_server) as sessione:
+        r1 = _json(await sessione.call_tool("cerca_luoghi", {"query": "musei", "localita": ""}))
+        r2 = _json(await sessione.call_tool(
+            "cerca_luoghi", {"query": "x", "localita": "Udine", "sezione": "  "}))
+    assert r1["ok"] is True and len(r1["risultati"]) == 5
+    assert r2["ok"] is True and len(r2["risultati"]) == 2

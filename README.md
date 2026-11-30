@@ -98,7 +98,7 @@ strumento; `ERRORE_INTERNO` è l'ultima rete). Dettagli ed esempi JSON in `docs/
 
 | Strumento | Descrizione | Parametri | Risultato | Errori |
 |---|---|---|---|---|
-| `cerca_luoghi` | Cerca in Wikivoyage passaggi su luoghi, attrazioni, cibo e consigli di viaggio in FVG | `query` (testo), `localita` (facoltativo), `sezione` (facoltativo), `k` (predefinito 5) | `risultati`: passaggi ordinati per `punteggio` decrescente, con testo, località, sezione, URL | `NESSUN_RISULTATO`, `LOCALITA_NON_NEL_CORPUS`, `SEZIONE_NON_VALIDA` |
+| `cerca_luoghi` | Cerca in Wikivoyage passaggi su luoghi, attrazioni, cibo e consigli di viaggio in FVG | `query` (testo), `localita` (facoltativo), `sezione` (facoltativo), `k` (predefinito 5) | `risultati`: passaggi ordinati per `punteggio` decrescente, con testo, località, sezione, URL | `NESSUN_RISULTATO`, `LOCALITA_NON_NEL_CORPUS`, `SEZIONE_NON_VALIDA`, `ARGOMENTI_NON_VALIDI` (`k` < 1) |
 | `meteo` | Previsione per una località FVG e una data (Open-Meteo) | `localita`, `data`: `AAAA-MM-GG`, `oggi`, `domani`, `dopodomani` o giorno della settimana (prossima occorrenza, oggi incluso; fuso Europe/Rome) | `localita`, `data`, `giorno`, `temperatura_min`, `temperatura_max`, `probabilita_precipitazione`, `descrizione`, `fonte` | `LOCALITA_NON_TROVATA`, `DATA_NON_VALIDA` (fuori dai 16 giorni di previsione, da oggi a oggi + 15), `SERVIZIO_NON_DISPONIBILE`, `ARGOMENTI_NON_VALIDI` |
 | `distanza` | Distanza **in linea d'aria** (non stradale) tra due località FVG, calcolata dal codice (emisenoverso) | `da`, `a` | `da`, `a`, `km` (0,1 km), `tipo` | `LOCALITA_NON_TROVATA` (dettagli: quale delle due), `SERVIZIO_NON_DISPONIBILE` |
 
@@ -132,10 +132,22 @@ PYTHONIOENCODING=utf-8 .venv/Scripts/python -m pytest contratti/tests strumenti/
   (`FastMCP`, `streamablehttp_client`), cambiata nella 2.
 - I test non richiedono rete né LM Studio.
 
-## Test e valutazione *(da completare)*
+## Test e valutazione
 
-- Test automatici senza rete né LM Studio.
-- Script di valutazione end-to-end contro LM Studio reale; i risultati sono nel rapporto di valutazione.
+- **Test automatici:** senza rete né LM Studio; comandi in «Sviluppo e test».
+- **Valutazione end-to-end** (richiede LM Studio con un modello caricato):
+  ```
+  docker compose up -d
+  cd agente && ../.venv/Scripts/python -m valutazione.valuta
+  ```
+  L'indirizzo dell'agente si cambia con `URL_AGENTE` (predefinito `http://localhost:8000`). I risultati
+  finiscono in `agente/valutazione/risultati/`; le tipologie 4, 5, 6 e 7 vanno giudicate a mano.
+- **Limite del cerca_luoghi finto:** finché è attivo (`CERCA_LUOGHI_FINTO=1`) conosce solo Cividale del
+  Friuli e Udine, quindi i risultati valgono solo per queste; il caso T4 (Venzone, «nessuna evidenza»)
+  prova allora il percorso «località fuori corpus». Lo script lo ricorda all'avvio.
+- **Tempi massimi:** un turno può durare fino a `MAX_ITERAZIONI` × `TIMEOUT_MODELLO_S` (predefiniti
+  6 × 120 s = 720 s). Lo script di valutazione attende 300 s per caso: chi realizza il client (ruolo 3)
+  deve prevedere un timeout adeguato.
 
 ## Località coperte
 

@@ -18,7 +18,7 @@ RAGGIO_TERRA_KM = 6371.0  # raggio medio terrestre
 
 
 def emisenoverso_km(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
-    """Distanza in linea d'aria (cerchio massimo) tra due punti, in km, con la formula dell'emisenoverso."""
+    """Distanza in linea d'aria (cerchio massimo) tra due punti, in km, con la formula dell'emisenoverso (haversine)."""
     d_lat = radians(lat2 - lat1)
     d_lon = radians(lon2 - lon1)
     h = sin(d_lat / 2) ** 2 + cos(radians(lat1)) * cos(radians(lat2)) * sin(d_lon / 2) ** 2
