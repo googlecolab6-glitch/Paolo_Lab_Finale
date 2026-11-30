@@ -158,3 +158,11 @@ Non esistono: Codroipo, Cormons, Duino Aurisina.
    «Da concordare» del contratto 1 e la modifica di `distanza` (`SERVIZIO_NON_DISPONIBILE`), al ruolo 3
    il contratto 2 e le variabili `.env` del ruolo 1 (spec §8).
 3. Dopo gli accordi col ruolo 2: pianificare l'integrazione di `rag_fvg` al posto del `cerca_luoghi` finto.
+
+## Aggiornamento Task 14 (2026-11-30)
+- Task 14 fatto: `agente/valutazione/` (`casi.json` con 7 casi, uno per tipologia; `valuta.py`; test in
+  `agente/tests/test_valutazione.py`). I risultati vanno in `agente/valutazione/risultati/` (ignorata da Git).
+- **Da fare: la valutazione reale.** Richiede LM Studio acceso con un modello caricato e l'agente avviato:
+  `cd agente && ../.venv/Scripts/python -m valutazione.valuta` (variabile `URL_AGENTE`, predefinito
+  `http://localhost:8000`). Il giudizio sul contenuto per le tipologie 4, 6, 7 è manuale. Da ripetere dopo
+  l'integrazione col RAG reale.
