@@ -14,16 +14,17 @@ from contratti import Fonte
 
 NOTA_CITAZIONE_RIMOSSA = "⚠️ Una citazione non verificabile è stata rimossa."
 
-# Un gruppo di marcatori: [F1], [F1, F2], [F1,F2], con spazi liberi.
-#   \[ \s*           parentesi aperta ed eventuali spazi
-#   F\d+             la prima etichetta (F seguita da cifre)
-#   (?:\s*,\s*F\d+)* zero o più etichette successive, separate da virgola
-#   \s* \]           eventuali spazi e parentesi chiusa
-# Davanti catturiamo anche gli spazi (gruppo 1), per poterli togliere insieme al
-# marcatore quando questo viene eliminato ("X [F9]." -> "X.").
-# [F1][F2] sono due gruppi consecutivi: la regex li trova uno alla volta.
-_GRUPPO = re.compile(r"(\s*)(\[\s*F\d+(?:\s*,\s*F\d+)*\s*\])")
-_ETICHETTA = re.compile(r"F\d+")
+# Un gruppo che ha la FORMA di una citazione: [F1], [F1, F2], [f2], [M1], [1], [F1 F2]…
+# Il modello a volte inventa marcatori simili ([M1], [1]): vanno riconosciuti per poterli togliere.
+#   ([ \t]*)                 gruppo 1: spazi/tab davanti (NON a capo), tolti insieme al marcatore rimosso
+#   \[\s*                    parentesi aperta ed eventuali spazi
+#   ([A-Za-z]?\d{1,3}        gruppo 2: un "token" = lettera facoltativa + 1-3 cifre (F1, f2, M1, 1)
+#     (?:[,\s]+[A-Za-z]?\d{1,3})*)  altri token, separati da virgole e/o spazi
+#   \s*\]                    spazi e parentesi chiusa
+#   (?!\()                    non seguita da "(": così i link Markdown [1](url) restano intatti
+# Date ([2026-12-05]) e intervalli ([12-14]) non combaciano: il token non contiene "-" e ha al massimo 3 cifre.
+_GRUPPO = re.compile(r"([ \t]*)\[\s*([A-Za-z]?\d{1,3}(?:[,\s]+[A-Za-z]?\d{1,3})*)\s*\](?!\()")
+_TOKEN = re.compile(r"[A-Za-z]?\d{1,3}")
 
 
 class RegistroFonti:
@@ -48,7 +49,7 @@ class RegistroFonti:
 
     def verifica(self, testo: str) -> tuple[str, list[Fonte]]:
         """Rinumera le citazioni valide in [1], [2]… (ordine di prima citazione),
-        toglie quelle ignote e, se ne ha tolta qualcuna, aggiunge la nota in fondo."""
+        toglie quelle ignote (e i marcatori inventati come [M1] o [1]) e, se ne ha tolta qualcuna, aggiunge la nota in fondo."""
         fonti: list[Fonte] = []
         posizione: dict[str, int] = {}  # "F<n>" -> numero nella risposta (da 1)
         rimossa = False
@@ -57,9 +58,10 @@ class RegistroFonti:
             nonlocal rimossa
             spazi, marcatore = m.group(1), m.group(2)
             numeri: list[int] = []
-            for etichetta in _ETICHETTA.findall(marcatore):
+            for token in _TOKEN.findall(marcatore):
+                etichetta = token.upper()  # [f1] vale [F1]; [1] resta "1" e non è registrata
                 passaggio = self._passaggio_per_etichetta.get(etichetta)
-                if passaggio is None:  # etichetta inventata dal modello
+                if passaggio is None:  # etichetta inventata dal modello ([F9], [M1], [1]…)
                     rimossa = True
                     continue
                 if etichetta not in posizione:  # prima citazione: nuovo numero

@@ -98,7 +98,7 @@ strumento; `ERRORE_INTERNO` è l'ultima rete). Dettagli ed esempi JSON in `docs/
 
 | Strumento | Descrizione | Parametri | Risultato | Errori |
 |---|---|---|---|---|
-| `cerca_luoghi` | Cerca in Wikivoyage passaggi su luoghi, attrazioni, cibo e consigli di viaggio in FVG | `query` (testo), `localita` (facoltativo), `sezione` (facoltativo), `k` (predefinito 5) | `risultati`: passaggi ordinati per `punteggio` decrescente, con testo, località, sezione, URL | `NESSUN_RISULTATO`, `LOCALITA_NON_NEL_CORPUS`, `SEZIONE_NON_VALIDA`, `ARGOMENTI_NON_VALIDI` (`k` < 1) |
+| `cerca_luoghi` | Cerca in Wikivoyage passaggi su luoghi, attrazioni, cibo e consigli di viaggio in FVG | `query` (testo), `localita` (facoltativo), `sezione` (facoltativo; esempi: «Cosa vedere», «Cosa fare»; nel dubbio omessa), `k` (predefinito 5) | `risultati`: passaggi ordinati per `punteggio` decrescente, con testo, località, sezione, URL | `NESSUN_RISULTATO`, `LOCALITA_NON_NEL_CORPUS`, `SEZIONE_NON_VALIDA`, `ARGOMENTI_NON_VALIDI` (`k` < 1) |
 | `meteo` | Previsione per una località FVG e una data (Open-Meteo) | `localita`, `data`: `AAAA-MM-GG`, `oggi`, `domani`, `dopodomani` o giorno della settimana (prossima occorrenza, oggi incluso; fuso Europe/Rome) | `localita`, `data`, `giorno`, `temperatura_min`, `temperatura_max`, `probabilita_precipitazione`, `descrizione`, `fonte` | `LOCALITA_NON_TROVATA`, `DATA_NON_VALIDA` (fuori dai 16 giorni di previsione, da oggi a oggi + 15), `SERVIZIO_NON_DISPONIBILE`, `ARGOMENTI_NON_VALIDI` |
 | `distanza` | Distanza **in linea d'aria** (non stradale) tra due località FVG, calcolata dal codice (emisenoverso) | `da`, `a` | `da`, `a`, `km` (0,1 km), `tipo` | `LOCALITA_NON_TROVATA` (dettagli: quale delle due), `SERVIZIO_NON_DISPONIBILE` |
 
@@ -146,8 +146,9 @@ PYTHONIOENCODING=utf-8 .venv/Scripts/python -m pytest contratti/tests strumenti/
   Friuli e Udine, quindi i risultati valgono solo per queste; il caso T4 (Venzone, «nessuna evidenza»)
   prova allora il percorso «località fuori corpus». Lo script lo ricorda all'avvio.
 - **Tempi massimi:** un turno può durare fino a `MAX_ITERAZIONI` × `TIMEOUT_MODELLO_S` (predefiniti
-  6 × 600 s = 3600 s). Lo script di valutazione attende `TIMEOUT_VALUTAZIONE_S` secondi per caso (predefinito
-  3600): chi realizza il client (ruolo 3) deve prevedere un timeout adeguato. Se il modello non risponde
+  6 × 600 s = 3600 s). Per lo script di valutazione `TIMEOUT_VALUTAZIONE_S` (predefinito 3600) è il
+  timeout HTTP di lettura per caso: scade se il servizio resta in silenzio per quel tempo, non è un tetto rigido
+  alla durata del caso. Chi realizza il client (ruolo 3) deve prevedere un timeout adeguato. Se il modello non risponde
   entro `TIMEOUT_MODELLO_S` l'errore resta `MODELLO_NON_RAGGIUNGIBILE`, ma il messaggio dice che il tempo
   massimo è scaduto (non che LM Studio è spento).
 

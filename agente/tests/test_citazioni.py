@@ -1,5 +1,6 @@
 import copy
 
+import pytest
 from contratti import carica_esempio
 
 from agente_fvg.citazioni import NOTA_CITAZIONE_RIMOSSA, RegistroFonti
@@ -70,6 +71,67 @@ def test_etichetta_inventata():
     assert testo == "X. Y [1]." + "\n\n" + NOTA_CITAZIONE_RIMOSSA
     assert testo.count(NOTA_CITAZIONE_RIMOSSA) == 1
     assert len(fonti) == 1
+
+
+def _registro_con(n):
+    registro = RegistroFonti()
+    registro.etichetta_risultato(_risultato(_passaggi()[:n]))
+    return registro
+
+
+def test_marcatore_inventato_con_altra_lettera():
+    testo, fonti = _registro_con(1).verifica("Piove [M1].")
+    assert testo == "Piove.\n\n" + NOTA_CITAZIONE_RIMOSSA
+    assert fonti == []
+
+
+def test_marcatore_solo_numero():
+    testo, _ = _registro_con(1).verifica("Vedi [1].")
+    assert testo == "Vedi.\n\n" + NOTA_CITAZIONE_RIMOSSA
+
+
+def test_etichetta_minuscola_vale_come_maiuscola():
+    p = _passaggi()
+    testo, fonti = _registro_con(1).verifica("A [f1]")
+    assert testo == "A [1]"
+    assert [f.id for f in fonti] == [p[0]["id"]]
+
+
+def test_etichette_separate_da_spazio():
+    testo, fonti = _registro_con(2).verifica("A [F1 F2]")
+    assert testo == "A [1, 2]"
+    assert len(fonti) == 2
+
+
+def test_gruppo_misto_valido_e_inventato():
+    testo, fonti = _registro_con(1).verifica("A [F1, M2].")
+    assert testo == "A [1]." + "\n\n" + NOTA_CITAZIONE_RIMOSSA
+    assert len(fonti) == 1
+
+
+def test_nota_una_sola_volta_con_piu_marcatori_inventati():
+    testo, _ = _registro_con(1).verifica("A [M1]. B [2].")
+    assert testo.count(NOTA_CITAZIONE_RIMOSSA) == 1
+
+
+def test_gruppo_rimosso_non_mangia_l_a_capo():
+    testo, _ = _registro_con(1).verifica("riga\n[F9]")
+    assert testo == "riga\n\n\n" + NOTA_CITAZIONE_RIMOSSA
+
+
+def test_numeri_prodotti_dalla_rinumerazione_non_sono_riesaminati():
+    # [F2] diventa [1]; il [1] appena scritto non deve essere preso per un marcatore inventato.
+    testo, fonti = _registro_con(2).verifica("A [F2].")
+    assert testo == "A [1]."
+    assert len(fonti) == 1
+
+
+@pytest.mark.parametrize("testo", ["[2026-12-05]", "[nota]", "[Udine](https://x)",
+                                   "[1](https://x)", "Il [12-14] marzo"])
+def test_testo_non_marcatore_resta_invariato(testo):
+    risultato, fonti = _registro_con(1).verifica(testo)
+    assert risultato == testo  # nessuna nota
+    assert fonti == []
 
 
 def test_senza_citazioni():

@@ -32,3 +32,11 @@ def test_prompt_richiesta_con_giorno_e_visita():
     p = prompt_di_sistema(date(2026, 12, 5))
     assert "giorno e una visita" in p
     assert "senza filtro di località" in p
+    # distanza solo se c'è una seconda località; meteo con la parola dell'utente
+    assert "se c'è una seconda località" in p
+    assert "(con la parola dell'utente)" in p
+
+
+def test_prompt_distanza_in_linea_daria():
+    p = prompt_di_sistema(date(2026, 12, 5))
+    assert "La distanza è in linea d'aria" in p
