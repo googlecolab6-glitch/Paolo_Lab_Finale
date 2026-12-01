@@ -66,3 +66,9 @@ def test_stato_500_con_html():
 def test_json_non_conforme():
     risposta = _chiedi(lambda r: httpx.Response(200, json={"risposta": "ciao"}))
     assert risposta.errore.codice == "agente_non_raggiungibile"
+
+
+def test_url_malformato():
+    # Un errore di battitura nel .env non deve diventare un errore 500 per il turista
+    risposta = chiedi("http://[::1", _richiesta(), 5.0)
+    assert risposta.errore.codice == "agente_non_raggiungibile"

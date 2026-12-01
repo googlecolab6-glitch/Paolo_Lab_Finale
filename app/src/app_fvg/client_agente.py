@@ -27,7 +27,7 @@ def chiedi(
             risposta_http = client.post(f"{url_agente}/chat", json=richiesta.model_dump(mode="json"))
     except httpx.TimeoutException as e:
         return _guasto("timeout_agente", MESSAGGIO_TIMEOUT, repr(e))
-    except httpx.HTTPError as e:
+    except (httpx.HTTPError, httpx.InvalidURL) as e:  # InvalidURL non è un HTTPError
         return _guasto("agente_non_raggiungibile", MESSAGGIO_NON_RAGGIUNGIBILE, repr(e))
 
     if risposta_http.status_code != 200:
