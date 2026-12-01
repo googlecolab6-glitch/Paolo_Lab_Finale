@@ -1,5 +1,9 @@
 # Fase 1 (branch feature_app_lavoro): solo interfaccia web + agente finto.
 # Dopo il merge con gli altri ruoli si aggiungono qdrant, mcp, agente, ingestion.
+# Nome fisso del progetto: senza, nomi di rete e volume dipendono dalla cartella del checkout
+# e le conversazioni "sparirebbero" cambiando cartella.
+name: assistente-fvg
+
 services:
   web:
     build:
