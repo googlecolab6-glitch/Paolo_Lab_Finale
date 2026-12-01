@@ -1,15 +1,19 @@
 """Valutazione end-to-end: manda i casi di casi.json all'agente reale e controlla gli esiti oggettivi.
 
-Avvio (da agente/, con agente e LM Studio attivi):  python -m valutazione.valuta
+Avvio (da agente/, con agente e LM Studio attivi):  python -m valutazione.valuta [--ripetizioni N]
 Il giudizio sul contenuto (rifiuto motivato, chiarimento, assenza dichiarata) resta manuale:
 qui si controllano solo strumenti usati, presenza delle fonti ed esito `ok`.
+Il modello non è deterministico: con --ripetizioni N ogni caso gira N volte e il riepilogo dà,
+per caso, quante esecuzioni hanno superato i controlli (es. 2/3).
 """
+import argparse
 import json
 import os
 from datetime import datetime
 from pathlib import Path
 
 import httpx
+from agente_fvg.distanze import NOTA_DISTANZA_RIMOSSA
 
 CARTELLA = Path(__file__).parent
 TIPOLOGIE_A_MANO = {4, 5, 6, 7}  # il contenuto della risposta va letto da una persona
@@ -29,6 +33,9 @@ def valuta_caso(caso: dict, risposta: dict) -> dict:
         dettagli.append("Fonti attese ma l'elenco delle fonti è vuoto.")
     if caso["nessuno_strumento"] and usati:
         dettagli.append("Nessuno strumento previsto, ma sono stati usati: " + ", ".join(sorted(usati)) + ".")
+    # La verifica delle distanze dell'agente lascia questa nota quando il modello ha inventato dei km.
+    if NOTA_DISTANZA_RIMOSSA in (risposta.get("risposta") or ""):
+        dettagli.append("Il modello ha scritto una distanza inventata (rimossa dalla verifica delle distanze).")
 
     return {
         "id": caso["id"],
@@ -38,14 +45,23 @@ def valuta_caso(caso: dict, risposta: dict) -> dict:
     }
 
 
+def riepilogo(righe: list[dict]) -> dict[str, tuple[int, int]]:
+    """Per ogni caso: (esecuzioni che hanno superato i controlli, esecuzioni totali)."""
+    conteggi: dict[str, tuple[int, int]] = {}
+    for r in righe:
+        superati, totale = conteggi.get(r["caso"]["id"], (0, 0))
+        conteggi[r["caso"]["id"]] = (superati + r["valutazione"]["controlli_superati"], totale + 1)
+    return conteggi
+
+
 def _stampa_tabella(righe: list[dict]) -> None:
-    intestazione = ["id", "tip", "ok", "strumenti usati", "controlli", "a mano"]
+    intestazione = ["id", "rip", "tip", "ok", "strumenti usati", "controlli", "a mano"]
     tabella = [intestazione]
     for r in righe:
         risp = r["risposta"]
         usati = ", ".join(s["nome"] for s in risp.get("strumenti", [])) or "-"
         tabella.append([
-            r["caso"]["id"], str(r["caso"]["tipologia"]),
+            r["caso"]["id"], str(r["ripetizione"]), str(r["caso"]["tipologia"]),
             "si" if risp.get("ok") else "no", usati,
             "superati" if r["valutazione"]["controlli_superati"] else "FALLITI",
             "si" if r["valutazione"]["da_valutare_a_mano"] else "no",
@@ -70,7 +86,22 @@ def chiedi_all_agente(client: httpx.Client, url: str, caso: dict) -> dict:
     return risposta
 
 
-def main() -> int:
+def _leggi_argomenti(argv: list[str]) -> argparse.Namespace:
+    def intero_positivo(testo: str) -> int:
+        n = int(testo)
+        if n < 1:
+            raise argparse.ArgumentTypeError("deve essere almeno 1")
+        return n
+
+    parser = argparse.ArgumentParser(description="Valutazione end-to-end dell'agente.")
+    parser.add_argument("--ripetizioni", type=intero_positivo, default=1,
+                        help="quante volte eseguire ogni caso (predefinito 1)")
+    return parser.parse_args(argv)
+
+
+def main(argv: list[str] | None = None) -> int:
+    # argv=None vale «nessun argomento» (non sys.argv): così main() si può chiamare dai test.
+    argomenti = _leggi_argomenti(argv or [])
     print("ATTENZIONE: con il cerca_luoghi finto (CERCA_LUOGHI_FINTO=1) i risultati coprono solo Cividale "
           "del Friuli e Udine; il caso T4 (Venzone, «nessuna evidenza») verifica allora il percorso "
           "«località fuori corpus», non quello «nessun risultato».")
@@ -80,18 +111,26 @@ def main() -> int:
     casi = json.loads((CARTELLA / "casi.json").read_text(encoding="utf-8"))
     righe = []
     for caso in casi:
-        with httpx.Client(timeout=timeout_s) as client:
-            risposta = chiedi_all_agente(client, url, caso)
-        righe.append({"caso": caso, "risposta": risposta, "valutazione": valuta_caso(caso, risposta)})
+        for ripetizione in range(1, argomenti.ripetizioni + 1):
+            with httpx.Client(timeout=timeout_s) as client:
+                risposta = chiedi_all_agente(client, url, caso)
+            righe.append({"caso": caso, "ripetizione": ripetizione, "risposta": risposta,
+                          "valutazione": valuta_caso(caso, risposta)})
 
     cartella = CARTELLA / "risultati"
     cartella.mkdir(exist_ok=True)
     percorso = cartella / f"{datetime.now():%Y-%m-%d_%H%M}.json"
     percorso.write_text(json.dumps(righe, ensure_ascii=False, indent=2), encoding="utf-8")
     _stampa_tabella(righe)
+    if argomenti.ripetizioni > 1:
+        print("\nControlli superati per caso:")
+        for id_caso, (superati, totale) in riepilogo(righe).items():
+            print(f"  {id_caso}: {superati}/{totale}")
     print(f"\nRisultati salvati in {percorso}")
     return 0
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    import sys
+
+    raise SystemExit(main(sys.argv[1:]))

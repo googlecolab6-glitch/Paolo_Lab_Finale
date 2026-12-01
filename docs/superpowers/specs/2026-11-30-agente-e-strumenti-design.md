@@ -160,6 +160,9 @@ Prima dei lavori in parallelo, il ruolo 1 costruisce:
   giorno + visita (`meteo` con la parola dell'utente, `cerca_luoghi` per le località, `distanza` solo se c'è una
   seconda località); «nelle vicinanze» senza nome: `cerca_luoghi` senza filtro di località, solo località presenti
   nei risultati, distanza verificata con `distanza`.
+- Aggiunti il 2026-12-01 dopo la quarta valutazione (T3 e T5 dicevano «vicino» senza `distanza`): mai definire
+  «vicino» un luogo senza il risultato di `distanza`; la regola giorno + visita diventa una sequenza di passi
+  numerati (`cerca_luoghi` per X → `cerca_luoghi` per la seconda località → `distanza` → `meteo`).
 - Errore di uno strumento: segnalarlo all'utente e proseguire con le informazioni disponibili
   (es. meteo non disponibile).
 - Richieste fuori ambito (non turismo in FVG): rifiuto motivato senza risposta nel merito.
@@ -180,6 +183,22 @@ Prima dei lavori in parallelo, il ruolo 1 costruisce:
   token viene tolto (nota in fondo, una volta sola; un gruppo svuotato sparisce con gli spazi/tab che lo precedono,
   non con l'a capo). Testo di altra forma (`[nota]`, date, link Markdown `[testo](url)`) resta invariato.
 - Le etichette non escono dall'agente: i contratti restano invariati.
+
+### 6.6 Verifica delle distanze (aggiunta il 2026-12-01, dopo la quinta valutazione)
+- Motivo: in T5 il modello scriveva distanze inventate («Cividale 18 km da Codroipo») senza chiamare `distanza`;
+  la regola del prompt non bastava. Stessa idea della verifica delle citazioni, nel codice (`distanze.py`).
+- Km ammessi nel turno: i `km` dei risultati riusciti di `distanza`, i km scritti nei passaggi di
+  `cerca_luoghi` («a 5 km dal centro») e quelli già nella domanda o nella cronologia («entro 30 km», la
+  distanza data al turno precedente, già verificata allora).
+- A risposta finale (dopo la verifica delle citazioni) ogni «N km» / «N chilometri» / «circa N km» /
+  intervallo «N-M km» è confrontato con i km ammessi, con tolleranza di 0,5 km (il modello arrotonda 14,9 a 15).
+  Se non torna, il numero (con l'eventuale «circa») diventa «[distanza non verificata]» e in fondo si aggiunge
+  una nota, una volta sola. Non sono distanze: numeri attaccati a lettere («SS13 km 120»), punti chilometrici
+  («SS 13 km 5»), velocità («km/h», «km orari»), «kmq».
+- Lo script di valutazione considera fallito un caso la cui risposta contiene la nota.
+- Limiti: non copre distanze senza numero («vicino», «a due passi») né tempi di percorrenza; in «tra 10 e
+  15 km» controlla solo il 15; «1.200 km» è letto come 1,2; toglie anche le somme fatte dal modello
+  («in tutto 45 km»), coerentemente con «calcoli nel codice, mai dal modello».
 
 ## 7. Server MCP e strumenti
 

@@ -120,3 +120,71 @@ def test_timeout_valutazione_predefinito(monkeypatch, tmp_path):
 
 def test_timeout_valutazione_da_variabile(monkeypatch, tmp_path):
     assert _timeout_usato_da_main(monkeypatch, tmp_path, {"TIMEOUT_VALUTAZIONE_S": "900"}) == {900}
+
+
+def _esegui_main(monkeypatch, tmp_path, argv):
+    """Esegue main(argv) con un agente finto; restituisce (chiamate fatte, righe salvate, uscita)."""
+    import valutazione.valuta as valuta
+
+    chiamate = []
+
+    def agente_finto(client, url, caso):
+        chiamate.append(caso["id"])
+        # Il caso T3 riesce solo alla seconda chiamata: serve a provare il conteggio dei successi.
+        if caso["tipologia"] == 3 and chiamate.count(caso["id"]) != 2:
+            return risposta(["meteo"])
+        return risposta(caso["strumenti_attesi"], fonti=[FONTE] if caso["fonti_attese"] else [])
+
+    monkeypatch.setattr(valuta, "chiedi_all_agente", agente_finto)
+    monkeypatch.setattr(valuta, "CARTELLA", tmp_path)
+    (tmp_path / "casi.json").write_text(
+        (Path(__file__).parent.parent / "valutazione" / "casi.json").read_text(encoding="utf-8"), encoding="utf-8")
+    uscita = valuta.main(argv)
+    salvati = list((tmp_path / "risultati").glob("*.json"))
+    return chiamate, json.loads(salvati[0].read_text(encoding="utf-8")), uscita
+
+
+def test_una_ripetizione_predefinita(monkeypatch, tmp_path):
+    chiamate, righe, uscita = _esegui_main(monkeypatch, tmp_path, [])
+    assert uscita == 0
+    assert len(chiamate) == 7
+    assert {r["ripetizione"] for r in righe} == {1}
+
+
+def test_ripetizioni_multiple(monkeypatch, tmp_path):
+    chiamate, righe, _ = _esegui_main(monkeypatch, tmp_path, ["--ripetizioni", "3"])
+    assert len(chiamate) == 21
+    assert len(righe) == 21
+    t3 = [r for r in righe if r["caso"]["tipologia"] == 3]
+    assert [r["ripetizione"] for r in t3] == [1, 2, 3]
+
+
+def test_riepilogo_conta_i_successi():
+    from valutazione.valuta import riepilogo
+
+    righe = [
+        {"caso": {"id": "a"}, "valutazione": {"controlli_superati": True}},
+        {"caso": {"id": "a"}, "valutazione": {"controlli_superati": False}},
+        {"caso": {"id": "b"}, "valutazione": {"controlli_superati": True}},
+    ]
+    assert riepilogo(righe) == {"a": (1, 2), "b": (1, 1)}
+
+
+def test_ripetizioni_non_valide(monkeypatch, tmp_path):
+    import pytest
+
+    with pytest.raises(SystemExit):
+        _esegui_main(monkeypatch, tmp_path, ["--ripetizioni", "0"])
+
+
+def test_distanza_inventata_fa_fallire_il_caso():
+    # Quinta valutazione, T5: km inventati senza `distanza`, ma i controlli risultavano superati.
+    from agente_fvg.distanze import NOTA_DISTANZA_RIMOSSA
+
+    caso = {"id": "t5", "tipologia": 5, "messaggio": "...", "strumenti_attesi": ["cerca_luoghi"],
+            "fonti_attese": False, "nessuno_strumento": False}
+    r = risposta(["cerca_luoghi"])
+    r["risposta"] = "Cividale (a [distanza non verificata])\n\n" + NOTA_DISTANZA_RIMOSSA
+    v = valuta_caso(caso, r)
+    assert v["controlli_superati"] is False
+    assert any("distanza" in d.lower() for d in v["dettagli"])

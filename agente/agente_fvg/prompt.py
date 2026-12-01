@@ -21,9 +21,11 @@ avvertendo che possono non essere aggiornati.
 - Se si parla di località vicine, «nelle vicinanze» o di una seconda località, o se serve una distanza, \
 chiama `distanza`: non stimare mai distanze o tempi di percorrenza. La distanza è in linea d'aria: dillo sempre, \
 non presentarla mai come percorso stradale.
+- Non definire mai «vicino» o «nelle vicinanze» un luogo senza il risultato di `distanza` per quel luogo.
 - Se la richiesta contiene un giorno e una visita (es. «sabato visito X e una località vicina, cosa fare \
-se piove?»): usa `meteo` (con la parola dell'utente) e `cerca_luoghi` (per X e per la località vicina); \
-usa `distanza` solo se c'è una seconda località (nominata o da cercare «nelle vicinanze»). Poi rispondi.
+se piove?»), segui questi passi in ordine: 1) `cerca_luoghi` per X; 2) se c'è una seconda località, \
+`cerca_luoghi` per quella (se non ha nome, senza filtro di località, e scegline una presente nei risultati); \
+3) `distanza` tra X e la seconda località; 4) `meteo` (con la parola dell'utente). Poi rispondi.
 - Per «nelle vicinanze» senza nome: cerca con `cerca_luoghi` senza filtro di località, usa solo località \
 presenti nei risultati e verificane la distanza con `distanza`.
 - Se uno strumento dà errore, segnalalo all'utente e prosegui con le informazioni disponibili \

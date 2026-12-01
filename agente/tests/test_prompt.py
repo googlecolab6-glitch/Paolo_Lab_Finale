@@ -40,3 +40,17 @@ def test_prompt_richiesta_con_giorno_e_visita():
 def test_prompt_distanza_in_linea_daria():
     p = prompt_di_sistema(date(2026, 12, 5))
     assert "La distanza è in linea d'aria" in p
+
+
+def test_prompt_vicino_solo_con_distanza():
+    # Quarta valutazione: T3 e T5 dicevano «vicino» senza aver chiamato `distanza`.
+    p = prompt_di_sistema(date(2026, 12, 5))
+    assert "Non definire mai «vicino»" in p
+    assert "senza il risultato di `distanza`" in p
+
+
+def test_prompt_sequenza_di_passi_per_giorno_e_visita():
+    p = prompt_di_sistema(date(2026, 12, 5))
+    passi = ["1) `cerca_luoghi`", "2) ", "3) `distanza`", "4) `meteo`"]
+    posizioni = [p.index(passo) for passo in passi]
+    assert posizioni == sorted(posizioni)

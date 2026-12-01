@@ -176,3 +176,56 @@ async def test_errore_interno_lasciato_in_log(caplog):
     registrazioni = [r for r in caplog.records if r.name == "agente_fvg" and r.levelname == "ERROR"]
     assert len(registrazioni) == 1
     assert registrazioni[0].exc_info is not None
+
+
+async def test_distanze_verificate_sui_risultati_del_turno():
+    # 12 km viene da `distanza` (DISTANZA_OK) e resta; 30 km è inventato e viene tolto con la nota.
+    from agente_fvg.distanze import MARCATORE_DISTANZA, NOTA_DISTANZA_RIMOSSA
+
+    modello = ModelloFinto([
+        _con_chiamate(_chiamata("a", "distanza", {"da": "Cividale del Friuli", "a": "Udine"})),
+        _solo_testo("Udine è a 12 km, Trieste a 30 km."),
+    ])
+    r = await _turno(modello, StrumentiFinti({"distanza": [DISTANZA_OK]}))
+    assert r.risposta == f"Udine è a 12 km, Trieste a {MARCATORE_DISTANZA}.\n\n{NOTA_DISTANZA_RIMOSSA}"
+
+
+async def test_distanza_in_errore_non_vale_come_calcolata():
+    from agente_fvg.distanze import NOTA_DISTANZA_RIMOSSA
+
+    modello = ModelloFinto([
+        _con_chiamate(_chiamata("a", "distanza", {"da": "Cividale del Friuli", "a": "Xyz"})),
+        _solo_testo("Xyz è a 12 km."),
+    ])
+    err = errore(CodiceErrore.LOCALITA_NON_TROVATA, "Località non trovata.")
+    r = await _turno(modello, StrumentiFinti({"distanza": [err]}))
+    assert NOTA_DISTANZA_RIMOSSA in r.risposta
+
+
+async def test_distanza_presa_da_un_passaggio_resta():
+    # Un passaggio di Wikivoyage che contiene già una distanza: riportarla non è un'invenzione.
+    from agente_fvg.distanze import NOTA_DISTANZA_RIMOSSA
+
+    passaggi = carica_esempio("cerca_luoghi_ok")
+    passaggi["risultati"][0]["testo"] = "Il santuario è a 7 km dal centro."
+    modello = ModelloFinto([
+        _con_chiamate(_chiamata("a", "cerca_luoghi", {"query": "santuario"})),
+        _solo_testo("Il santuario è a 7 km dal centro [F1]."),
+    ])
+    r = await _turno(modello, StrumentiFinti({"cerca_luoghi": [passaggi]}))
+    assert r.risposta == "Il santuario è a 7 km dal centro [1]."
+    assert NOTA_DISTANZA_RIMOSSA not in r.risposta
+
+
+async def test_km_della_domanda_e_della_cronologia_ammessi():
+    # Revisione: «entro 30 km» detto dall'utente e «14,9 km» del turno precedente non sono invenzioni.
+    from agente_fvg.distanze import NOTA_DISTANZA_RIMOSSA
+
+    cronologia = [MessaggioCronologia(ruolo="utente", testo="Quanto dista Udine da Cividale?"),
+                  MessaggioCronologia(ruolo="assistente", testo="In linea d'aria 14,9 km.")]
+    richiesta = RichiestaChat(conversazione_id="c1", messaggio="Cosa c'è entro 30 km? Ci vado in bici?",
+                              cronologia=cronologia)
+    modello = ModelloFinto([_solo_testo("Entro 30 km c'è Udine, a circa 15 km.")])
+    r = await _turno(modello, StrumentiFinti({}), richiesta)
+    assert r.risposta == "Entro 30 km c'è Udine, a circa 15 km."
+    assert NOTA_DISTANZA_RIMOSSA not in r.risposta

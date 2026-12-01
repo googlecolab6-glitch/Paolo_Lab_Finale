@@ -12,6 +12,7 @@ from datetime import date
 from contratti import (CodiceErrore, ChiamataStrumento, Errore, RichiestaChat, RispostaChat, errore)
 
 from agente_fvg.citazioni import RegistroFonti
+from agente_fvg.distanze import km_nel_testo, verifica_distanze
 from agente_fvg.modello import ChiamataRichiesta, Modello, ModelloLento, ModelloNonRaggiungibile
 from agente_fvg.prompt import prompt_di_sistema
 from agente_fvg.strumenti_mcp import Strumenti
@@ -62,6 +63,11 @@ async def _ciclo(richiesta: RichiestaChat, modello: Modello, strumenti: Strument
     elenco = await strumenti.elenco()  # una volta per turno
     nomi_validi = {s["function"]["name"] for s in elenco}
     registro = RegistroFonti()
+    # Km che la risposta può contenere: quelli già nella conversazione («entro 30 km», la distanza data
+    # al turno prima, già verificata allora), più quelli di `distanza` e dei passaggi raccolti qui sotto.
+    km_ammessi: list[float] = km_nel_testo(richiesta.messaggio)
+    for m in richiesta.cronologia:
+        km_ammessi += km_nel_testo(m.testo)
     chiamati: list[ChiamataStrumento] = []
 
     # Il limite: al massimo `max_iterazioni` giri. Ogni giro è una chiamata al modello.
@@ -72,6 +78,7 @@ async def _ciclo(richiesta: RichiestaChat, modello: Modello, strumenti: Strument
         # Un eventuale testo accompagnato da chiamate NON è finale (es. "Controllo il meteo").
         if not risposta.chiamate:
             testo, fonti = registro.verifica(risposta.testo or "")
+            testo = verifica_distanze(testo, km_ammessi)  # i km devono venire dagli strumenti
             return RispostaChat(ok=True, risposta=testo, fonti=fonti, strumenti=chiamati, arresto="risposta")
 
         messaggi.append({
@@ -86,6 +93,11 @@ async def _ciclo(richiesta: RichiestaChat, modello: Modello, strumenti: Strument
             durata_ms = int(round((time.perf_counter() - inizio) * 1000))
             if c.nome == "cerca_luoghi":
                 risultato = registro.etichetta_risultato(risultato)  # il modello vede F1, F2…
+                if risultato.get("ok"):
+                    for passaggio in risultato.get("risultati", []):
+                        km_ammessi += km_nel_testo(passaggio.get("testo", ""))
+            if c.nome == "distanza" and risultato.get("ok") and isinstance(risultato.get("km"), (int, float)):
+                km_ammessi.append(float(risultato["km"]))
             messaggi.append({"role": "tool", "tool_call_id": c.id,
                              "content": json.dumps(risultato, ensure_ascii=False)})
             chiamati.append(_registra(c.nome, argomenti, risultato, durata_ms))
