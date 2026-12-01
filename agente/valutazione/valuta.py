@@ -13,6 +13,7 @@ from datetime import datetime
 from pathlib import Path
 
 import httpx
+from agente_fvg.distanze import NOTA_DISTANZA_RIMOSSA
 
 CARTELLA = Path(__file__).parent
 TIPOLOGIE_A_MANO = {4, 5, 6, 7}  # il contenuto della risposta va letto da una persona
@@ -32,6 +33,9 @@ def valuta_caso(caso: dict, risposta: dict) -> dict:
         dettagli.append("Fonti attese ma l'elenco delle fonti è vuoto.")
     if caso["nessuno_strumento"] and usati:
         dettagli.append("Nessuno strumento previsto, ma sono stati usati: " + ", ".join(sorted(usati)) + ".")
+    # La verifica delle distanze dell'agente lascia questa nota quando il modello ha inventato dei km.
+    if NOTA_DISTANZA_RIMOSSA in (risposta.get("risposta") or ""):
+        dettagli.append("Il modello ha scritto una distanza inventata (rimossa dalla verifica delle distanze).")
 
     return {
         "id": caso["id"],

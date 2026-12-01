@@ -23,6 +23,8 @@ Esempio di richiesta che il sistema deve gestire end-to-end:
   - `salva_itinerario`: *(estensione facoltativa)* salva un itinerario dopo conferma dell'utente.
 - Ogni informazione tratta dai documenti è accompagnata dalla **fonte** (località, sezione, URL), e il
   codice verifica che le fonti mostrate provengano davvero dai risultati di `cerca_luoghi`.
+- Allo stesso modo il codice verifica le **distanze** scritte nella risposta: ogni «N km» deve venire dallo
+  strumento `distanza` o dai passaggi recuperati, altrimenti viene tolto con una nota.
 - Un'**interfaccia web** mostra l'elenco delle conversazioni a sinistra e la conversazione aperta a destra;
   conversazioni e messaggi sono salvati in un database su volume Docker.
 

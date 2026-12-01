@@ -184,6 +184,22 @@ Prima dei lavori in parallelo, il ruolo 1 costruisce:
   non con l'a capo). Testo di altra forma (`[nota]`, date, link Markdown `[testo](url)`) resta invariato.
 - Le etichette non escono dall'agente: i contratti restano invariati.
 
+### 6.6 Verifica delle distanze (aggiunta il 2026-12-01, dopo la quinta valutazione)
+- Motivo: in T5 il modello scriveva distanze inventate («Cividale 18 km da Codroipo») senza chiamare `distanza`;
+  la regola del prompt non bastava. Stessa idea della verifica delle citazioni, nel codice (`distanze.py`).
+- Km ammessi nel turno: i `km` dei risultati riusciti di `distanza`, i km scritti nei passaggi di
+  `cerca_luoghi` («a 5 km dal centro») e quelli già nella domanda o nella cronologia («entro 30 km», la
+  distanza data al turno precedente, già verificata allora).
+- A risposta finale (dopo la verifica delle citazioni) ogni «N km» / «N chilometri» / «circa N km» /
+  intervallo «N-M km» è confrontato con i km ammessi, con tolleranza di 0,5 km (il modello arrotonda 14,9 a 15).
+  Se non torna, il numero (con l'eventuale «circa») diventa «[distanza non verificata]» e in fondo si aggiunge
+  una nota, una volta sola. Non sono distanze: numeri attaccati a lettere («SS13 km 120»), punti chilometrici
+  («SS 13 km 5»), velocità («km/h», «km orari»), «kmq».
+- Lo script di valutazione considera fallito un caso la cui risposta contiene la nota.
+- Limiti: non copre distanze senza numero («vicino», «a due passi») né tempi di percorrenza; in «tra 10 e
+  15 km» controlla solo il 15; «1.200 km» è letto come 1,2; toglie anche le somme fatte dal modello
+  («in tutto 45 km»), coerentemente con «calcoli nel codice, mai dal modello».
+
 ## 7. Server MCP e strumenti
 
 Server con SDK ufficiale `mcp` (FastMCP), trasporto Streamable HTTP. Ogni strumento valida i

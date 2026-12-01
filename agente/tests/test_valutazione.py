@@ -175,3 +175,16 @@ def test_ripetizioni_non_valide(monkeypatch, tmp_path):
 
     with pytest.raises(SystemExit):
         _esegui_main(monkeypatch, tmp_path, ["--ripetizioni", "0"])
+
+
+def test_distanza_inventata_fa_fallire_il_caso():
+    # Quinta valutazione, T5: km inventati senza `distanza`, ma i controlli risultavano superati.
+    from agente_fvg.distanze import NOTA_DISTANZA_RIMOSSA
+
+    caso = {"id": "t5", "tipologia": 5, "messaggio": "...", "strumenti_attesi": ["cerca_luoghi"],
+            "fonti_attese": False, "nessuno_strumento": False}
+    r = risposta(["cerca_luoghi"])
+    r["risposta"] = "Cividale (a [distanza non verificata])\n\n" + NOTA_DISTANZA_RIMOSSA
+    v = valuta_caso(caso, r)
+    assert v["controlli_superati"] is False
+    assert any("distanza" in d.lower() for d in v["dettagli"])
