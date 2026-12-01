@@ -3,11 +3,11 @@
 > Documento di passaggio di consegne: chi riprende il lavoro (un membro del gruppo o una nuova
 > sessione di Claude) parte da qui. Aggiornarlo a ogni passo importante.
 
-**Ultimo aggiornamento:** 2026-12-01 (quarta valutazione reale con Qwen3 8B sul codice c7c8d21)
+**Ultimo aggiornamento:** 2026-12-01 (quarta e quinta valutazione; correzioni B e C fatte)
 **Fase attuale:** **tutti i 14 task fatti**, revisione finale fatta con le correzioni applicate; tre
 valutazioni reali (Gemma 4 E2B, Qwen3 8B, Qwen3 8B con prompt rinforzato) e due giri di miglioramenti.
-**Da fare per primo nella prossima sessione:** decidere con l'utente le correzioni proposte dopo la quarta
-valutazione (vedi «Quarta valutazione» e «Prossimo passo»). Ramo `feature/agente-e-strumenti` = `dev` (ultimo merge 08ac815 + questo aggiornamento),
+**Da fare per primo nella prossima sessione:** decidere con l'utente le proposte dopo la quinta valutazione
+(vedi «Quinta valutazione» e «Prossimo passo»). Ramo `feature/agente-e-strumenti` = `dev` (ultimo merge 08ac815 + questo aggiornamento),
 182 test verdi, nessun push.
 - Design: `docs/superpowers/specs/2026-11-30-agente-e-strumenti-design.md`
 - Piano: `docs/superpowers/plans/2026-11-30-agente-e-strumenti.md` (14 task)
@@ -159,8 +159,9 @@ Non esistono: Codroipo, Cormons, Duino Aurisina.
   dura da 30 s a 4 min; l'intera valutazione 20–40 min.
 
 ## Prossimo passo
-1. **Decidere con l'utente** le correzioni proposte dopo la quarta valutazione (sezione «Quarta valutazione»,
-   punti A–C). Nessuna è ancora approvata né implementata.
+1. **Decidere con l'utente** le proposte dopo la quinta valutazione (sezione «Quinta valutazione», punti D–E).
+   Dopo la quarta: B e C approvate e fatte (commit 34120ca, 1b95347), A lasciata come limite dichiarato.
+   Il ramo `feature/agente-e-strumenti` è avanti rispetto a `dev`: merge `--no-ff` dopo la decisione.
 2. Per il rapporto di valutazione, limiti da dichiarare: la verifica toglie le citazioni false ma non può
    impedire frasi inventate senza citazione (es. «zuppa di pesce» in T3); numeri tra parentesi quadre come
    `[1, 2, 3]` vengono trattati come marcatori e tolti; con il `cerca_luoghi` finto (solo Cividale e Udine)
@@ -277,3 +278,38 @@ Correzioni proposte (da approvare, ognuna con test):
   luogo è vicino chiama `distanza`», con un esempio di sequenza (cerca_luoghi → distanza → meteo).
 - **C. Ripetizioni**: opzione `--ripetizioni N` nello script di valutazione per misurare la variabilità
   (es. 3 esecuzioni per caso, tasso di successo).
+
+Esito (2026-12-01): l'utente approva B e C, A resta un limite dichiarato nel rapporto.
+- Commit 34120ca (B): «mai definire "vicino" un luogo senza il risultato di `distanza`»; regola giorno + visita
+  come quattro passi numerati; spec §6.4 aggiornata.
+- Commit 1b95347 (C): `python -m valutazione.valuta --ripetizioni N`; campo `ripetizione` nei risultati,
+  riepilogo «superati k/N» per caso; README e CLAUDE.md aggiornati. 188 test verdi.
+
+## Quinta valutazione (2026-12-01, `qwen/qwen3-8b`, commit 1b95347, 3 ripetizioni per caso)
+Risultati: `agente/valutazione/risultati/2026-12-01_1222.json` (ignorato da Git). Nessun timeout.
+
+| Caso | Controlli automatici | Giudizio manuale (3 esecuzioni) |
+|---|---|---|
+| T1 Udine | 3/3 | ✅ |
+| T2 Meteo Trieste | 3/3 | ✅ 3/3, nessun marcatore inventato questa volta |
+| T3 Cividale (traccia) | **1/3** | ⚠️ `distanza` chiamata 1 volta su 3 (Cividale–Udine 14,9 km, dal codice). In tutte e 3: fonti vere, «sabato» corretto. Restano luoghi non nei passaggi con riserva («Museo di Scienze Naturali», «Castello di San Vito», «Museo Civico»), una volta `[meteo]`, una volta il meteo citato con `[3]` (fonte sbagliata), una volta invita l'utente a «usare lo strumento `distanza`» invece di chiamarlo |
+| T4 Venzone | 3/3 | ⚠️ 2/3 dichiarano la località non coperta; 1/3 dopo `SEZIONE_NON_VALIDA` dice solo «non disponibile». 1/3 chiama Cividale e Udine «parchi acquatici nelle vicinanze» |
+| T5 Codroipo | 3/3 | ❌ **peggiorato**: 2/3 inventano distanze in km (Cividale «18 km» e «circa 20 km», Udine «35 km» e «circa 40 km») senza chiamare `distanza`; 1/3 corretto |
+| T6 Ambiguo | 3/3 | ✅ |
+| T7 Poesia | 3/3 | ✅ |
+
+Lettura:
+- La sequenza di passi ha portato `distanza` in T3 solo 1 volta su 3: il modello da 8B non segue in modo
+  affidabile una procedura di 4 passi descritta nel prompt.
+- In T5 la regola sul «vicino» non basta: il modello vuole dare una distanza e, invece di chiamare
+  `distanza`, inventa i km. I controlli automatici non lo vedono (T5 passa 3/3): serve il giudizio manuale.
+- «Cosa fare» esiste in Wikivoyage: `SEZIONE_NON_VALIDA` in T3 e T4 è un limite del `cerca_luoghi` finto.
+- Le ripetizioni confermano la variabilità: una sola esecuzione per caso non basta per giudicare.
+
+Proposte (da approvare):
+- **D. Verifica delle distanze nel codice**, come per le citazioni: ogni «N km» nella risposta deve
+  corrispondere (arrotondato) a un risultato di `distanza` del turno; altrimenti va tolto e si aggiunge una
+  nota. Applica la regola «calcoli deterministici nel codice, mai dal modello» anche all'uscita del modello.
+  Limiti: non copre «a mezz'ora d'auto» o «vicino» senza numeri.
+- **E. Controllo automatico più severo nella valutazione**: segnalare come fallito un caso in cui la
+  risposta contiene «km» ma nessun `distanza` è stato chiamato (oggi T5 sembra superato).
