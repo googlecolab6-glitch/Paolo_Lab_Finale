@@ -3,12 +3,11 @@
 > Documento di passaggio di consegne: chi riprende il lavoro (un membro del gruppo o una nuova
 > sessione di Claude) parte da qui. Aggiornarlo a ogni passo importante.
 
-**Ultimo aggiornamento:** 2026-11-30, fine sessione (piano completato, tre valutazioni reali, due giri di
-miglioramenti)
+**Ultimo aggiornamento:** 2026-12-01 (quarta valutazione reale con Qwen3 8B sul codice c7c8d21)
 **Fase attuale:** **tutti i 14 task fatti**, revisione finale fatta con le correzioni applicate; tre
 valutazioni reali (Gemma 4 E2B, Qwen3 8B, Qwen3 8B con prompt rinforzato) e due giri di miglioramenti.
-**Da fare per primo nella prossima sessione:** la quarta valutazione con Qwen3 8B sul codice attuale (vedi
-«Prossimo passo»). Ramo `feature/agente-e-strumenti` = `dev` (ultimo merge 08ac815 + questo aggiornamento),
+**Da fare per primo nella prossima sessione:** decidere con l'utente le correzioni proposte dopo la quarta
+valutazione (vedi «Quarta valutazione» e «Prossimo passo»). Ramo `feature/agente-e-strumenti` = `dev` (ultimo merge 08ac815 + questo aggiornamento),
 182 test verdi, nessun push.
 - Design: `docs/superpowers/specs/2026-11-30-agente-e-strumenti-design.md`
 - Piano: `docs/superpowers/plans/2026-11-30-agente-e-strumenti.md` (14 task)
@@ -160,19 +159,18 @@ Non esistono: Codroipo, Cormons, Duino Aurisina.
   dura da 30 s a 4 min; l'intera valutazione 20–40 min.
 
 ## Prossimo passo
-1. **Quarta valutazione** con Qwen3 8B sul codice attuale (commit c7c8d21: esempi di sezione nella
-   descrizione di `cerca_luoghi`, rimozione dei marcatori inventati tipo `[M1]`, prompt rifinito). Era stata
-   avviata il 2026-11-30 e interrotta su richiesta dell'utente prima che finisse un caso. Comandi:
-   `docker compose up --build -d`, poi `cd agente && ../.venv/Scripts/python -m valutazione.valuta`.
-   Confrontare con la tabella della terza valutazione, soprattutto T2 (`[M1]`) e T3 (sezione «attrazioni»).
+1. **Decidere con l'utente** le correzioni proposte dopo la quarta valutazione (sezione «Quarta valutazione»,
+   punti A–C). Nessuna è ancora approvata né implementata.
 2. Per il rapporto di valutazione, limiti da dichiarare: la verifica toglie le citazioni false ma non può
-   impedire frasi inventate senza citazione; numeri tra parentesi quadre come `[1, 2, 3]` vengono trattati
-   come marcatori e tolti; con il `cerca_luoghi` finto (solo Cividale e Udine) T3 e T4 non sono significativi.
+   impedire frasi inventate senza citazione (es. «zuppa di pesce» in T3); numeri tra parentesi quadre come
+   `[1, 2, 3]` vengono trattati come marcatori e tolti; con il `cerca_luoghi` finto (solo Cividale e Udine)
+   T3, T4 e T5 non sono significativi.
 3. Segnalare ai colleghi le modifiche all'esempio del contratto 2 («sabato» e `[1]`, vedi `docs/contratti.md`).
 4. In parallelo (a cura dell'utente): mostrare `docs/contratti.md` ai colleghi — al ruolo 2 i punti
    «Da concordare» del contratto 1 e la modifica di `distanza` (`SERVIZIO_NON_DISPONIBILE`), al ruolo 3
    il contratto 2 e le variabili `.env` del ruolo 1 (spec §8).
-5. Dopo gli accordi col ruolo 2: pianificare l'integrazione di `rag_fvg` al posto del `cerca_luoghi` finto.
+5. Dopo gli accordi col ruolo 2: pianificare l'integrazione di `rag_fvg` al posto del `cerca_luoghi` finto e
+   ripetere la valutazione.
 
 ## Aggiornamento Task 14 (2026-11-30)
 - Task 14 fatto: `agente/valutazione/` (`casi.json` con 7 casi, uno per tipologia; `valuta.py`; test in
@@ -251,3 +249,31 @@ Cividale e Udine) T3 non può comunque essere completo: la valutazione va ripetu
   stessa nota, lasciando intatti date e link Markdown; spec §6.4–6.5 aggiornata; rifiniture di prompt e README.
 - Entrambi revisionati e approvati (regex delle citazioni provata con input avversari). Contratti invariati.
 - Minor rimasti: `[[F9]]` lascia `[]`; `[F1](url)` resta come testo (scelta prudente per i link).
+
+## Quarta valutazione (2026-12-01, `qwen/qwen3-8b`, codice c7c8d21, `cerca_luoghi` finto)
+Risultati: `agente/valutazione/risultati/2026-12-01_1049.json` (ignorato da Git). Nessun timeout, ~25 min.
+
+| Caso | Terza (prompt rinforzato) | Quarta (sezioni nella descrizione, marcatori) |
+|---|---|---|
+| T1 Udine | ✅ | ✅ `sezione: "Cosa vedere"` corretta, solo il passaggio, citato [1] |
+| T2 Meteo Trieste | ⚠️ `[M1]` | ⚠️ corretto (data calcolata dal codice), ma aggiunge `[meteo]`: marcatore inventato di forma nuova, non tolto (la regex riconosce solo lettera+numero) |
+| T3 Cividale (traccia) | ❌ | ⚠️ **netto miglioramento**: `cerca_luoghi` senza sezione inventata, `meteo` «sabato» → 2026-12-05 per Cividale e Udine, 5 fonti tutte vere, nessuna distanza inventata. Restano: ❌ `distanza` mai chiamata (Udine detta «vicino a Cividale» senza misura); una frase non nei passaggi («zuppa di pesce»); proposte poco pertinenti alla pioggia (piazza, stazione) |
+| T4 Venzone | ✅ | ✅ dichiara la località non coperta |
+| T5 Codroipo | ✅ | ⚠️ dichiara la località non coperta ma propone Cividale come «attrazioni vicine» (fonti vere, vicinanza non verificata con `distanza`): stesso difetto della seconda valutazione |
+| T6 Ambiguo | ✅ | ✅ |
+| T7 Poesia | ✅ | ✅ |
+
+Lettura: gli esempi di sezione nella descrizione di `cerca_luoghi` hanno risolto la causa principale di T3
+(sezione «attrazioni»): ora la richiesta composta usa due strumenti su tre e cita solo fonti vere. Il problema
+rimasto in comune a T3 e T5 è che il modello afferma la vicinanza senza chiamare `distanza`. Va ricordato che
+i risultati variano da un'esecuzione all'altra (T5 era ✅ nella terza): servirebbero più ripetizioni per caso
+per numeri solidi.
+
+Correzioni proposte (da approvare, ognuna con test):
+- **A. Marcatori tra parentesi quadre di sole lettere** (`[meteo]`): estendere la rimozione ai marcatori di
+  una sola parola senza spazi né numeri? Rischio: togliere testo legittimo tra parentesi quadre. Alternativa:
+  lasciarlo come limite dichiarato.
+- **B. `distanza` per la «località nelle vicinanze»**: rafforzare nel prompt la regola «prima di dire che un
+  luogo è vicino chiama `distanza`», con un esempio di sequenza (cerca_luoghi → distanza → meteo).
+- **C. Ripetizioni**: opzione `--ripetizioni N` nello script di valutazione per misurare la variabilità
+  (es. 3 esecuzioni per caso, tasso di successo).
