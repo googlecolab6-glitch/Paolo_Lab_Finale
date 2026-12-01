@@ -5,8 +5,8 @@
 > Aggiornarlo a ogni passo importante. Lo stato generale del gruppo è in `docs/HANDOFF.md`.
 
 **Ultimo aggiornamento:** 2026-12-01
-**Branch:** `feature_app_lavoro` nel worktree `.claude/worktrees/app` (da portare in `feature_app`).
-**Fase:** Task 1–7 del piano completati (contratti, agente finto, database, client, API, interfaccia web, Docker Compose di fase 1: `docker compose up` avvia web + agente finto, verificato con persistenza dopo riavvio e dopo `down`+`up`). Il push è bloccato da GitHub (403).
+**Branch:** `feature_app` (il worktree di lavoro è stato chiuso; il branch esiste solo in locale).
+**Fase:** Task 1–7 del piano completati (contratti, agente finto, database, client, API, interfaccia web, Docker Compose di fase 1: `docker compose up` avvia web + agente finto). Lista «Verifica manuale» del README eseguita nel browser il 2026-12-01 con l'agente finto: tutto superato (dettagli in § Verifica manuale). Il push è ancora bloccato da GitHub (403, ultimo tentativo 2026-12-01).
 **Codice scritto:** `contratti/` (modelli, esempi, agente finto) e `app/` (FastAPI, SQLite, interfaccia), con test.
 **Consegna:** 16 dicembre 2026.
 
@@ -56,10 +56,31 @@ Punti chiave del contratto 2 (dettagli in `docs/contratti.md`):
 - `docs/HANDOFF.md` segnala un push rifiutato (403) da un altro PC: verificare i permessi prima di pushare `feature_app`.
 
 ## Stato del piano
-Design approvato (`docs/superpowers/specs/2026-12-01-applicazione-design.md`), piano scritto, Task 1–7 completati,
+Design approvato (`docs/superpowers/specs/2026-12-01-applicazione-design.md`), piano scritto, Task 1–7 completati e verificati nel browser,
 Task 8 (integrazione con gli altri ruoli) in attesa del merge.
 
+## Verifica manuale (2026-12-01, `docker compose up --build`, agente finto, Chrome)
+Tutti i punti della lista del README superati:
+- requisiti 1–7 dell'interfaccia: elenco dalla più recente con voce aperta evidenziata, messaggi distinguibili,
+  indicatore «L'assistente sta rispondendo…» con invio bloccato, fonti, pannello strumenti, Invio e pulsante;
+- tabella Markdown resa; fonte `[1]` con link a Wikivoyage funzionante (HTTP 200);
+- messaggio con «meteo» → pannello con `meteo` in errore («Open-Meteo non ha risposto entro 10 s.») e
+  «Citazioni scartate dal controllo: 1»;
+- messaggio con «errore» → avviso «LM Studio non risponde all'indirizzo configurato.», Invio di nuovo attivo;
+- `docker compose stop agente_finto` → avviso «non raggiungibile», pagina usabile;
+- XSS: `<img src=x onerror=...>` e `<script>` nell'esempio → DOMPurify li neutralizza, nessun alert (esempio ripristinato);
+- persistenza: conversazioni presenti dopo `docker compose restart` e dopo `down` + `up --build`;
+- nessun errore nella console del browser; `pytest contratti/tests app/tests` → 50 passati.
+
+Nota: con l'agente spento l'avviso arriva dopo alcuni secondi (non misurato con precisione), probabilmente il tempo
+della risoluzione del nome del container fermato nel DNS di Docker, non un problema dell'app. Durante la demo
+non spaventarsi se l'indicatore di attesa resta qualche secondo.
+
 ## Prossimo passo
-1. Mandare `docs/contratti.md` ai colleghi (in particolare al collega 1) per la conferma del contratto 2.
-2. Controllo nel browser con la lista «Verifica manuale» del README (la parte API/Docker è già verificata).
-3. Task 8 (integrazione: qdrant, mcp, agente, ingestion nel compose; agente finto in profilo) dopo il merge dei colleghi.
+1. **Push**: il proprietario del repo (`googlecolab6-glitch`) deve aggiungere come collaboratore l'account GitHub
+   di questo PC (`simonetamagno25-blip`); poi `git push -u origin feature_app`.
+2. Mandare `docs/contratti.md` ai colleghi (in particolare al collega 1) per la conferma del contratto 2.
+3. Task 8 (integrazione: qdrant, mcp, agente, ingestion nel compose; agente finto in profilo) dopo il merge dei
+   colleghi. Al 2026-12-01 non è ancora possibile: su `origin` c'è solo `feature_rag`, senza Dockerfile, senza
+   indice/embedding e senza server MCP; l'agente (collega 1) non ha ancora un branch.
+4. Dopo il Task 8: ripetere la lista «Verifica manuale» del README con l'agente reale e LM Studio.

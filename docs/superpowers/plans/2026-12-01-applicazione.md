@@ -87,7 +87,7 @@ Test: `python -m pytest contratti/tests` e `python -m pytest app/tests`.
 - `pyproject.toml`: nome `contratti_fvg`, `requires-python = ">=3.12"`, dipendenza `pydantic`; extra
   `finto = [fastapi, uvicorn]`, `test = [pytest, httpx]`; layout `src/` come `rag/`.
 
-- [ ] **Passo 1: test che falliscono** in `contratti/tests/test_modelli.py`:
+- [x] **Passo 1: test che falliscono** in `contratti/tests/test_modelli.py`:
 
 ```python
 import pytest
@@ -138,13 +138,13 @@ def test_risposta_di_errore():
     assert r.errore.codice == "timeout_agente" and r.errore.messaggio == "Troppo lento"
 ```
 
-- [ ] **Passo 2:** `python -m pytest contratti/tests -v` → FAIL (`ModuleNotFoundError: contratti_fvg`).
-- [ ] **Passo 3:** crea `pyproject.toml`, i modelli, `carica_esempio` e i 4 JSON copiando **alla lettera** gli
+- [x] **Passo 2:** `python -m pytest contratti/tests -v` → FAIL (`ModuleNotFoundError: contratti_fvg`).
+- [x] **Passo 3:** crea `pyproject.toml`, i modelli, `carica_esempio` e i 4 JSON copiando **alla lettera** gli
   esempi di `docs/contratti.md` (richiesta; turno riuscito; errore di uno strumento; turno fallito). Installa con
   `pip install -e "./contratti[finto,test]"` e fissa nel `pyproject.toml` le versioni esatte installate
   (`pip show`). Docstring di modulo in `modelli.py` che rimanda a `docs/contratti.md`.
-- [ ] **Passo 4:** `python -m pytest contratti/tests -v` → tutti PASS.
-- [ ] **Passo 5: commit** `git add .gitignore contratti && git commit -m "Aggiunge i modelli e gli esempi del contratto 2"`
+- [x] **Passo 4:** `python -m pytest contratti/tests -v` → tutti PASS.
+- [x] **Passo 5: commit** `git add .gitignore contratti && git commit -m "Aggiunge i modelli e gli esempi del contratto 2"`
 
 ### Task 2: Agente finto e test di contratto HTTP
 
@@ -162,19 +162,19 @@ def test_risposta_di_errore():
 - Immagine: `python:3.12-slim`, build con `context: .`, `pip install "./contratti[finto]"`, ascolta su
   `0.0.0.0:8001` (`uvicorn contratti_fvg.agente_finto:app`).
 
-- [ ] **Passo 1: test che falliscono** (`fastapi.testclient.TestClient(app)`):
+- [x] **Passo 1: test che falliscono** (`fastapi.testclient.TestClient(app)`):
   `test_health_risponde_ok` (200, `{"stato": "ok"}`);
   `test_chat_restituisce_turno_riuscito` (messaggio «Cosa vedere a Cividale?» → `RispostaChat.model_validate(...)`
   ok, `errore is None`, `fonti[0].id == "Cividale_del_Friuli#Cosa_vedere#3"`);
   `test_chat_con_meteo_restituisce_errore_di_strumento` (`strumenti[0].esito == "errore"`, `errore is None`);
   `test_chat_con_errore_restituisce_turno_fallito` (`errore.codice == "modello_non_raggiungibile"`, status 200);
   `test_richiesta_non_valida_riceve_422` (corpo `{"messaggio": "   "}` → 422).
-- [ ] **Passo 2:** `python -m pytest contratti/tests/test_agente_finto.py -v` → FAIL (modulo mancante).
-- [ ] **Passo 3:** scrivi `agente_finto.py` (commento in testa: «finto, solo per sviluppo e test; non è l'agente»),
+- [x] **Passo 2:** `python -m pytest contratti/tests/test_agente_finto.py -v` → FAIL (modulo mancante).
+- [x] **Passo 3:** scrivi `agente_finto.py` (commento in testa: «finto, solo per sviluppo e test; non è l'agente»),
   `Dockerfile`, `.dockerignore`.
-- [ ] **Passo 4:** `python -m pytest contratti/tests -v` → PASS; `docker build -f contratti/Dockerfile -t agente_finto .`
+- [x] **Passo 4:** `python -m pytest contratti/tests -v` → PASS; `docker build -f contratti/Dockerfile -t agente_finto .`
   → build riuscita.
-- [ ] **Passo 5: commit** `git commit -m "Aggiunge l'agente finto del contratto 2"`
+- [x] **Passo 5: commit** `git commit -m "Aggiunge l'agente finto del contratto 2"`
 
 > **Punto di sincronizzazione (non è codice).** Mandare al gruppo `docs/contratti.md` + `contratti/` e chiedere
 > conferma (soprattutto al collega 1: cronologia solo testo, revisore che numera `[n]`, `/health` indipendente da
@@ -218,7 +218,7 @@ def test_risposta_di_errore():
       `testo = risposta.errore.messaggio`, colonne JSON `NULL`; aggiorna `aggiornata_il`
   - Date: `datetime.now(timezone.utc).isoformat()`.
 
-- [ ] **Passo 1: test che falliscono** in `app/tests/test_db.py`:
+- [x] **Passo 1: test che falliscono** in `app/tests/test_db.py`:
   - `test_inizializza_crea_la_cartella_mancante` (la cartella `sotto/` esiste dopo la fixture)
   - `test_nuova_conversazione_ha_titolo_iniziale_e_nessun_messaggio`
   - `test_titolo_dal_primo_messaggio` – `titolo_da_messaggio("  Cosa   vedere a Cividale?  ") == "Cosa vedere a Cividale?"`;
@@ -232,10 +232,10 @@ def test_risposta_di_errore():
   - `test_cronologia_limitata_agli_ultimi_n` – 25 messaggi, `max_messaggi=20` → i 20 più recenti, il primo è il n. 6
   - `test_dati_presenti_dopo_riapertura` – nuova chiamata a `inizializza` sullo stesso file non cancella nulla
   - `test_conversazione_inesistente` – `leggi_conversazione(p, "no") is None`
-- [ ] **Passo 2:** `pip install -e "./app[test]"`; `python -m pytest app/tests -v` → FAIL (import).
-- [ ] **Passo 3:** implementa `config.py`, `schemi.py`, `db.py` con le firme sopra.
-- [ ] **Passo 4:** `python -m pytest app/tests -v` → PASS.
-- [ ] **Passo 5: commit** `git commit -m "Aggiunge configurazione e database delle conversazioni"`
+- [x] **Passo 2:** `pip install -e "./app[test]"`; `python -m pytest app/tests -v` → FAIL (import).
+- [x] **Passo 3:** implementa `config.py`, `schemi.py`, `db.py` con le firme sopra.
+- [x] **Passo 4:** `python -m pytest app/tests -v` → PASS.
+- [x] **Passo 5: commit** `git commit -m "Aggiunge configurazione e database delle conversazioni"`
 
 ### Task 4: Client dell'agente
 
@@ -256,7 +256,7 @@ def test_risposta_di_errore():
     `errore` valorizzato). Ogni guasto si registra con `logging.warning` (motivo tecnico nei log, frase
     semplice al turista).
 
-- [ ] **Passo 1: test che falliscono**, ognuno con un `httpx.MockTransport(gestore)`:
+- [x] **Passo 1: test che falliscono**, ognuno con un `httpx.MockTransport(gestore)`:
   - `test_turno_riuscito_restituito_com_e` (gestore risponde `carica_esempio("risposta_riuscita")`; controlla
     anche che il corpo ricevuto sia la richiesta e il percorso `/chat`)
   - `test_errore_dell_agente_inoltrato` (esempio `risposta_turno_fallito` → `codice == "modello_non_raggiungibile"`)
@@ -266,10 +266,10 @@ def test_risposta_di_errore():
   - `test_timeout` (solleva `httpx.ReadTimeout("x")` → `timeout_agente`, `MESSAGGIO_TIMEOUT`)
   - `test_stato_500_con_html` (`httpx.Response(500, text="<html>")` → `agente_non_raggiungibile`)
   - `test_json_non_conforme` (`200` con `{"risposta": "ciao"}` → `agente_non_raggiungibile`)
-- [ ] **Passo 2:** `python -m pytest app/tests/test_client_agente.py -v` → FAIL.
-- [ ] **Passo 3:** implementa `chiedi` come sopra.
-- [ ] **Passo 4:** `python -m pytest app/tests -v` → PASS.
-- [ ] **Passo 5: commit** `git commit -m "Aggiunge il client HTTP dell'agente con gestione degli errori"`
+- [x] **Passo 2:** `python -m pytest app/tests/test_client_agente.py -v` → FAIL.
+- [x] **Passo 3:** implementa `chiedi` come sopra.
+- [x] **Passo 4:** `python -m pytest app/tests -v` → PASS.
+- [x] **Passo 5: commit** `git commit -m "Aggiunge il client HTTP dell'agente con gestione degli errori"`
 
 ### Task 5: API delle conversazioni
 
@@ -288,7 +288,7 @@ def test_risposta_di_errore():
   `POST /api/conversazioni/{id}/messaggi` (body `NuovoMessaggio`, risposta `RispostaChat`; flusso in 6 passi della
   spec § 6: cronologia letta **prima** di salvare il messaggio dell'utente). Endpoint `def` sincroni.
 
-- [ ] **Passo 1: test che falliscono** con `TestClient(crea_app(Impostazioni(agente_url="http://agente", agente_timeout_s=5, cronologia_max_messaggi=20, db_percorso=tmp_path/"c.db"), transport=MockTransport(...)))`.
+- [x] **Passo 1: test che falliscono** con `TestClient(crea_app(Impostazioni(agente_url="http://agente", agente_timeout_s=5, cronologia_max_messaggi=20, db_percorso=tmp_path/"c.db"), transport=MockTransport(...)))`.
   Il gestore finto registra in una lista i corpi ricevuti:
   - `test_health`
   - `test_crea_e_elenca_conversazioni` (201; titolo `"Nuova conversazione"`; elenco con 1 elemento)
@@ -303,10 +303,10 @@ def test_risposta_di_errore():
   - `test_messaggio_di_soli_spazi_422` – `{"messaggio": "   "}` → 422, nessun messaggio salvato, agente non chiamato
   - `test_conversazione_inesistente_404` – GET e POST messaggi su `"inesistente"` → 404, agente non chiamato
   - `test_pagina_principale` – `GET /` → 200, `text/html`
-- [ ] **Passo 2:** `python -m pytest app/tests/test_api.py -v` → FAIL.
-- [ ] **Passo 3:** implementa `crea_app`.
-- [ ] **Passo 4:** `python -m pytest app/tests -v` → PASS.
-- [ ] **Passo 5: commit** `git commit -m "Aggiunge l'API delle conversazioni"`
+- [x] **Passo 2:** `python -m pytest app/tests/test_api.py -v` → FAIL.
+- [x] **Passo 3:** implementa `crea_app`.
+- [x] **Passo 4:** `python -m pytest app/tests -v` → PASS.
+- [x] **Passo 5: commit** `git commit -m "Aggiunge l'API delle conversazioni"`
 
 ### Task 6: Interfaccia web
 
@@ -332,13 +332,13 @@ def test_risposta_di_errore():
   Librerie scaricate una volta da `https://cdn.jsdelivr.net/npm/marked@<versione>/marked.min.js` e
   `https://cdn.jsdelivr.net/npm/dompurify@<versione>/dist/purify.min.js` (ultima stabile) e committate.
 
-- [ ] **Passo 1: test che falliscono** in `test_api.py`: `test_pagina_contiene_attribuzione_e_pulsante` (`GET /`
+- [x] **Passo 1: test che falliscono** in `test_api.py`: `test_pagina_contiene_attribuzione_e_pulsante` (`GET /`
   contiene `"Nuova conversazione"` e `"CC BY-SA"`); `test_librerie_servite` (`/static/vendor/marked.min.js`,
   `/static/vendor/purify.min.js`, `/static/app.js`, `/static/stile.css` → 200).
-- [ ] **Passo 2:** `python -m pytest app/tests -v` → FAIL.
-- [ ] **Passo 3:** scrivi pagina, script, stile; scarica le librerie.
-- [ ] **Passo 4:** `python -m pytest app/tests -v` → PASS.
-- [ ] **Passo 5: controllo manuale** con l'agente finto in locale:
+- [x] **Passo 2:** `python -m pytest app/tests -v` → FAIL.
+- [x] **Passo 3:** scrivi pagina, script, stile; scarica le librerie.
+- [x] **Passo 4:** `python -m pytest app/tests -v` → PASS.
+- [x] **Passo 5: controllo manuale** con l'agente finto in locale:
   `uvicorn contratti_fvg.agente_finto:app --port 8001` e, in un altro terminale,
   `AGENTE_URL=http://localhost:8001 DB_PERCORSO=dati/conversazioni.db uvicorn --factory app_fvg.principale:crea_app --port 8000`.
   Su `http://localhost:8000` verificare: requisiti 1–7 della traccia; tabella Markdown resa; fonti con link;
@@ -346,7 +346,7 @@ def test_risposta_di_errore():
   riabilitato; agente finto fermato → avviso «non raggiungibile», pagina usabile; Review Focus 5: inserire
   temporaneamente in un esempio `<img src=x onerror="alert(1)">` → nessun alert (poi ripristinare l'esempio).
   Annotare l'esito nel messaggio di commit o nell'handoff.
-- [ ] **Passo 6: commit** `git commit -m "Aggiunge l'interfaccia web"`
+- [x] **Passo 6: commit** `git commit -m "Aggiunge l'interfaccia web"`
 
 ### Task 7: Docker Compose (fase 1), README e comandi
 
@@ -372,15 +372,15 @@ def test_risposta_di_errore():
   - README: «Contratti tra componenti» = sintesi del contratto 2 + rimando a `docs/contratti.md` (bozza da mandare
     ai colleghi); «Verifica manuale» = la lista del Task 6 passo 5 + persistenza dopo riavvio.
 
-- [ ] **Passo 1: verifica che fallisce:** `docker compose config` → errore (file mancante).
-- [ ] **Passo 2:** scrivi Dockerfile, compose, `.env.example`.
-- [ ] **Passo 3: verifica:** `docker compose up --build -d`, poi `docker compose ps` → `web` e `agente_finto`
+- [x] **Passo 1: verifica che fallisce:** `docker compose config` → errore (file mancante).
+- [x] **Passo 2:** scrivi Dockerfile, compose, `.env.example`.
+- [x] **Passo 3: verifica:** `docker compose up --build -d`, poi `docker compose ps` → `web` e `agente_finto`
   `healthy`; su `http://localhost:8000` un turno con l'agente finto funziona.
-- [ ] **Passo 4: persistenza:** `docker compose restart` (e poi `docker compose down` + `up`, senza `-v`) → la
+- [x] **Passo 4: persistenza:** `docker compose restart` (e poi `docker compose down` + `up`, senza `-v`) → la
   conversazione c'è ancora. `docker compose stop agente_finto` → messaggio d'errore in pagina, pagina usabile.
-- [ ] **Passo 5:** aggiorna README, `CLAUDE.md` (comandi di test, avvio, agente finto) e handoff.
-- [ ] **Passo 6:** `python -m pytest contratti/tests app/tests` → tutto PASS.
-- [ ] **Passo 7: commit** `git commit -m "Aggiunge Docker Compose dell'applicazione e documentazione"`
+- [x] **Passo 5:** aggiorna README, `CLAUDE.md` (comandi di test, avvio, agente finto) e handoff.
+- [x] **Passo 6:** `python -m pytest contratti/tests app/tests` → tutto PASS.
+- [x] **Passo 7: commit** `git commit -m "Aggiunge Docker Compose dell'applicazione e documentazione"`
 
 ### Task 8: Integrazione dopo il merge dei colleghi (fase 2)
 
