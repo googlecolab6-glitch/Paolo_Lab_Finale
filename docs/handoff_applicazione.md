@@ -5,8 +5,8 @@
 > Aggiornarlo a ogni passo importante. Lo stato generale del gruppo è in `docs/HANDOFF.md`.
 
 **Ultimo aggiornamento:** 2026-12-01
-**Branch:** `feature_app` (il worktree di lavoro è stato chiuso; il branch esiste solo in locale).
-**Fase:** Task 1–7 del piano completati (contratti, agente finto, database, client, API, interfaccia web, Docker Compose di fase 1: `docker compose up` avvia web + agente finto). Lista «Verifica manuale» del README eseguita nel browser il 2026-12-01 con l'agente finto: tutto superato (dettagli in § Verifica manuale). Il push è ancora bloccato da GitHub (403, ultimo tentativo 2026-12-01).
+**Branch:** `feature_app` (il worktree di lavoro è stato chiuso; pubblicato su `origin/feature_app`).
+**Fase:** Task 1–7 del piano completati (contratti, agente finto, database, client, API, interfaccia web, Docker Compose di fase 1: `docker compose up` avvia web + agente finto). Lista «Verifica manuale» del README eseguita nel browser il 2026-12-01 con l'agente finto: tutto superato (dettagli in § Verifica manuale).
 **Codice scritto:** `contratti/` (modelli, esempi, agente finto) e `app/` (FastAPI, SQLite, interfaccia), con test.
 **Consegna:** 16 dicembre 2026.
 
@@ -53,7 +53,8 @@ Punti chiave del contratto 2 (dettagli in `docs/contratti.md`):
 - **Stack di gruppo** su `main` (`docs/HANDOFF.md`): ancora "proposta"; la parte Applicazione la adotta.
 - **Due `CLAUDE.md` diversi**: quello di gruppo su `main` e quello del collega 2 su `feature_rag` (scritto per il suo
   ruolo). Al momento del merge vanno riconciliati, non sovrascritti.
-- `docs/HANDOFF.md` segnala un push rifiutato (403) da un altro PC: verificare i permessi prima di pushare `feature_app`.
+- Permessi GitHub: il 2026-12-01 `simonetamagno25-blip` è stato aggiunto come collaboratore e `feature_app` è stato
+  pubblicato. `docs/HANDOFF.md` segnala lo stesso 403 per `GiacomoCapone`: anche lui va invitato dal proprietario.
 
 ## Stato del piano
 Design approvato (`docs/superpowers/specs/2026-12-01-applicazione-design.md`), piano scritto, Task 1–7 completati e verificati nel browser,
@@ -77,10 +78,8 @@ della risoluzione del nome del container fermato nel DNS di Docker, non un probl
 non spaventarsi se l'indicatore di attesa resta qualche secondo.
 
 ## Prossimo passo
-1. **Push**: il proprietario del repo (`googlecolab6-glitch`) deve aggiungere come collaboratore l'account GitHub
-   di questo PC (`simonetamagno25-blip`); poi `git push -u origin feature_app`.
-2. Mandare `docs/contratti.md` ai colleghi (in particolare al collega 1) per la conferma del contratto 2.
-3. Task 8 (integrazione: qdrant, mcp, agente, ingestion nel compose; agente finto in profilo) dopo il merge dei
+1. Mandare `docs/contratti.md` ai colleghi (in particolare al collega 1) per la conferma del contratto 2.
+2. Task 8 (integrazione: qdrant, mcp, agente, ingestion nel compose; agente finto in profilo) dopo il merge dei
    colleghi. Al 2026-12-01 non è ancora possibile: su `origin` c'è solo `feature_rag`, senza Dockerfile, senza
    indice/embedding e senza server MCP; l'agente (collega 1) non ha ancora un branch.
-4. Dopo il Task 8: ripetere la lista «Verifica manuale» del README con l'agente reale e LM Studio.
+3. Dopo il Task 8: ripetere la lista «Verifica manuale» del README con l'agente reale e LM Studio.
