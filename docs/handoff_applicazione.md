@@ -5,9 +5,9 @@
 > Aggiornarlo a ogni passo importante. Lo stato generale del gruppo è in `docs/HANDOFF.md`.
 
 **Ultimo aggiornamento:** 2026-12-01
-**Branch:** `feature_app` (creato da `main` @ `9f0eab2`). Nessun commit ancora: commit e push solo su conferma.
-**Fase:** design doc **approvato** il 2026-12-01 (`docs/superpowers/specs/2026-12-01-applicazione-design.md`); piano scritto (`docs/superpowers/plans/2026-12-01-applicazione.md`), in revisione dall'utente.
-**Codice scritto:** nessuno (regola: niente codice prima dell'approvazione del design doc).
+**Branch:** `feature_app_lavoro` nel worktree `.claude/worktrees/app` (da portare in `feature_app`).
+**Fase:** Task 1–7 del piano completati (contratti, agente finto, database, client, API, interfaccia web, Docker Compose di fase 1: `docker compose up` avvia web + agente finto, verificato con persistenza dopo riavvio e dopo `down`+`up`). Il push è bloccato da GitHub (403).
+**Codice scritto:** `contratti/` (modelli, esempi, agente finto) e `app/` (FastAPI, SQLite, interfaccia), con test.
 **Consegna:** 16 dicembre 2026.
 
 ## Documenti da leggere
@@ -63,4 +63,6 @@ Punti chiave del contratto 2 (dettagli in `docs/contratti.md`):
 4. Design doc in `docs/superpowers/specs/2026-11-30-applicazione-design.md`, da approvare prima del codice.
 
 ## Prossimo passo
-Revisione del piano da parte dell'utente, poi esecuzione con subagent-driven-development dal Task 1 (`contratti/`), in un worktree.
+1. Mandare `docs/contratti.md` ai colleghi (in particolare al collega 1) per la conferma del contratto 2.
+2. Controllo nel browser con la lista «Verifica manuale» del README (la parte API/Docker è già verificata).
+3. Task 8 (integrazione: qdrant, mcp, agente, ingestion nel compose; agente finto in profilo) dopo il merge dei colleghi.

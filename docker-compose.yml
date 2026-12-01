@@ -1,0 +1,38 @@
+# Fase 1 (branch feature_app_lavoro): solo interfaccia web + agente finto.
+# Dopo il merge con gli altri ruoli si aggiungono qdrant, mcp, agente, ingestion.
+services:
+  web:
+    build:
+      context: .
+      dockerfile: app/Dockerfile
+    ports:
+      - "8000:8000"
+    volumes:
+      - conversazioni:/dati
+    # Niente env_file: senza .env valgono questi default, così parte anche su una macchina pulita.
+    # Nella fase 1 l'agente è quello finto; dopo il merge il default diventa http://agente:8001.
+    environment:
+      AGENTE_URL: ${AGENTE_URL:-http://agente_finto:8001}
+      AGENTE_TIMEOUT_S: ${AGENTE_TIMEOUT_S:-120}
+      CRONOLOGIA_MAX_MESSAGGI: ${CRONOLOGIA_MAX_MESSAGGI:-20}
+      DB_PERCORSO: /dati/conversazioni.db
+    # Nessun depends_on: con l'agente spento la pagina deve aprirsi lo stesso e mostrare l'errore.
+    # Le immagini slim non hanno curl: l'healthcheck usa Python.
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  agente_finto:
+    build:
+      context: .
+      dockerfile: contratti/Dockerfile
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8001/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  conversazioni:

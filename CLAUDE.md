@@ -49,4 +49,24 @@ Ogni ruolo lavora nella propria cartella; il codice condiviso è solo quello dei
 - Lo script di valutazione end-to-end gira invece contro LM Studio reale.
 
 ## Comandi
-<!-- Da compilare quando lo stack è definito (test, ingestion, avvio). -->
+Dalla radice del repository (su Windows con Git Bash: `.venv/Scripts/python` al posto di `python`).
+
+```bash
+# ambiente virtuale (una volta)
+python -m venv .venv && source .venv/Scripts/activate      # Linux/macOS: .venv/bin/activate
+pip install -e "./contratti[finto,test]" -e "./app[test]"
+
+# test (senza rete né LM Studio)
+python -m pytest contratti/tests
+python -m pytest app/tests
+
+# tutto in Docker (fase 1: interfaccia + agente finto) -> http://localhost:8000
+docker compose up --build
+docker compose down            # senza -v, altrimenti si cancella il volume delle conversazioni
+
+# senza Docker: agente finto e app in due terminali
+uvicorn contratti_fvg.agente_finto:app --port 8001
+AGENTE_URL=http://localhost:8001 DB_PERCORSO=dati/conversazioni.db uvicorn --factory app_fvg.principale:crea_app --port 8000
+```
+
+Ingestion, agente reale e valutazione end-to-end: da aggiungere dopo il merge con gli altri ruoli.

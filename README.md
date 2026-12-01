@@ -52,21 +52,40 @@ Esempio di richiesta che il sistema deve gestire end-to-end:
 - [LM Studio](https://lmstudio.ai/) in esecuzione sull'host con il server locale attivo e un modello che
   supporta il tool calling (es. Qwen3 8B). È l'unico prerequisito esterno.
 
-## Configurazione *(da completare)*
+## Configurazione
 
-Copiare `.env.example` in `.env` e adattare i valori (indirizzo di LM Studio, nome del modello,
-numero massimo di iterazioni dell'agente, ...).
+Il file `.env` è **facoltativo**: senza, valgono i default del compose e tutto parte su una macchina pulita.
+Per cambiare un valore, copiare `.env.example` in `.env` e modificarlo.
+
+| Variabile | Default | Uso |
+|---|---|---|
+| `AGENTE_URL` | `http://agente_finto:8001` (fase 1; dopo il merge `http://agente:8001`) | indirizzo del servizio agente |
+| `AGENTE_TIMEOUT_S` | `120` | secondi di attesa della risposta dell'agente |
+| `CRONOLOGIA_MAX_MESSAGGI` | `20` | messaggi di cronologia inviati all'agente a ogni turno |
+| `DB_PERCORSO` | `/dati/conversazioni.db` | file SQLite (nel compose è fissato sul volume `conversazioni`) |
+
+Le variabili degli altri ruoli (indirizzo di LM Studio, modello, iterazioni dell'agente, ...) si aggiungeranno
+dopo il merge.
 
 ## Ingestion dei documenti *(da completare)*
 
 Comando separato che scarica (o rilegge dalla copia salvata, anche senza rete) le pagine Wikivoyage,
 le ripulisce, le divide in chunk per sezione e le indicizza.
 
-## Avvio *(da completare)*
+## Avvio
 
 ```
-docker compose up
+docker compose up --build
 ```
+
+Poi aprire <http://localhost:8000>.
+
+> **Stato su questo branch (fase 1):** `docker compose up` avvia l'interfaccia web con l'**agente FINTO**
+> (`agente_finto`, risposte d'esempio del contratto 2), senza LM Studio, senza indice e senza rete.
+> Il sistema completo (qdrant, server MCP, agente reale, ingestion) arriva dopo il merge con gli altri ruoli.
+
+Le conversazioni sono salvate in un volume Docker (`conversazioni`) e sopravvivono a `docker compose restart` e a
+`docker compose down` + `up`. `docker compose down -v` invece le cancella.
 
 ## Test e valutazione *(da completare)*
 
@@ -100,13 +119,43 @@ Pagine di Wikivoyage in italiano verificate tramite API il 2026-11-24 (esistono 
 21. Udine
 22. Venzone
 
-## Contratti tra i componenti *(da completare)*
+## Contratti tra componenti
 
-Descritti in `docs/contratti.md` (con esempi JSON di successo ed errore) e riportati qui una volta approvati:
+Descritti in [`docs/contratti.md`](docs/contratti.md) (con esempi JSON di successo ed errore):
 
 - **Contratto 1:** risultati di `cerca_luoghi` (documenti e retrieval → agente), con formato di errore unico
   per tutti gli strumenti.
-- **Contratto 2:** messaggi tra interfaccia e agente.
+- **Contratto 2** *(bozza del ruolo Applicazione, da confermare con gli altri ruoli)*: messaggi tra interfaccia
+  e agente. L'agente è un servizio HTTP **senza memoria**: `POST /chat` e `GET /health`.
+  - Richiesta: `id_conversazione`, `messaggio`, `cronologia` (solo testo, ultimi `CRONOLOGIA_MAX_MESSAGGI`).
+  - Risposta (sempre HTTP 200): `risposta` in Markdown con marcatori `[n]`, `fonti` verificate
+    (`numero`, `id`, `documento`, `sezione`, `url`), `strumenti` (`nome`, `argomenti`, `esito`, `errore`,
+    `durata_ms`), `citazioni_scartate`, `errore` (`null` oppure `{codice, messaggio}`).
+  - Codici di errore: `modello_non_raggiungibile`, `errore_interno` (agente); `agente_non_raggiungibile`,
+    `timeout_agente` (applicazione).
+
+Un contratto cambia solo con una modifica esplicita segnalata al gruppo.
+
+## Verifica manuale
+
+Lista di controllo da eseguire prima della consegna, con `docker compose up --build` e <http://localhost:8000>
+(su questo branch con l'agente finto; dopo il merge con l'agente reale):
+
+- [ ] Requisiti dell'interfaccia 1–7 della traccia: elenco conversazioni dalla più recente con titolo e voce
+  aperta evidenziata; messaggi utente e agente distinguibili; indicatore di attesa e invio bloccato durante
+  l'elaborazione; fonti sotto la risposta; pannello «Strumenti utilizzati»; campo di testo con pulsante Invia e
+  tasto Invio.
+- [ ] La risposta di esempio mostra la **tabella Markdown** resa come tabella.
+- [ ] Le **fonti** sotto la risposta hanno documento, sezione e link funzionante.
+- [ ] Il pannello **«Strumenti utilizzati»** si espande e mostra argomenti, esito e durata; con un messaggio che
+  contiene «meteo» compare l'errore dello strumento `meteo`.
+- [ ] Un messaggio che contiene «errore» mostra un avviso nella conversazione e il pulsante Invia torna attivo.
+- [ ] `docker compose stop agente_finto`, poi un nuovo messaggio: avviso «non raggiungibile» e pagina ancora
+  utilizzabile (`docker compose start agente_finto` per ripristinare).
+- [ ] Sicurezza (XSS): inserire temporaneamente in un esempio dell'agente finto `<img src=x onerror="alert(1)">`
+  nella risposta: nessun alert; poi ripristinare l'esempio.
+- [ ] Persistenza: dopo `docker compose restart` e dopo `docker compose down` + `docker compose up` (senza `-v`)
+  le conversazioni e i messaggi sono ancora presenti.
 
 ## Fonti e licenza dei contenuti
 
@@ -114,3 +163,4 @@ I testi delle località provengono da **[Wikivoyage in italiano](https://it.wiki
 distribuiti con licenza **[Creative Commons Attribuzione – Condividi allo stesso modo (CC BY-SA)](https://creativecommons.org/licenses/by-sa/4.0/deed.it)**.
 Ogni risposta che usa questi contenuti cita la pagina e la sezione di provenienza con il link.
 Previsioni meteo e geocoding: [Open-Meteo](https://open-meteo.com/).
+L'attribuzione a Wikivoyage (CC BY-SA) è mostrata anche nel piè di pagina dell'interfaccia web.
