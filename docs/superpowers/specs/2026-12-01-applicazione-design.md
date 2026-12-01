@@ -132,8 +132,8 @@ Regole:
 - `aggiornata_il` si aggiorna a ogni messaggio salvato; l'elenco è ordinato per `aggiornata_il` decrescente.
 - Le colonne JSON contengono gli oggetti del contratto 2 (`model_dump` dei modelli Pydantic) e si rileggono
   validandoli con gli stessi modelli.
-- Messaggio di tipo `errore`: `testo` = `errore.messaggio` del contratto 2; il codice si mostra nell'interfaccia
-  solo al momento, non si salva (scelta del costruttore, vedi § 11).
+- Messaggio di tipo `errore`: `testo` = `errore.messaggio` del contratto 2; il codice non si salva e non si
+  mostra: l'interfaccia ricarica la conversazione dal server e vede solo il testo (scelta del costruttore, vedi § 11).
 - Una connessione per richiesta (`sqlite3.connect` nel corpo della funzione): niente pool, nessuna concorrenza
   rilevante con un solo utente.
 

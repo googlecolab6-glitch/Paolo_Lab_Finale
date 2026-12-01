@@ -69,4 +69,12 @@ uvicorn contratti_fvg.agente_finto:app --port 8001
 AGENTE_URL=http://localhost:8001 DB_PERCORSO=dati/conversazioni.db uvicorn --factory app_fvg.principale:crea_app --port 8000
 ```
 
+Equivalenti in PowerShell:
+
+```powershell
+.venv\Scripts\Activate.ps1
+$env:AGENTE_URL = "http://localhost:8001"; $env:DB_PERCORSO = "dati/conversazioni.db"
+uvicorn --factory app_fvg.principale:crea_app --port 8000
+```
+
 Ingestion, agente reale e valutazione end-to-end: da aggiungere dopo il merge con gli altri ruoli.

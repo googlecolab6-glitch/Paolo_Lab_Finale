@@ -28,7 +28,7 @@
 | 5 | Database conversazioni | **SQLite su volume, modulo `sqlite3`, due tabelle**: `conversazioni(id uuid, titolo, creata_il, aggiornata_il)` e `messaggi(id, id_conversazione, tipo utente\|assistente\|errore, testo, fonti JSON, strumenti JSON, citazioni_scartate JSON, creato_il)`. Titolo «Nuova conversazione» poi i primi 50 caratteri del primo messaggio; elenco per `aggiornata_il`; messaggio utente salvato prima di chiamare l'agente; date UTC ISO | Fonti e strumenti si leggono/scrivono sempre col messaggio e non si interrogano da soli: JSON validato coi modelli Pydantic del contratto = meno tabelle e niente join. Scartati: schema normalizzato (4 tabelle senza vantaggi), Postgres (container in più) |
 | 6 | Struttura repo e compose | Cartelle `contratti/` (condiviso: modelli Pydantic, esempi, test di contratto), `rag/`, `agente/`, `app/`. Servizi: `qdrant` (volume `qdrant_dati`) → `mcp` (volume `modelli`) → `agente` (porta 8001, `LMSTUDIO_URL=http://host.docker.internal:1234/v1` + `extra_hosts: host-gateway`); `web` (porta 8000, volume `conversazioni`) **non aspetta** l'agente. Build con `context: .` per copiare `contratti/` | Stessa forma di `feature_rag`; `web` indipendente così con agente o LM Studio giù l'interfaccia si apre e mostra l'errore; un'unica definizione dei contratti installata da tutti |
 | 7 | Ingestion nell'avvio | Servizio compose `ingestion` in un **profilo**: `docker compose run --rm ingestion` una volta, poi `docker compose up`. Senza indice `cerca_luoghi` dà `indice_mancante` e l'app resta utilizzabile | Decisione già presa dal ruolo RAG (comando separato) e dalla traccia; l'ingestion automatica in `up` richiederebbe rete e minuti di embedding a ogni primo avvio |
-| 8 | Agente finto | Piccola FastAPI in `contratti/` che restituisce gli esempi JSON del contratto 2; servizio compose `agente_finto` (profilo), si attiva da `.env` con `AGENTE_URL=http://agente_finto:8001`. Nei test automatici dell'app: `httpx.MockTransport`, nessun servizio | L'app usa sempre lo stesso client HTTP (timeout ed errori provati davvero); vive coi contratti come chiede il `CLAUDE.md` e serve anche al collega 1. Scartato: interruttore interno all'app (non prova la parte HTTP) |
+| 8 | Agente finto | Piccola FastAPI in `contratti/` che restituisce gli esempi JSON del contratto 2; servizio compose `agente_finto`: nella fase 1 (branch attuale) è attivo di default; nella fase 2 (dopo il merge) passa al profilo `finto`. Si usa con `AGENTE_URL=http://agente_finto:8001` (da `.env`). Nei test automatici dell'app: `httpx.MockTransport`, nessun servizio | L'app usa sempre lo stesso client HTTP (timeout ed errori provati davvero); vive coi contratti come chiede il `CLAUDE.md` e serve anche al collega 1. Scartato: interruttore interno all'app (non prova la parte HTTP) |
 
 Punti chiave del contratto 2 (dettagli in `docs/contratti.md`):
 - Richiesta: `id_conversazione`, `messaggio`, `cronologia` = lista `{ruolo: utente|assistente, testo}`, **solo testo**,
@@ -55,12 +55,9 @@ Punti chiave del contratto 2 (dettagli in `docs/contratti.md`):
   ruolo). Al momento del merge vanno riconciliati, non sovrascritti.
 - `docs/HANDOFF.md` segnala un push rifiutato (403) da un altro PC: verificare i permessi prima di pushare `feature_app`.
 
-## Cosa produrre alla fine del brainstorming
-1. Aggiornare il `CLAUDE.md` di root (contesto, ruoli, requisiti, decisioni, contratti, regole: italiano, codice
-   semplice, piccoli commit).
-2. Bozza della sezione «Contratti tra componenti» del README da mandare ai colleghi (base: `docs/contratti.md`).
-3. Piano di lavoro fino al 16 dicembre.
-4. Design doc in `docs/superpowers/specs/2026-11-30-applicazione-design.md`, da approvare prima del codice.
+## Stato del piano
+Design approvato (`docs/superpowers/specs/2026-12-01-applicazione-design.md`), piano scritto, Task 1–7 completati,
+Task 8 (integrazione con gli altri ruoli) in attesa del merge.
 
 ## Prossimo passo
 1. Mandare `docs/contratti.md` ai colleghi (in particolare al collega 1) per la conferma del contratto 2.

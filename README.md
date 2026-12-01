@@ -4,8 +4,8 @@ Progetto finale ITS – **Traccia B**. Prototipo di assistente conversazionale c
 organizzare una visita o un fine settimana in Friuli Venezia Giulia: luoghi da visitare, come arrivare,
 dove mangiare, tenendo conto delle previsioni meteo e delle distanze tra località.
 
-> **Stato:** in progettazione. Le sezioni marcate *(da completare)* verranno compilate man mano che il
-> lavoro procede. Lo stato aggiornato è in [`docs/HANDOFF.md`](docs/HANDOFF.md).
+> **Stato:** la parte Applicazione (interfaccia web, conversazioni, Docker Compose) funziona con l'agente
+> finto (fase 1); il resto è in lavorazione. Le sezioni marcate *(da completare)* verranno compilate man mano. Lo stato aggiornato è in [`docs/HANDOFF.md`](docs/HANDOFF.md).
 
 Esempio di richiesta che il sistema deve gestire end-to-end:
 
