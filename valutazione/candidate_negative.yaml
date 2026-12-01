@@ -1,0 +1,69 @@
+# Candidate domande "senza risposta nel corpus" (esito nessun_risultato) — BOZZA 2026-12-01, da approvare.
+# Verifica: esplorazione/verifica_negative.py (nessuna corrispondenza di `parole` nei chunk della località filtrata).
+# `parole`: espressioni regolari (senza maiuscole) che indicherebbero che la risposta c'è.
+
+# --- Sezione assente nella pagina della località ---
+- id: n01
+  domanda: "Ci sono sagre o feste ad Arta Terme?"
+  filtri: {localita: Arta Terme, sezione: Eventi e feste}
+  parole: ["sagr", "fest", "carneval", "palio", "rassegna"]
+- id: n02
+  domanda: "cosa succede a Cervignano d'estate? eventi, concerti..."
+  filtri: {localita: Cervignano del Friuli, sezione: Eventi e feste}
+  parole: ["sagr", "fest", "concert", "rassegna", "manifestazion"]
+- id: n03
+  domanda: "Che feste tradizionali ci sono a Malborghetto-Valbruna?"
+  filtri: {localita: Malborghetto-Valbruna, sezione: Eventi e feste}
+  parole: ["sagr", "fest", "krampus", "carneval", "tradizional"]
+
+# --- Servizio o cosa che nella località non c'è ---
+- id: n04
+  domanda: "noleggio bici elettriche a Venzone"
+  filtri: {localita: Venzone}
+  parole: ["noleggi", "e-bike", '\bbici']
+- id: n05
+  domanda: "C'è una piscina a Sauris dove nuotare?"
+  filtri: {localita: Sauris}
+  parole: ["piscin", "nuot", "balneabil"]
+- id: n06
+  domanda: "Discoteche o locali per ballare a Cividale?"
+  filtri: {localita: Cividale del Friuli}
+  parole: ["discotec", "ballare", "night", "club", "dancing"]
+- id: n07
+  domanda: "lavanderia self service a tolmezzo"
+  filtri: {localita: Tolmezzo}
+  parole: ["lavanderia self", "self.service", "lavaggio", "lavatrici"]
+- id: n08
+  domanda: "Vorrei fare un corso di cucina friulana a San Daniele, magari per imparare a fare il frico. Ci sono scuole o cuochi che organizzano lezioni per turisti?"
+  filtri: {localita: San Daniele del Friuli}
+  parole: ["cors[oi]", "lezion", "scuola di cucina", "cooking"]
+- id: n09
+  domanda: "Where can I rent a kayak or a canoe in Aquileia?"
+  filtri: {localita: Aquileia}
+  parole: ["kayak", "canoa", "canoe", "noleggi"]
+- id: n10
+  domanda: "area di sosta camper a Sappada"
+  filtri: {localita: Sappada}
+  parole: ["camper", "sosta", "roulotte"]
+
+# --- Trabocchetti: cose simili a quelle che esistono altrove nel corpus ---
+- id: n11
+  domanda: "Orari dell'acquario di Gorizia"
+  filtri: {localita: Gorizia}
+  parole: ["acquari"]
+- id: n12
+  domanda: "c'è una funivia a Grado per vedere la laguna dall'alto?"
+  filtri: {localita: Grado (Italia)}
+  parole: ["funivi", "cabinovi", "seggiovi"]
+- id: n13
+  domanda: "spiagge vicino a Tolmezzo per fare il bagno"
+  filtri: {localita: Tolmezzo}
+  parole: ["spiagg", "lido", "balneabil", "bagno"]
+- id: n14
+  domanda: "museo del cioccolato a Udne"
+  filtri: {localita: Udine}
+  parole: ["cioccolat"]
+- id: n15
+  domanda: "Ci sono mercatini di Natale a Lignano Pineta a dicembre?"
+  filtri: {localita: Lignano Pineta}
+  parole: ["natal", "mercatin", "dicembre"]

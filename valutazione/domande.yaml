@@ -755,3 +755,172 @@
     - {localita: Sappada Vecchia}
     - {localita: Sauris}
   note: "Contiene una negazione ('non le solite località sciistiche'): gli embedding tendono a ignorarla e a premiare proprio le località sciistiche."
+
+# --- Domande senza risposta nel corpus (aggiunte e approvate dall'utente il 2026-12-01) ---
+# Verificate con esplorazione/verifica_negative.py (parole chiave assenti in tutti i chunk della località).
+
+- id: q54
+  domanda: "Ci sono sagre o feste ad Arta Terme?"
+  tratti: {lunghezza: corta, dettaglio: basso, contesto: "no", esempi: "no", forma: normale}
+  livello: retrieval
+  caso: quesito privo di evidenze nei documenti
+  filtri: {localita: Arta Terme, sezione: Eventi e feste}
+  esito: nessun_risultato
+  attesi: []
+  accettabili: []
+  note: "La pagina non ha la sezione Eventi e feste: con i filtri il risultato è vuoto prima della soglia (come q45); senza filtri prova la soglia. (candidata n01)"
+
+- id: q55
+  domanda: "cosa succede a Cervignano d'estate? eventi, concerti..."
+  tratti: {lunghezza: corta, dettaglio: basso, contesto: "sì", esempi: "sì", forma: normale}
+  livello: retrieval
+  caso: quesito privo di evidenze nei documenti
+  filtri: {localita: Cervignano del Friuli, sezione: Eventi e feste}
+  esito: nessun_risultato
+  attesi: []
+  accettabili: []
+  note: "Sezione Eventi e feste assente; domanda informale. (candidata n02)"
+
+- id: q56
+  domanda: "Che feste tradizionali ci sono a Malborghetto-Valbruna?"
+  tratti: {lunghezza: corta, dettaglio: basso, contesto: "no", esempi: "no", forma: normale}
+  livello: retrieval
+  caso: quesito privo di evidenze nei documenti
+  filtri: {localita: Malborghetto-Valbruna, sezione: Eventi e feste}
+  esito: nessun_risultato
+  attesi: []
+  accettabili: []
+  note: "Sezione Eventi e feste assente; feste tradizionali (Krampus ecc.) esistono in altre località della Val Canale. (candidata n03)"
+
+- id: q57
+  domanda: "noleggio bici elettriche a Venzone"
+  tratti: {lunghezza: corta, dettaglio: alto, contesto: "no", esempi: "no", forma: normale}
+  livello: retrieval
+  caso: quesito privo di evidenze nei documenti
+  filtri: {localita: Venzone}
+  esito: nessun_risultato
+  attesi: []
+  accettabili: []
+  note: "Nessun noleggio di bici a Venzone; ce ne sono a Lignano e Trieste. (candidata n04)"
+
+- id: q58
+  domanda: "C'è una piscina a Sauris dove nuotare?"
+  tratti: {lunghezza: corta, dettaglio: alto, contesto: "no", esempi: "no", forma: normale}
+  livello: retrieval
+  caso: quesito privo di evidenze nei documenti
+  filtri: {localita: Sauris}
+  esito: nessun_risultato
+  attesi: []
+  accettabili: []
+  note: "Nessuna piscina o balneazione a Sauris. (candidata n05)"
+
+- id: q59
+  domanda: "Discoteche o locali per ballare a Cividale?"
+  tratti: {lunghezza: corta, dettaglio: basso, contesto: "no", esempi: "sì", forma: normale}
+  livello: retrieval
+  caso: quesito privo di evidenze nei documenti
+  filtri: {localita: Cividale del Friuli}
+  esito: nessun_risultato
+  attesi: []
+  accettabili: []
+  note: "Nessun locale da ballo a Cividale; ce ne sono a Lignano. (candidata n06)"
+
+- id: q60
+  domanda: "lavanderia self service a tolmezzo"
+  tratti: {lunghezza: corta, dettaglio: alto, contesto: "no", esempi: "no", forma: normale}
+  livello: retrieval
+  caso: quesito privo di evidenze nei documenti
+  filtri: {localita: Tolmezzo}
+  esito: nessun_risultato
+  attesi: []
+  accettabili: []
+  note: "Nessuna lavanderia self service; 'lavanderia' compare solo come funzione storica di un edificio (Tolmezzo#Cosa_vedere#5). (candidata n07)"
+
+- id: q61
+  domanda: "Vorrei fare un corso di cucina friulana a San Daniele, magari per imparare a fare\
+  \ il frico. Ci sono scuole o cuochi che organizzano lezioni per turisti?"
+  tratti: {lunghezza: lunga, dettaglio: alto, contesto: "sì", esempi: "sì", forma: normale}
+  livello: retrieval
+  caso: quesito privo di evidenze nei documenti
+  filtri: {localita: San Daniele del Friuli}
+  esito: nessun_risultato
+  attesi: []
+  accettabili: []
+  note: "Lunga e con contesto: nessun corso di cucina a San Daniele. (candidata n08)"
+
+- id: q62
+  domanda: "Where can I rent a kayak or a canoe in Aquileia?"
+  tratti: {lunghezza: media, dettaglio: alto, contesto: "no", esempi: "no", forma: inglese}
+  livello: retrieval
+  caso: quesito privo di evidenze nei documenti
+  filtri: {localita: Aquileia}
+  esito: nessun_risultato
+  attesi: []
+  accettabili: []
+  note: "In inglese: nessun noleggio di kayak o canoe ad Aquileia (ce ne sono in laguna e a Lignano). (candidata n09)"
+
+- id: q63
+  domanda: "area di sosta camper a Sappada"
+  tratti: {lunghezza: corta, dettaglio: alto, contesto: "no", esempi: "no", forma: normale}
+  livello: retrieval
+  caso: quesito privo di evidenze nei documenti
+  filtri: {localita: Sappada}
+  esito: nessun_risultato
+  attesi: []
+  accettabili: []
+  note: "Nessuna area camper a Sappada. (candidata n10)"
+
+- id: q64
+  domanda: "Orari dell'acquario di Gorizia"
+  tratti: {lunghezza: corta, dettaglio: alto, contesto: "no", esempi: "no", forma: normale}
+  livello: retrieval
+  caso: quesito privo di evidenze nei documenti
+  filtri: {localita: Gorizia}
+  esito: nessun_risultato
+  attesi: []
+  accettabili: []
+  note: "Nessun acquario in tutto il corpus. (candidata n11)"
+
+- id: q65
+  domanda: "c'è una funivia a Grado per vedere la laguna dall'alto?"
+  tratti: {lunghezza: media, dettaglio: alto, contesto: "sì", esempi: "no", forma: normale}
+  livello: retrieval
+  caso: quesito privo di evidenze nei documenti
+  filtri: {localita: Grado (Italia)}
+  esito: nessun_risultato
+  attesi: []
+  accettabili: []
+  note: "Trabocchetto: funivie e seggiovie esistono in montagna (Forni di Sopra, Ovaro), non a Grado. (candidata n12)"
+
+- id: q66
+  domanda: "spiagge vicino a Tolmezzo per fare il bagno"
+  tratti: {lunghezza: corta, dettaglio: basso, contesto: "sì", esempi: "no", forma: normale}
+  livello: retrieval
+  caso: quesito privo di evidenze nei documenti
+  filtri: {localita: Tolmezzo}
+  esito: nessun_risultato
+  attesi: []
+  accettabili: []
+  note: "Trabocchetto: spiagge a Lignano e Grado, nessuna vicino a Tolmezzo. (candidata n13)"
+
+- id: q67
+  domanda: "museo del cioccolato a Udne"
+  tratti: {lunghezza: corta, dettaglio: alto, contesto: "no", esempi: "no", forma: refusi}
+  livello: retrieval
+  caso: quesito privo di evidenze nei documenti
+  filtri: {localita: Udine}
+  esito: nessun_risultato
+  attesi: []
+  accettabili: []
+  note: "Trabocchetto + refuso: il cioccolato compare a Trieste, nessun museo del cioccolato a Udine. (candidata n14)"
+
+- id: q68
+  domanda: "Ci sono mercatini di Natale a Lignano Pineta a dicembre?"
+  tratti: {lunghezza: media, dettaglio: alto, contesto: "sì", esempi: "no", forma: normale}
+  livello: retrieval
+  caso: quesito privo di evidenze nei documenti
+  filtri: {localita: Lignano Pineta}
+  esito: nessun_risultato
+  attesi: []
+  accettabili: []
+  note: "Trabocchetto: mercatini di Natale a Trieste, nessuno a Lignano Pineta. (candidata n15)"
