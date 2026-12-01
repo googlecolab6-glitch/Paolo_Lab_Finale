@@ -3,11 +3,12 @@
 > Documento di passaggio di consegne: chi riprende il lavoro (un membro del gruppo o una nuova
 > sessione di Claude) parte da qui. Aggiornarlo a ogni passo importante.
 
-**Ultimo aggiornamento:** 2026-12-01 (quarta e quinta valutazione; correzioni B e C fatte)
+**Ultimo aggiornamento:** 2026-12-01, fine sessione (valutazioni 4–6; correzioni B, C, D, E fatte)
 **Fase attuale:** **tutti i 14 task fatti**, revisione finale fatta con le correzioni applicate; tre
 valutazioni reali (Gemma 4 E2B, Qwen3 8B, Qwen3 8B con prompt rinforzato) e due giri di miglioramenti.
-**Da fare per primo nella prossima sessione:** decidere con l'utente le proposte dopo la quinta valutazione
-(vedi «Quinta valutazione» e «Prossimo passo»). Ramo `feature/agente-e-strumenti` = `dev` (ultimo merge 08ac815 + questo aggiornamento),
+**Da fare per primo nella prossima sessione:** decidere con l'utente le proposte dopo la sesta valutazione
+(vedi «Sesta valutazione», punti F–H, e «Prossimo passo»). Ramo `feature/agente-e-strumenti` = `dev`,
+207 test verdi, nessun push. Ramo `feature/agente-e-strumenti` = `dev` (ultimo merge 08ac815 + questo aggiornamento),
 182 test verdi, nessun push.
 - Design: `docs/superpowers/specs/2026-11-30-agente-e-strumenti-design.md`
 - Piano: `docs/superpowers/plans/2026-11-30-agente-e-strumenti.md` (14 task)
@@ -159,19 +160,25 @@ Non esistono: Codroipo, Cormons, Duino Aurisina.
   dura da 30 s a 4 min; l'intera valutazione 20–40 min.
 
 ## Prossimo passo
-1. **Decidere con l'utente** le proposte dopo la quinta valutazione (sezione «Quinta valutazione», punti D–E).
-   Dopo la quarta: B e C approvate e fatte (commit 34120ca, 1b95347), A lasciata come limite dichiarato.
-   Il ramo `feature/agente-e-strumenti` è avanti rispetto a `dev`: merge `--no-ff` dopo la decisione.
-2. Per il rapporto di valutazione, limiti da dichiarare: la verifica toglie le citazioni false ma non può
-   impedire frasi inventate senza citazione (es. «zuppa di pesce» in T3); numeri tra parentesi quadre come
-   `[1, 2, 3]` vengono trattati come marcatori e tolti; con il `cerca_luoghi` finto (solo Cividale e Udine)
-   T3, T4 e T5 non sono significativi.
+1. **Decidere con l'utente** le proposte F–H della sesta valutazione (sezione «Sesta valutazione»).
+   Le proposte precedenti sono chiuse: A lasciata come limite dichiarato; B, C, D, E fatte (commit 34120ca,
+   1b95347, 3f3d060).
+2. Per il rapporto di valutazione, limiti da dichiarare:
+   - la verifica toglie citazioni e distanze false ma non può impedire frasi inventate senza numero né citazione
+     (es. «zuppa di pesce», «Duomo»); né «vicino» detto senza km;
+   - marcatori di una sola parola come `[meteo]` restano (proposta A non adottata);
+   - numeri tra parentesi quadre come `[1, 2, 3]` vengono trattati come marcatori e tolti;
+   - verifica delle distanze: limiti in spec §6.6 («tra 10 e 15 km» controlla solo il 15, «1.200 km», somme);
+   - con il `cerca_luoghi` finto (solo Cividale e Udine) T3, T4 e T5 non sono significativi;
+   - una sola esecuzione per caso non basta: usare `--ripetizioni 3` e riportare k/3.
 3. Segnalare ai colleghi le modifiche all'esempio del contratto 2 («sabato» e `[1]`, vedi `docs/contratti.md`).
 4. In parallelo (a cura dell'utente): mostrare `docs/contratti.md` ai colleghi — al ruolo 2 i punti
-   «Da concordare» del contratto 1 e la modifica di `distanza` (`SERVIZIO_NON_DISPONIBILE`), al ruolo 3
-   il contratto 2 e le variabili `.env` del ruolo 1 (spec §8).
+   «Da concordare» del contratto 1 (tra cui l'elenco esatto delle sezioni: il modello usa spesso «Cosa fare»,
+   che il finto non ha) e la modifica di `distanza` (`SERVIZIO_NON_DISPONIBILE`), al ruolo 3 il contratto 2 e
+   le variabili `.env` del ruolo 1 (spec §8). Al ruolo 3 segnalare anche che la risposta può contenere
+   «[distanza non verificata]» e la nota relativa.
 5. Dopo gli accordi col ruolo 2: pianificare l'integrazione di `rag_fvg` al posto del `cerca_luoghi` finto e
-   ripetere la valutazione.
+   ripetere la valutazione con `--ripetizioni 3`.
 
 ## Aggiornamento Task 14 (2026-11-30)
 - Task 14 fatto: `agente/valutazione/` (`casi.json` con 7 casi, uno per tipologia; `valuta.py`; test in
@@ -313,3 +320,40 @@ Proposte (da approvare):
   Limiti: non copre «a mezz'ora d'auto» o «vicino» senza numeri.
 - **E. Controllo automatico più severo nella valutazione**: segnalare come fallito un caso in cui la
   risposta contiene «km» ma nessun `distanza` è stato chiamato (oggi T5 sembra superato).
+
+Esito (2026-12-01): l'utente approva D ed E insieme. Commit 3f3d060:
+- `agente/agente_fvg/distanze.py` (spec §6.6): km ammessi = risultati di `distanza`, km nei passaggi di
+  `cerca_luoghi`, km già nella domanda o nella cronologia; tolleranza 0,5 km; il resto diventa
+  «[distanza non verificata]» con una nota in fondo. Esclusi punti chilometrici («SS 13 km 5»), «km/h»,
+  «km orari», «kmq». Chiamata nel ciclo dopo la verifica delle citazioni.
+- `valuta.py`: un caso con la nota della distanza rimossa risulta fallito.
+- Revisione indipendente fatta: corretti i due problemi importanti (km della conversazione tolti a torto;
+  punti chilometrici staccati); i minori sono tra i limiti della spec §6.6. 207 test verdi.
+
+## Sesta valutazione (2026-12-01, `qwen/qwen3-8b`, commit 3f3d060, 3 ripetizioni per caso)
+Risultati: `agente/valutazione/risultati/2026-12-01_1406.json` (ignorato da Git).
+
+| Caso | Quinta (auto) | Sesta (auto) | Giudizio manuale sesta |
+|---|---|---|---|
+| T1 Udine | 3/3 | **1/3** | ⚠️ 2/3 aggiungono una distanza Udine–Cividale inventata, ora **tolta** dalla verifica e segnalata; 1 di queste cita con `(F3)` tra parentesi tonde, non riconosciuto → nessuna fonte; 1/3 (superata) aggiunge «Duomo», non nei passaggi |
+| T2 Meteo Trieste | 3/3 | 3/3 | ⚠️ corretto, ma 2/3 tornano marcatori `[meteo]`, `[Meteo Open-Meteo]` (limite A) |
+| T3 Cividale (traccia) | 1/3 | **2/3** | ✅ 2/3 chiamano `cerca_luoghi`, `distanza` (14,9 km, rimasto perché verificato), `meteo` «sabato»; fonti vere. Restano `[distanza]`/`[meteo]` e frasi generiche non citate («palazzi medievali»). 1/3 **timeout del modello** (`MODELLO_NON_RAGGIUNGIBILE` dopo 600 s) |
+| T4 Venzone | 3/3 | 3/3 | ⚠️ 3/3 non inventano; ma il modello prova sempre la sezione «Cosa fare» (`SEZIONE_NON_VALIDA` nel finto), poi cerca senza località e non dice esplicitamente «località non coperta» |
+| T5 Codroipo | 3/3 | **1/3** | ✅ come atteso: 2/3 inventavano km, ora **tolti** con la nota e il caso risulta fallito; 1/3 dice «nelle vicinanze» senza km (non rilevabile) |
+| T6 Ambiguo | 3/3 | 3/3 | ✅ |
+| T7 Poesia | 3/3 | 3/3 | ✅ |
+
+Lettura:
+- La verifica delle distanze funziona sui dati reali: in 4 risposte (T1 ×2, T5 ×2) i km inventati sono stati
+  tolti prima di arrivare all'utente, e la valutazione ora li conta come errori invece di nasconderli. Il calo
+  di T1 e T5 nei numeri automatici è quindi una **misura più onesta**, non un peggioramento del modello.
+- T3 migliora (2/3 con tutti e tre gli strumenti; la distanza giusta resta).
+- Problemi nuovi: citazioni con parentesi tonde `(F3)` non riconosciute; un timeout a 600 s su T3.
+
+Proposte (da approvare):
+- **F. Citazioni tra parentesi tonde**: riconoscere anche `(F3)` / `(F1, F2)` come marcatori, solo con la
+  forma «F + numero» (non `(1)`, che può essere testo normale). Test con input avversari.
+- **G. Vicinanza nel caso fuori corpus**: nel prompt, se la località non è coperta, proporre alternative senza
+  dire che sono vicine né dare distanze (a meno di chiamare `distanza`). Effetto da misurare con le ripetizioni.
+- **H. Timeout**: un timeout su 21 turni; valutare se alzare `TIMEOUT_MODELLO_S` (es. 900) o lasciarlo e
+  dichiararlo. Dipende dalla macchina della presentazione.
