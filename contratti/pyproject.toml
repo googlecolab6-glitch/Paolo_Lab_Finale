@@ -21,3 +21,5 @@ contratti_fvg = ["esempi/*.json"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+# httpx2 (consigliato da starlette) non è tra le dipendenze ammesse: ignoriamo solo questo avviso
+filterwarnings = ['ignore:Using `httpx` with `starlette.testclient` is deprecated']
