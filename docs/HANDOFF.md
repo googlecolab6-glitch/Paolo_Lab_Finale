@@ -251,7 +251,7 @@ Cividale e Udine) T3 non può comunque essere completo: la valutazione va ripetu
 - Minor rimasti: `[[F9]]` lascia `[]`; `[F1](url)` resta come testo (scelta prudente per i link).
 
 ## Quarta valutazione (2026-12-01, `qwen/qwen3-8b`, codice c7c8d21, `cerca_luoghi` finto)
-Risultati: `agente/valutazione/risultati/2026-12-01_1049.json` (ignorato da Git). Nessun timeout, ~25 min.
+Risultati: `agente/valutazione/risultati/2026-12-01_1049.json` (ignorato da Git). Nessun timeout.
 
 | Caso | Terza (prompt rinforzato) | Quarta (sezioni nella descrizione, marcatori) |
 |---|---|---|
