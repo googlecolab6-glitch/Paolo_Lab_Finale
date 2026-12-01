@@ -36,11 +36,16 @@ async function caricaElenco() {
   const conversazioni = await chiamaApi("/api/conversazioni"); // già ordinate dalla più recente
   elenco.replaceChildren();
   for (const conversazione of conversazioni) {
-    const voce = crea("li", "", conversazione.titolo);
+    // Il pulsante dentro il <li> rende la voce raggiungibile e attivabile da tastiera.
+    const voce = crea("li");
     voce.dataset.id = conversazione.id;
-    voce.title = conversazione.titolo;
     voce.classList.toggle("aperta", conversazione.id === idAperta);
-    voce.addEventListener("click", () => apriConversazione(conversazione.id).catch(mostraErroreApplicazione));
+    const pulsante = crea("button", "");
+    pulsante.type = "button";
+    pulsante.textContent = conversazione.titolo;
+    pulsante.title = conversazione.titolo;
+    pulsante.addEventListener("click", () => apriConversazione(conversazione.id).catch(mostraErroreApplicazione));
+    voce.append(pulsante);
     elenco.append(voce);
   }
   return conversazioni;
@@ -163,6 +168,7 @@ async function inviaMessaggio() {
     if (id === idAperta) await apriConversazione(id);
     await caricaElenco(); // titolo e ordine possono essere cambiati
   } catch (errore) {
+    campoTesto.value = testo; // il turista non deve riscrivere il messaggio
     mostraErroreApplicazione(errore);
   } finally {
     // Sempre, anche dopo un errore: la pagina deve restare utilizzabile.

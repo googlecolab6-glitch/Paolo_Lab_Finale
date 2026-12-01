@@ -10,6 +10,7 @@ from contratti_fvg.modelli import RichiestaChat, RispostaChat
 app = FastAPI(title="Agente finto FVG")
 
 
+# Non dipende da LM Studio né dai modelli (regola del contratto 2).
 @app.get("/health")
 def health() -> dict:
     return {"stato": "ok"}

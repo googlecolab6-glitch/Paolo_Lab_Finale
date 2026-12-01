@@ -1,6 +1,7 @@
 import json
 
 import httpx
+import pytest
 from contratti_fvg.esempi import carica_esempio
 from fastapi.testclient import TestClient
 
@@ -71,7 +72,39 @@ def test_cronologia_inviata_solo_della_conversazione(tmp_path):
     assert corpo["cronologia"][0]["testo"] == "primo di A"
 
 
-def test_agente_spento_salva_errore_e_risponde_200(tmp_path):
+def _guasto_connessione(request):
+    raise httpx.ConnectError("x")
+
+
+def _guasto_timeout(request):
+    raise httpx.ReadTimeout("x")
+
+
+def _guasto_html(request):
+    return httpx.Response(500, text="<html>errore</html>")
+
+
+def _guasto_dell_agente(request):
+    return httpx.Response(200, json=carica_esempio("risposta_turno_fallito"))
+
+
+@pytest.mark.parametrize("guasto, codice", [
+    (_guasto_connessione, "agente_non_raggiungibile"),
+    (_guasto_timeout, "timeout_agente"),
+    (_guasto_html, "agente_non_raggiungibile"),
+    (_guasto_dell_agente, "modello_non_raggiungibile"),
+])
+def test_guasto_dell_agente_salva_errore_e_risponde_200(tmp_path, guasto, codice):
+    client, _ = _client(tmp_path, guasto)
+    id_conv = _nuova(client)
+    risposta = _scrivi(client, id_conv, "ciao")
+    assert risposta.status_code == 200
+    assert risposta.json()["errore"]["codice"] == codice
+    conv = client.get(f"/api/conversazioni/{id_conv}").json()
+    assert [m["tipo"] for m in conv["messaggi"]] == ["utente", "errore"]
+
+
+def test_agente_spento_poi_acceso_cronologia_senza_errori(tmp_path):
     stato = {"spento": True}
 
     def gestore(request):
@@ -81,11 +114,7 @@ def test_agente_spento_salva_errore_e_risponde_200(tmp_path):
 
     client, corpi = _client(tmp_path, gestore)
     id_conv = _nuova(client)
-    risposta = _scrivi(client, id_conv, "ciao")
-    assert risposta.status_code == 200
-    assert risposta.json()["errore"]["codice"] == "agente_non_raggiungibile"
-    conv = client.get(f"/api/conversazioni/{id_conv}").json()
-    assert [m["tipo"] for m in conv["messaggi"]] == ["utente", "errore"]
+    _scrivi(client, id_conv, "ciao")
     stato["spento"] = False
     _scrivi(client, id_conv, "riprovo")
     assert [m["testo"] for m in corpi[-1]["cronologia"]] == ["ciao"]

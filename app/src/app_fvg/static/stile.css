@@ -60,14 +60,26 @@ button:disabled { opacity: 0.5; cursor: default; }
 .elenco { list-style: none; margin: 0; padding: 0; }
 
 .elenco li {
-  padding: 0.5rem 0.7rem;
   border-left: 3px solid transparent;
   border-radius: 0 var(--raggio) var(--raggio) 0;
+}
+
+.elenco li button {
+  display: block;
+  width: 100%;
+  padding: 0.5rem 0.7rem;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
   cursor: pointer;
 }
+
+.elenco li button:focus-visible { outline: 2px solid var(--accento); outline-offset: -2px; }
 
 .elenco li:hover { background: var(--superficie); }
 

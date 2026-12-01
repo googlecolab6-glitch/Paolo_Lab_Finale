@@ -24,7 +24,7 @@ def chiedi(
     """Invia la richiesta all'agente; ogni guasto diventa una RispostaChat con `errore`."""
     try:
         with httpx.Client(timeout=timeout_s, transport=transport) as client:
-            risposta_http = client.post(f"{url_agente}/chat", json=richiesta.model_dump(mode="json"))
+            risposta_http = client.post(f"{url_agente.rstrip('/')}/chat", json=richiesta.model_dump(mode="json"))
     except httpx.TimeoutException as e:
         return _guasto("timeout_agente", MESSAGGIO_TIMEOUT, repr(e))
     except (httpx.HTTPError, httpx.InvalidURL) as e:  # InvalidURL non è un HTTPError

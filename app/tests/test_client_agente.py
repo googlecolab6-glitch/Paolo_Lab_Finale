@@ -30,6 +30,17 @@ def test_turno_riuscito_restituito_com_e():
     assert json.loads(viste[0].content) == _richiesta().model_dump(mode="json")
 
 
+def test_url_con_slash_finale_chiama_chat():
+    viste = []
+
+    def gestore(request: httpx.Request) -> httpx.Response:
+        viste.append(request)
+        return httpx.Response(200, json=carica_esempio("risposta_riuscita"))
+
+    chiedi(URL + "/", _richiesta(), 5.0, transport=httpx.MockTransport(gestore))
+    assert viste[0].url.path == "/chat"
+
+
 def test_errore_dell_agente_inoltrato():
     risposta = _chiedi(lambda r: httpx.Response(200, json=carica_esempio("risposta_turno_fallito")))
     assert risposta.errore.codice == "modello_non_raggiungibile"
