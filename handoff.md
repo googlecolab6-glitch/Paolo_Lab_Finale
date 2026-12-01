@@ -24,7 +24,7 @@ con i motivi e i passi successivi. Va aggiornato alla fine di ogni sessione.
   approvato dall'utente prima di eseguirlo.** Il PDF della consegna e `data/` sono esclusi da `.gitignore`.
   `gh` installato (C:\Program Files\GitHub CLI\gh.exe), login fatto.
 
-- **Fase (aggiornata 2026-11-30, notte):** implementazione con subagenti, un task alla volta. Committati e caricati su `feature_rag` (remoti `gruppo` e `origin`) i Task 1–6 e le misure (`76dac75`). Le correzioni del **Task 6 bis** sono fatte e verificate ma **non ancora committate** (attesa conferma del messaggio e del push). Poi Task 7.
+- **Fase (aggiornata 2026-12-01):** implementazione con subagenti, un task alla volta. Su `feature_rag` (pushati su `gruppo` e `origin`): Task 1–6, misure `76dac75`, correzioni `ddf9d60`. **Task 7 in corso** (spec §12 approvata, implementato, giro di correzione 1 approvato, decisione A+B sul reranking; calcolo veloce del reranker fatto: 20×1024 mediana 7,6 s, p95 19,5 s, contro 35,5/74,5 con FlagReranker; punteggi identici, differenza massima 3,5e-7; 157 test veloci e lenti ok. La revisione mirata l'ha approvato, con 2 correzioni al test lento: domande vere del set e una query lunga per esercitare il troncamento. Più tre ritocchi minori: overflow della sigmoide, `dtype`, lambda. Correzioni in esecuzione dalle 15:27; poi controllo veloce e commit su ok; niente committato): vedi §6a-ter. Set di valutazione ora di **68 domande** (q54–q68 senza risposta). Brainstorming del Task 8 avviato e sospeso fino alla chiusura del Task 7 (scelta dell'utente: un passaggio alla volta).
 - Dump scaricato in `data/raw/`; script di esplorazione in `esplorazione/` (estrai_pagine, panoramica,
   verifica_domande); risultati intermedi in `data/interim/`.
 - La cartella contiene: PDF della consegna, `handoff.md`, `CLAUDE.md` e `README.md` (bozze), `valutazione/domande.yaml`.
@@ -220,7 +220,7 @@ LM Studio con bge-m3 Q8, gemma-4 E2B/E4B, Qwen3.5-9B. Deploy locale (docker + LM
   eventi regionali 15/15; passaggi attesi interi 70/70 a ogni dimensione (misura poco discriminante: quasi tutti
   schede); dedup 0 doppioni esatti, 5 quasi doppioni veri + 1 falso (pizzerie di Grado a 78 m), 158 chunk con corpo
   identico.
-- **Task 6 bis, correzioni (decise dall'utente, NON committate):** (a) prefisso mai verso aree/pagina regionale,
+- **Task 6 tris, correzioni (decise dall'utente; commit `ddf9d60`, pushato):** (a) prefisso mai verso aree/pagina regionale,
   trattino come separatore, `suggerisci` mette prima i nomi che iniziano così (aree comprese); testa geografica
   (Lago/Laghi/Monte/Val/Valle/Sella/Passo/Foresta/Bosco + nome: "Fusine", "Zoncolan"), solo se nessun prefisso; scartata
   la regola "qualsiasi fine di titolo" ("Terme" → Arta Terme). (d) "pinacoteca" al chiuso, nome valutato prima di
@@ -231,10 +231,80 @@ LM Studio con bge-m3 Q8, gemma-4 E2B/E4B, Qwen3.5-9B. Deploy locale (docker + LM
   test mancanti); Fusine e refusi non rivisti dal revisore. README aggiornato (scelte + limiti noti).
   **Non si correggono (limiti nel README):** (b) schede non chiuse nella fonte, (c) 4 formati di coordinate, (f) dedup
   per nomi simili.
-- **Messaggio proposto:** `task 6 bis: correzioni nomi, al coperto e mesi` (in attesa dell'ok dell'utente; poi push?).
-- **Prossimo:** commit 6 bis → Task 7 (embedding, con latenza e token veri; prima elenco descritto dei modelli).
+- **Commit:** misure `76dac75` "task 6 bis: misure dal task 1 al 6"; correzioni `ddf9d60` "task 6 tris: correzioni nomi,
+  al coperto e mesi" (messaggio dell'utente). Entrambi pushati su `gruppo` e `origin`.
+- **Prossimo (chiesto dall'utente a fine sessione 2026-11-30): definire le specifiche del Task 7 prima di
+  implementarlo**, come nuova sezione della spec, e chiedere all'utente:
+  1. se vuole subito l'**elenco descritto dei modelli di embedding** candidati (bge-m3, multilingual-e5,
+     Qwen3-Embedding-0.6B, EmbeddingGemma-300m, MiniLM come base debole: architettura, dimensioni, contesto, lingue,
+     denso/sparso, costo su CPU) o al Task 12;
+  2. dopo la misura dei **token veri** col tokenizer di bge-m3: rifare il chunking contando token veri (250 = 250 token
+     bge-m3) oppure tenere il conteggio a parole e dichiararlo nel README;
+  3. le misure del Task 7: latenza su CPU di codifica della query, reranking di 20 candidati e ingestion dei 3.367
+     chunk (tetto 2 s al p95 per `cerca_luoghi`); download dei modelli (~4 GB) in `data/modelli/`.
+  **Decisione 2026-12-01 (domanda 1 chiusa):** si sviluppa con bge-m3 di default. Dopo, prova degli altri modelli con
+  chunk fissi a 250: prima EmbeddingGemma-300m, confrontato subito con paraphrase-multilingual-MiniLM-L12-v2 (base
+  debole). Scelto il modello, test sulle lunghezze dei chunk; **se i tempi lo permettono, tutte le combinazioni**
+  modello × lunghezza. Domanda 2: chunk restano a 250, al Task 7 si misurano i token veri, altre lunghezze solo nei test.
+  Domanda 3: download accettato (34 GB liberi prima, circa 29 dopo). **Spec del Task 7 = §12, APPROVATA 2026-12-01**;
+  piano Task 7 con Step 4b; modelli in `C:\Users\EliaMezzasalma\modelli_hf` (condivisa, riuso nel progetto aziendale);
+  anteprima recall densa in memoria approvata. README aggiornato (tabella modelli, ordine dei test; BM25 comune per i
+  modelli senza sparso = proposta da decidere al Task 12).
+
+## 6a-ter. Task 7 — embedding e reranker (2026-12-01, IN CORSO, non committato)
+
+- **Fatto dall'implementatore (subagente):** `rag/src/rag_fvg/embedding.py` (`Embedder`, `Vettori`, `BgeM3`,
+  `BgeReranker`, finti, `crea_embedder`, download mirato in `RAG_CARTELLA_MODELLI`, cache dei vettori in
+  `data/rag/vettori_bge-m3.npz`), `rag/tests/test_embedding.py`, fixture `cartella_modelli` in `conftest.py`,
+  `valutazione/misure_embedding.py` → `valutazione/risultati/misure_embedding.md`. In `misure_pipeline.py` estratte
+  `indice_per_localita` e `chunk_corrispondenti` (riusate dall'anteprima; risultati identici, cambiano solo i tempi:
+  verificato). Modelli in `C:\Users\EliaMezzasalma\modelli_hf` (~4,3 GB). Test: 156 veloci + 7 lenti ok.
+- **Misure (primo giro):** token veri bge-m3 mediana 35, p95 321, max 1.448, ~1,7 token/parola, 0 troncati; query
+  p95 0,56 s; **reranking di 20: mediana 42 s, p95 83 s (tetto 2 s superato)**; ingestion 14,4 min (3,9 chunk/s, RAM
+  5,9 GB); anteprima 43 domande senza filtri: denso R@5 0,589 R@10 0,655 MRR 0,532; + rerank 0,620 / 0,698 / 0,554.
+  "Cosa fare se piove" è più vicino a spiaggia che a museo con bge-m3 vero.
+- **Revisione:** Needs fixes. I1 latenza del reranking non spiegata (1,7–128 s, nessuna diagnostica); I2 `data/rag/`
+  non in `.gitignore`; I3 "un thread" falso nel report. Minor rimandati nel registro.
+- **Decisioni del controller (registro):** query del test semantico cambiata in "musei a Trieste" accettata, più un test
+  xfail sul caso pioggia; nel giro di correzione si misurano le alternative del reranking (candidati 5/10/20 ×
+  max_length 256/512/1024, thread 4/8/10), senza cambiare i default.
+- **Giro di correzione 1 (in esecuzione dalle 11:25):** `.gitignore` con `data/rag/` fatto; xfail aggiunto; script di
+  misura con diagnostica rieseguito (12:03): reranking di 20 **mediana 35,5 s, p95 74,5 s** con riscaldamento su
+  domande vere. **Causa trovata: il padding dei batch.** La latenza correla 0,87 con il candidato più lungo e solo 0,53
+  con i token totali: q08 ha 1.691 token reali che diventano 9.968 con il riempimento (98 s). Velocità circa 190
+  token/s, quindi anche senza padding una domanda tipica (~2.000 token) richiede circa 10 s. Dalle 12:03 gira
+  `valutazione/diagnosi_reranker.py` → `valutazione/risultati/misure_reranker.md`: A varianti di calcolo (padding,
+  ordinamento, batch) su 8 domande; B thread 4/8/10 su 6; C candidati 5/10/20 × max_length 256/512/1024 su 8; D
+  qualità (R@5, MRR) con reranking a 5/10/20 su 43. Fine prevista verso le 13:00–13:30. L'utente ha scelto di lasciarlo
+  girare tutto.
+- **Esito:** giro di correzione 1 approvato dalla revisione mirata (4/4, nessuna rottura). Calcolo a mano ordinato
+  con batch piccolo: p95 3,0 s (5×256), 10,7 s (20×256), 16,3 s (20×1024), mai sotto 2 s; con rerank a 256 la qualità
+  non migliora il solo denso. **Decisione utente (2026-12-01): A = niente reranking di default (ibrida + RRF, soglia sui
+  punteggi della ricerca), B = ColBERT di bge-m3 da misurare al Task 8.** Scritta in spec §12.4 e README.
+- **Prossimo:** commit del Task 7 su ok dell'utente (messaggio proposto "task 7: embedding bge-m3 e reranker, con
+  misure"; include CLAUDE.md, handoff, README, spec, piano, .gitignore); intanto ragionamento sulle tecniche del Task 8.
+- **Task 8, decisioni del brainstorming (2026-12-01, da mettere nella spec §13):**
+  - soglia = misto coseno denso (decide se c'è qualcosa di pertinente) + fusione DBSF (ordinamento e taglio della coda),
+    confrontata con RRF;
+  - errore preferito: meglio un passaggio in più che un falso "nessun risultato", quindi soglia permissiva (respinge al
+    massimo 1–2 domande con risposta);
+  - **FATTO: 15 domande "senza risposta nel corpus" approvate e aggiunte come q54–q68** (`valutazione/domande.yaml` ora
+    68 domande, `verifica_domande.py`: 0 problemi). Verifica severa con `esplorazione/verifica_negative.py` su
+    `valutazione/candidate_negative.yaml`. Tipi: 3 sezioni assenti (n01–n03, come q45), 8 servizi assenti, 4
+    trabocchetti (n12–n15: funivia a Grado, spiagge a Tolmezzo, cioccolato a Udine, mercatini a Lignano Pineta);
+    forme: inglese, refusi, lunga;
+  - mie proposte ancora da discutere: ColBERT come riordino finale sui ~50 candidati senza indice HNSW e compresso;
+    ricerca esatta; Qdrant incorporato per la griglia e server per il compose; misura per modo, con e senza filtri.
+  - **Promemoria: far scegliere all'utente il top-k.**
+- **Reranker (decisioni utente 2026-12-01, spec §12.4):** calcolo veloce nel Task 7 prima del commit (in corso); nella
+  griglia strada b (reranker per lunghezza con bge-m3 + 3 finalisti); **promemoria: più avanti applicare anche la strada
+  a** (tutte le combinazioni, 3–4 h). Lunghezza dei chunk da scegliere più avanti, bilancio velocità/precisione.
 
 ## 6b. Promemoria per dopo il RAG
+
+- **ColBERT per il reranking** (richiesto dall'utente il 2026-12-01): quando si sceglie il rimedio al reranking lento
+  (cross-encoder 42 s mediana / 83 s p95 per 20 candidati su CPU), chiedere all'utente se usare la late interaction
+  ColBERT di bge-m3 (multi-vettore per token calcolato in ingestion; in Qdrant un terzo vettore nominato multivector).
 
 - **Streaming della risposta** (richiesto dall'utente il 2026-11-28): una volta finito il RAG, ricordare all'utente di
   implementare la visualizzazione progressiva della risposta. È un'estensione facoltativa della consegna (§5.3 del

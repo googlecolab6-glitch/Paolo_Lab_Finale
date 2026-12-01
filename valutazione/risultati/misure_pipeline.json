@@ -6,7 +6,7 @@
   "redirect": 2512,
   "articoli_vuoti": 0,
   "titoli_duplicati": 0,
-  "secondi_lettura": 8.9
+  "secondi_lettura": 23.3
  },
  "chunking": {
   "150/0.15": {
@@ -881,5 +881,5 @@
    "* L'azienda SAF gestisce corse extraurbane indirizzate a Tolmezzo e a Udine."
   ]
  },
- "secondi_totali": 121.5
+ "secondi_totali": 312.1
 }

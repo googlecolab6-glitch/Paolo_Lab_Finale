@@ -1,6 +1,7 @@
 # Dati scaricati e intermedi (si rigenerano con gli script)
 data/raw/
 data/interim/
+data/rag/
 # Documento della consegna: non va nella repo
 PF_ARTI_Assistente_agentico_con_recupero_doc.pdf
 *.pdf

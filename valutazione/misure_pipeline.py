@@ -331,26 +331,39 @@ def _frasi_con(corpus: Corpus, localita: str, sezione: str | None, frase: str) -
     return trovate
 
 
-def misura_attesi(corpus: Corpus, chunks: list[Chunk], domande: list[dict]) -> dict:
+def indice_per_localita(chunks: list[Chunk]) -> dict[str, list[Chunk]]:
     indice = defaultdict(list)
     for c in chunks:
         # anche la pagina di origine: gli eventi regionali attribuiti a un paese restano passaggi della regionale
         for l in {c.localita, c.fonte_pagina, *c.citata_in}:
             indice[l].append(c)
+    return indice
+
+
+def chunk_corrispondenti(indice: dict[str, list[Chunk]], a: dict) -> list[Chunk]:
+    """Chunk che corrispondono a un passaggio atteso (localita', sezione, sottosezione, scheda | contiene)."""
+    candidati = [c for c in indice[a["localita"]]
+                 if ("sezione" not in a or c.sezione == a["sezione"])
+                 and ("sottosezione" not in a or c.sottosezione == a["sottosezione"])]
+    if "scheda" in a:
+        return [c for c in candidati if c.tipo == "scheda" and c.nome and normalizza(c.nome) == normalizza(a["scheda"])]
+    if "contiene" in a:
+        return [c for c in candidati if a["contiene"] in c.testo]
+    return candidati
+
+
+def misura_attesi(corpus: Corpus, chunks: list[Chunk], domande: list[dict]) -> dict:
+    indice = indice_per_localita(chunks)
     esiti = Counter()
     dettagli = []
     for q in domande:
         for a in q.get("attesi") or []:
             if "localita" not in a:
                 continue
-            candidati = [c for c in indice[a["localita"]]
-                         if ("sezione" not in a or c.sezione == a["sezione"])
-                         and ("sottosezione" not in a or c.sottosezione == a["sottosezione"])]
+            con = chunk_corrispondenti(indice, a)
             if "scheda" in a:
-                trovato = any(c.tipo == "scheda" and c.nome and normalizza(c.nome) == normalizza(a["scheda"]) for c in candidati)
-                esito = "intero" if trovato else "perso"
+                esito = "intero" if con else "perso"
             elif "contiene" in a:
-                con = [c for c in candidati if a["contiene"] in c.testo]
                 frasi = _frasi_con(corpus, a["localita"], a.get("sezione"), a["contiene"])
                 if not con:
                     esito = "perso"
@@ -359,7 +372,7 @@ def misura_attesi(corpus: Corpus, chunks: list[Chunk], domande: list[dict]) -> d
                 else:
                     esito = "spezzato"
             else:
-                esito = "intero" if candidati else "perso"
+                esito = "intero" if con else "perso"
             esiti[esito] += 1
             if esito != "intero":
                 dettagli.append({"domanda": q["id"], "atteso": a, "esito": esito})

@@ -1,6 +1,6 @@
 # CLAUDE.md — Progetto finale: assistente di viaggio FVG
 
-> Bozza (aggiornata 2026-11-30, dopo il Task 6 bis), da aggiornare quando si definiscono struttura del repo, linguaggio e comandi.
+> Bozza (aggiornata 2026-12-01, Task 7 in corso), da aggiornare quando si definiscono struttura del repo, linguaggio e comandi.
 
 ## Il progetto
 
@@ -23,14 +23,23 @@ compose) vanno toccate solo se l'utente lo chiede.
 - `data/raw/` — dump `itwikivoyage-20261101-pages-articles.xml.bz2` (~51 MB, da non mettere su Git).
 - `data/interim/` — risultati intermedi dell'esplorazione (pagine candidate, panoramica, redirect).
 - `esplorazione/` — script di ricognizione del corpus (non codice di prodotto).
-- `valutazione/domande.yaml` — set di valutazione: domande, filtri, esito e passaggi attesi/accettabili.
+- `valutazione/domande.yaml` — set di valutazione (68 domande): domande, filtri, esito e passaggi attesi/accettabili.
+  q54–q68 sono "senza risposta nel corpus", verificate con `esplorazione/verifica_negative.py` sulle candidate in
+  `valutazione/candidate_negative.yaml`. Il primo giro salva i chunk in `data/interim/chunk_base.pkl`. Nei YAML le
+  regex vanno tra apici singoli: tra virgolette doppie `\b` diventa un carattere di controllo.
 - `valutazione/misure_pipeline.py` — misure di qualità dei passaggi della pipeline (Task 1–6) sul dump vero; report in
   `valutazione/risultati/misure_pipeline.md`; campioni etichettati e approvati dall'utente in `valutazione/campioni/`
   (varianti dei nomi, al_coperto, eventi). Rilanciarlo dopo ogni modifica alla pipeline (prima/dopo).
 - `docs/superpowers/specs/2026-11-28-modulo-rag-design.md` — spec approvata del modulo RAG (autorità di riferimento).
 - `docs/superpowers/plans/2026-11-28-modulo-rag.md` — piano di implementazione in 13 task (esecuzione con subagenti).
 - `rag/` — pacchetto Python `rag_fvg` (in costruzione secondo il piano): finora `dump`, `wikitext`, `geo`, `corpus`,
-  `arricchimento`, `chunking`, `dedup` (Task 1–6). `rag/dati/` contiene dati versionati da OpenStreetMap (ODbL): confine FVG e comuni FVG.
+  `arricchimento`, `chunking`, `dedup` (Task 1–6), `embedding` (Task 7, in revisione).
+- `C:\Users\EliaMezzasalma\modelli_hf` — modelli bge-m3 e bge-reranker-v2-m3 (~4,3 GB), cartella condivisa fuori dal
+  progetto (riuso in altri progetti): impostare `RAG_CARTELLA_MODELLI` su questo percorso per test lenti e misure.
+- `data/rag/` — cache dei vettori dei chunk per modello (ignorata da Git).
+- `valutazione/misure_embedding.py` — misure del Task 7 (token veri, latenze, ingestion, anteprima recall/MRR); report
+  in `valutazione/risultati/misure_embedding.md`. `valutazione/diagnosi_reranker.py` → `misure_reranker.md`: prove dei
+  rimedi al reranking lento (padding, thread, candidati, lunghezza massima, qualità). `rag/dati/` contiene dati versionati da OpenStreetMap (ODbL): confine FVG e comuni FVG.
 - `.superpowers/sdd/2026-11-28-modulo-rag/progress.md` — registro dell'esecuzione del piano (fuori da Git).
 - `cosa_mi_serve(agente_e_tool).md` — richieste al collega "Agente e strumenti" (formato `cerca_luoghi`, MCP,
   citazioni, comuni condivisi, domande aperte). **Escluso da Git** (`.gitignore`): non deve finire nella repo.
@@ -51,9 +60,16 @@ compose) vanno toccate solo se l'utente lo chiede.
   tecniche e motivazioni": problema, tecnica, perché, alternative scartate, risultato misurato, limiti.
 - **Comando "aggiorna":** quando l'utente scrive "aggiorna", aggiornare insieme la memoria di Claude, `CLAUDE.md`,
   `handoff.md`, `README.md` e `cosa_mi_serve(agente_e_tool).md` con stato e decisioni correnti (senza committare).
+- **Prima di ogni task del piano:** definire con l'utente le specifiche del task (nuova sezione della spec) e fargli
+  le domande aperte; implementare solo dopo il suo ok (Task 7 in corso, vedi handoff §6a-ter; spec nella §12, ogni
+  task nuovo = nuova sezione della spec).
 - **Ritmo:** un task del piano alla volta; finito un task (revisione compresa) ti fermi e riferisci.
-- **Promemoria per dopo il RAG** (vedi handoff §6b): streaming della risposta; strumenti chiamati visibili
-  nell'interfaccia; prima dei test sugli embedding, elenco descritto di tutti i modelli candidati.
+- **Promemoria** (vedi handoff §6a-ter e §6b): far scegliere all'utente il top-k; più avanti applicare anche la strada a
+  del reranker (su tutte le combinazioni); ColBERT da misurare al Task 8 (deciso); dopo il RAG streaming della risposta
+  e strumenti chiamati visibili nell'interfaccia.
+- **Reranker:** spento di default nel sistema (troppo lento su CPU), attivabile; nella griglia strada b.
+- **Ordine dei test degli embedding (deciso 2026-12-01):** sviluppo con bge-m3; poi altri modelli a chunk fissi 250
+  (prima EmbeddingGemma-300m contro MiniLM, poi gli altri), poi le lunghezze; tutte le combinazioni se c'è tempo.
 - **File durevoli:** script, dati derivati e risultati dei test stanno nel progetto, non in cartelle temporanee
   (gli script di ricognizione del 27-11 sono andati persi così).
 - **Dati scaricati** (dump Wikivoyage ecc.): in `data/raw/`, ignorata da Git.
@@ -92,7 +108,15 @@ Test del pacchetto RAG (da `rag/`, con il venv del progetto):
 
 ```bash
 PYTHONIOENCODING=utf-8 ../.venv/Scripts/python -m pytest -m "not lento"   # veloci, nessun modello né dump
-PYTHONIOENCODING=utf-8 ../.venv/Scripts/python -m pytest -m lento          # sul dump vero, alcuni minuti
+PYTHONIOENCODING=utf-8 ../.venv/Scripts/python -m pytest -m lento          # dump e modelli veri, ~8 min
+```
+
+Per i test lenti con i modelli: `RAG_CARTELLA_MODELLI=C:\Users\EliaMezzasalma\modelli_hf`.
+
+Misure degli embedding (dalla cartella del progetto; la prima volta ~15 min di codifica, poi `--riusa-cache`):
+
+```bash
+PYTHONIOENCODING=utf-8 RAG_CARTELLA_MODELLI="C:\Users\EliaMezzasalma\modelli_hf" .venv/Scripts/python valutazione/misure_embedding.py --riusa-cache
 ```
 
 Verifica delle regole di arricchimento sui dati veri: `python -I esplorazione/verifica_arricchimento.py` (~4 min).

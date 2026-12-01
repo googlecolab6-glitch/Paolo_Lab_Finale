@@ -1,12 +1,12 @@
 # Misure di qualità dei Task 1–6
 
-Generato da `valutazione/misure_pipeline.py` il 2026-11-30 16:54. Token = parole (contatore provvisorio fino al Task 7).
+Generato da `valutazione/misure_pipeline.py` il 2026-12-01 10:13. Token = parole (contatore provvisorio fino al Task 7).
 
 ## 1. Dump (Task 1)
 
 - sha256 uguale a quello in `config.py`: **sì**
 - pagine ns0: 16403 = 13891 articoli + 2512 redirect; articoli vuoti: 0; titoli duplicati: 0
-- lettura in streaming: 8.9 s
+- lettura in streaming: 23.3 s
 
 ## 2. Schede e pulizia (Task 2)
 
@@ -145,4 +145,4 @@ Scheda: esiste un chunk-scheda con quel nome nella località (o in `citata_in`) 
   - «* Stazione ferroviaria a Carnia sulla linea Pontebbana Udine-Tarvisio.»
   - «* L'azienda SAF gestisce corse extraurbane indirizzate a Tolmezzo e a Udine.»
 
-Tempo totale: 121.5 s.
+Tempo totale: 312.1 s.

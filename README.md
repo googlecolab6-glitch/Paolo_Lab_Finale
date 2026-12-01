@@ -400,9 +400,44 @@ regola deterministica (somiglianza del nome > 0,9 **e** distanza < 50 m).
 **Perché.** È multilingue con buon italiano, regge testi lunghi (fino a 8.192 token, utile per provare passaggi da
 1.000) e produce dallo stesso modello vettori densi e sparsi, quindi la ricerca ibrida non richiede un secondo modello.
 Eseguirlo nel container rende il modulo indipendente dal resto del sistema.
-**Alternative da confrontare nella griglia.** multilingual-e5, Qwen3-Embedding-0.6B, EmbeddingGemma-300m, MiniLM (base
-debole di riferimento).
-**Limiti.** Su CPU il calcolo è lento in ingestion; la latenza di ricerca si misura al Task 7.
+**Dettagli.** Precisione piena (fp32, la CPU non trae vantaggio da fp16); vettore denso da 1024 normalizzato (coseno);
+vettore sparso come pesi per token, il formato che Qdrant accetta direttamente. Reranker bge-reranker-v2-m3 con
+punteggi normalizzati tra 0 e 1, così la soglia di "nessun risultato" ha una scala fissa. Si scaricano solo i file
+necessari (non la copia ONNX). I vettori dei passaggi si salvano su disco, legati a modello, `id` e hash del testo,
+così le prove successive non ricalcolano tutto.
+**Alternative da confrontare nella griglia.** multilingual-e5-large, Qwen3-Embedding-0.6B, EmbeddingGemma-300m,
+paraphrase-multilingual-MiniLM-L12-v2 (base debole di riferimento).
+
+| Modello | Cosa lo distingue | Perché provarlo |
+|---|---|---|
+| bge-m3 | Encoder ~568M, 1024 dim, 8.192 token; denso **e** sparso | Base: unico che fa da solo la ricerca ibrida |
+| multilingual-e5-large | Encoder ~560M, 1024 dim, 512 token; solo denso, prefissi "query:"/"passage:" | Stessa taglia di bge-m3: misura il valore della parte sparsa |
+| Qwen3-Embedding-0.6B | Decoder (da un LLM) ~600M, fino a 1024 dim, 32k token; istruzioni nella query | Verifica se un modello nato da un LLM batte gli encoder |
+| EmbeddingGemma-300m | Encoder ~308M, 768 dim, 2.048 token; licenza Gemma | Metà taglia: compromesso velocità/qualità |
+| multilingual-MiniLM-L12 | Encoder ~118M, 384 dim, addestrato a 128 token | Base debole: se un modello grande non la batte di molto, la pipeline ha un problema |
+
+**Ordine dei test.** Prima i modelli a passaggi fissi di 250 token: EmbeddingGemma-300m per primo, confrontato
+subito con MiniLM, poi gli altri. Scelto il modello, si provano le lunghezze dei passaggi. Se i tempi lo permettono si
+prova ogni combinazione modello × lunghezza, perché il modello migliore a 250 token potrebbe non esserlo a 1.000. I
+modelli senza parte sparsa si confrontano con una parte sparsa comune (BM25), per non confrontare "ibrido contro
+solo denso" (*proposta, da decidere al Task 12*).
+**Risultati misurati (Task 7, primo giro, portatile i7-1355U senza GPU, fp32, 10 thread)** in
+`valutazione/risultati/misure_embedding.md`:
+- *Token veri:* i "250 token" del chunking sono contati a parole, e un chunk ha in realtà circa **1,7 token bge-m3
+  per parola** (mediana 35 token, p95 321, max 1.448). Nessun chunk supera il limite di 8.192 token.
+- *Codifica della query* (denso + sparso): mediana 0,29 s, p95 0,56 s, quindi dentro il tetto.
+- *Ingestion:* 3.367 chunk in 14,4 min (3,9 chunk/s), picco di RAM 5,9 GB con i due modelli caricati. I vettori sono
+  salvati in `data/rag/`, quindi una nuova prova ricodifica solo i chunk cambiati.
+- *Anteprima di qualità* (43 domande, domanda grezza, senza filtri, in memoria): solo denso recall@5 0,589, recall@10
+  0,655, MRR 0,532; denso + reranking 0,620 / 0,698 / 0,554. Falliscono soprattutto domande in cui conta un nome
+  ("Trst cosa vedere", "Vajont", "frico") o in cui la località andrebbe passata come filtro. È un primo riferimento,
+  non il risultato della griglia.
+- *Test semantico:* per bge-m3 "cosa fare se piove" è più vicino a "Spiaggia all'aperto" (coseno 0,52) che a "Museo
+  d'arte al chiuso" (0,37). Il caso è registrato come test a fallimento atteso ed è una ragione in più per il filtro
+  `al_coperto`.
+
+**Limiti.** Su CPU l'ingestion richiede circa un quarto d'ora; il reranking con cross-encoder è troppo lento (vedi
+"Database e ricerca"). I modelli si scaricano una volta (~4,4 GB) nella cartella `RAG_CARTELLA_MODELLI`.
 
 ### Database e ricerca: Qdrant, ricerca ibrida e reranking (*da verificare*)
 
@@ -414,8 +449,30 @@ La ricerca densa capisce il significato ("piove" ≈ musei), quella sparsa i nom
 longobardo"); il reranker rilegge le coppie domanda–passaggio e ordina meglio dei soli vettori. La soglia evita di
 passare all'agente passaggi irrilevanti, da cui potrebbe inventare.
 **Alternative scartate.** Database senza filtro geografico nativo; solo ricerca densa (debole sui nomi propri).
-**Da verificare.** Il reranker su CPU potrebbe superare il tetto di 2 s: si misura al Task 7 e, se serve, si riducono i
-candidati o si usa un reranker più piccolo. La soglia si tara dopo il Task 9 sulle domande senza risposta del set e
+**Da verificare.** Il reranker su CPU supera il tetto di 2 s. Al Task 7 (primo giro di misure) il cross-encoder
+impiega una mediana di 42 s e un p95 di 83 s per 20 candidati, mentre migliora la recall@5 dell'anteprima solo da
+0,589 a 0,620. Il motivo: ogni coppia domanda–passaggio richiede una passata completa di un modello da 568M parametri,
+e niente si può calcolare in anticipo. Con un riscaldamento sulle domande vere la misura scende a una mediana di
+35,5 s e a un p95 di 74,5 s. **Metà del tempo è padding:** il reranker elabora i candidati a gruppi e li allunga tutti
+al più lungo del gruppo, tanto che la latenza dipende dal candidato più lungo (correlazione 0,87) più che dai token
+totali (0,53); una domanda con 1.691 token reali ne elabora 9.968. Anche senza padding, a circa 190 token/s una domanda
+tipica richiede circa 10 s. Le alternative (ordinamento per lunghezza, thread, 5/10/20 candidati, lunghezza
+256/512/1.024) e la loro qualità sono in misura (`valutazione/diagnosi_reranker.py`). Ordinando i candidati per lunghezza e usando batch piccoli
+(stessi punteggi) i tempi al p95 scendono a 3,0 s (5 candidati, 256 token), 10,7 s (20, 256) e 16,3 s (20, 1.024):
+nessuna combinazione sta nei 2 s. Inoltre con 5–10 candidati a 256 token il reranking non migliora il solo denso, e
+anche il migliore (20 candidati, 1.024 token) guadagna solo 3 punti di recall@5.
+**Decisione (2026-12-01).** Di default **niente reranking**: l'ordinamento finale è quello della ricerca ibrida (RRF) e
+la soglia di "nessun risultato" si tara sui suoi punteggi. Il cross-encoder resta nel codice, spento, come riferimento
+di qualità. Al Task 8 si misura il **reranking late interaction (ColBERT)** di bge-m3: i vettori per token dei passaggi
+si calcolano in ingestion, quindi a ogni domanda restano solo prodotti tra vettori già pronti.
+**Calcolo veloce.** `BgeReranker` calcola i punteggi a mano: coppie tokenizzate come in FlagReranker, ordinate per
+lunghezza, in batch da 4, senza la passata di prova. Misura su 53 domande, 20 candidati a 1.024 token: **mediana
+7,6 s e p95 19,5 s** (con FlagReranker 35,5 s e 74,5 s). La differenza massima dei punteggi rispetto a FlagReranker è
+3,5·10⁻⁷, a 1.024 e a 256 token, e la qualità dell'anteprima non cambia. Serve alla griglia e a un'eventuale
+accensione su hardware migliore; resta comunque sopra i 2 s. L'equivalenza è verificata con transformers v5 (quello
+del progetto).
+**Alternative scartate.** Cross-encoder ridotto (sopra il tetto e senza guadagno), cross-encoder quantizzato o più
+piccolo (lavoro e modelli in più, esito incerto; si riconsidera se ColBERT non basta). La soglia si tara dopo il Task 9 sulle domande senza risposta del set e
 poi per ogni configurazione nel Task 13.
 
 ### `cerca_luoghi` non estrae la località dalla domanda (*con variante da verificare*)
@@ -429,19 +486,35 @@ del corpus e li usa come filtro.
 
 ### Valutazione: recall@5 sotto un tetto di latenza
 
-**Scelta.** 53 domande con passaggi attesi descritti come località + sezione + scheda o frase (indipendenti dal
-chunking); metriche recall@5 e @10, MRR, latenza mediana e p95. La configurazione finale è quella con la recall@5 più
+**Scelta.** 68 domande con passaggi attesi descritti come località + sezione + scheda o frase (indipendenti dal
+chunking); metriche recall@5 e @10, MRR, latenza mediana e p95. Delle 68, 16 non hanno risposta nel corpus (q45 e
+q54–q68, aggiunte il 2026-12-01). Servono a tarare la soglia di "nessun risultato": con una sola domanda negativa
+qualsiasi soglia sarebbe sembrata giusta. Sono di tre tipi:
+- sezione assente nella pagina;
+- servizio assente nella località;
+- trabocchetti, cioè cose che esistono in altre località (funivia a Grado, spiagge vicino a Tolmezzo, museo del
+  cioccolato a Udine, mercatini di Natale a Lignano Pineta).
+
+L'assenza è verificata con parole chiave su tutti i chunk della località (`esplorazione/verifica_negative.py`).
+**Soglia di "nessun risultato" (decisa per il Task 8).** Un misto: il coseno denso del miglior candidato decide se
+c'è qualcosa di pertinente (è una misura assoluta), la fusione DBSF di denso e sparso ordina e taglia la coda. Il
+punteggio RRF non va bene come soglia perché dipende solo dalla posizione. La soglia è **permissiva**: meglio passare
+all'agente un passaggio in più che dire "non ho trovato niente" quando la risposta c'era. Il criterio è la soglia più
+alta che respinge al massimo 1–2 domande con risposta.
+**Reranker nella griglia.** Si misura per ogni lunghezza dei chunk con bge-m3 e sulle 3 configurazioni migliori: il
+reranker legge testo, quindi il suo effetto dipende soprattutto dalla lunghezza dei chunk e meno dal modello. In un
+secondo momento si estende a tutte le combinazioni (circa 3–4 h). La configurazione finale è quella con la recall@5 più
 alta tra quelle sotto **2 s al p95**; a parità decide l'MRR.
 **Perché.** All'agente arrivano i primi 5 risultati: conta che il passaggio giusto ci sia (recall@5) e che sia in alto
 (MRR). Il tetto di 2 s lascia all'LLM circa 8 s del budget di 10 s per la risposta completa.
 **Misure per ogni fase.** Oltre al banco di prova finale, ogni passaggio della pipeline ha una misura di qualità
 (schede estratte su schede presenti, copertura delle località del set, precisione di al coperto e mesi su un campione
 etichettato, passaggi attesi rimasti interi dopo il chunking, doppioni rimasti dopo il dedup) e una misura anticipata
-sulle 53 domande arriva subito dopo il Task 9.
+sulle domande del set arriva subito dopo il Task 9.
 
 ## Valutazione
 
-Il set di domande è in `valutazione/domande.yaml` (53 domande, approvate). Ogni domanda riporta i filtri attesi,
+Il set di domande è in `valutazione/domande.yaml` (68 domande, approvate; 16 senza risposta nel corpus). Ogni domanda riporta i filtri attesi,
 l'esito atteso e i passaggi che devono comparire nei risultati, descritti come località + sezione + scheda o frase,
 così da restare validi per qualsiasi strategia di chunking. Il retrieval si misura con recall@k, MRR e latenza; le
 risposte complete coprono le tipologie della tabella dei casi di prova.
@@ -472,6 +545,8 @@ chunking ed embedding, limiti noti._
   proprie in paesi diversi restano separate (il "Parco intercomunale delle colline carniche" compare 3 volte).
 - **Testo ripetuto.** 158 chunk hanno lo stesso testo di un altro (righe brevi copiate tra pagine, es. "Farmacia" o le
   linee degli autobus).
+- **Tutto su CPU.** Senza GPU l'ingestion richiede circa 14 minuti e il reranking con cross-encoder decine di secondi
+  per domanda (in corso la scelta del rimedio).
 - _Da completare con i risultati della valutazione._
 
 Le misure di qualità dei passaggi della pipeline sono in `valutazione/risultati/misure_pipeline.md`

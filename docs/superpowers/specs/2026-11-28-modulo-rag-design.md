@@ -224,3 +224,81 @@ Formato completo nel README (§ Strumenti MCP). In sintesi:
   (esclude solo i "no", i "sì" davanti) accanto a filtro "sì" e solo semantica.
 - **Chunk di testo corti** (mediana 30 parole) lasciati così; si correggono solo se la griglia mostra un peggioramento.
 - **Limiti noti** e **scelte tecniche con motivazioni** documentati nel README, aggiornati a ogni nuova scelta.
+
+## 12. Task 7: embedding e reranker (APPROVATA dall'utente 2026-12-01)
+
+### 12.1 Decisioni dell'utente (2026-12-01)
+- **Modello di default: bge-m3**, usato per tutto lo sviluppo (Task 7–11).
+- **Ordine dei test dopo il RAG base:** prima gli altri modelli con chunk fissi a 250. Si parte da **EmbeddingGemma-300m**,
+  confrontato subito con **paraphrase-multilingual-MiniLM-L12-v2** (base debole), poi multilingual-e5-large e
+  Qwen3-Embedding-0.6B. Poi le lunghezze dei chunk. **Se i tempi lo permettono si prova il prodotto completo
+  modello × lunghezza** (questo modifica §8 "non serve il prodotto cartesiano completo").
+- **Chunk a 250:** non si rifà il chunking adesso. Al Task 7 si misurano i **token veri** di bge-m3 e le altre lunghezze
+  arrivano solo nella fase di test.
+- **Download:** circa 4,6 GB (bge-m3 + reranker) accettati. I modelli verranno riusati in un progetto aziendale futuro.
+
+### 12.2 Cosa si costruisce
+- `rag/src/rag_fvg/embedding.py` con l'interfaccia del piano (Task 7): `Vettori`, protocollo `Embedder`
+  (`codifica_documenti`, `codifica_query`, `conta_token`, `nome`, `dim`, `max_token`, `ha_sparse`), protocollo
+  `Reranker` (`punteggi` in 0–1), `EmbedderFinto` e `RerankerFinto` per i test veloci, `BgeM3`, `BgeReranker` e
+  `crea_embedder` (per ora solo i nomi `"finto"` e `"bge-m3"`).
+- **bge-m3:** FlagEmbedding, fp32 su CPU (`use_fp16=False`), vettore denso da 1024 **normalizzato** (coseno) e sparso
+  come `{id_token: peso}`, il formato che Qdrant accetta direttamente al Task 8. Il troncamento è al limite del modello e il
+  numero di chunk troncati va nella misura (atteso 0).
+- **Reranker:** bge-reranker-v2-m3 con `normalize=True` (punteggi 0–1, servono per la soglia di `nessun_risultato`).
+- **Download solo dei file necessari** (niente copia ONNX né altri formati), nella cartella di `RAG_CARTELLA_MODELLI`.
+  **Approvato:** cartella condivisa fuori dal progetto, `C:\Users\EliaMezzasalma\modelli_hf`, così il progetto aziendale
+  la riusa. Il default nel codice resta `data/modelli`; il percorso si imposta con la variabile d'ambiente. Nel container resta il volume Docker (§8b).
+- **Cache dei vettori (scelta mia):** i vettori dei chunk si salvano su disco in `data/rag/`, legati a modello + `id` del
+  chunk + hash del testo. Così il Task 8 e la griglia non ricodificano tutto a ogni prova.
+
+### 12.3 Misure del Task 7 (→ `valutazione/risultati/misure_embedding.md`)
+1. **Token veri bge-m3** sui 3.367 chunk: min / mediana / p90 / p95 / max, separati tra schede e testo libero, e
+   rapporto token/parole. Dice quanti token veri sono i "250" contati a parole.
+2. **Latenza della query** (denso + sparso) sulle 53 domande, dopo un riscaldamento: mediana e p95.
+3. **Latenza del reranking di 20 candidati** per domanda: mediana e p95.
+4. **Ingestion:** tempo totale per codificare tutti i chunk, chunk/s, picco di RAM.
+5. **Bilancio rispetto al tetto di 2 s al p95** (§8): query + reranking + stima per Qdrant. Se si supera, si riporta e
+   si propongono rimedi (meno candidati, quantizzazione/ONNX) da decidere con l'utente. Non si cambia nulla da soli.
+6. **Anteprima di qualità (approvata):** recall@5/10 e MRR **solo densi**, calcolati in memoria su tutti i
+   chunk (senza Qdrant né filtri), riusando la mappa passaggi attesi → chunk delle misure del Task 5. Più una variante
+   denso + reranking dei primi 20. È un primo numero di riferimento, da non confondere con i risultati della griglia.
+- Test: veloci con i finti; lenti (`-m lento`) con i modelli veri, come nel piano (dimensione 1024, sparso non vuoto,
+  semantica minima "piove" → museo > spiaggia, reranker che ordina).
+
+### 12.4 Esito delle misure e decisione sul reranking (decisa dall'utente 2026-12-01)
+- **Misure** (portatile in uso, un giro, indicative): reranking con cross-encoder (bge-reranker-v2-m3, fp32, CPU) di 20
+  candidati mediana 35,5 s e p95 74,5 s con FlagReranker. Le cause sono tre:
+  - il padding dei batch (la latenza correla 0,87 con i token calcolati col riempimento e 0,53 con i token reali);
+  - un forward di prova sul primo batch, pagato due volte;
+  - un throughput di circa 190 token/s.
+
+  Con il calcolo a mano (ordinato, batch piccolo) gli stessi punteggi richiedono, al p95: 3,0 s (5×256), 10,7 s
+  (20×256), 16,3 s (20×1024). **Nessuna combinazione sta sotto i 2 s.** Qualità (43 domande, senza filtri):
+
+  | strategia | recall@5 | recall@10 | MRR |
+  |---|---|---|---|
+  | solo denso | 0,589 | 0,655 | 0,532 |
+  | top-20 + rerank a 256 | 0,597 | 0,686 | 0,526 |
+  | top-20 + rerank a 1024 | 0,620 | 0,698 | 0,554 |
+
+  Dettagli in `valutazione/risultati/misure_embedding.md` e `misure_reranker.md`.
+- **Decisione:**
+  - **(A) di default niente reranking:** la ricerca ibrida denso + sparso con RRF fa da ordinamento finale; la soglia
+    di `nessun_risultato` si tara sui punteggi della ricerca. Il reranker resta nel codice (`BgeReranker`), attivabile
+    ma spento di default; nel Task 9 `Motore` accetta già `reranker=None`.
+  - **(B) al Task 8 si misura il reranking late interaction ColBERT di bge-m3** (multi-vettore per token, calcolato in
+    ingestion; in Qdrant un terzo vettore nominato multivector). Si confronta con A sulle domande del set, con e senza
+    filtri.
+  - Il cross-encoder resta come riferimento di qualità nella griglia.
+- **Aggiunte dell'utente (2026-12-01):**
+  - **Calcolo veloce del reranker nel Task 7:** `BgeReranker` calcola i punteggi a mano, con le coppie tokenizzate come
+    FlagReranker (`only_second`, `max_length`), ordinate per lunghezza, in batch piccoli, senza il forward di prova, con
+    la sigmoide. I punteggi sono identici a FlagReranker (verificato con un test lento) e il tempo scende di 3–6 volte.
+  - **Reranker nella griglia, strada b (per ora):** reranker su ogni lunghezza dei chunk con bge-m3 (5 prove), più sulle
+    3 configurazioni migliori della griglia senza reranker. **Più avanti va applicata anche la strada a**: reranker su
+    tutte le combinazioni modello × lunghezza, circa 3–4 h.
+  - **Lunghezza dei chunk:** si sceglie più avanti cercando un bilancio tra velocità e precisione della risposta.
+
+### 12.5 Fuori dal Task 7
+- Altri modelli (Task 12), indice Qdrant (Task 8), fusione dense/sparse (Task 8–9).

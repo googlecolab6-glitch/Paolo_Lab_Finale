@@ -1,0 +1,1236 @@
+{
+ "n_chunk": 3367,
+ "riusa_cache": true,
+ "ambiente": {
+  "cpu": 12,
+  "torch_threads": 10,
+  "torch": "2.15.0+cpu",
+  "cpu_prima_pct": 9.3
+ },
+ "reranker": {
+  "max_length": 1024,
+  "batch": 4
+ },
+ "token": {
+  "limite_modello": 8192,
+  "troncati_8192": 0,
+  "sopra_512": 21,
+  "sopra_1024": 1,
+  "schede": {
+   "n": 2110,
+   "min": 9.0,
+   "mediana": 32.0,
+   "p90": 149.0,
+   "p95": 221.0,
+   "max": 1448.0,
+   "parole_mediana": 17.0,
+   "rapporto_aggregato": 1.717,
+   "rapporto_mediano": 1.8
+  },
+  "testo": {
+   "n": 1257,
+   "min": 10.0,
+   "mediana": 53.0,
+   "p90": 303.0,
+   "p95": 363.0,
+   "max": 509.0,
+   "parole_mediana": 30,
+   "rapporto_aggregato": 1.685,
+   "rapporto_mediano": 1.724
+  },
+  "tutti": {
+   "n": 3367,
+   "min": 9.0,
+   "mediana": 35.0,
+   "p90": 204.0,
+   "p95": 321.0,
+   "max": 1448.0,
+   "parole_mediana": 19,
+   "rapporto_aggregato": 1.701,
+   "rapporto_mediano": 1.771
+  }
+ },
+ "ingestion": {
+  "secondi": 862.8,
+  "chunk_al_secondo": 3.9,
+  "picco_ram_gb": 5.89,
+  "batch": 12
+ },
+ "riscaldamento_rerank": 3,
+ "latenza_query": {
+  "n": 68,
+  "min": 0.139,
+  "mediana": 0.183,
+  "p90": 0.35,
+  "p95": 0.415,
+  "max": 0.557
+ },
+ "latenza_rerank": {
+  "n": 68,
+  "min": 1.121,
+  "mediana": 7.568,
+  "p90": 14.461,
+  "p95": 19.455,
+  "max": 21.742
+ },
+ "diagnosi_rerank": {
+  "correlazione": {
+   "token_totali": 0.772,
+   "token_max": 0.755,
+   "token_padded": 0.842
+  },
+  "fasce": [
+   {
+    "token_totali": "328-1710",
+    "n": 22,
+    "latenza_mediana": 4.6
+   },
+   {
+    "token_totali": "1777-2572",
+    "n": 23,
+    "latenza_mediana": 6.95
+   },
+   {
+    "token_totali": "2608-4715",
+    "n": 23,
+    "latenza_mediana": 11.67
+   }
+  ],
+  "token_al_secondo_mediano": 387.3,
+  "piu_lente": [
+   {
+    "id": "q10",
+    "secondi": 21.74,
+    "token_totali": 4220,
+    "token_max": 544,
+    "token_padded": 4940
+   },
+   {
+    "id": "q07",
+    "secondi": 21.37,
+    "token_totali": 4215,
+    "token_max": 463,
+    "token_padded": 4840
+   },
+   {
+    "id": "q12",
+    "secondi": 21.32,
+    "token_totali": 3738,
+    "token_max": 887,
+    "token_padded": 5672
+   },
+   {
+    "id": "q09",
+    "secondi": 20.13,
+    "token_totali": 3022,
+    "token_max": 618,
+    "token_padded": 4548
+   },
+   {
+    "id": "q04",
+    "secondi": 18.21,
+    "token_totali": 3409,
+    "token_max": 408,
+    "token_padded": 4076
+   }
+  ],
+  "per_domanda": [
+   {
+    "id": "q01",
+    "secondi": 13.6,
+    "token_totali": 2426,
+    "token_max": 421,
+    "token_padded": 2988
+   },
+   {
+    "id": "q02",
+    "secondi": 13.76,
+    "token_totali": 2024,
+    "token_max": 433,
+    "token_padded": 2992
+   },
+   {
+    "id": "q03",
+    "secondi": 5.26,
+    "token_totali": 850,
+    "token_max": 99,
+    "token_padded": 1008
+   },
+   {
+    "id": "q04",
+    "secondi": 18.21,
+    "token_totali": 3409,
+    "token_max": 408,
+    "token_padded": 4076
+   },
+   {
+    "id": "q05",
+    "secondi": 10.5,
+    "token_totali": 1399,
+    "token_max": 367,
+    "token_padded": 2216
+   },
+   {
+    "id": "q06",
+    "secondi": 9.57,
+    "token_totali": 1049,
+    "token_max": 402,
+    "token_padded": 2012
+   },
+   {
+    "id": "q07",
+    "secondi": 21.37,
+    "token_totali": 4215,
+    "token_max": 463,
+    "token_padded": 4840
+   },
+   {
+    "id": "q08",
+    "secondi": 15.41,
+    "token_totali": 1691,
+    "token_max": 613,
+    "token_padded": 3296
+   },
+   {
+    "id": "q09",
+    "secondi": 20.13,
+    "token_totali": 3022,
+    "token_max": 618,
+    "token_padded": 4548
+   },
+   {
+    "id": "q10",
+    "secondi": 21.74,
+    "token_totali": 4220,
+    "token_max": 544,
+    "token_padded": 4940
+   },
+   {
+    "id": "q11",
+    "secondi": 16.76,
+    "token_totali": 3067,
+    "token_max": 405,
+    "token_padded": 3876
+   },
+   {
+    "id": "q12",
+    "secondi": 21.32,
+    "token_totali": 3738,
+    "token_max": 887,
+    "token_padded": 5672
+   },
+   {
+    "id": "q13",
+    "secondi": 4.83,
+    "token_totali": 1656,
+    "token_max": 180,
+    "token_padded": 1908
+   },
+   {
+    "id": "q14",
+    "secondi": 8.02,
+    "token_totali": 2322,
+    "token_max": 427,
+    "token_padded": 3032
+   },
+   {
+    "id": "q15",
+    "secondi": 12.11,
+    "token_totali": 4022,
+    "token_max": 513,
+    "token_padded": 4776
+   },
+   {
+    "id": "q16",
+    "secondi": 8.89,
+    "token_totali": 2806,
+    "token_max": 423,
+    "token_padded": 3584
+   },
+   {
+    "id": "q17",
+    "secondi": 6.52,
+    "token_totali": 1978,
+    "token_max": 301,
+    "token_padded": 2392
+   },
+   {
+    "id": "q18",
+    "secondi": 8.46,
+    "token_totali": 2113,
+    "token_max": 515,
+    "token_padded": 3180
+   },
+   {
+    "id": "q19",
+    "secondi": 11.73,
+    "token_totali": 3993,
+    "token_max": 519,
+    "token_padded": 4712
+   },
+   {
+    "id": "q20",
+    "secondi": 10.31,
+    "token_totali": 2143,
+    "token_max": 754,
+    "token_padded": 3824
+   },
+   {
+    "id": "q21",
+    "secondi": 3.67,
+    "token_totali": 986,
+    "token_max": 175,
+    "token_padded": 1280
+   },
+   {
+    "id": "q22",
+    "secondi": 6.16,
+    "token_totali": 1777,
+    "token_max": 416,
+    "token_padded": 2432
+   },
+   {
+    "id": "q23",
+    "secondi": 3.92,
+    "token_totali": 1269,
+    "token_max": 160,
+    "token_padded": 1472
+   },
+   {
+    "id": "q24",
+    "secondi": 12.82,
+    "token_totali": 3183,
+    "token_max": 749,
+    "token_padded": 4948
+   },
+   {
+    "id": "q25",
+    "secondi": 1.12,
+    "token_totali": 328,
+    "token_max": 19,
+    "token_padded": 336
+   },
+   {
+    "id": "q26",
+    "secondi": 6.26,
+    "token_totali": 1807,
+    "token_max": 383,
+    "token_padded": 2416
+   },
+   {
+    "id": "q27",
+    "secondi": 8.01,
+    "token_totali": 2568,
+    "token_max": 375,
+    "token_padded": 3196
+   },
+   {
+    "id": "q28",
+    "secondi": 5.31,
+    "token_totali": 1806,
+    "token_max": 274,
+    "token_padded": 2176
+   },
+   {
+    "id": "q29",
+    "secondi": 2.58,
+    "token_totali": 800,
+    "token_max": 63,
+    "token_padded": 872
+   },
+   {
+    "id": "q30",
+    "secondi": 8.1,
+    "token_totali": 2608,
+    "token_max": 403,
+    "token_padded": 3268
+   },
+   {
+    "id": "q31",
+    "secondi": 7.18,
+    "token_totali": 2101,
+    "token_max": 407,
+    "token_padded": 2768
+   },
+   {
+    "id": "q32",
+    "secondi": 12.8,
+    "token_totali": 4715,
+    "token_max": 454,
+    "token_padded": 5220
+   },
+   {
+    "id": "q33",
+    "secondi": 8.9,
+    "token_totali": 2786,
+    "token_max": 446,
+    "token_padded": 3556
+   },
+   {
+    "id": "q34",
+    "secondi": 2.45,
+    "token_totali": 735,
+    "token_max": 51,
+    "token_padded": 760
+   },
+   {
+    "id": "q35",
+    "secondi": 5.53,
+    "token_totali": 1387,
+    "token_max": 336,
+    "token_padded": 2196
+   },
+   {
+    "id": "q36",
+    "secondi": 6.99,
+    "token_totali": 2010,
+    "token_max": 352,
+    "token_padded": 2756
+   },
+   {
+    "id": "q37",
+    "secondi": 6.95,
+    "token_totali": 2008,
+    "token_max": 375,
+    "token_padded": 2736
+   },
+   {
+    "id": "q38",
+    "secondi": 9.16,
+    "token_totali": 2916,
+    "token_max": 503,
+    "token_padded": 3628
+   },
+   {
+    "id": "q39",
+    "secondi": 5.34,
+    "token_totali": 1710,
+    "token_max": 264,
+    "token_padded": 2128
+   },
+   {
+    "id": "q40",
+    "secondi": 4.73,
+    "token_totali": 1592,
+    "token_max": 254,
+    "token_padded": 1872
+   },
+   {
+    "id": "q41",
+    "secondi": 5.88,
+    "token_totali": 2010,
+    "token_max": 262,
+    "token_padded": 2408
+   },
+   {
+    "id": "q42",
+    "secondi": 9.23,
+    "token_totali": 3060,
+    "token_max": 425,
+    "token_padded": 3744
+   },
+   {
+    "id": "q43",
+    "secondi": 8.03,
+    "token_totali": 2572,
+    "token_max": 444,
+    "token_padded": 3148
+   },
+   {
+    "id": "q44",
+    "secondi": 6.45,
+    "token_totali": 1614,
+    "token_max": 426,
+    "token_padded": 2480
+   },
+   {
+    "id": "q45",
+    "secondi": 2.46,
+    "token_totali": 734,
+    "token_max": 70,
+    "token_padded": 840
+   },
+   {
+    "id": "q46",
+    "secondi": 11.53,
+    "token_totali": 3840,
+    "token_max": 450,
+    "token_padded": 4548
+   },
+   {
+    "id": "q47",
+    "secondi": 4.27,
+    "token_totali": 1324,
+    "token_max": 175,
+    "token_padded": 1604
+   },
+   {
+    "id": "q48",
+    "secondi": 14.06,
+    "token_totali": 4610,
+    "token_max": 537,
+    "token_padded": 5568
+   },
+   {
+    "id": "q49",
+    "secondi": 6.31,
+    "token_totali": 2081,
+    "token_max": 343,
+    "token_padded": 2516
+   },
+   {
+    "id": "q50",
+    "secondi": 11.67,
+    "token_totali": 3877,
+    "token_max": 535,
+    "token_padded": 4604
+   },
+   {
+    "id": "q51",
+    "secondi": 4.47,
+    "token_totali": 1473,
+    "token_max": 212,
+    "token_padded": 1772
+   },
+   {
+    "id": "q52",
+    "secondi": 7.94,
+    "token_totali": 2440,
+    "token_max": 436,
+    "token_padded": 3180
+   },
+   {
+    "id": "q53",
+    "secondi": 7.19,
+    "token_totali": 2409,
+    "token_max": 303,
+    "token_padded": 2904
+   },
+   {
+    "id": "q54",
+    "secondi": 6.38,
+    "token_totali": 2049,
+    "token_max": 310,
+    "token_padded": 2560
+   },
+   {
+    "id": "q55",
+    "secondi": 9.07,
+    "token_totali": 2627,
+    "token_max": 471,
+    "token_padded": 3520
+   },
+   {
+    "id": "q56",
+    "secondi": 6.54,
+    "token_totali": 2064,
+    "token_max": 347,
+    "token_padded": 2652
+   },
+   {
+    "id": "q57",
+    "secondi": 3.64,
+    "token_totali": 804,
+    "token_max": 204,
+    "token_padded": 1316
+   },
+   {
+    "id": "q58",
+    "secondi": 5.86,
+    "token_totali": 1588,
+    "token_max": 380,
+    "token_padded": 2288
+   },
+   {
+    "id": "q59",
+    "secondi": 5.97,
+    "token_totali": 1516,
+    "token_max": 376,
+    "token_padded": 2356
+   },
+   {
+    "id": "q60",
+    "secondi": 5.87,
+    "token_totali": 1846,
+    "token_max": 379,
+    "token_padded": 2232
+   },
+   {
+    "id": "q61",
+    "secondi": 9.57,
+    "token_totali": 2916,
+    "token_max": 540,
+    "token_padded": 3696
+   },
+   {
+    "id": "q62",
+    "secondi": 10.29,
+    "token_totali": 3396,
+    "token_max": 410,
+    "token_padded": 4164
+   },
+   {
+    "id": "q63",
+    "secondi": 4.31,
+    "token_totali": 1222,
+    "token_max": 230,
+    "token_padded": 1592
+   },
+   {
+    "id": "q64",
+    "secondi": 3.46,
+    "token_totali": 1126,
+    "token_max": 114,
+    "token_padded": 1276
+   },
+   {
+    "id": "q65",
+    "secondi": 9.56,
+    "token_totali": 3138,
+    "token_max": 410,
+    "token_padded": 3856
+   },
+   {
+    "id": "q66",
+    "secondi": 6.54,
+    "token_totali": 1794,
+    "token_max": 427,
+    "token_padded": 2476
+   },
+   {
+    "id": "q67",
+    "secondi": 8.57,
+    "token_totali": 2735,
+    "token_max": 459,
+    "token_padded": 3312
+   },
+   {
+    "id": "q68",
+    "secondi": 6.74,
+    "token_totali": 2111,
+    "token_max": 351,
+    "token_padded": 2708
+   }
+  ]
+ },
+ "bilancio": {
+  "somma_p95": 19.87,
+  "p95_totale_per_domanda": 19.807
+ },
+ "qualita": {
+  "n_domande": 43,
+  "solo_denso": {
+   "recall@5": 0.589,
+   "recall@10": 0.655,
+   "mrr": 0.532,
+   "recall10_zero": [
+    {
+     "id": "q02",
+     "domanda": "Domani sarò in giornata a Udine, attività carine da fare?"
+    },
+    {
+     "id": "q04",
+     "domanda": "oggi piove a trieste, che faccio?"
+    },
+    {
+     "id": "q06",
+     "domanda": "Trst cosa vedere"
+    },
+    {
+     "id": "q07",
+     "domanda": "I'm in Trieste for just one day, what are the must-see places?"
+    },
+    {
+     "id": "q14",
+     "domanda": "Vajont"
+    },
+    {
+     "id": "q20",
+     "domanda": "cosa vedre a gorizzia"
+    },
+    {
+     "id": "q32",
+     "domanda": "Siamo una coppia sulla sessantina, appassionati di storia romana e longobarda. Abbiamo un weekend e partiamo da Udine: cosa ci consigli di vedere nei dintorni?"
+    },
+    {
+     "id": "q38",
+     "domanda": "frico"
+    },
+    {
+     "id": "q43",
+     "domanda": "Sabato visito Cividale del Friuli e una seconda località nelle vicinanze: quali soluzioni sono consigliate in caso di pioggia?"
+    },
+    {
+     "id": "q46",
+     "domanda": "Arriviamo a Trieste in treno venerdì sera e ripartiamo domenica pomeriggio. Non abbiamo la macchina: cosa possiamo vedere in città e nei dintorni con i mezzi pubblici, tipo il castello di Miramare o il tram di Opicina?"
+    },
+    {
+     "id": "q53",
+     "domanda": "Vorrei visitare un borgo di montagna autentico, con le case tradizionali in pietra o in legno, non le solite località sciistiche piene di gente."
+    }
+   ],
+   "attesi_senza_chunk": 0,
+   "per_domanda": [
+    {
+     "id": "q01",
+     "r5": 0.333,
+     "r10": 0.667,
+     "rr": 0.333
+    },
+    {
+     "id": "q02",
+     "r5": 0.0,
+     "r10": 0.0,
+     "rr": 0.0
+    },
+    {
+     "id": "q03",
+     "r5": 1.0,
+     "r10": 1.0,
+     "rr": 1.0
+    },
+    {
+     "id": "q04",
+     "r5": 0.0,
+     "r10": 0.0,
+     "rr": 0.0
+    },
+    {
+     "id": "q05",
+     "r5": 0.5,
+     "r10": 0.5,
+     "rr": 0.25
+    },
+    {
+     "id": "q06",
+     "r5": 0.0,
+     "r10": 0.0,
+     "rr": 0.0
+    },
+    {
+     "id": "q07",
+     "r5": 0.0,
+     "r10": 0.0,
+     "rr": 0.059
+    },
+    {
+     "id": "q08",
+     "r5": 1.0,
+     "r10": 1.0,
+     "rr": 0.5
+    },
+    {
+     "id": "q09",
+     "r5": 1.0,
+     "r10": 1.0,
+     "rr": 1.0
+    },
+    {
+     "id": "q10",
+     "r5": 0.5,
+     "r10": 0.5,
+     "rr": 0.25
+    },
+    {
+     "id": "q11",
+     "r5": 1.0,
+     "r10": 1.0,
+     "rr": 1.0
+    },
+    {
+     "id": "q12",
+     "r5": 0.0,
+     "r10": 1.0,
+     "rr": 0.143
+    },
+    {
+     "id": "q13",
+     "r5": 1.0,
+     "r10": 1.0,
+     "rr": 1.0
+    },
+    {
+     "id": "q14",
+     "r5": 0.0,
+     "r10": 0.0,
+     "rr": 0.059
+    },
+    {
+     "id": "q15",
+     "r5": 1.0,
+     "r10": 1.0,
+     "rr": 1.0
+    },
+    {
+     "id": "q16",
+     "r5": 1.0,
+     "r10": 1.0,
+     "rr": 1.0
+    },
+    {
+     "id": "q17",
+     "r5": 1.0,
+     "r10": 1.0,
+     "rr": 1.0
+    },
+    {
+     "id": "q18",
+     "r5": 1.0,
+     "r10": 1.0,
+     "rr": 0.25
+    },
+    {
+     "id": "q19",
+     "r5": 0.5,
+     "r10": 0.5,
+     "rr": 1.0
+    },
+    {
+     "id": "q20",
+     "r5": 0.0,
+     "r10": 0.0,
+     "rr": 0.071
+    },
+    {
+     "id": "q26",
+     "r5": 1.0,
+     "r10": 1.0,
+     "rr": 1.0
+    },
+    {
+     "id": "q27",
+     "r5": 1.0,
+     "r10": 1.0,
+     "rr": 1.0
+    },
+    {
+     "id": "q28",
+     "r5": 1.0,
+     "r10": 1.0,
+     "rr": 0.5
+    },
+    {
+     "id": "q29",
+     "r5": 1.0,
+     "r10": 1.0,
+     "rr": 0.2
+    },
+    {
+     "id": "q30",
+     "r5": 0.5,
+     "r10": 0.5,
+     "rr": 1.0
+    },
+    {
+     "id": "q32",
+     "r5": 0.0,
+     "r10": 0.0,
+     "rr": 0.0
+    },
+    {
+     "id": "q33",
+     "r5": 1.0,
+     "r10": 1.0,
+     "rr": 1.0
+    },
+    {
+     "id": "q34",
+     "r5": 1.0,
+     "r10": 1.0,
+     "rr": 0.25
+    },
+    {
+     "id": "q35",
+     "r5": 1.0,
+     "r10": 1.0,
+     "rr": 1.0
+    },
+    {
+     "id": "q36",
+     "r5": 1.0,
+     "r10": 1.0,
+     "rr": 1.0
+    },
+    {
+     "id": "q37",
+     "r5": 1.0,
+     "r10": 1.0,
+     "rr": 1.0
+    },
+    {
+     "id": "q38",
+     "r5": 0.0,
+     "r10": 0.0,
+     "rr": 0.083
+    },
+    {
+     "id": "q39",
+     "r5": 1.0,
+     "r10": 1.0,
+     "rr": 1.0
+    },
+    {
+     "id": "q40",
+     "r5": 0.5,
+     "r10": 0.5,
+     "rr": 0.5
+    },
+    {
+     "id": "q41",
+     "r5": 1.0,
+     "r10": 1.0,
+     "rr": 1.0
+    },
+    {
+     "id": "q43",
+     "r5": 0.0,
+     "r10": 0.0,
+     "rr": 0.071
+    },
+    {
+     "id": "q46",
+     "r5": 0.0,
+     "r10": 0.0,
+     "rr": 0.059
+    },
+    {
+     "id": "q47",
+     "r5": 0.5,
+     "r10": 0.5,
+     "rr": 1.0
+    },
+    {
+     "id": "q48",
+     "r5": 0.0,
+     "r10": 1.0,
+     "rr": 0.1
+    },
+    {
+     "id": "q50",
+     "r5": 1.0,
+     "r10": 1.0,
+     "rr": 0.5
+    },
+    {
+     "id": "q51",
+     "r5": 1.0,
+     "r10": 1.0,
+     "rr": 0.5
+    },
+    {
+     "id": "q52",
+     "r5": 0.0,
+     "r10": 0.5,
+     "rr": 0.143
+    },
+    {
+     "id": "q53",
+     "r5": 0.0,
+     "r10": 0.0,
+     "rr": 0.067
+    }
+   ]
+  },
+  "denso_rerank": {
+   "recall@5": 0.62,
+   "recall@10": 0.698,
+   "mrr": 0.554,
+   "recall10_zero": [
+    {
+     "id": "q02",
+     "domanda": "Domani sarò in giornata a Udine, attività carine da fare?"
+    },
+    {
+     "id": "q04",
+     "domanda": "oggi piove a trieste, che faccio?"
+    },
+    {
+     "id": "q06",
+     "domanda": "Trst cosa vedere"
+    },
+    {
+     "id": "q10",
+     "domanda": "Mia figlia ha 8 anni e adora gli animali e le giostre. Dove posso portarla in Friuli d'estate per una giornata diversa dal solito?"
+    },
+    {
+     "id": "q14",
+     "domanda": "Vajont"
+    },
+    {
+     "id": "q29",
+     "domanda": "dormire a Grado spendendo poco"
+    },
+    {
+     "id": "q32",
+     "domanda": "Siamo una coppia sulla sessantina, appassionati di storia romana e longobarda. Abbiamo un weekend e partiamo da Udine: cosa ci consigli di vedere nei dintorni?"
+    },
+    {
+     "id": "q46",
+     "domanda": "Arriviamo a Trieste in treno venerdì sera e ripartiamo domenica pomeriggio. Non abbiamo la macchina: cosa possiamo vedere in città e nei dintorni con i mezzi pubblici, tipo il castello di Miramare o il tram di Opicina?"
+    }
+   ],
+   "attesi_senza_chunk": 0,
+   "per_domanda": [
+    {
+     "id": "q01",
+     "r5": 0.667,
+     "r10": 1.0,
+     "rr": 0.333
+    },
+    {
+     "id": "q02",
+     "r5": 0.0,
+     "r10": 0.0,
+     "rr": 0.0
+    },
+    {
+     "id": "q03",
+     "r5": 1.0,
+     "r10": 1.0,
+     "rr": 1.0
+    },
+    {
+     "id": "q04",
+     "r5": 0.0,
+     "r10": 0.0,
+     "rr": 0.0
+    },
+    {
+     "id": "q05",
+     "r5": 0.5,
+     "r10": 0.5,
+     "rr": 1.0
+    },
+    {
+     "id": "q06",
+     "r5": 0.0,
+     "r10": 0.0,
+     "rr": 0.0
+    },
+    {
+     "id": "q07",
+     "r5": 0.0,
+     "r10": 0.5,
+     "rr": 0.111
+    },
+    {
+     "id": "q08",
+     "r5": 1.0,
+     "r10": 1.0,
+     "rr": 1.0
+    },
+    {
+     "id": "q09",
+     "r5": 1.0,
+     "r10": 1.0,
+     "rr": 1.0
+    },
+    {
+     "id": "q10",
+     "r5": 0.0,
+     "r10": 0.0,
+     "rr": 0.067
+    },
+    {
+     "id": "q11",
+     "r5": 1.0,
+     "r10": 1.0,
+     "rr": 1.0
+    },
+    {
+     "id": "q12",
+     "r5": 1.0,
+     "r10": 1.0,
+     "rr": 0.25
+    },
+    {
+     "id": "q13",
+     "r5": 1.0,
+     "r10": 1.0,
+     "rr": 1.0
+    },
+    {
+     "id": "q14",
+     "r5": 0.0,
+     "r10": 0.0,
+     "rr": 0.091
+    },
+    {
+     "id": "q15",
+     "r5": 1.0,
+     "r10": 1.0,
+     "rr": 1.0
+    },
+    {
+     "id": "q16",
+     "r5": 1.0,
+     "r10": 1.0,
+     "rr": 1.0
+    },
+    {
+     "id": "q17",
+     "r5": 1.0,
+     "r10": 1.0,
+     "rr": 1.0
+    },
+    {
+     "id": "q18",
+     "r5": 1.0,
+     "r10": 1.0,
+     "rr": 1.0
+    },
+    {
+     "id": "q19",
+     "r5": 0.5,
+     "r10": 0.5,
+     "rr": 1.0
+    },
+    {
+     "id": "q20",
+     "r5": 1.0,
+     "r10": 1.0,
+     "rr": 0.5
+    },
+    {
+     "id": "q26",
+     "r5": 1.0,
+     "r10": 1.0,
+     "rr": 1.0
+    },
+    {
+     "id": "q27",
+     "r5": 1.0,
+     "r10": 1.0,
+     "rr": 0.5
+    },
+    {
+     "id": "q28",
+     "r5": 1.0,
+     "r10": 1.0,
+     "rr": 0.5
+    },
+    {
+     "id": "q29",
+     "r5": 0.0,
+     "r10": 0.0,
+     "rr": 0.091
+    },
+    {
+     "id": "q30",
+     "r5": 0.5,
+     "r10": 0.5,
+     "rr": 1.0
+    },
+    {
+     "id": "q32",
+     "r5": 0.0,
+     "r10": 0.0,
+     "rr": 0.0
+    },
+    {
+     "id": "q33",
+     "r5": 1.0,
+     "r10": 1.0,
+     "rr": 0.5
+    },
+    {
+     "id": "q34",
+     "r5": 1.0,
+     "r10": 1.0,
+     "rr": 0.333
+    },
+    {
+     "id": "q35",
+     "r5": 1.0,
+     "r10": 1.0,
+     "rr": 1.0
+    },
+    {
+     "id": "q36",
+     "r5": 0.5,
+     "r10": 1.0,
+     "rr": 0.25
+    },
+    {
+     "id": "q37",
+     "r5": 1.0,
+     "r10": 1.0,
+     "rr": 1.0
+    },
+    {
+     "id": "q38",
+     "r5": 1.0,
+     "r10": 1.0,
+     "rr": 0.333
+    },
+    {
+     "id": "q39",
+     "r5": 1.0,
+     "r10": 1.0,
+     "rr": 1.0
+    },
+    {
+     "id": "q40",
+     "r5": 0.5,
+     "r10": 0.5,
+     "rr": 0.5
+    },
+    {
+     "id": "q41",
+     "r5": 1.0,
+     "r10": 1.0,
+     "rr": 0.5
+    },
+    {
+     "id": "q43",
+     "r5": 0.5,
+     "r10": 0.5,
+     "rr": 0.5
+    },
+    {
+     "id": "q46",
+     "r5": 0.0,
+     "r10": 0.0,
+     "rr": 0.077
+    },
+    {
+     "id": "q47",
+     "r5": 0.5,
+     "r10": 0.5,
+     "rr": 0.5
+    },
+    {
+     "id": "q48",
+     "r5": 0.0,
+     "r10": 1.0,
+     "rr": 0.111
+    },
+    {
+     "id": "q50",
+     "r5": 0.5,
+     "r10": 0.5,
+     "rr": 1.0
+    },
+    {
+     "id": "q51",
+     "r5": 1.0,
+     "r10": 1.0,
+     "rr": 0.5
+    },
+    {
+     "id": "q52",
+     "r5": 0.0,
+     "r10": 0.5,
+     "rr": 0.143
+    },
+    {
+     "id": "q53",
+     "r5": 0.0,
+     "r10": 0.5,
+     "rr": 0.125
+    }
+   ]
+  }
+ },
+ "secondi_totali": 913.1
+}

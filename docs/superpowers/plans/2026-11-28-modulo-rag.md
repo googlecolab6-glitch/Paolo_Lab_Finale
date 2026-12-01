@@ -338,6 +338,11 @@ docker-compose.yml                # qdrant + rag-mcp (da fondere col compose del
 - [ ] **Step 2: Eseguire** `pytest tests/test_embedding.py -v` → FAIL; poi `-m lento` → FAIL.
 - [ ] **Step 3: Implementare.** `BgeM3` con `FlagEmbedding.BGEM3FlagModel("BAAI/bge-m3", use_fp16=False)`, `return_dense=True, return_sparse=True`, `cache_folder` = cartella modelli; `conta_token` col suo tokenizer. `BgeReranker` con `FlagReranker("BAAI/bge-reranker-v2-m3")` e `normalize=True`. Nomi accettati da `crea_embedder` in questo task: `"finto"`, `"bge-m3"` (le varianti arrivano in Task 12).
 - [ ] **Step 4: Eseguire** entrambi → PASS (il primo `-m lento` scarica i modelli, ~4 GB).
+- [ ] **Step 4b (aggiunto 2026-12-01, spec §12):** download solo dei file necessari in `RAG_CARTELLA_MODELLI`
+  (`C:\Users\EliaMezzasalma\modelli_hf`); cache dei vettori dei chunk in `data/rag/` (modello + id + hash del testo);
+  misure in `valutazione/misure_embedding.py` → `valutazione/risultati/misure_embedding.md`: token veri bge-m3 (schede /
+  testo, rapporto token/parole), latenza query e reranking di 20 (mediana, p95), ingestion (tempo, chunk/s, RAM),
+  bilancio sul tetto di 2 s, anteprima recall@5/10 e MRR solo densa e densa + reranking dei primi 20 (in memoria).
 - [ ] **Step 5: Commit** (con ok): `feat(rag): embedding bge-m3 e reranker`
 
 ### Task 8: Indice Qdrant

@@ -67,3 +67,10 @@ def corpus_piccolo():
         _redirect("Grado", "Grado (Italia)"),
         _redirect("Lido", "Venezia"),
     ])
+
+
+@pytest.fixture(scope="session")
+def cartella_modelli():
+    """Cartella dei modelli (RAG_CARTELLA_MODELLI): per i test lenti con i modelli veri."""
+    from rag_fvg.config import Impostazioni
+    return Impostazioni().cartella_modelli
