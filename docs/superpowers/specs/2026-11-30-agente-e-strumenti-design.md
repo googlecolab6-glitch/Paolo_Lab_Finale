@@ -160,6 +160,9 @@ Prima dei lavori in parallelo, il ruolo 1 costruisce:
   giorno + visita (`meteo` con la parola dell'utente, `cerca_luoghi` per le località, `distanza` solo se c'è una
   seconda località); «nelle vicinanze» senza nome: `cerca_luoghi` senza filtro di località, solo località presenti
   nei risultati, distanza verificata con `distanza`.
+- Aggiunti il 2026-12-01 dopo la quarta valutazione (T3 e T5 dicevano «vicino» senza `distanza`): mai definire
+  «vicino» un luogo senza il risultato di `distanza`; la regola giorno + visita diventa una sequenza di passi
+  numerati (`cerca_luoghi` per X → `cerca_luoghi` per la seconda località → `distanza` → `meteo`).
 - Errore di uno strumento: segnalarlo all'utente e proseguire con le informazioni disponibili
   (es. meteo non disponibile).
 - Richieste fuori ambito (non turismo in FVG): rifiuto motivato senza risposta nel merito.
