@@ -15,6 +15,10 @@ test = ["pytest==9.2.0"]
 [tool.setuptools.packages.find]
 where = ["src"]
 
+# la pagina statica deve essere installata insieme al pacchetto (nel container gira da pip install)
+[tool.setuptools.package-data]
+app_fvg = ["static/*"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 # httpx2 (consigliato da starlette) non è tra le dipendenze ammesse: ignoriamo solo questo avviso

@@ -1,0 +1,115 @@
+import json
+
+import httpx
+from contratti_fvg.esempi import carica_esempio
+from fastapi.testclient import TestClient
+
+from app_fvg.config import Impostazioni
+from app_fvg.principale import crea_app
+
+
+def _client(tmp_path, gestore=None):
+    """Restituisce (client, corpi): `corpi` raccoglie le richieste ricevute dall'agente finto."""
+    corpi = []
+
+    def gestore_predefinito(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, json=carica_esempio("risposta_riuscita"))
+
+    def registra(request: httpx.Request) -> httpx.Response:
+        corpi.append(json.loads(request.content))
+        return (gestore or gestore_predefinito)(request)
+
+    impostazioni = Impostazioni(agente_url="http://agente", agente_timeout_s=5,
+                                cronologia_max_messaggi=20, db_percorso=tmp_path / "c.db")
+    app = crea_app(impostazioni, transport=httpx.MockTransport(registra))
+    return TestClient(app), corpi
+
+
+def _nuova(client) -> str:
+    return client.post("/api/conversazioni").json()["id"]
+
+
+def _scrivi(client, id_conv, testo):
+    return client.post(f"/api/conversazioni/{id_conv}/messaggi", json={"messaggio": testo})
+
+
+def test_health(tmp_path):
+    client, _ = _client(tmp_path)
+    assert client.get("/health").json() == {"stato": "ok"}
+
+
+def test_crea_e_elenca_conversazioni(tmp_path):
+    client, _ = _client(tmp_path)
+    risposta = client.post("/api/conversazioni")
+    assert risposta.status_code == 201
+    assert risposta.json()["titolo"] == "Nuova conversazione"
+    assert len(client.get("/api/conversazioni").json()) == 1
+
+
+def test_turno_riuscito_salvato(tmp_path):
+    client, _ = _client(tmp_path)
+    id_conv = _nuova(client)
+    risposta = _scrivi(client, id_conv, "Cosa vedere a Cividale?")
+    assert risposta.status_code == 200
+    assert risposta.json() == carica_esempio("risposta_riuscita")
+    conv = client.get(f"/api/conversazioni/{id_conv}").json()
+    assert [m["tipo"] for m in conv["messaggi"]] == ["utente", "assistente"]
+    assert conv["messaggi"][1]["fonti"][0]["numero"] == 1
+    assert conv["titolo"] == "Cosa vedere a Cividale?"
+
+
+def test_cronologia_inviata_solo_della_conversazione(tmp_path):
+    client, corpi = _client(tmp_path)
+    a, b = _nuova(client), _nuova(client)
+    _scrivi(client, a, "primo di A")
+    _scrivi(client, b, "primo di B")
+    _scrivi(client, a, "secondo di A")
+    corpo = corpi[-1]
+    assert corpo["id_conversazione"] == a
+    assert corpo["messaggio"] == "secondo di A"
+    assert [m["ruolo"] for m in corpo["cronologia"]] == ["utente", "assistente"]
+    assert corpo["cronologia"][0]["testo"] == "primo di A"
+
+
+def test_agente_spento_salva_errore_e_risponde_200(tmp_path):
+    stato = {"spento": True}
+
+    def gestore(request):
+        if stato["spento"]:
+            raise httpx.ConnectError("x")
+        return httpx.Response(200, json=carica_esempio("risposta_riuscita"))
+
+    client, corpi = _client(tmp_path, gestore)
+    id_conv = _nuova(client)
+    risposta = _scrivi(client, id_conv, "ciao")
+    assert risposta.status_code == 200
+    assert risposta.json()["errore"]["codice"] == "agente_non_raggiungibile"
+    conv = client.get(f"/api/conversazioni/{id_conv}").json()
+    assert [m["tipo"] for m in conv["messaggi"]] == ["utente", "errore"]
+    stato["spento"] = False
+    _scrivi(client, id_conv, "riprovo")
+    assert [m["testo"] for m in corpi[-1]["cronologia"]] == ["ciao"]
+
+
+def test_messaggio_di_soli_spazi_422(tmp_path):
+    client, corpi = _client(tmp_path)
+    id_conv = _nuova(client)
+    assert _scrivi(client, id_conv, "   ").status_code == 422
+    assert client.get(f"/api/conversazioni/{id_conv}").json()["messaggi"] == []
+    assert corpi == []
+
+
+def test_conversazione_inesistente_404(tmp_path):
+    client, corpi = _client(tmp_path)
+    lettura = client.get("/api/conversazioni/inesistente")
+    assert lettura.status_code == 404
+    assert lettura.json()["detail"] == "Conversazione non trovata"
+    assert _scrivi(client, "inesistente", "ciao").status_code == 404
+    assert corpi == []
+
+
+def test_pagina_principale(tmp_path):
+    client, _ = _client(tmp_path)
+    risposta = client.get("/")
+    assert risposta.status_code == 200
+    assert "text/html" in risposta.headers["content-type"]
