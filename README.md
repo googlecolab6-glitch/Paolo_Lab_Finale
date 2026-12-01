@@ -142,6 +142,9 @@ PYTHONIOENCODING=utf-8 .venv/Scripts/python -m pytest contratti/tests strumenti/
   ```
   L'indirizzo dell'agente si cambia con `URL_AGENTE` (predefinito `http://localhost:8000`); il tempo massimo per caso con `TIMEOUT_VALUTAZIONE_S` (secondi, predefinito 3600). I risultati
   finiscono in `agente/valutazione/risultati/`; le tipologie 4, 5, 6 e 7 vanno giudicate a mano.
+- **Ripetizioni:** il modello non è deterministico, la stessa domanda può riuscire una volta e fallire
+  la successiva. Con `--ripetizioni N` (es. `python -m valutazione.valuta --ripetizioni 3`) ogni caso
+  gira N volte e alla fine si stampa, per caso, quante esecuzioni hanno superato i controlli (es. `2/3`).
 - **Limite del cerca_luoghi finto:** finché è attivo (`CERCA_LUOGHI_FINTO=1`) conosce solo Cividale del
   Friuli e Udine, quindi i risultati valgono solo per queste; il caso T4 (Venzone, «nessuna evidenza»)
   prova allora il percorso «località fuori corpus». Lo script lo ricorda all'avvio.

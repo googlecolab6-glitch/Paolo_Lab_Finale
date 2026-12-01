@@ -106,5 +106,5 @@ docker compose down
 ```
 Valutazione end-to-end (LM Studio acceso con il modello caricato, stack avviato):
 ```bash
-cd agente && ../.venv/Scripts/python -m valutazione.valuta   # risultati in agente/valutazione/risultati/
+cd agente && ../.venv/Scripts/python -m valutazione.valuta [--ripetizioni N]   # risultati in agente/valutazione/risultati/
 ```
