@@ -113,3 +113,17 @@ def test_pagina_principale(tmp_path):
     risposta = client.get("/")
     assert risposta.status_code == 200
     assert "text/html" in risposta.headers["content-type"]
+
+
+def test_pagina_contiene_attribuzione_e_pulsante(tmp_path):
+    client, _ = _client(tmp_path)
+    pagina = client.get("/").text
+    assert "Nuova conversazione" in pagina
+    assert "CC BY-SA" in pagina
+
+
+def test_librerie_servite(tmp_path):
+    client, _ = _client(tmp_path)
+    for percorso in ["/static/vendor/marked.min.js", "/static/vendor/purify.min.js",
+                     "/static/app.js", "/static/stile.css"]:
+        assert client.get(percorso).status_code == 200, percorso

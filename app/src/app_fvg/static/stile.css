@@ -1,0 +1,209 @@
+/* Colori in un solo punto: per cambiare tema basta modificare queste variabili. */
+:root {
+  --sfondo: #f5f3ee;
+  --superficie: #ffffff;
+  --testo: #1f2a30;
+  --testo-tenue: #5d6a71;
+  --bordo: #dcd7cb;
+  --accento: #1d5d78;
+  --accento-tenue: #e2edf2;
+  --utente: #d8e9f0;
+  --avviso-sfondo: #fdf0d8;
+  --avviso-bordo: #d39b35;
+  --avviso-testo: #6a4810;
+  --errore-strumento: #a4372a;
+  --raggio: 10px;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  height: 100vh;
+  display: grid;
+  grid-template-columns: 17rem 1fr;
+  grid-template-rows: minmax(0, 1fr); /* le colonne scorrono da sole, la pagina no */
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--testo);
+  background: var(--sfondo);
+}
+
+button, textarea { font: inherit; }
+
+a { color: var(--accento); }
+
+/* Colonna sinistra: pulsante ed elenco delle conversazioni */
+.laterale {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1rem;
+  border-right: 1px solid var(--bordo);
+  overflow-y: auto;
+}
+
+.laterale h1 { margin: 0; font-size: 1rem; color: var(--accento); }
+
+button {
+  padding: 0.55rem 1rem;
+  border: none;
+  border-radius: var(--raggio);
+  background: var(--accento);
+  color: #fff;
+  cursor: pointer;
+}
+
+button:disabled { opacity: 0.5; cursor: default; }
+
+.elenco { list-style: none; margin: 0; padding: 0; }
+
+.elenco li {
+  padding: 0.5rem 0.7rem;
+  border-left: 3px solid transparent;
+  border-radius: 0 var(--raggio) var(--raggio) 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+.elenco li:hover { background: var(--superficie); }
+
+.elenco li.aperta {
+  border-left-color: var(--accento);
+  background: var(--accento-tenue);
+  font-weight: 600;
+}
+
+/* Colonna destra: messaggi, attesa, campo di testo, piè di pagina */
+.chat {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.messaggi {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  padding: 1.5rem;
+  overflow-y: auto;
+}
+
+.vuoto { margin: auto; color: var(--testo-tenue); text-align: center; }
+
+.messaggio {
+  max-width: min(46rem, 85%);
+  padding: 0.7rem 1rem;
+  border-radius: var(--raggio);
+  overflow-wrap: anywhere;
+}
+
+.messaggio.utente {
+  align-self: flex-end;
+  background: var(--utente);
+  white-space: pre-wrap; /* mantiene gli a capo scritti con Maiusc+Invio */
+}
+
+.messaggio.assistente {
+  align-self: flex-start;
+  background: var(--superficie);
+  border: 1px solid var(--bordo);
+}
+
+.messaggio.errore {
+  align-self: flex-start;
+  background: var(--avviso-sfondo);
+  border: 1px solid var(--avviso-bordo);
+  color: var(--avviso-testo);
+}
+
+.messaggio.errore::before { content: "⚠ "; }
+
+/* Markdown dell'assistente */
+.markdown > :first-child { margin-top: 0; }
+.markdown > :last-child { margin-bottom: 0; }
+.markdown table { display: block; overflow-x: auto; border-collapse: collapse; margin: 0.5rem 0; }
+.markdown th, .markdown td { border: 1px solid var(--bordo); padding: 0.3rem 0.6rem; text-align: left; }
+.markdown th { background: var(--sfondo); }
+
+.fonti, .strumenti {
+  margin-top: 0.7rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--bordo);
+  font-size: 0.9em;
+}
+
+.fonti ul, .strumenti ul { margin: 0.3rem 0 0; padding-left: 1.2rem; }
+
+.strumenti summary { cursor: pointer; color: var(--testo-tenue); }
+.strumenti li { margin-bottom: 0.3rem; }
+.strumenti code { font-size: 0.9em; color: var(--testo-tenue); }
+.esito.ok { color: var(--accento); }
+.esito.errore, .errore-strumento { color: var(--errore-strumento); }
+.scartate { margin: 0.4rem 0 0; color: var(--testo-tenue); }
+
+/* Indicatore di attesa: tre puntini che pulsano */
+.attesa { margin: 0 1.5rem 0.5rem; color: var(--testo-tenue); }
+
+.attesa span {
+  display: inline-block;
+  width: 0.45rem;
+  height: 0.45rem;
+  margin-right: 0.15rem;
+  border-radius: 50%;
+  background: var(--accento);
+  animation: pulsa 1s infinite ease-in-out;
+}
+
+.attesa span:nth-child(2) { animation-delay: 0.15s; }
+.attesa span:nth-child(3) { animation-delay: 0.3s; }
+
+@keyframes pulsa {
+  0%, 100% { opacity: 0.25; }
+  50% { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .attesa span { animation: none; }
+}
+
+/* Campo di testo e pulsante Invia */
+.modulo {
+  display: flex;
+  gap: 0.6rem;
+  align-items: flex-end;
+  padding: 0.8rem 1.5rem;
+  border-top: 1px solid var(--bordo);
+}
+
+.modulo textarea {
+  flex: 1;
+  resize: vertical;
+  min-height: 2.8rem;
+  padding: 0.6rem 0.8rem;
+  border: 1px solid var(--bordo);
+  border-radius: var(--raggio);
+  background: var(--superficie);
+  color: var(--testo);
+}
+
+.modulo textarea:focus { outline: 2px solid var(--accento); outline-offset: -1px; }
+
+.piede {
+  padding: 0 1.5rem 0.8rem;
+  font-size: 0.8rem;
+  color: var(--testo-tenue);
+}
+
+/* Finestra stretta: l'elenco va sopra la chat invece che a fianco */
+@media (max-width: 700px) {
+  body { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); }
+  .laterale { max-height: 30vh; border-right: none; border-bottom: 1px solid var(--bordo); }
+  .messaggi { padding: 1rem; }
+  .messaggio { max-width: 92%; }
+}

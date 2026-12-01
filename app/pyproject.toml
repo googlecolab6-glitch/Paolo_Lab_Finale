@@ -15,9 +15,10 @@ test = ["pytest==9.2.0"]
 [tool.setuptools.packages.find]
 where = ["src"]
 
-# la pagina statica deve essere installata insieme al pacchetto (nel container gira da pip install)
+# la pagina statica e le librerie in vendor/ devono essere installate insieme al pacchetto
+# (nel container gira da pip install; "static/*" non include le sottocartelle)
 [tool.setuptools.package-data]
-app_fvg = ["static/*"]
+app_fvg = ["static/*", "static/vendor/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
