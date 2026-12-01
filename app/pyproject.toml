@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "app_fvg"
+version = "0.1.0"
+description = "Applicazione web dell'assistente di viaggio FVG (interfaccia, database, client dell'agente)"
+requires-python = ">=3.12"
+dependencies = ["contratti_fvg", "fastapi==0.165.0", "uvicorn==0.55.0", "httpx==0.29.0"]
+
+[project.optional-dependencies]
+test = ["pytest==9.2.0"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# httpx2 (consigliato da starlette) non è tra le dipendenze ammesse: ignoriamo solo questo avviso
+filterwarnings = ['ignore:Using `httpx` with `starlette.testclient` is deprecated']
