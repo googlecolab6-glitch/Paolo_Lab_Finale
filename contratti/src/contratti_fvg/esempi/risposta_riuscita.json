@@ -1,0 +1,30 @@
+{
+  "risposta": "Se sabato piove, a Cividale ti consiglio il **Museo Archeologico Nazionale** [1].\n\n| Località | Previsione sabato |\n|---|---|\n| Cividale del Friuli | pioggia, 6–11 °C |",
+  "fonti": [
+    {
+      "numero": 1,
+      "id": "Cividale_del_Friuli#Cosa_vedere#3",
+      "documento": "Cividale del Friuli",
+      "sezione": "Cosa vedere",
+      "url": "https://it.wikivoyage.org/wiki/Cividale_del_Friuli"
+    }
+  ],
+  "strumenti": [
+    {
+      "nome": "meteo",
+      "argomenti": { "localita": "Cividale del Friuli", "data": "2026-12-05" },
+      "esito": "ok",
+      "errore": null,
+      "durata_ms": 840
+    },
+    {
+      "nome": "cerca_luoghi",
+      "argomenti": { "query": "musei e luoghi al coperto", "localita": "Cividale del Friuli" },
+      "esito": "ok",
+      "errore": null,
+      "durata_ms": 1310
+    }
+  ],
+  "citazioni_scartate": [],
+  "errore": null
+}
