@@ -6,10 +6,10 @@
 
 | | |
 |---|---|
-| **Ultimo aggiornamento** | 2026-12-01 |
+| **Ultimo aggiornamento** | 2026-12-04 |
 | **Branch** | `feature_app`, pubblicato su `origin/feature_app` (non ancora in `main`, nessuna pull request) |
 | **Repository** | `https://github.com/googlecolab6-glitch/Paolo_Lab_Finale` |
-| **Stato** | Task 1–7 del piano completati e verificati nel browser; Task 8 (integrazione) in attesa dei colleghi |
+| **Stato** | Task 1–7 del piano completati e verificati nel browser. **In attesa dei colleghi**: messaggio sul contratto 2 inviato il 2026-12-04 (§ 10), si aspettano conferma e risposte prima di PR e Task 8 |
 | **Test** | `pytest contratti/tests app/tests` → 50 passati, senza rete né LM Studio |
 | **Consegna** | 16 dicembre 2026 |
 
@@ -114,9 +114,15 @@ Tutti i punti della lista del README superati:
 
 ## 8. Da concordare / segnalare al gruppo
 
-- **Contratto 2**: da far confermare, in particolare al collega 1 (testo pronto in § 10): cronologia solo
+- **Contratto 2**: chiesta conferma il 2026-12-04 (messaggio in § 10), in particolare al collega 1: cronologia solo
   testuale; il revisore numera le citazioni `[n]` e costruisce `fonti`; `GET /health` non dipende da LM Studio.
+  **Risposta: in attesa.**
 - **Collega 1**: il server MCP sta in una cartella propria o dentro `agente/`? (il servizio compose `mcp` resta separato).
+  Chiesto il 2026-12-04. **Risposta: in attesa.**
+- **Date di caricamento** di Dockerfile, server MCP e agente: chiesto il 2026-12-04, proposta entro il **10–11 dicembre**
+  per avere margine di integrazione e test prima del 16. **Risposta: in attesa.**
+- **Portare `feature_app` su `main` subito** (prima del Task 8), così `contratti/` è disponibile a tutti: chiesto il
+  2026-12-04. **Risposta: in attesa.**
 - **Contratto 1**: il formato di `cerca_luoghi` è definito su `feature_rag`; per il contratto 2 servono solo l'`id`
   del passaggio e il formato di errore unico `{errore, messaggio, suggerimenti}`.
 - **Desideri del collega 2** (handoff su `feature_rag`, §6b): streaming e strumenti visibili. Gli strumenti visibili
@@ -129,10 +135,16 @@ Tutti i punti della lista del README superati:
 
 ## 9. Prossimi passi
 
-1. Mandare ai colleghi il messaggio del § 10 e raccogliere la conferma del contratto 2.
-2. **Task 8 – integrazione** (piano, § Task 8), appena `rag/` e `agente/` sono su `main` con i loro Dockerfile.
-   Al 2026-12-01 non è possibile: su `origin` c'è solo `feature_rag` (senza Dockerfile, indice/embedding e server
-   MCP) e l'agente non ha ancora un branch. Lavoro da fare:
+1. ✅ Messaggio del § 10 inviato ai colleghi il 2026-12-04. **Ora: attendere le risposte** alle domande del § 8.
+   Quando arrivano: aggiornare § 8, e se qualcuno chiede modifiche al contratto 2 applicarle come modifica esplicita
+   (documento + modelli + esempi + test insieme) e segnalarla al gruppo.
+   Stato di `origin` al 2026-12-04 (`git fetch`): `feature_rag` fermo all'ultimo commit del 2026-12-01 (`e7d54b7`,
+   ancora senza Dockerfile né server MCP); nessun branch dell'agente; `main` con solo README, CLAUDE.md e traccia.
+   Test locali al 2026-12-04: 50 passati.
+2. **Pull request `feature_app` → `main`**: appena il gruppo dà l'ok (domanda 3 del messaggio). Prima rilanciare i
+   test, poi aprire la PR verso `main` con descrizione in italiano. Il Task 8 andrà in una PR successiva.
+3. **Task 8 – integrazione** (piano, § Task 8), appena `rag/` e `agente/` sono su `main` (o su un branch) con i loro
+   Dockerfile. Lavoro da fare:
    - in `docker-compose.yml` aggiungere `qdrant` (immagine con versione fissata, volume `qdrant_dati`), `mcp`
      (volume `modelli`, `depends_on: qdrant`), `agente` (porta 8001, `LMSTUDIO_URL` con default
      `http://host.docker.internal:1234/v1`, `extra_hosts: ["host.docker.internal:host-gateway"]`, `depends_on: mcp`
@@ -142,25 +154,47 @@ Tutti i punti della lista del README superati:
    - aggiornare `.env.example`, `README.md`, `CLAUDE.md` (comandi);
    - verificare: `docker compose config`; `docker compose run --rm ingestion`; domanda d'esempio con LM Studio acceso;
      LM Studio spento → `modello_non_raggiungibile`; `docker compose stop agente` → `agente_non_raggiungibile`.
-3. Dopo il Task 8: ripetere la lista «Verifica manuale» del README con l'agente reale e LM Studio, poi pull request
-   di `feature_app` verso `main`.
-4. Facoltativo se avanza tempo (13–15 dic): rinomina/eliminazione delle conversazioni, supporto allo script di
-   valutazione end-to-end.
+4. Dopo il Task 8: ripetere la lista «Verifica manuale» del README con l'agente reale e LM Studio, poi PR
+   dell'integrazione verso `main`.
+5. Facoltativo nell'attesa o se avanza tempo (13–15 dic): rinomina/eliminazione delle conversazioni, supporto allo
+   script di valutazione end-to-end.
 
-## 10. Messaggio pronto per i colleghi (contratto 2)
+## 10. Messaggio inviato ai colleghi (2026-12-04)
 
-> Ciao! Ho scritto il **contratto 2** (interfaccia ↔ agente) in `docs/contratti.md` sul branch `feature_app`
-> (già su GitHub). Vi chiedo di confermarlo, soprattutto a chi fa l'agente:
-> - l'agente è un servizio HTTP **senza memoria**: `POST /chat` e `GET /health` (porta 8001). Ogni volta l'app gli
->   manda `id_conversazione`, `messaggio` e `cronologia` (solo testo, ultimi 20 messaggi);
-> - la risposta è sempre HTTP 200 con `risposta` (Markdown con i rimandi `[n]`), `fonti` (verificate dall'agente
->   sugli id dei chunk di `cerca_luoghi`), `strumenti`, `citazioni_scartate`, `errore`;
-> - la numerazione `[n]` e la lista `fonti` le costruisce l'agente: l'interfaccia non legge le fonti dal testo del modello;
-> - `GET /health` non deve dipendere da LM Studio;
-> - gli errori degli strumenti e il limite di iterazioni **non** sono errori del turno: vanno in `strumenti` e la
->   risposta arriva lo stesso.
+Testo effettivamente inviato, per sapere cosa è stato chiesto e promesso:
+
+> Ciao! Ho scritto il **contratto 2**, cioè come si parlano interfaccia e agente. Lo trovate in `docs/contratti.md`
+> sul branch **`feature_app`**, già su GitHub. Vi chiedo di confermarlo, soprattutto a chi fa l'agente.
 >
-> Dal contratto 1 (`cerca_luoghi`) mi servono solo l'`id` del passaggio e il formato di errore unico
-> `{errore, messaggio, suggerimenti}`. Per provare: `docker compose up --build` su `feature_app` e
-> <http://localhost:8000> (con l'agente finto). Quando caricate i vostri Dockerfile faccio io l'integrazione nel
-> `docker-compose.yml`.
+> **In breve:**
+> - L'agente è un servizio HTTP **senza memoria** sulla porta 8001, con `POST /chat` e `GET /health`. A ogni messaggio
+>   l'app gli manda `id_conversazione`, `messaggio` e `cronologia` (solo testo, ultimi 20 messaggi).
+> - La risposta è **sempre HTTP 200** con questo JSON:
+>   - `risposta`: testo Markdown con i rimandi `[1]`, `[2]`…
+>   - `fonti`: le costruisce e numera **l'agente**, partendo dagli id dei chunk che `cerca_luoghi` ha restituito
+>     davvero nel turno. L'interfaccia non legge le fonti dal testo del modello.
+>   - `strumenti`: nome, argomenti, esito, errore e durata di ogni strumento chiamato.
+>   - `citazioni_scartate`: le citazioni del modello che non corrispondono a nessuna fonte reale.
+>   - `errore`: `null`, oppure `{codice, messaggio}` se il turno fallisce, per esempio `modello_non_raggiungibile`
+>     o `errore_interno`.
+> - Se uno strumento va in errore o si arriva al limite di iterazioni, il turno **non** fallisce: l'errore va in
+>   `strumenti` e la risposta arriva lo stesso.
+> - `GET /health` deve rispondere anche con LM Studio spento.
+>
+> I modelli Pydantic sono in `contratti/src/contratti_fvg/modelli.py` e gli esempi JSON in
+> `contratti/src/contratti_fvg/esempi/`. Usate quelli invece di riscriverli: così abbiamo una sola definizione per
+> tutti. C'è anche un agente finto (`contratti/src/contratti_fvg/agente_finto.py`) per provare.
+>
+> **Dal contratto 1 (`cerca_luoghi`)** mi servono solo l'`id` del chunk e il formato di errore unico
+> `{errore, messaggio, suggerimenti}`.
+>
+> **Per provarla:** fate `docker compose up --build` su `feature_app` e aprite http://localhost:8000. Gira con
+> l'agente finto, che risponde sempre su Cividale.
+>
+> **Domande:**
+> 1. Quando pensate di caricare su GitHub i vostri Dockerfile, il server MCP e l'agente? Mi servono per collegare
+>    tutto nel `docker-compose.yml`, e l'integrazione la faccio io. La consegna è il 16, quindi servirebbero entro
+>    il 10–11 dicembre.
+> 2. Per chi fa l'agente: il server MCP lo mettete in una cartella a parte o dentro `agente/`? Nel compose resterebbe
+>    comunque un servizio separato.
+> 3. Va bene se porto `feature_app` su `main` adesso? Così la cartella `contratti/` è disponibile a tutti da subito.
