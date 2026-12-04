@@ -2,7 +2,9 @@ import json
 from datetime import date
 
 import pytest
-from contratti import CodiceErrore, MessaggioCronologia, RichiestaChat, RispostaChat, carica_esempio, errore
+from contratti_fvg.esempi import carica_esempio
+from contratti_fvg.modelli import MessaggioCronologia, RichiestaChat, RispostaChat
+from contratti_fvg.strumenti import errore_strumento
 
 from agente_fvg.ciclo import RISPOSTA_LIMITE, esegui_turno
 from agente_fvg.modello import ChiamataRichiesta, ModelloLento, ModelloNonRaggiungibile, RispostaModello
@@ -11,12 +13,12 @@ from tests.finti import ModelloFinto, StrumentiFinti
 pytestmark = pytest.mark.anyio
 
 OGGI = date(2026, 12, 3)
-METEO_OK = {"ok": True, "localita": "Cividale del Friuli", "previsione": "pioggia"}
-DISTANZA_OK = {"ok": True, "km": 12}
+METEO_OK = {"localita": "Cividale del Friuli", "previsione": "pioggia"}
+DISTANZA_OK = {"km": 12}
 
 
 def _richiesta(cronologia=None):
-    return RichiestaChat(conversazione_id="c1", messaggio="Cosa vedere?", cronologia=cronologia or [])
+    return RichiestaChat(id_conversazione="c1", messaggio="Cosa vedere?", cronologia=cronologia or [])
 
 
 def _chiamata(id_, nome, argomenti):
@@ -42,7 +44,7 @@ async def test_risposta_diretta():
                   MessaggioCronologia(ruolo="assistente", testo="Buongiorno")]
     modello = ModelloFinto([_solo_testo("Ecco.")])
     r = await _turno(modello, StrumentiFinti({}), _richiesta(cronologia))
-    assert r.ok and r.arresto == "risposta" and r.risposta == "Ecco." and r.strumenti == []
+    assert r.errore is None and r.risposta == "Ecco." and r.strumenti == [] and r.citazioni_scartate == []
     messaggi = modello.chiamate_ricevute[0]
     assert [m["role"] for m in messaggi] == ["system", "user", "assistant", "user"]
     assert messaggi[-1] == {"role": "user", "content": "Cosa vedere?"}
@@ -54,7 +56,7 @@ async def test_sequenza_cividale():
         _con_chiamate(_chiamata("a", "meteo", {"localita": "Cividale del Friuli", "data": "sabato"})),
         _con_chiamate(_chiamata("b", "cerca_luoghi", {"query": "musei", "localita": "Cividale del Friuli"}),
                       _chiamata("c", "distanza", {"da": "Cividale del Friuli", "a": "Udine"})),
-        _solo_testo("Piove [F1]. Visita [F2]."),
+        _solo_testo("Piove [F1]. Visita [F2]. Mangia [F7]."),
     ])
     strumenti = StrumentiFinti({"meteo": [METEO_OK], "cerca_luoghi": [passaggi], "distanza": [DISTANZA_OK]})
     r = await _turno(modello, strumenti)
@@ -62,8 +64,9 @@ async def test_sequenza_cividale():
     assert r.strumenti[0].argomenti == {"localita": "Cividale del Friuli", "data": "sabato"}
     assert [s.esito for s in r.strumenti] == ["ok", "ok", "ok"]
     assert all(isinstance(s.durata_ms, int) for s in r.strumenti)
-    assert len(r.fonti) == 2
-    assert r.risposta == "Piove [1]. Visita [2]."
+    assert [f.numero for f in r.fonti] == [1, 2]
+    assert r.risposta.startswith("Piove [1]. Visita [2]. Mangia.")
+    assert r.citazioni_scartate == ["F7"]
     terzo = modello.chiamate_ricevute[2]
     tool_cerca = [m for m in terzo if m["role"] == "tool" and m["tool_call_id"] == "b"][0]
     assert '"etichetta": "F1"' in tool_cerca["content"]
@@ -85,17 +88,17 @@ async def test_testo_con_chiamate_non_e_finale():
 
 
 async def test_errore_strumento_passato_al_modello():
-    err = errore(CodiceErrore.SERVIZIO_NON_DISPONIBILE, "Meteo non disponibile.")
+    err = errore_strumento("servizio_non_disponibile", "Meteo non disponibile.")
     modello = ModelloFinto([
         _con_chiamate(_chiamata("a", "meteo", {"localita": "Udine"})),
         _solo_testo("Non riesco a dare il meteo."),
     ])
     r = await _turno(modello, StrumentiFinti({"meteo": [err]}))
     assert r.strumenti[0].esito == "errore"
-    assert r.strumenti[0].codice_errore == "SERVIZIO_NON_DISPONIBILE"
+    assert r.strumenti[0].errore.model_dump() == err
     tool = [m for m in modello.chiamate_ricevute[1] if m["role"] == "tool"][0]
     assert json.loads(tool["content"]) == err
-    assert r.arresto == "risposta"
+    assert r.errore is None  # l'errore di uno strumento non fa fallire il turno
 
 
 async def test_argomenti_non_json():
@@ -106,7 +109,7 @@ async def test_argomenti_non_json():
     strumenti = StrumentiFinti({})
     r = await _turno(modello, strumenti)
     assert strumenti.chiamate == []
-    assert r.strumenti[0].codice_errore == "ARGOMENTI_NON_VALIDI"
+    assert r.strumenti[0].errore.errore == "parametri_non_validi"
     assert r.strumenti[0].argomenti == {"grezzi": "{rotto"}
 
 
@@ -121,36 +124,42 @@ async def test_argomenti_json_non_oggetto():
     assert r.strumenti[0].argomenti == {"grezzi": "[1, 2]"}
 
 
-async def test_strumento_inesistente():
+async def test_strumento_inesistente(caplog):
     modello = ModelloFinto([
         _con_chiamate(_chiamata("a", "prenota_hotel", {"citta": "Udine"})),
         _solo_testo("Non posso."),
     ])
     strumenti = StrumentiFinti({})
-    r = await _turno(modello, strumenti)
+    with caplog.at_level("WARNING", logger="agente_fvg"):
+        r = await _turno(modello, strumenti)
     assert strumenti.chiamate == []
-    assert r.strumenti[0].nome == "prenota_hotel"
-    assert r.strumenti[0].codice_errore == "ARGOMENTI_NON_VALIDI"
+    # Il modello riceve l'errore e si corregge...
+    tool = [m for m in modello.chiamate_ricevute[1] if m["role"] == "tool"][0]
+    assert json.loads(tool["content"])["errore"] == "parametri_non_validi"
+    # ...ma il contratto ammette in `strumenti` solo i nomi previsti: la chiamata va solo nel log.
+    assert r.strumenti == []
+    assert any("prenota_hotel" in rec.getMessage() for rec in caplog.records)
 
 
 async def test_limite_iterazioni():
     modello = ModelloFinto([_con_chiamate(_chiamata(str(i), "meteo", {"localita": "Udine"})) for i in range(6)])
     r = await _turno(modello, StrumentiFinti({"meteo": [METEO_OK] * 6}))
-    assert r.ok and r.arresto == "limite_iterazioni" and r.risposta == RISPOSTA_LIMITE
+    # Il limite non è un errore del turno (contratto 2): risposta controllata ed errore nullo.
+    assert r.errore is None and r.risposta == RISPOSTA_LIMITE
     assert r.fonti == [] and len(r.strumenti) == 6
     assert len(modello.chiamate_ricevute) == 6
 
 
 async def test_modello_spento():
     r = await _turno(ModelloFinto([ModelloNonRaggiungibile()]), StrumentiFinti({}))
-    assert r.ok is False and r.errore.codice == "MODELLO_NON_RAGGIUNGIBILE"
+    assert r.risposta == "" and r.errore.codice == "modello_non_raggiungibile"
     assert "LM Studio" in r.errore.messaggio
 
 
 async def test_modello_lento():
     r = await _turno(ModelloFinto([ModelloLento()]), StrumentiFinti({}))
     # stesso codice del contratto, messaggio diverso: il modello c'è ma non ha risposto in tempo
-    assert r.ok is False and r.errore.codice == "MODELLO_NON_RAGGIUNGIBILE"
+    assert r.errore.codice == "modello_non_raggiungibile"
     assert "TIMEOUT_MODELLO_S" in r.errore.messaggio
     assert "LM Studio" not in r.errore.messaggio
 
@@ -158,15 +167,15 @@ async def test_modello_lento():
 async def test_strumenti_spenti():
     modello = ModelloFinto([_con_chiamate(_chiamata("a", "meteo", {"localita": "Udine"}))])
     r = await _turno(modello, StrumentiFinti({"meteo": [ConnectionError("giù")]}))
-    assert r.ok is False and r.errore.codice == "ERRORE_INTERNO"
+    assert r.errore.codice == "errore_interno" and r.strumenti == []
     assert "giù" not in r.errore.messaggio
 
 
-async def test_codice_errore_sconosciuto_non_manda_in_crash():
-    strano = {"ok": False, "errore": {"codice": "STRANO", "messaggio": "?"}}
+async def test_errore_malformato_non_manda_in_crash():
+    strano = {"errore": {"codice": "STRANO"}}  # `errore` non è una stringa, manca il messaggio
     modello = ModelloFinto([_con_chiamate(_chiamata("a", "meteo", {})), _solo_testo("Boh.")])
     r = await _turno(modello, StrumentiFinti({"meteo": [strano]}))
-    assert r.strumenti[0].codice_errore == "ERRORE_INTERNO"
+    assert r.strumenti[0].esito == "errore" and r.strumenti[0].errore.errore == "errore_interno"
 
 
 async def test_errore_interno_lasciato_in_log(caplog):
@@ -197,7 +206,7 @@ async def test_distanza_in_errore_non_vale_come_calcolata():
         _con_chiamate(_chiamata("a", "distanza", {"da": "Cividale del Friuli", "a": "Xyz"})),
         _solo_testo("Xyz è a 12 km."),
     ])
-    err = errore(CodiceErrore.LOCALITA_NON_TROVATA, "Località non trovata.")
+    err = errore_strumento("localita_non_trovata", "Località non trovata.")
     r = await _turno(modello, StrumentiFinti({"distanza": [err]}))
     assert NOTA_DISTANZA_RIMOSSA in r.risposta
 
@@ -223,7 +232,7 @@ async def test_km_della_domanda_e_della_cronologia_ammessi():
 
     cronologia = [MessaggioCronologia(ruolo="utente", testo="Quanto dista Udine da Cividale?"),
                   MessaggioCronologia(ruolo="assistente", testo="In linea d'aria 14,9 km.")]
-    richiesta = RichiestaChat(conversazione_id="c1", messaggio="Cosa c'è entro 30 km? Ci vado in bici?",
+    richiesta = RichiestaChat(id_conversazione="c1", messaggio="Cosa c'è entro 30 km? Ci vado in bici?",
                               cronologia=cronologia)
     modello = ModelloFinto([_solo_testo("Entro 30 km c'è Udine, a circa 15 km.")])
     r = await _turno(modello, StrumentiFinti({}), richiesta)

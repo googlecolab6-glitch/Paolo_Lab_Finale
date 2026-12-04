@@ -1,7 +1,7 @@
 import copy
 
 import pytest
-from contratti import carica_esempio
+from contratti_fvg.esempi import carica_esempio
 
 from agente_fvg.citazioni import NOTA_CITAZIONE_RIMOSSA, RegistroFonti
 
@@ -11,7 +11,7 @@ def _passaggi():
 
 
 def _risultato(passaggi):
-    return {"ok": True, "risultati": copy.deepcopy(passaggi)}
+    return {"risultati": copy.deepcopy(passaggi)}
 
 
 def test_etichette_progressive():
@@ -38,7 +38,7 @@ def test_stesso_id_stessa_etichetta():
 
 
 def test_errore_non_etichettato():
-    errore = {"ok": False, "errore": {"codice": "x", "messaggio": "y"}}
+    errore = {"errore": "nessun_risultato", "messaggio": "y", "suggerimenti": []}
     assert RegistroFonti().etichetta_risultato(errore) == errore
 
 
@@ -46,20 +46,22 @@ def test_verifica_semplice():
     p = _passaggi()
     registro = RegistroFonti()
     registro.etichetta_risultato(_risultato(p[:3]))
-    testo, fonti = registro.verifica("Visita il Tempietto [F2].")
+    testo, fonti, scartate = registro.verifica("Visita il Tempietto [F2].")
     assert testo == "Visita il Tempietto [1]."
+    assert scartate == []
     assert len(fonti) == 1
     f = fonti[0]
-    assert (f.id, f.localita, f.sezione, f.url) == (
-        p[1]["id"], p[1]["localita"], p[1]["sezione"], p[1]["url"])
+    # `documento` è il titolo della pagina Wikivoyage, cioè la località del passaggio.
+    assert (f.numero, f.id, f.documento, f.sezione, f.url) == (
+        1, p[1]["id"], p[1]["localita"], p[1]["sezione"], p[1]["url"])
 
 
 def test_marcatori_multipli():
     p = _passaggi()
     registro = RegistroFonti()
     registro.etichetta_risultato(_risultato(p[:3]))
-    testo, fonti = registro.verifica("A [F3, F1]. B [F1][F3]. C [F1,F3]")
-    assert [f.id for f in fonti] == [p[2]["id"], p[0]["id"]]
+    testo, fonti, _ = registro.verifica("A [F3, F1]. B [F1][F3]. C [F1,F3]")
+    assert [(f.numero, f.id) for f in fonti] == [(1, p[2]["id"]), (2, p[0]["id"])]
     assert testo == "A [1, 2]. B [2][1]. C [2, 1]"
 
 
@@ -67,10 +69,12 @@ def test_etichetta_inventata():
     p = _passaggi()
     registro = RegistroFonti()
     registro.etichetta_risultato(_risultato(p[:1]))
-    testo, fonti = registro.verifica("X [F9]. Y [F1, F9].")
+    testo, fonti, scartate = registro.verifica("X [F9]. Y [F1, F9].")
     assert testo == "X. Y [1]." + "\n\n" + NOTA_CITAZIONE_RIMOSSA
     assert testo.count(NOTA_CITAZIONE_RIMOSSA) == 1
     assert len(fonti) == 1
+    # Come le ha scritte il modello, una volta sola: un'etichetta inventata non ha un id.
+    assert scartate == ["F9"]
 
 
 def _registro_con(n):
@@ -80,62 +84,64 @@ def _registro_con(n):
 
 
 def test_marcatore_inventato_con_altra_lettera():
-    testo, fonti = _registro_con(1).verifica("Piove [M1].")
+    testo, fonti, scartate = _registro_con(1).verifica("Piove [M1].")
     assert testo == "Piove.\n\n" + NOTA_CITAZIONE_RIMOSSA
-    assert fonti == []
+    assert fonti == [] and scartate == ["M1"]
 
 
 def test_marcatore_solo_numero():
-    testo, _ = _registro_con(1).verifica("Vedi [1].")
+    testo, _, scartate = _registro_con(1).verifica("Vedi [1].")
     assert testo == "Vedi.\n\n" + NOTA_CITAZIONE_RIMOSSA
+    assert scartate == ["1"]
 
 
 def test_etichetta_minuscola_vale_come_maiuscola():
     p = _passaggi()
-    testo, fonti = _registro_con(1).verifica("A [f1]")
+    testo, fonti, _ = _registro_con(1).verifica("A [f1]")
     assert testo == "A [1]"
     assert [f.id for f in fonti] == [p[0]["id"]]
 
 
 def test_etichette_separate_da_spazio():
-    testo, fonti = _registro_con(2).verifica("A [F1 F2]")
+    testo, fonti, _ = _registro_con(2).verifica("A [F1 F2]")
     assert testo == "A [1, 2]"
     assert len(fonti) == 2
 
 
 def test_gruppo_misto_valido_e_inventato():
-    testo, fonti = _registro_con(1).verifica("A [F1, M2].")
+    testo, fonti, scartate = _registro_con(1).verifica("A [F1, M2].")
     assert testo == "A [1]." + "\n\n" + NOTA_CITAZIONE_RIMOSSA
-    assert len(fonti) == 1
+    assert len(fonti) == 1 and scartate == ["M2"]
 
 
 def test_nota_una_sola_volta_con_piu_marcatori_inventati():
-    testo, _ = _registro_con(1).verifica("A [M1]. B [2].")
+    testo, _, scartate = _registro_con(1).verifica("A [M1]. B [2].")
     assert testo.count(NOTA_CITAZIONE_RIMOSSA) == 1
+    assert scartate == ["M1", "2"]
 
 
 def test_gruppo_rimosso_non_mangia_l_a_capo():
-    testo, _ = _registro_con(1).verifica("riga\n[F9]")
+    testo, _, _ = _registro_con(1).verifica("riga\n[F9]")
     assert testo == "riga\n\n\n" + NOTA_CITAZIONE_RIMOSSA
 
 
 def test_numeri_prodotti_dalla_rinumerazione_non_sono_riesaminati():
     # [F2] diventa [1]; il [1] appena scritto non deve essere preso per un marcatore inventato.
-    testo, fonti = _registro_con(2).verifica("A [F2].")
+    testo, fonti, scartate = _registro_con(2).verifica("A [F2].")
     assert testo == "A [1]."
-    assert len(fonti) == 1
+    assert len(fonti) == 1 and scartate == []
 
 
 @pytest.mark.parametrize("testo", ["[2026-12-05]", "[nota]", "[Udine](https://x)",
                                    "[1](https://x)", "Il [12-14] marzo"])
 def test_testo_non_marcatore_resta_invariato(testo):
-    risultato, fonti = _registro_con(1).verifica(testo)
+    risultato, fonti, scartate = _registro_con(1).verifica(testo)
     assert risultato == testo  # nessuna nota
-    assert fonti == []
+    assert fonti == [] and scartate == []
 
 
 def test_senza_citazioni():
     registro = RegistroFonti()
-    testo, fonti = registro.verifica("Nessuna fonte qui.")
+    testo, fonti, scartate = registro.verifica("Nessuna fonte qui.")
     assert testo == "Nessuna fonte qui."
-    assert fonti == []
+    assert fonti == [] and scartate == []

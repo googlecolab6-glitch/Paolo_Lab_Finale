@@ -1,0 +1,30 @@
+{
+  "risposta": "Non riesco a ottenere le previsioni meteo in questo momento, ma al coperto puoi visitare il **Tempietto longobardo** [1].",
+  "fonti": [
+    {
+      "numero": 1,
+      "id": "Cividale_del_Friuli#Cosa_vedere#1",
+      "documento": "Cividale del Friuli",
+      "sezione": "Cosa vedere",
+      "url": "https://it.wikivoyage.org/wiki/Cividale_del_Friuli"
+    }
+  ],
+  "strumenti": [
+    {
+      "nome": "meteo",
+      "argomenti": { "localita": "Cividale del Friuli", "data": "2026-12-05" },
+      "esito": "errore",
+      "errore": { "errore": "servizio_non_disponibile", "messaggio": "Open-Meteo non ha risposto entro 10 s." },
+      "durata_ms": 10004
+    },
+    {
+      "nome": "cerca_luoghi",
+      "argomenti": { "query": "luoghi al coperto", "localita": "Cividale del Friuli" },
+      "esito": "ok",
+      "errore": null,
+      "durata_ms": 1205
+    }
+  ],
+  "citazioni_scartate": ["Cividale_del_Friuli#Dove_mangiare#7"],
+  "errore": null
+}

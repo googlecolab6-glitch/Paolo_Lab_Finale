@@ -7,7 +7,7 @@ from datetime import date, timedelta
 
 import httpx
 
-from contratti import CodiceErrore, errore
+from contratti_fvg.strumenti import errore_strumento
 from strumenti_fvg.date_relative import GIORNI, DataNonRiconosciuta, risolvi_data
 from strumenti_fvg.geocoding import (
     LocalitaNonTrovata,
@@ -63,8 +63,8 @@ def descrizione_meteo(codice: int | None) -> str:
 
 
 def _servizio_non_disponibile() -> dict:
-    return errore(CodiceErrore.SERVIZIO_NON_DISPONIBILE,
-                  "Il servizio meteo non è raggiungibile: non posso dare la previsione ora.")
+    return errore_strumento("servizio_non_disponibile",
+                            "Il servizio meteo non è raggiungibile: non posso dare la previsione ora.")
 
 
 def _leggi_previsione(corpo) -> dict[str, object] | None:
@@ -88,28 +88,26 @@ def meteo(localita: str, data: str, client: httpx.Client, oggi: date) -> dict:
     try:
         giorno = risolvi_data(data, oggi)
     except DataNonRiconosciuta:
-        return errore(CodiceErrore.ARGOMENTI_NON_VALIDI,
-                      f"Data «{data}» non riconosciuta. Formati accettati: {_FORMATI_DATA}.")
+        return errore_strumento("parametri_non_validi",
+                                f"Data «{data}» non riconosciuta. Formati accettati: {_FORMATI_DATA}.")
 
     ultimo = oggi + timedelta(days=ORIZZONTE_GIORNI - 1)
     if not oggi <= giorno <= ultimo:
         motivo = ("è nel passato" if giorno < oggi
                   else f"è oltre l'orizzonte di previsione di {ORIZZONTE_GIORNI} giorni")
-        return errore(CodiceErrore.DATA_NON_VALIDA,
-                      f"La data {giorno.isoformat()} {motivo}: posso dare la previsione "
-                      f"da {oggi.isoformat()} a {ultimo.isoformat()}.",
-                      data=giorno.isoformat(), oggi=oggi.isoformat())
+        return errore_strumento("data_non_valida",
+                                f"La data {giorno.isoformat()} {motivo}: posso dare la previsione "
+                                f"da {oggi.isoformat()} a {ultimo.isoformat()}.")
 
     try:
         luogo = trova_luogo(localita, client)
     except LocalitaNonTrovata as eccezione:
         nome = eccezione.args[0]
-        return errore(CodiceErrore.LOCALITA_NON_TROVATA,
-                      f"Non ho trovato «{nome}» tra le località del Friuli Venezia Giulia.",
-                      localita=nome)
+        return errore_strumento("localita_non_trovata",
+                                f"Non ho trovato «{nome}» tra le località del Friuli Venezia Giulia.")
     except ServizioNonDisponibile:
-        return errore(CodiceErrore.SERVIZIO_NON_DISPONIBILE,
-                      "Il servizio di geocodifica non è raggiungibile: non posso dare la previsione ora.")
+        return errore_strumento("servizio_non_disponibile",
+                                "Il servizio di geocodifica non è raggiungibile: non posso dare la previsione ora.")
 
     try:
         risposta = client.get(URL_PREVISIONI, params={
@@ -128,7 +126,6 @@ def meteo(localita: str, data: str, client: httpx.Client, oggi: date) -> dict:
         return _servizio_non_disponibile()
 
     return {
-        "ok": True,
         "localita": luogo.nome,
         "data": giorno.isoformat(),
         "giorno": GIORNI[giorno.weekday()],

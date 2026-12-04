@@ -80,41 +80,45 @@ docker compose up --build
 Verifica che l'agente sia vivo e prova una domanda (contratto 2, vedi `docs/contratti.md`):
 
 ```
-curl -s localhost:8000/salute
+curl -s localhost:8001/health
 # {"stato":"ok"}
 
-curl -s -X POST localhost:8000/chat -H "Content-Type: application/json"   -d '{"conversazione_id":"prova","messaggio":"Cosa posso vedere a Cividale del Friuli?","cronologia":[]}'
+curl -s -X POST localhost:8001/chat -H "Content-Type: application/json"   -d '{"id_conversazione":"prova","messaggio":"Cosa posso vedere a Cividale del Friuli?","cronologia":[]}'
 ```
 
-Se LM Studio è spento la risposta è un errore controllato con `"codice":"MODELLO_NON_RAGGIUNGIBILE"`.
+La risposta è sempre HTTP 200 con `risposta`, `fonti`, `strumenti`, `citazioni_scartate` ed `errore`
+(contratto 2 del ruolo Applicazione). Se LM Studio è spento `risposta` è vuota ed `errore` vale
+`{"codice": "modello_non_raggiungibile", ...}`; `/health` risponde anche con LM Studio spento.
 Con `AGENTE_FINTO=1` nel `.env` l'agente risponde con un testo d'esempio senza usare il modello (utile
 per sviluppare l'interfaccia). Con `CERCA_LUOGHI_FINTO=1` (predefinito) `cerca_luoghi` restituisce gli
 esempi del contratto invece di interrogare l'indice reale.
 
 ## Strumenti MCP
 
-Il server `mcp` (SDK `mcp`, Streamable HTTP, `http://mcp:8001/mcp`) espone tre strumenti. Ognuno restituisce
-**sempre** un JSON: in caso di successo `{"ok": true, ...}`, altrimenti il formato di
-errore unico `{"ok": false, "errore": {"codice", "messaggio", "dettagli"}}` (nessuna eccezione esce dallo
-strumento; `ERRORE_INTERNO` è l'ultima rete). Dettagli ed esempi JSON in `docs/contratti.md`.
+Il server `mcp` (SDK `mcp`, Streamable HTTP, `http://mcp:8002/mcp`) espone tre strumenti. Ognuno restituisce
+**sempre** un JSON: in caso di successo l'oggetto del risultato, altrimenti il formato di errore unico del
+contratto 1 `{"errore": "<codice>", "messaggio": "...", "suggerimenti": [...]}` (un risultato è un errore se e
+solo se ha la chiave `errore`; nessuna eccezione esce dallo strumento; `errore_interno` è l'ultima rete).
+Dettagli ed esempi JSON in `docs/contratti.md`.
 
 | Strumento | Descrizione | Parametri | Risultato | Errori |
 |---|---|---|---|---|
-| `cerca_luoghi` | Cerca in Wikivoyage passaggi su luoghi, attrazioni, cibo e consigli di viaggio in FVG | `query` (testo), `localita` (facoltativo), `sezione` (facoltativo; esempi: «Cosa vedere», «Cosa fare»; nel dubbio omessa), `k` (predefinito 5) | `risultati`: passaggi ordinati per `punteggio` decrescente, con testo, località, sezione, URL | `NESSUN_RISULTATO`, `LOCALITA_NON_NEL_CORPUS`, `SEZIONE_NON_VALIDA`, `ARGOMENTI_NON_VALIDI` (`k` < 1) |
-| `meteo` | Previsione per una località FVG e una data (Open-Meteo) | `localita`, `data`: `AAAA-MM-GG`, `oggi`, `domani`, `dopodomani` o giorno della settimana (prossima occorrenza, oggi incluso; fuso Europe/Rome) | `localita`, `data`, `giorno`, `temperatura_min`, `temperatura_max`, `probabilita_precipitazione`, `descrizione`, `fonte` | `LOCALITA_NON_TROVATA`, `DATA_NON_VALIDA` (fuori dai 16 giorni di previsione, da oggi a oggi + 15), `SERVIZIO_NON_DISPONIBILE`, `ARGOMENTI_NON_VALIDI` |
-| `distanza` | Distanza **in linea d'aria** (non stradale) tra due località FVG, calcolata dal codice (emisenoverso) | `da`, `a` | `da`, `a`, `km` (0,1 km), `tipo` | `LOCALITA_NON_TROVATA` (dettagli: quale delle due), `SERVIZIO_NON_DISPONIBILE` |
+| `cerca_luoghi` | Cerca in Wikivoyage passaggi su luoghi, attrazioni, cibo e consigli di viaggio in FVG | `query` (testo), `localita` (facoltativo), `sezione` (facoltativo; esempi: «Cosa vedere», «Cosa fare»; nel dubbio omessa), `k` (predefinito 5) | `risultati`: passaggi ordinati per `punteggio` decrescente, con `id`, testo, località, sezione, URL | `nessun_risultato`, `localita_non_coperta` e `sezione_non_valida` (con `suggerimenti`), `parametri_non_validi` (`k` fuori da 1–20) |
+| `meteo` | Previsione per una località FVG e una data (Open-Meteo) | `localita`, `data`: `AAAA-MM-GG`, `oggi`, `domani`, `dopodomani` o giorno della settimana (prossima occorrenza, oggi incluso; fuso Europe/Rome) | `localita`, `data`, `giorno`, `temperatura_min`, `temperatura_max`, `probabilita_precipitazione`, `descrizione`, `fonte` | `localita_non_trovata`, `data_non_valida` (fuori dai 16 giorni di previsione, da oggi a oggi + 15), `servizio_non_disponibile`, `parametri_non_validi` |
+| `distanza` | Distanza **in linea d'aria** (non stradale) tra due località FVG, calcolata dal codice (emisenoverso) | `da`, `a` | `da`, `a`, `km` (0,1 km), `tipo` | `localita_non_trovata` (il messaggio dice quale delle due), `servizio_non_disponibile` |
 
-`ARGOMENTI_NON_VALIDI` (l'errore torna al modello perché si corregga) nasce in più punti: gli argomenti non
+`parametri_non_validi` (l'errore torna al modello perché si corregga) nasce in più punti: gli argomenti non
 conformi allo schema (parametro mancante o di tipo sbagliato) sono rifiutati da FastMCP prima che lo strumento
 giri, e il client MCP dell'agente (`interpreta_risultato`) li traduce in questo codice; gli strumenti lo
-emettono direttamente solo `meteo` (data non riconosciuta) e `cerca_luoghi` (`k` < 1); il ciclo dell'agente lo
-emette per argomenti non JSON o strumento sconosciuto. `ERRORE_INTERNO` è l'ultima rete di ogni strumento.
+emettono direttamente solo `meteo` (data non riconosciuta) e `cerca_luoghi` (`k` fuori da 1–20); il ciclo dell'agente
+lo emette per argomenti non JSON o strumento sconosciuto. `errore_interno` è l'ultima rete di ogni strumento.
 Finché il modulo `rag_fvg` del ruolo 2 non è integrato, `cerca_luoghi` è la versione
 finta (`CERCA_LUOGHI_FINTO=1`).
 
 ## Sviluppo e test
 
-Pacchetti Python del ruolo 1: `contratti/` (modelli condivisi), `strumenti/` (server MCP), `agente/`
+Pacchetti Python: `contratti/` (pacchetto condiviso `contratti_fvg` scritto dal ruolo Applicazione, con
+l'aggiunta del ruolo 1 per il contratto 1 in `strumenti.py`), `strumenti/` (server MCP), `agente/`
 (servizio FastAPI e ciclo dell'agente).
 
 ```
@@ -124,9 +128,8 @@ PYTHONIOENCODING=utf-8 .venv/Scripts/python -m pytest contratti/tests strumenti/
 ```
 
 - **Perché `editable_mode=compat`:** con l'installazione editabile predefinita, lanciando pytest dalla radice
-  del repo la cartella `contratti/` (che contiene il pacchetto `contratti/contratti/`) viene importata come
-  pacchetto-namespace vuoto e `from contratti import ...` fallisce. La modalità `compat` crea file `.pth`
-  che puntano alle cartelle dei pacchetti ed evita l'ambiguità.
+  i test di `agente/` non trovano i moduli `tests` e `valutazione` (verificato il 2026-12-04, dopo il passaggio
+  a `contratti_fvg`). La modalità `compat` crea file `.pth` che puntano alle cartelle dei pacchetti.
 - `PYTHONIOENCODING=utf-8` serve su Windows per l'output con lettere accentate.
 - I test di `agente/` richiedono installato anche `strumenti`: due test (`test_con_server_vero` e
   `test_integrazione`) girano contro il vero server MCP collegato in memoria.
@@ -142,7 +145,7 @@ PYTHONIOENCODING=utf-8 .venv/Scripts/python -m pytest contratti/tests strumenti/
   docker compose up -d
   cd agente && ../.venv/Scripts/python -m valutazione.valuta
   ```
-  L'indirizzo dell'agente si cambia con `URL_AGENTE` (predefinito `http://localhost:8000`); il tempo massimo per caso con `TIMEOUT_VALUTAZIONE_S` (secondi, predefinito 3600). I risultati
+  L'indirizzo dell'agente si cambia con `URL_AGENTE` (predefinito `http://localhost:8001`); il tempo massimo per caso con `TIMEOUT_VALUTAZIONE_S` (secondi, predefinito 3600). I risultati
   finiscono in `agente/valutazione/risultati/`; le tipologie 4, 5, 6 e 7 vanno giudicate a mano.
 - **Ripetizioni:** il modello non è deterministico, la stessa domanda può riuscire una volta e fallire
   la successiva. Con `--ripetizioni N` (es. `python -m valutazione.valuta --ripetizioni 3`) ogni caso
@@ -154,7 +157,7 @@ PYTHONIOENCODING=utf-8 .venv/Scripts/python -m pytest contratti/tests strumenti/
   6 × 600 s = 3600 s). Per lo script di valutazione `TIMEOUT_VALUTAZIONE_S` (predefinito 3600) è il
   timeout HTTP di lettura per caso: scade se il servizio resta in silenzio per quel tempo, non è un tetto rigido
   alla durata del caso. Chi realizza il client (ruolo 3) deve prevedere un timeout adeguato. Se il modello non risponde
-  entro `TIMEOUT_MODELLO_S` l'errore resta `MODELLO_NON_RAGGIUNGIBILE`, ma il messaggio dice che il tempo
+  entro `TIMEOUT_MODELLO_S` l'errore resta `modello_non_raggiungibile`, ma il messaggio dice che il tempo
   massimo è scaduto (non che LM Studio è spento).
 
 ## Località coperte

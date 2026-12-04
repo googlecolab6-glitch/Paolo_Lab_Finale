@@ -1,3 +1,0 @@
-{"ok": false, "errore": {"codice": "LOCALITA_NON_NEL_CORPUS",
-  "messaggio": "La località «Codroipo» non è presente nei documenti.",
-  "dettagli": {"localita_disponibili": ["Aquileia", "Cividale del Friuli", "…"]}}}

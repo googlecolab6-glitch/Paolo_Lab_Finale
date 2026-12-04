@@ -1,15 +1,20 @@
 """Il ciclo dell'agente: il modello chiede strumenti, noi li eseguiamo, finché risponde a parole.
 
 Un turno = un solo `for`. Il ciclo si ferma in due soli modi, entrambi espliciti:
-  1. il modello risponde senza chiedere strumenti  -> arresto "risposta";
-  2. sono finite le `max_iterazioni`                -> arresto "limite_iterazioni".
+  1. il modello risponde senza chiedere strumenti  -> risposta del modello;
+  2. sono finite le `max_iterazioni`                -> risposta controllata fissa (RISPOSTA_LIMITE).
+Il contratto 2 non distingue i due casi con un campo: il limite non è un errore del turno
+(`errore` resta null), quindi lo si registra nel log.
 """
 import json
 import logging
 import time
 from datetime import date
 
-from contratti import (CodiceErrore, ChiamataStrumento, Errore, RichiestaChat, RispostaChat, errore)
+from contratti_fvg.modelli import (ChiamataStrumento, CodiceErrore, ErroreStrumento, RichiestaChat,
+                                   RispostaChat, risposta_di_errore)
+from contratti_fvg.strumenti import e_errore, errore_strumento
+from pydantic import ValidationError
 
 from agente_fvg.citazioni import RegistroFonti
 from agente_fvg.distanze import km_nel_testo, verifica_distanze
@@ -39,19 +44,20 @@ async def esegui_turno(richiesta: RichiestaChat, modello: Modello, strumenti: St
     try:
         return await _ciclo(richiesta, modello, strumenti, max_iterazioni, oggi)
     except ModelloLento:  # prima della classe madre, altrimenti non verrebbe mai raggiunta
-        return _fallita(CodiceErrore.MODELLO_NON_RAGGIUNGIBILE, MESSAGGIO_MODELLO_LENTO)
+        return _fallita("modello_non_raggiungibile", MESSAGGIO_MODELLO_LENTO)
     except ModelloNonRaggiungibile:
-        return _fallita(CodiceErrore.MODELLO_NON_RAGGIUNGIBILE, MESSAGGIO_MODELLO_SPENTO)
+        return _fallita("modello_non_raggiungibile", MESSAGGIO_MODELLO_SPENTO)
     except Exception:
         # Qualunque altro guasto (anche il server MCP irraggiungibile: per scelta, spec §6.2,
-        # il turno termina con ERRORE_INTERNO). Il messaggio è generico: niente traceback all'utente,
+        # il turno termina con errore_interno). Il messaggio è generico: niente traceback all'utente,
         # ma il guasto vero resta nel log (es. modello non caricato in LM Studio, risposta senza scelte).
         log.exception("Turno fallito")
-        return _fallita(CodiceErrore.ERRORE_INTERNO, MESSAGGIO_ERRORE_INTERNO)
+        return _fallita("errore_interno", MESSAGGIO_ERRORE_INTERNO)
 
 
 def _fallita(codice: CodiceErrore, messaggio: str) -> RispostaChat:
-    return RispostaChat(ok=False, errore=Errore(codice=codice, messaggio=messaggio))
+    # Turno fallito (contratto 2): testo vuoto, nessuna fonte né strumento, `errore` valorizzato.
+    return risposta_di_errore(codice, messaggio)
 
 
 async def _ciclo(richiesta: RichiestaChat, modello: Modello, strumenti: Strumenti,
@@ -77,9 +83,10 @@ async def _ciclo(richiesta: RichiestaChat, modello: Modello, strumenti: Strument
         # Condizione di arresto: nessuna chiamata richiesta = risposta finale.
         # Un eventuale testo accompagnato da chiamate NON è finale (es. "Controllo il meteo").
         if not risposta.chiamate:
-            testo, fonti = registro.verifica(risposta.testo or "")
+            testo, fonti, scartate = registro.verifica(risposta.testo or "")
             testo = verifica_distanze(testo, km_ammessi)  # i km devono venire dagli strumenti
-            return RispostaChat(ok=True, risposta=testo, fonti=fonti, strumenti=chiamati, arresto="risposta")
+            return RispostaChat(risposta=testo, fonti=fonti, strumenti=chiamati,
+                                citazioni_scartate=scartate, errore=None)
 
         messaggi.append({
             "role": "assistant", "content": risposta.testo,
@@ -93,18 +100,25 @@ async def _ciclo(richiesta: RichiestaChat, modello: Modello, strumenti: Strument
             durata_ms = int(round((time.perf_counter() - inizio) * 1000))
             if c.nome == "cerca_luoghi":
                 risultato = registro.etichetta_risultato(risultato)  # il modello vede F1, F2…
-                if risultato.get("ok"):
+                if not e_errore(risultato):
                     for passaggio in risultato.get("risultati", []):
                         km_ammessi += km_nel_testo(passaggio.get("testo", ""))
-            if c.nome == "distanza" and risultato.get("ok") and isinstance(risultato.get("km"), (int, float)):
+            if (c.nome == "distanza" and not e_errore(risultato)
+                    and isinstance(risultato.get("km"), (int, float))):
                 km_ammessi.append(float(risultato["km"]))
             messaggi.append({"role": "tool", "tool_call_id": c.id,
                              "content": json.dumps(risultato, ensure_ascii=False)})
-            chiamati.append(_registra(c.nome, argomenti, risultato, durata_ms))
+            if c.nome in nomi_validi:
+                chiamati.append(_registra(c.nome, argomenti, risultato, durata_ms))
+            else:
+                # Il contratto 2 ammette in `strumenti[].nome` solo gli strumenti previsti: uno inventato
+                # dal modello riceve l'errore (così si corregge) ma resta solo nel log.
+                log.warning("Il modello ha chiesto uno strumento inesistente: %s", c.nome)
 
     # Il `for` è finito senza una risposta: limite raggiunto, ci fermiamo noi.
-    return RispostaChat(ok=True, risposta=RISPOSTA_LIMITE, fonti=[], strumenti=chiamati,
-                        arresto="limite_iterazioni")
+    log.info("Limite di %d iterazioni raggiunto: risposta controllata", max_iterazioni)
+    return RispostaChat(risposta=RISPOSTA_LIMITE, fonti=[], strumenti=chiamati,
+                        citazioni_scartate=[], errore=None)
 
 
 async def _esegui(c: ChiamataRichiesta, nomi_validi: set[str], strumenti: Strumenti) -> tuple[dict, dict]:
@@ -115,19 +129,21 @@ async def _esegui(c: ChiamataRichiesta, nomi_validi: set[str], strumenti: Strume
         argomenti = None
     if not isinstance(argomenti, dict):
         return ({"grezzi": c.argomenti_grezzi},
-                errore(CodiceErrore.ARGOMENTI_NON_VALIDI, "Gli argomenti non sono un oggetto JSON valido."))
+                errore_strumento("parametri_non_validi", "Gli argomenti non sono un oggetto JSON valido."))
     if c.nome not in nomi_validi:
-        return (argomenti, errore(CodiceErrore.ARGOMENTI_NON_VALIDI, f"Strumento sconosciuto: {c.nome}."))
+        return (argomenti, errore_strumento(
+            "parametri_non_validi",
+            f"Strumento sconosciuto: {c.nome}. Strumenti disponibili: {', '.join(sorted(nomi_validi))}."))
     return argomenti, await strumenti.chiama(c.nome, argomenti)
 
 
 def _registra(nome: str, argomenti: dict, risultato: dict, durata_ms: int) -> ChiamataStrumento:
-    if risultato.get("ok") is False:
-        try:
-            codice = CodiceErrore(risultato["errore"]["codice"])
-        except (KeyError, TypeError, ValueError):
-            codice = CodiceErrore.ERRORE_INTERNO  # codice assente o non previsto: non va in crash
-        return ChiamataStrumento(nome=nome, argomenti=argomenti, esito="errore", codice_errore=codice,
-                                 durata_ms=durata_ms)
-    return ChiamataStrumento(nome=nome, argomenti=argomenti, esito="ok", codice_errore=None,
-                             durata_ms=durata_ms)
+    if not e_errore(risultato):
+        return ChiamataStrumento(nome=nome, argomenti=argomenti, esito="ok", errore=None, durata_ms=durata_ms)
+    try:
+        errore = ErroreStrumento.model_validate(risultato)
+    except ValidationError:
+        # Errore in un formato non previsto (es. `errore` non stringa): non va in crash.
+        errore = ErroreStrumento(errore="errore_interno",
+                                 messaggio="Lo strumento ha restituito un errore in un formato non previsto.")
+    return ChiamataStrumento(nome=nome, argomenti=argomenti, esito="errore", errore=errore, durata_ms=durata_ms)

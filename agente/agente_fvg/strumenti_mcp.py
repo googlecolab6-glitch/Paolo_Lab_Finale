@@ -4,7 +4,7 @@ from contextlib import asynccontextmanager
 from typing import AsyncIterator, Protocol
 
 import mcp.types as tipi
-from contratti import CodiceErrore, errore
+from contratti_fvg.strumenti import errore_strumento
 from mcp import ClientSession
 from mcp.client.streamable_http import streamablehttp_client
 
@@ -15,7 +15,7 @@ class Strumenti(Protocol):
 
     async def chiama(self, nome: str, argomenti: dict) -> dict:
         """Esegue lo strumento. Gli errori dello strumento tornano come JSON d'errore unico; un guasto di
-        trasporto verso il server MCP invece solleva, e lo gestisce il ciclo (ERRORE_INTERNO)."""
+        trasporto verso il server MCP invece solleva, e lo gestisce il ciclo (errore_interno)."""
 
 
 def converti_strumento(strumento: tipi.Tool) -> dict:
@@ -35,25 +35,24 @@ def interpreta_risultato(risultato: tipi.CallToolResult) -> dict:
     testi = [c.text for c in risultato.content if isinstance(c, tipi.TextContent)]
     if risultato.isError:
         # Tipicamente l'argomento obbligatorio mancante: lo valida FastMCP, non lo strumento.
-        return errore(CodiceErrore.ARGOMENTI_NON_VALIDI, "\n".join(testi) or "Chiamata allo strumento rifiutata.")
+        return errore_strumento("parametri_non_validi", "\n".join(testi) or "Chiamata allo strumento rifiutata.")
 
     strutturato = risultato.structuredContent
     if isinstance(strutturato, dict):
-        if "ok" in strutturato:
-            return strutturato
         # Alcuni server avvolgono il valore di ritorno in {"result": ...}.
         interno = strutturato.get("result")
-        if isinstance(interno, dict) and "ok" in interno:
+        if set(strutturato) == {"result"} and isinstance(interno, dict):
             return interno
+        return strutturato
 
     if not testi:
-        return errore(CodiceErrore.ERRORE_INTERNO, "Lo strumento non ha restituito alcun contenuto testuale.")
+        return errore_strumento("errore_interno", "Lo strumento non ha restituito alcun contenuto testuale.")
     try:
         dati = json.loads(testi[0])
     except json.JSONDecodeError:
-        return errore(CodiceErrore.ERRORE_INTERNO, "La risposta dello strumento non è JSON valido.")
+        return errore_strumento("errore_interno", "La risposta dello strumento non è JSON valido.")
     if not isinstance(dati, dict):
-        return errore(CodiceErrore.ERRORE_INTERNO, "La risposta dello strumento non è un oggetto JSON.")
+        return errore_strumento("errore_interno", "La risposta dello strumento non è un oggetto JSON.")
     return dati
 
 

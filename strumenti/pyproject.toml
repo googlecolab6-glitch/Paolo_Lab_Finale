@@ -10,7 +10,7 @@ requires-python = ">=3.11"
 # tzdata: su Windows (e nelle immagini Docker minimali) non c'è un database dei fusi orari
 # di sistema, e ZoneInfo("Europe/Rome") fallirebbe.
 # mcp<2: il codice usa l'API v1 di mcp.
-dependencies = ["contratti", "mcp<2", "httpx", "tzdata"]
+dependencies = ["contratti_fvg", "mcp<2", "httpx", "tzdata"]
 
 [project.scripts]
 strumenti-fvg = "strumenti_fvg.server:main"
@@ -19,5 +19,5 @@ strumenti-fvg = "strumenti_fvg.server:main"
 packages = ["strumenti_fvg"]
 
 [tool.pytest.ini_options]
-# Come per `contratti`: dalla radice del repo mette davanti il pacchetto vero.
+# Dalla radice del repo mette davanti il pacchetto vero.
 pythonpath = ["strumenti"]

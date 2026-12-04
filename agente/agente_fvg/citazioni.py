@@ -5,12 +5,16 @@ Flusso (un `RegistroFonti` per turno):
 1. `etichetta_risultato` dà un'etichetta F<n> a ogni passaggio che il modello vede;
 2. il modello scrive la risposta citando [F<n>];
 3. `verifica` toglie le etichette inventate e rinumera quelle buone in [1], [2]…,
-   restituendo anche l'elenco delle `Fonte` per l'interfaccia.
+   restituendo anche l'elenco delle `Fonte` per l'interfaccia e le citazioni scartate.
+
+Nota sul contratto 2: `citazioni_scartate` contiene le citazioni **come le ha scritte il modello**
+(es. "F9", "M1"): un'etichetta inventata non corrisponde a nessun passaggio, quindi non ha un id.
 """
 import copy
 import re
 
-from contratti import Fonte
+from contratti_fvg.modelli import Fonte
+from contratti_fvg.strumenti import e_errore
 
 NOTA_CITAZIONE_RIMOSSA = "⚠️ Una citazione non verificabile è stata rimossa."
 
@@ -35,7 +39,7 @@ class RegistroFonti:
     def etichetta_risultato(self, risultato: dict) -> dict:
         """Restituisce una copia del risultato con "etichetta" su ogni passaggio.
         Risultati d'errore (o senza passaggi) tornano invariati."""
-        if not risultato.get("ok") or "risultati" not in risultato:
+        if e_errore(risultato) or "risultati" not in risultato:
             return risultato
         copia = copy.deepcopy(risultato)  # l'originale non va toccato
         for passaggio in copia["risultati"]:
@@ -47,26 +51,29 @@ class RegistroFonti:
             passaggio["etichetta"] = etichetta
         return copia
 
-    def verifica(self, testo: str) -> tuple[str, list[Fonte]]:
+    def verifica(self, testo: str) -> tuple[str, list[Fonte], list[str]]:
         """Rinumera le citazioni valide in [1], [2]… (ordine di prima citazione),
-        toglie quelle ignote (e i marcatori inventati come [M1] o [1]) e, se ne ha tolta qualcuna, aggiunge la nota in fondo."""
+        toglie quelle ignote (e i marcatori inventati come [M1] o [1]) e, se ne ha tolta qualcuna, aggiunge la nota in fondo.
+        Restituisce (testo, fonti, citazioni scartate)."""
         fonti: list[Fonte] = []
         posizione: dict[str, int] = {}  # "F<n>" -> numero nella risposta (da 1)
-        rimossa = False
+        scartate: list[str] = []  # in ordine di comparsa, senza ripetizioni
 
         def sostituisci(m: re.Match) -> str:
-            nonlocal rimossa
             spazi, marcatore = m.group(1), m.group(2)
             numeri: list[int] = []
             for token in _TOKEN.findall(marcatore):
                 etichetta = token.upper()  # [f1] vale [F1]; [1] resta "1" e non è registrata
                 passaggio = self._passaggio_per_etichetta.get(etichetta)
                 if passaggio is None:  # etichetta inventata dal modello ([F9], [M1], [1]…)
-                    rimossa = True
+                    if token not in scartate:
+                        scartate.append(token)
                     continue
                 if etichetta not in posizione:  # prima citazione: nuovo numero
-                    fonti.append(Fonte(id=passaggio["id"], localita=passaggio["localita"],
-                                       sezione=passaggio["sezione"], url=passaggio["url"]))
+                    # `documento` (contratto 2) è il titolo della pagina, cioè la località del passaggio.
+                    fonti.append(Fonte(numero=len(fonti) + 1, id=passaggio["id"],
+                                       documento=passaggio["localita"], sezione=passaggio["sezione"],
+                                       url=passaggio["url"]))
                     posizione[etichetta] = len(fonti)
                 if posizione[etichetta] not in numeri:  # [F1, F1] -> [1]
                     numeri.append(posizione[etichetta])
@@ -75,6 +82,6 @@ class RegistroFonti:
             return f"{spazi}[{', '.join(map(str, numeri))}]"
 
         nuovo = _GRUPPO.sub(sostituisci, testo)
-        if rimossa:
+        if scartate:
             nuovo += "\n\n" + NOTA_CITAZIONE_RIMOSSA
-        return nuovo, fonti
+        return nuovo, fonti, scartate

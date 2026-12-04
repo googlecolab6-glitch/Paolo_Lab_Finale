@@ -5,9 +5,11 @@ Il finto lavora sui passaggi dell'esempio `cerca_luoghi_ok`; il modulo RAG vero
 """
 import os
 
-from contratti import CodiceErrore, carica_esempio, errore
+from contratti_fvg.esempi import carica_esempio
+from contratti_fvg.strumenti import errore_strumento
 
 K_PREDEFINITO = 5
+K_MASSIMO = 20  # come nel cerca_luoghi del ruolo 2
 
 
 def _normalizza(testo: str) -> str:
@@ -22,9 +24,10 @@ def cerca_luoghi_finto(
     k: int = K_PREDEFINITO,
 ) -> dict:
     # La query è ignorata: il finto non fa ricerca semantica.
-    if k < 1:
-        # Garantisce che `risultati` abbia sempre almeno un elemento (contratto 1).
-        return errore(CodiceErrore.ARGOMENTI_NON_VALIDI, "Il parametro «k» deve essere almeno 1.", k=k)
+    if not 1 <= k <= K_MASSIMO:
+        # Con k >= 1 `risultati` ha sempre almeno un elemento (contratto 1).
+        return errore_strumento("parametri_non_validi",
+                                f"Il parametro «k» deve essere tra 1 e {K_MASSIMO} (ricevuto {k}).")
 
     passaggi = carica_esempio("cerca_luoghi_ok")["risultati"]
 
@@ -32,18 +35,18 @@ def cerca_luoghi_finto(
     if localita is not None:
         localita_disponibili = sorted({p["localita"] for p in passaggi})
         if _normalizza(localita) not in {_normalizza(n) for n in localita_disponibili}:
-            return errore(
-                CodiceErrore.LOCALITA_NON_NEL_CORPUS,
+            return errore_strumento(
+                "localita_non_coperta",
                 f"La località «{localita}» non è presente nei documenti.",
-                localita_disponibili=localita_disponibili,
+                localita_disponibili,
             )
     if sezione is not None:
         sezioni_disponibili = sorted({p["sezione"] for p in passaggi})
         if _normalizza(sezione) not in {_normalizza(n) for n in sezioni_disponibili}:
-            return errore(
-                CodiceErrore.SEZIONE_NON_VALIDA,
+            return errore_strumento(
+                "sezione_non_valida",
                 f"La sezione «{sezione}» non esiste.",
-                sezioni_disponibili=sezioni_disponibili,
+                sezioni_disponibili,
             )
 
     scelti = [
@@ -54,12 +57,12 @@ def cerca_luoghi_finto(
     if not scelti:
         dove = f" di {localita.strip()}" if localita is not None else ""
         quale = f" nella sezione «{sezione.strip()}»" if sezione is not None else ""
-        return errore(
-            CodiceErrore.NESSUN_RISULTATO,
+        return errore_strumento(
+            "nessun_risultato",
             f"Nessun passaggio trovato per «{query}»{quale}{dove}.",
         )
     # Gli esempi sono già ordinati per punteggio decrescente.
-    return {"ok": True, "risultati": scelti[:k]}
+    return {"risultati": scelti[:k]}
 
 
 def cerca_luoghi(
@@ -73,4 +76,4 @@ def cerca_luoghi(
     if os.environ.get("CERCA_LUOGHI_FINTO", "1").strip().lower() in ("1", "true", "si"):
         return cerca_luoghi_finto(query, localita, sezione, k)
     # Segnaposto: qui si innesta il modulo RAG vero (integrazione col ruolo 2).
-    return errore(CodiceErrore.ERRORE_INTERNO, "Modulo RAG non ancora integrato.")
+    return errore_strumento("errore_interno", "Modulo RAG non ancora integrato.")
