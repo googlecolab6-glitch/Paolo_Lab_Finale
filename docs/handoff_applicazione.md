@@ -9,7 +9,7 @@
 | **Ultimo aggiornamento** | 2026-12-04 |
 | **Branch** | `feature_app`, pubblicato su `origin/feature_app` (non ancora in `main`, nessuna pull request) |
 | **Repository** | `https://github.com/googlecolab6-glitch/Paolo_Lab_Finale` |
-| **Stato** | Task 1–7 del piano completati e verificati nel browser. **In attesa dei colleghi**: messaggio sul contratto 2 inviato il 2026-12-04 (§ 10), si aspettano conferma e risposte prima di PR e Task 8 |
+| **Stato** | Task 1–7 del piano completati e verificati nel browser. **In attesa dei colleghi**: messaggio sul contratto 2 inviato il 2026-12-04 (§ 10), si aspetta l'agente del collega 1 prima del Task 8; **su `main` non va niente per ora** |
 | **Test** | `pytest contratti/tests app/tests` → 50 passati, senza rete né LM Studio |
 | **Consegna** | 16 dicembre 2026 |
 
@@ -121,8 +121,8 @@ Tutti i punti della lista del README superati:
   Chiesto il 2026-12-04. **Risposta: in attesa.**
 - **Date di caricamento** di Dockerfile, server MCP e agente: chiesto il 2026-12-04, proposta entro il **10–11 dicembre**
   per avere margine di integrazione e test prima del 16. **Risposta: in attesa.**
-- **Portare `feature_app` su `main` subito** (prima del Task 8), così `contratti/` è disponibile a tutti: chiesto il
-  2026-12-04. **Risposta: in attesa.**
+- **Portare `feature_app` su `main` subito**: **deciso di no** (2026-12-04). Per ora su `main` non va niente;
+  `feature_app` resta sul suo branch finché non arriva l'agente del collega 1.
 - **Contratto 1**: il formato di `cerca_luoghi` è definito su `feature_rag`; per il contratto 2 servono solo l'`id`
   del passaggio e il formato di errore unico `{errore, messaggio, suggerimenti}`.
 - **Desideri del collega 2** (handoff su `feature_rag`, §6b): streaming e strumenti visibili. Gli strumenti visibili
@@ -141,8 +141,8 @@ Tutti i punti della lista del README superati:
    Stato di `origin` al 2026-12-04 (`git fetch`): `feature_rag` fermo all'ultimo commit del 2026-12-01 (`e7d54b7`,
    ancora senza Dockerfile né server MCP); nessun branch dell'agente; `main` con solo README, CLAUDE.md e traccia.
    Test locali al 2026-12-04: 50 passati.
-2. **Pull request `feature_app` → `main`**: appena il gruppo dà l'ok (domanda 3 del messaggio). Prima rilanciare i
-   test, poi aprire la PR verso `main` con descrizione in italiano. Il Task 8 andrà in una PR successiva.
+2. **Niente su `main` per ora** (decisione del 2026-12-04): si aspetta l'agente del collega 1. Nessuna pull request
+   finché l'agente non è disponibile; quando si farà, rilanciare prima i test e scrivere la descrizione in italiano.
 3. **Task 8 – integrazione** (piano, § Task 8), appena `rag/` e `agente/` sono su `main` (o su un branch) con i loro
    Dockerfile. Lavoro da fare:
    - in `docker-compose.yml` aggiungere `qdrant` (immagine con versione fissata, volume `qdrant_dati`), `mcp`
