@@ -1,0 +1,10 @@
+{
+  "risposta": "",
+  "fonti": [],
+  "strumenti": [],
+  "citazioni_scartate": [],
+  "errore": {
+    "codice": "modello_non_raggiungibile",
+    "messaggio": "LM Studio non risponde all'indirizzo configurato."
+  }
+}

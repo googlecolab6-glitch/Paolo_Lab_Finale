@@ -2,7 +2,7 @@
 import httpx
 import pytest
 
-from contratti import RispostaErrore
+from contratti_fvg.modelli import ErroreStrumento
 from strumenti_fvg.distanza import distanza, emisenoverso_km
 
 COORDINATE = {
@@ -33,7 +33,7 @@ def test_emisenoverso_trieste_udine():
 
 def test_distanza_riuscita(client):
     assert distanza("Cividale del Friuli", "Udine", client) == {
-        "ok": True, "da": "Cividale del Friuli", "a": "Udine",
+        "da": "Cividale del Friuli", "a": "Udine",
         "km": 15.1, "tipo": "in linea d'aria",
     }
 
@@ -44,9 +44,9 @@ def test_stessa_localita(client):
 
 def test_localita_sconosciuta(client):
     risultato = distanza("Udine", "Atlantide", client)
-    errore = RispostaErrore.model_validate(risultato).errore
-    assert errore.codice == "LOCALITA_NON_TROVATA"
-    assert errore.dettagli == {"localita": "Atlantide"}
+    errore = ErroreStrumento.model_validate(risultato)
+    assert errore.errore == "localita_non_trovata"
+    assert "Atlantide" in errore.messaggio
 
 
 def test_servizio_non_disponibile():
@@ -54,5 +54,5 @@ def test_servizio_non_disponibile():
         raise httpx.ConnectTimeout("timeout", request=richiesta)
 
     client = httpx.Client(transport=httpx.MockTransport(scade))
-    errore = RispostaErrore.model_validate(distanza("Udine", "Trieste", client)).errore
-    assert errore.codice == "SERVIZIO_NON_DISPONIBILE"
+    errore = ErroreStrumento.model_validate(distanza("Udine", "Trieste", client))
+    assert errore.errore == "servizio_non_disponibile"

@@ -1,10 +1,11 @@
-"""Servizio HTTP dell'agente: POST /chat (contratto 2) e GET /salute."""
+"""Servizio HTTP dell'agente (contratto 2): POST /chat e GET /health, porta 8001."""
 import logging
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
 import uvicorn
-from contratti import CodiceErrore, Errore, RichiestaChat, RispostaChat, carica_esempio
+from contratti_fvg.esempi import carica_esempio
+from contratti_fvg.modelli import RichiestaChat, RispostaChat, risposta_di_errore
 from fastapi import FastAPI
 
 from agente_fvg.ciclo import esegui_turno
@@ -33,15 +34,16 @@ def crea_app(config: Config, fabbrica_modello=None, fabbrica_strumenti=None) -> 
 
     app = FastAPI(title="Agente FVG")
 
-    @app.get("/salute")
-    async def salute() -> dict:
+    # Non tocca LM Studio né il server MCP: l'agente deve risultare avviato anche con LM Studio spento.
+    @app.get("/health")
+    async def health() -> dict:
         return {"stato": "ok"}
 
-    # Sempre HTTP 200: gli esiti negativi sono nel corpo (ok=false), non nel codice di stato.
+    # Sempre HTTP 200: un turno fallito ha `errore` valorizzato nel corpo, non un codice di stato.
     @app.post("/chat", response_model=RispostaChat)
     async def chat(richiesta: RichiestaChat) -> RispostaChat:
         if config.agente_finto:
-            risposta = RispostaChat.model_validate(carica_esempio("chat_risposta_ok"))
+            risposta = RispostaChat.model_validate(carica_esempio("risposta_riuscita"))
         else:
             risposta = await _turno(richiesta, config, fabbrica_modello, fabbrica_strumenti)
         _registra(richiesta, risposta)
@@ -64,19 +66,18 @@ async def _turno(richiesta: RichiestaChat, config: Config, fabbrica_modello, fab
         # Se il turno era già concluso e fallisce solo la chiusura, il risultato resta valido.
         if risposta is None:
             log.exception("Connessione al server MCP fallita")
-            return RispostaChat(ok=False, errore=Errore(codice=CodiceErrore.ERRORE_INTERNO,
-                                                        messaggio=MESSAGGIO_MCP_GIU))
+            return risposta_di_errore("errore_interno", MESSAGGIO_MCP_GIU)
         log.warning("Errore nella chiusura della connessione MCP (risultato mantenuto)", exc_info=True)
     return risposta
 
 
 def _registra(richiesta: RichiestaChat, risposta: RispostaChat) -> None:
     # Una riga, senza il contenuto dei messaggi.
-    esito = risposta.arresto if risposta.ok else risposta.errore.codice.value
-    log.info("chat conversazione=%s esito=%s chiamate_strumenti=%d",
-             richiesta.conversazione_id, esito, len(risposta.strumenti))
+    esito = risposta.errore.codice if risposta.errore else "risposta"
+    log.info("chat conversazione=%s esito=%s chiamate_strumenti=%d citazioni_scartate=%d",
+             richiesta.id_conversazione, esito, len(risposta.strumenti), len(risposta.citazioni_scartate))
 
 
 def main() -> None:
     logging.basicConfig(level=logging.INFO)
-    uvicorn.run(crea_app(carica_config()), host="0.0.0.0", port=8000)
+    uvicorn.run(crea_app(carica_config()), host="0.0.0.0", port=8001)

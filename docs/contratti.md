@@ -1,194 +1,227 @@
-# Contratti tra i componenti
+# Contratti tra componenti
 
-> Approvati il 2026-11-30. Un contratto cambia **solo con una modifica esplicita**, segnalata al gruppo,
-> che aggiorna insieme questo documento, la definizione condivisa nel codice, gli esempi e i test.
-> La definizione nel codice (modelli Pydantic) sta in un unico punto condiviso che tutti i componenti
-> importano; il percorso verrà fissato con la struttura del repository.
+> Stato: **contratto 2 approvato dal ruolo Applicazione (2026-11-30), da confermare con il gruppo.**
+> Contratto 1: proposta del ruolo Documenti e retrieval sul branch `feature_rag` (README, § Strumenti MCP).
 >
-> **Modifiche:**
-> - 2026-11-30: aggiunto `SERVIZIO_NON_DISPONIBILE` ai codici di `distanza` (usa anche lui il geocoding
->   di Open-Meteo). Da segnalare al gruppo.
-> - 2026-11-30: nell'esempio della risposta riuscita del contratto 2, l'argomento `data` di `meteo` è
->   ora `"sabato"` invece di `"2026-12-05"`. In `strumenti[].argomenti` vanno gli argomenti **così come li
->   ha mandati il modello** (spec §6.2): la data la calcola `meteo`, non il modello. Formato invariato,
->   cambia solo l'esempio (anche in `contratti/esempi/chat_risposta_ok.json`, usato dall'agente finto).
->   Da segnalare al gruppo.
-> - 2026-11-30: nello stesso esempio il testo della risposta ora contiene il marcatore `[1]`, che rimanda
->   alla prima voce di `fonti`, e parla del Tempietto longobardo, cioè proprio del passaggio con id
->   `cividale-del-friuli/cosa-vedere/2` (come nell'esempio del contratto 1). Prima citava il Museo
->   archeologico, che non è il contenuto di quella fonte. Formato invariato. Da segnalare al gruppo.
+> Regola: un contratto cambia solo con una modifica esplicita, segnalata al gruppo, che aggiorna **insieme**
+> questo documento, la definizione condivisa nel codice (modelli Pydantic), gli esempi e i test di contratto.
 
-| Contratto | Da → a | Chi lo concorda |
-|---|---|---|
-| 1. Risultati di `cerca_luoghi` + formato di errore unico | Documenti e retrieval → Agente | ruolo 1 e ruolo 2 |
-| 2. Messaggi tra interfaccia e agente | Applicazione ↔ Agente | ruolo 1 e ruolo 3 |
+## Contratto 1 – Risultati di `cerca_luoghi` (Documenti e retrieval → Agente)
 
----
+Definito dal ruolo Documenti e retrieval, vedi `README.md` del branch `feature_rag`. In sintesi:
 
-## Formato di errore unico (vale per tutti gli strumenti e per l'agente)
+- ogni passaggio ha un `id` stabile e leggibile (`<Località>#<Sezione>#<n>`, es. `Cividale_del_Friuli#Cosa_vedere#3`),
+  oltre a `testo`, `localita`, `sezione`, `url`, `punteggio` e altri metadati;
+- gli errori hanno la forma unica `{"errore": "<codice>", "messaggio": "...", "suggerimenti": [...]}`, da usare
+  anche per `meteo` e `distanza`.
 
-Ogni caso non riuscito ha la stessa forma, così l'agente (e l'applicazione) seguono un solo percorso.
+Il contratto 2 si appoggia su due cose del contratto 1: l'`id` del passaggio (per verificare le citazioni) e il
+formato di errore unico degli strumenti (riportato nel campo `strumenti[].errore`).
 
-```json
-{
-  "ok": false,
-  "errore": {
-    "codice": "LOCALITA_NON_NEL_CORPUS",
-    "messaggio": "La località «Codroipo» non è presente nei documenti.",
-    "dettagli": {"localita_disponibili": ["Aquileia", "Cividale del Friuli", "…"]}
-  }
-}
-```
+## Contratto 2 – Messaggi tra interfaccia e agente (Applicazione ↔ Agente)
 
-| Campo | Tipo | Significato |
-|---|---|---|
-| `ok` | bool | sempre `false` in caso di errore |
-| `errore.codice` | stringa | uno dei codici della tabella sotto (MAIUSCOLO_CON_TRATTINI_BASSI) |
-| `errore.messaggio` | stringa | spiegazione in italiano, leggibile dal modello e dall'utente |
-| `errore.dettagli` | oggetto | informazioni aggiuntive facoltative (può essere `{}`) |
+### Principi
 
-| Componente | Codici |
+- **L'agente è un servizio HTTP senza memoria.** Ogni richiesta contiene tutto quello che serve al turno.
+- **La cronologia la conserva l'applicazione** (database delle conversazioni) e la invia a ogni turno: solo quella
+  della conversazione selezionata.
+- **Niente streaming** nella versione base: una richiesta, una risposta JSON a fine turno. Estensione possibile a
+  fine lavoro: eventi di avanzamento (strumento iniziato/finito) che riusano gli stessi oggetti di `strumenti`.
+  Lo streaming dei token è escluso perché mostrerebbe citazioni non ancora verificate dal revisore.
+
+### Endpoint del servizio `agente`
+
+| Metodo e percorso | Scopo |
 |---|---|
-| `cerca_luoghi` | `NESSUN_RISULTATO`, `LOCALITA_NON_NEL_CORPUS`, `SEZIONE_NON_VALIDA` |
-| `meteo` | `LOCALITA_NON_TROVATA`, `DATA_NON_VALIDA` (data passata o oltre l'orizzonte di previsione), `SERVIZIO_NON_DISPONIBILE` |
-| `distanza` | `LOCALITA_NON_TROVATA`, `SERVIZIO_NON_DISPONIBILE` (geocoding Open-Meteo non raggiungibile o in timeout) |
-| tutti gli strumenti | `ARGOMENTI_NON_VALIDI` (argomenti del modello non conformi: l'errore gli viene rimandato perché si corregga), `ERRORE_INTERNO` |
-| agente (contratto 2) | `MODELLO_NON_RAGGIUNGIBILE`, `ERRORE_INTERNO` |
+| `POST /chat` | esegue un turno completo dell'agente |
+| `GET /health` | risponde `200 {"stato": "ok"}` se il servizio è avviato (usato dall'healthcheck di Docker Compose) |
 
-«Nessun risultato» è un errore (`ok: false`), non un elenco vuoto: la traccia chiede una risposta
-esplicita e così l'agente gestisce tutti i casi non riusciti nello stesso modo.
+`GET /health` non controlla LM Studio: l'agente deve avviarsi anche con LM Studio spento.
 
----
+### Richiesta `POST /chat`
 
-## Contratto 1 – Risultati di `cerca_luoghi`
-
-### Parametri
-
-| Parametro | Tipo | Obbligatorio | Note |
+| Campo | Tipo | Obbligatorio | Descrizione |
 |---|---|---|---|
-| `query` | stringa | sì | testo della ricerca |
-| `localita` | stringa | no | filtro per località (nome come nel corpus) |
-| `sezione` | stringa | no | filtro per sezione (nome come in Wikivoyage, es. «Cosa vedere») |
-| `k` | intero | no | numero di risultati (valore predefinito e massimo da confermare con il ruolo 2) |
+| `id_conversazione` | stringa | sì | identificativo della conversazione; l'agente lo usa solo per i log |
+| `messaggio` | stringa non vuota | sì | nuovo messaggio dell'utente |
+| `cronologia` | lista di `{ruolo, testo}` | sì (può essere vuota) | turni precedenti, in ordine cronologico, dal più vecchio |
+| `cronologia[].ruolo` | `"utente"` \| `"assistente"` | sì | autore del messaggio |
+| `cronologia[].testo` | stringa | sì | testo del messaggio (per l'assistente: il Markdown già mostrato, con i marcatori `[n]`) |
 
-### Risultato riuscito
-
-```json
-{
-  "ok": true,
-  "risultati": [
-    {
-      "id": "cividale-del-friuli/cosa-vedere/2",
-      "testo": "Il Tempietto longobardo, uno dei monumenti altomedievali meglio conservati…",
-      "localita": "Cividale del Friuli",
-      "sezione": "Cosa vedere",
-      "url": "https://it.wikivoyage.org/wiki/Cividale_del_Friuli#Cosa_vedere",
-      "punteggio": 0.83
-    }
-  ]
-}
-```
-
-| Campo | Tipo | Significato |
-|---|---|---|
-| `id` | stringa | identifica il chunk; **stabile** tra un'ingestion e l'altra (le citazioni salvate restano valide). È la base della verifica delle citazioni |
-| `testo` | stringa | testo del chunk ripulito dal markup wiki |
-| `localita` | stringa | località (pagina Wikivoyage) |
-| `sezione` | stringa | sezione della pagina |
-| `url` | stringa | URL della pagina (eventualmente con ancora della sezione) |
-| `punteggio` | numero | **più alto = più pertinente**; confrontabile solo tra risultati della stessa ricerca. Come si calcola lo decide il ruolo 2 |
-
-`risultati` contiene almeno un elemento ed è ordinato per `punteggio` decrescente.
-
-### Errori
-
-```json
-{"ok": false, "errore": {"codice": "NESSUN_RISULTATO",
-  "messaggio": "Nessun passaggio trovato per «terme» nella sezione «Cosa fare» di Sappada.", "dettagli": {}}}
-```
-
-```json
-{"ok": false, "errore": {"codice": "LOCALITA_NON_NEL_CORPUS",
-  "messaggio": "La località «Codroipo» non è presente nei documenti.",
-  "dettagli": {"localita_disponibili": ["Aquileia", "Cividale del Friuli", "…"]}}}
-```
-
-```json
-{"ok": false, "errore": {"codice": "SEZIONE_NON_VALIDA",
-  "messaggio": "La sezione «Da vedere» non esiste.",
-  "dettagli": {"sezioni_disponibili": ["Cosa vedere", "Come arrivare", "Dove mangiare", "…"]}}}
-```
-
-### Da concordare con il ruolo 2
-- formato esatto dell'`id` (l'esempio è indicativo; basta che sia stabile e univoco);
-- elenco esatto dei nomi di sezione (Wikivoyage usa «Cosa vedere», non «Da vedere»);
-- valore predefinito e massimo di `k`.
-
----
-
-## Contratto 2 – Messaggi tra interfaccia e agente
-
-L'applicazione chiama l'agente con `POST /chat` e riceve **una sola risposta** (niente streaming).
-L'agente **non salva nulla**: la cronologia la manda l'applicazione a ogni richiesta, presa dal suo
-database e limitata alla conversazione selezionata.
-
-### Richiesta
+- La cronologia contiene **solo testo**: niente risultati degli strumenti dei turni precedenti. Se all'agente
+  servono di nuovo dei passaggi, richiama `cerca_luoghi` (coerente con la regola "fonti verificate nel turno").
+- L'applicazione invia al massimo gli ultimi `CRONOLOGIA_MAX_MESSAGGI` messaggi (default 20, da `.env`).
+- I messaggi di errore salvati nella conversazione **non** vengono inviati nella cronologia.
 
 ```json
 {
-  "conversazione_id": "c-42",
-  "messaggio": "Sabato vado a Cividale, cosa faccio se piove?",
+  "id_conversazione": "3f2c9a1e-7b4d-4c1a-9e0f-2a6b8c4d5e10",
+  "messaggio": "E se piove sabato?",
   "cronologia": [
-    {"ruolo": "utente", "testo": "Ciao, sto organizzando un weekend in FVG"},
-    {"ruolo": "assistente", "testo": "Volentieri! Quali località ti interessano?"}
+    { "ruolo": "utente", "testo": "Cosa vedere a Cividale del Friuli?" },
+    { "ruolo": "assistente", "testo": "A Cividale puoi visitare il Tempietto longobardo [1]..." }
   ]
 }
 ```
 
-| Campo | Tipo | Significato |
-|---|---|---|
-| `conversazione_id` | stringa | id della conversazione (usato nei log) |
-| `messaggio` | stringa | nuovo messaggio dell'utente |
-| `cronologia` | elenco | messaggi precedenti in ordine cronologico, solo testo; `ruolo` è `utente` o `assistente`. Le chiamate agli strumenti dei turni precedenti non sono incluse |
+### Risposta `POST /chat`
 
-### Risposta riuscita
+L'agente risponde **sempre `200`** con questo JSON, anche quando il turno è fallito (vedi `errore`).
+Una richiesta non conforme riceve `422` (validazione di FastAPI).
+
+| Campo | Tipo | Descrizione |
+|---|---|---|
+| `risposta` | stringa (Markdown) | testo da mostrare; le citazioni sono marcatori `[n]` che rimandano a `fonti[].numero`. Vuota se `errore` non è `null` |
+| `fonti` | lista | fonti **verificate** del turno, in ordine di numero |
+| `fonti[].numero` | intero ≥ 1 | numero usato nel marcatore `[n]` del testo |
+| `fonti[].id` | stringa | `id` del passaggio restituito da `cerca_luoghi` in questo turno (contratto 1) |
+| `fonti[].documento` | stringa | titolo della pagina Wikivoyage |
+| `fonti[].sezione` | stringa | sezione della pagina |
+| `fonti[].url` | stringa | URL della pagina |
+| `strumenti` | lista | chiamate agli strumenti del turno, in ordine di esecuzione |
+| `strumenti[].nome` | stringa | `cerca_luoghi` \| `meteo` \| `distanza` (\| `salva_itinerario`) |
+| `strumenti[].argomenti` | oggetto | argomenti passati allo strumento |
+| `strumenti[].esito` | `"ok"` \| `"errore"` | esito della chiamata |
+| `strumenti[].errore` | oggetto \| `null` | se `esito = "errore"`: l'errore dello strumento nel formato unico del contratto 1 |
+| `strumenti[].durata_ms` | intero | durata della chiamata in millisecondi |
+| `citazioni_scartate` | lista di stringhe | `id` citati dal modello ma non presenti nei risultati del turno, scartati dal revisore |
+| `errore` | oggetto \| `null` | `null` se il turno è riuscito; altrimenti `{codice, messaggio}` |
+
+**Citazioni.** Il modello cita i passaggi con il loro `id`. Il revisore verifica ogni `id` sui risultati reali di
+`cerca_luoghi` del turno, sostituisce quelli validi con `[1]`, `[2]`, … e costruisce `fonti` da quei risultati;
+gli `id` non riscontrati vengono tolti dal testo e riportati in `citazioni_scartate`.
+
+**Errori degli strumenti** (es. meteo non raggiungibile, località non coperta): **non** fanno fallire il turno.
+Compaiono in `strumenti` con `esito = "errore"`; il modello li segnala nella risposta e prosegue.
+
+**Limite di iterazioni:** non è un errore del turno. L'agente restituisce una `risposta` controllata
+(es. «Non sono riuscito a completare la richiesta…») con `errore = null`.
+
+#### Esempio: turno riuscito
 
 ```json
 {
-  "ok": true,
-  "risposta": "Con la pioggia ti consiglio il **Tempietto longobardo**, uno dei monumenti altomedievali meglio conservati d'Europa [1]…",
+  "risposta": "Se sabato piove, a Cividale ti consiglio il **Museo Archeologico Nazionale** [1].\n\n| Località | Previsione sabato |\n|---|---|\n| Cividale del Friuli | pioggia, 6–11 °C |",
   "fonti": [
-    {"id": "cividale-del-friuli/cosa-vedere/2", "localita": "Cividale del Friuli",
-     "sezione": "Cosa vedere", "url": "https://it.wikivoyage.org/wiki/Cividale_del_Friuli#Cosa_vedere"}
+    {
+      "numero": 1,
+      "id": "Cividale_del_Friuli#Cosa_vedere#3",
+      "documento": "Cividale del Friuli",
+      "sezione": "Cosa vedere",
+      "url": "https://it.wikivoyage.org/wiki/Cividale_del_Friuli"
+    }
   ],
   "strumenti": [
-    {"nome": "meteo", "argomenti": {"localita": "Cividale del Friuli", "data": "sabato"},
-     "esito": "ok", "codice_errore": null, "durata_ms": 412}
+    {
+      "nome": "meteo",
+      "argomenti": { "localita": "Cividale del Friuli", "data": "2026-12-05" },
+      "esito": "ok",
+      "errore": null,
+      "durata_ms": 840
+    },
+    {
+      "nome": "cerca_luoghi",
+      "argomenti": { "query": "musei e luoghi al coperto", "localita": "Cividale del Friuli" },
+      "esito": "ok",
+      "errore": null,
+      "durata_ms": 1310
+    }
   ],
-  "arresto": "risposta",
+  "citazioni_scartate": [],
   "errore": null
 }
 ```
 
-| Campo | Tipo | Significato |
-|---|---|---|
-| `ok` | bool | `true` |
-| `risposta` | stringa | testo in Markdown |
-| `fonti` | elenco | fonti citate: **solo id presenti nei risultati di `cerca_luoghi` di questo turno** (verifica nel codice) |
-| `strumenti` | elenco | ogni chiamata del turno: `nome`, `argomenti`, `esito` (`ok`/`errore`), `codice_errore` (o `null`), `durata_ms` |
-| `arresto` | stringa | `risposta` (il modello ha finito) oppure `limite_iterazioni` (risposta controllata al limite) |
-| `errore` | null | `null` |
-
-### Risposta con errore
+#### Esempio: errore di uno strumento, turno riuscito
 
 ```json
 {
-  "ok": false, "risposta": null, "fonti": [], "strumenti": [], "arresto": null,
-  "errore": {"codice": "MODELLO_NON_RAGGIUNGIBILE",
-             "messaggio": "Il modello linguistico non risponde. Verifica che LM Studio sia avviato.",
-             "dettagli": {}}
+  "risposta": "Non riesco a ottenere le previsioni meteo in questo momento, ma al coperto puoi visitare il **Tempietto longobardo** [1].",
+  "fonti": [
+    {
+      "numero": 1,
+      "id": "Cividale_del_Friuli#Cosa_vedere#1",
+      "documento": "Cividale del Friuli",
+      "sezione": "Cosa vedere",
+      "url": "https://it.wikivoyage.org/wiki/Cividale_del_Friuli"
+    }
+  ],
+  "strumenti": [
+    {
+      "nome": "meteo",
+      "argomenti": { "localita": "Cividale del Friuli", "data": "2026-12-05" },
+      "esito": "errore",
+      "errore": { "errore": "servizio_non_disponibile", "messaggio": "Open-Meteo non ha risposto entro 10 s." },
+      "durata_ms": 10004
+    },
+    {
+      "nome": "cerca_luoghi",
+      "argomenti": { "query": "luoghi al coperto", "localita": "Cividale del Friuli" },
+      "esito": "ok",
+      "errore": null,
+      "durata_ms": 1205
+    }
+  ],
+  "citazioni_scartate": ["Cividale_del_Friuli#Dove_mangiare#7"],
+  "errore": null
 }
 ```
 
-Codici: `MODELLO_NON_RAGGIUNGIBILE`, `ERRORE_INTERNO`. L'agente risponde sempre con questo JSON;
-se l'agente stesso non è raggiungibile, l'errore lo gestisce l'applicazione mostrandolo nella conversazione.
+#### Esempio: turno fallito
+
+```json
+{
+  "risposta": "",
+  "fonti": [],
+  "strumenti": [],
+  "citazioni_scartate": [],
+  "errore": {
+    "codice": "modello_non_raggiungibile",
+    "messaggio": "LM Studio non risponde all'indirizzo configurato."
+  }
+}
+```
+
+### Codici di errore del turno
+
+| Codice | Chi lo genera | Quando |
+|---|---|---|
+| `modello_non_raggiungibile` | agente | LM Studio spento, irraggiungibile o in timeout |
+| `errore_interno` | agente | eccezione imprevista durante il turno |
+| `agente_non_raggiungibile` | applicazione | il servizio `agente` non risponde (connessione rifiutata, risposta non valida) |
+| `timeout_agente` | applicazione | l'agente non risponde entro `AGENTE_TIMEOUT_S` (default 120 s, da `.env`) |
+
+L'applicazione inoltra all'interfaccia lo stesso formato di risposta anche per gli errori che genera lei, così
+l'interfaccia gestisce un solo caso: se `errore` non è `null` mostra un messaggio di errore nella conversazione,
+lo salva nel database come messaggio di tipo errore e riabilita l'invio.
+
+### Agente finto
+
+Il servizio `agente` può essere sostituito da un agente finto (stesso endpoint, stesso contratto) che restituisce
+le risposte d'esempio di questo documento, scelte in base al messaggio (es. un messaggio che contiene
+`errore` produce il turno fallito). Serve all'applicazione per lavorare senza agente reale né LM Studio.
+
+## Aggiunta del ruolo Agente e strumenti (2026-12-04) – codici di `meteo` e `distanza`
+
+> Aggiunta, non modifica: il formato è quello unico del contratto 1, `{"errore", "messaggio", "suggerimenti"}`.
+> Da segnalare al gruppo. Nel codice: `contratti/src/contratti_fvg/strumenti.py` (modelli dei risultati di
+> `cerca_luoghi`, funzione `errore_strumento`, riconoscimento `e_errore`) ed esempi `esempi/cerca_luoghi_*.json`.
+
+Un risultato di strumento è un errore **se e solo se** ha la chiave `errore`; un risultato riuscito non ha
+né `errore` né `ok`.
+
+| Strumento | Codici |
+|---|---|
+| `meteo` | `localita_non_trovata` (geocoding Open-Meteo senza risultati in FVG), `data_non_valida` (data passata o oltre i 16 giorni di previsione), `servizio_non_disponibile` |
+| `distanza` | `localita_non_trovata`, `servizio_non_disponibile` (geocoding non raggiungibile o in timeout) |
+| tutti | `parametri_non_validi` (argomenti non conformi: l'agente rimanda l'errore al modello perché si corregga), `errore_interno` |
+
+Precisazioni sull'uso del contratto 2 da parte dell'agente:
+- **Citazioni.** Il modello cita i passaggi con etichette brevi `F1`, `F2`… assegnate dall'agente agli `id`
+  dei risultati di `cerca_luoghi` (i modelli piccoli ricopiano male gli `id` lunghi). Il risultato è quello
+  descritto sopra: `fonti` costruite dai risultati veri, marcatori `[n]`. `citazioni_scartate` riporta le
+  citazioni non riscontrate **così come le ha scritte il modello** (es. `F9`), perché un'etichetta inventata
+  non ha un `id`.
+- **Strumento inesistente.** Se il modello chiama uno strumento che non esiste, riceve `parametri_non_validi`
+  ma la chiamata non compare in `strumenti` (che ammette solo i nomi previsti): resta nel log dell'agente.
+- **Porte.** Agente `8001` (come da contratto 2); il server MCP degli strumenti passa a `8002`.

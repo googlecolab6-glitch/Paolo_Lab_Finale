@@ -1,7 +1,7 @@
 # CLAUDE.md – Assistente di viaggio FVG (Progetto finale ITS, Traccia B)
 
 > Istruzioni per Claude in questo repository. Chi lavora qui segue il **ruolo 1 «Agente e strumenti»**.
-> Aggiornato il 2026-11-30.
+> Aggiornato il 2026-12-04 (adottati il contratto 2 del ruolo 3 e il formato di errore del ruolo 2).
 
 ## Contesto
 - Prototipo per il progetto finale ITS, gruppo di 3 persone, consegna entro il **16 dicembre** via Git.
@@ -32,13 +32,16 @@ i contratti** (`docs/contratti.md`); finché i loro moduli non sono pronti si us
 - `docs/HANDOFF.md` — stato del lavoro, decisioni con i motivi, prossimi passi. **Leggerlo a inizio
   sessione e aggiornarlo a fine sessione.**
 - `docs/traccia.md` — testo della traccia (requisiti ufficiali: in caso di dubbio vale questo).
-- `docs/contratti.md` — contratto 1 (`cerca_luoghi` + formato di errore unico) e contratto 2 (`POST /chat`).
+- `docs/contratti.md` — contratto 2 (`POST /chat`, `GET /health`), scritto dal ruolo 3; rimando al contratto 1
+  del ruolo 2 (README di `feature_rag`); in fondo l'aggiunta del ruolo 1 (codici di `meteo`/`distanza`).
 - `docs/superpowers/specs/2026-11-30-agente-e-strumenti-design.md` — design approvato del ruolo 1.
 - `docs/superpowers/plans/2026-11-30-agente-e-strumenti.md` — piano in 14 task (completato).
-- `contratti/` — pacchetto condiviso: modelli Pydantic dei contratti + esempi JSON (unico codice condiviso).
-- `strumenti/` — pacchetto `strumenti_fvg`: server MCP (FastMCP, Streamable HTTP, porta 8001, `/mcp`),
+- `contratti/` — pacchetto condiviso `contratti_fvg` (layout `src/`) del ruolo 3: modelli Pydantic, esempi JSON,
+  agente finto. **Non riscriverne le definizioni.** Il ruolo 1 vi ha aggiunto solo `strumenti.py` (contratto 1:
+  `Passaggio`, `RisultatiCercaLuoghi`, `errore_strumento`, `e_errore`) ed esempi `cerca_luoghi_*.json`.
+- `strumenti/` — pacchetto `strumenti_fvg`: server MCP (FastMCP, Streamable HTTP, porta 8002, `/mcp`),
   `meteo`, `distanza`, geocoding, date relative, `cerca_luoghi` finto + segnaposto per `rag_fvg`.
-- `agente/` — pacchetto `agente_fvg`: FastAPI (`/chat`, `/salute`, porta 8000), ciclo, prompt,
+- `agente/` — pacchetto `agente_fvg`: FastAPI (`/chat`, `/health`, porta 8001), ciclo, prompt,
   citazioni, client del modello e client MCP; `agente/valutazione/` script end-to-end e casi.
 - `docker-compose.yml` — **provvisorio** (`agente` + `mcp`), sarà sostituito dal compose del ruolo 3.
 
@@ -55,7 +58,8 @@ i contratti** (`docs/contratti.md`); finché i loro moduli non sono pronti si us
   le fonti mostrate vengono solo da quei risultati; citazioni non riscontrabili rimosse con nota.
 - Calcoli deterministici nel codice, mai dal modello: date relative («sabato» = prossima occorrenza
   **incluso oggi**, fuso Europe/Rome), distanze (emisenoverso / haversine, in linea d'aria).
-- Ogni strumento restituisce **sempre** JSON conforme (riuscito o `{"ok": false, "errore": {...}}`);
+- Ogni strumento restituisce **sempre** JSON conforme (riuscito, senza `ok`, oppure
+  `{"errore": "<codice minuscolo>", "messaggio": ..., "suggerimenti": [...]}`);
   nessuna eccezione esce da uno strumento né da `/chat`.
 - Orari, prezzi e recapiti solo se presenti nei passaggi, con l'avvertenza che possono non essere
   aggiornati. Località fuori corpus dichiarate come non coperte.
@@ -84,8 +88,10 @@ i contratti** (`docs/contratti.md`); finché i loro moduli non sono pronti si us
   `http://host.docker.internal:1234/v1`). Modello suggerito: Qwen3 8B.
 - Python 3.14 in locale (immagini Docker `python:3.12-slim`); venv `.venv/` alla radice.
 - `mcp<2` obbligatorio: il codice usa l'API 1.x (`mcp.server.fastmcp.FastMCP`), rinominata nella 2.x.
-- Installazione editable in **modalità compat**: con quella predefinita, lanciando pytest dalla radice la
-  cartella `contratti/` viene importata come namespace package vuoto.
+- Installazione editable in **modalità compat**: con quella predefinita, lanciando pytest dalla radice i
+  test di `agente/` non trovano i moduli `tests` e `valutazione` (verificato il 2026-12-04).
+- `agente` fissa `fastapi==0.165.0` e `opentelemetry-api==1.45.2`: con `opentelemetry-api` 1.46.0 ogni
+  richiesta a FastAPI risponde 500 (visto nel container il 2026-12-04).
 
 ## Comandi
 Preparazione (una volta, dalla radice):
@@ -101,7 +107,7 @@ PYTHONIOENCODING=utf-8 .venv/Scripts/python -m pytest contratti/tests strumenti/
 Avvio (serve `.env`, copiato da `.env.example`):
 ```bash
 docker compose up --build -d
-curl -s localhost:8000/salute
+curl -s localhost:8001/health
 docker compose down
 ```
 Valutazione end-to-end (LM Studio acceso con il modello caricato, stack avviato):

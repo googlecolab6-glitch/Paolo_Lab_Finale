@@ -10,5 +10,5 @@ COPY contratti/ ./contratti/
 COPY strumenti/ ./strumenti/
 RUN pip install --no-cache-dir ./contratti ./strumenti
 
-EXPOSE 8001
+EXPOSE 8002
 CMD ["strumenti-fvg"]

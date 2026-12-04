@@ -7,7 +7,7 @@ from math import asin, cos, radians, sin, sqrt
 
 import httpx
 
-from contratti import CodiceErrore, errore
+from contratti_fvg.strumenti import errore_strumento
 from strumenti_fvg.geocoding import (
     LocalitaNonTrovata,
     ServizioNonDisponibile,
@@ -31,17 +31,16 @@ def distanza(da: str, a: str, client: httpx.Client) -> dict:
         luogo_a = trova_luogo(a, client)
     except LocalitaNonTrovata as eccezione:
         nome = eccezione.args[0]
-        return errore(
-            CodiceErrore.LOCALITA_NON_TROVATA,
+        return errore_strumento(
+            "localita_non_trovata",
             f"Non ho trovato «{nome}» tra le località del Friuli Venezia Giulia.",
-            localita=nome,
         )
     except ServizioNonDisponibile:
-        return errore(
-            CodiceErrore.SERVIZIO_NON_DISPONIBILE,
+        return errore_strumento(
+            "servizio_non_disponibile",
             "Il servizio di geocodifica non è raggiungibile: non posso calcolare la distanza ora.",
         )
     km = emisenoverso_km(luogo_da.latitudine, luogo_da.longitudine,
                          luogo_a.latitudine, luogo_a.longitudine)
-    return {"ok": True, "da": luogo_da.nome, "a": luogo_a.nome,
+    return {"da": luogo_da.nome, "a": luogo_a.nome,
             "km": round(km, 1), "tipo": "in linea d'aria"}

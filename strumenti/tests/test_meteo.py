@@ -4,7 +4,8 @@ from datetime import date
 import httpx
 import pytest
 
-from contratti import RispostaErrore
+from contratti_fvg.modelli import ErroreStrumento
+from contratti_fvg.strumenti import e_errore
 from strumenti_fvg.meteo import DESCRIZIONI_METEO, descrizione_meteo, meteo
 
 OGGI = date(2026, 12, 3)  # giovedì
@@ -42,13 +43,13 @@ class Servizio:
 
 
 def _codice(risultato: dict) -> str:
-    return RispostaErrore.model_validate(risultato).errore.codice
+    return ErroreStrumento.model_validate(risultato).errore
 
 
 def test_meteo_sabato():
     servizio = Servizio()
     assert meteo("Cividale del Friuli", "sabato", servizio.client(), OGGI) == {
-        "ok": True, "localita": "Cividale del Friuli", "data": "2026-12-05", "giorno": "sabato",
+        "localita": "Cividale del Friuli", "data": "2026-12-05", "giorno": "sabato",
         "temperatura_min": 2.1, "temperatura_max": 8.4, "probabilita_precipitazione": 80,
         "descrizione": "pioggia moderata", "fonte": "Open-Meteo",
     }
@@ -63,26 +64,26 @@ def test_meteo_sabato():
 def test_data_passata():
     servizio = Servizio()
     risultato = meteo("Cividale del Friuli", "2026-12-02", servizio.client(), OGGI)
-    errore = RispostaErrore.model_validate(risultato).errore
-    assert errore.codice == "DATA_NON_VALIDA"
-    assert errore.dettagli == {"data": "2026-12-02", "oggi": "2026-12-03"}
+    errore = ErroreStrumento.model_validate(risultato)
+    assert errore.errore == "data_non_valida"
+    assert "2026-12-02" in errore.messaggio and "2026-12-03" in errore.messaggio
     assert "passat" in errore.messaggio
     assert servizio.richieste == []
 
 
 def test_oltre_orizzonte():
     servizio = Servizio()
-    assert meteo("Cividale del Friuli", "2026-12-18", servizio.client(), OGGI)["ok"] is True
+    assert not e_errore(meteo("Cividale del Friuli", "2026-12-18", servizio.client(), OGGI))
     risultato = meteo("Cividale del Friuli", "2026-12-19", servizio.client(), OGGI)
-    assert _codice(risultato) == "DATA_NON_VALIDA"
-    assert "16" in RispostaErrore.model_validate(risultato).errore.messaggio
+    assert _codice(risultato) == "data_non_valida"
+    assert "16" in ErroreStrumento.model_validate(risultato).messaggio
 
 
 def test_formato_data_sbagliato():
     servizio = Servizio()
     risultato = meteo("Cividale del Friuli", "5/12", servizio.client(), OGGI)
-    errore = RispostaErrore.model_validate(risultato).errore
-    assert errore.codice == "ARGOMENTI_NON_VALIDI"
+    errore = ErroreStrumento.model_validate(risultato)
+    assert errore.errore == "parametri_non_validi"
     assert "AAAA-MM-GG" in errore.messaggio and "dopodomani" in errore.messaggio
     assert servizio.richieste == []
 
@@ -90,9 +91,9 @@ def test_formato_data_sbagliato():
 def test_localita_non_trovata():
     servizio = Servizio(geocoding_vuoto=True)
     risultato = meteo("Atlantide", "domani", servizio.client(), OGGI)
-    errore = RispostaErrore.model_validate(risultato).errore
-    assert errore.codice == "LOCALITA_NON_TROVATA"
-    assert errore.dettagli == {"localita": "Atlantide"}
+    errore = ErroreStrumento.model_validate(risultato)
+    assert errore.errore == "localita_non_trovata"
+    assert "Atlantide" in errore.messaggio
 
 
 def test_timeout_previsioni():
@@ -100,13 +101,13 @@ def test_timeout_previsioni():
         raise httpx.ReadTimeout("timeout", request=richiesta)
 
     assert _codice(meteo("Cividale del Friuli", "sabato", Servizio(scade).client(), OGGI)) \
-        == "SERVIZIO_NON_DISPONIBILE"
+        == "servizio_non_disponibile"
 
 
 def test_errore_http_previsioni():
     servizio = Servizio(httpx.Response(500))
     assert _codice(meteo("Cividale del Friuli", "sabato", servizio.client(), OGGI)) \
-        == "SERVIZIO_NON_DISPONIBILE"
+        == "servizio_non_disponibile"
 
 
 @pytest.mark.parametrize("risposta", [
@@ -120,7 +121,7 @@ def test_errore_http_previsioni():
 ])
 def test_risposta_previsioni_malformata(risposta):
     assert _codice(meteo("Cividale del Friuli", "sabato", Servizio(risposta).client(), OGGI)) \
-        == "SERVIZIO_NON_DISPONIBILE"
+        == "servizio_non_disponibile"
 
 
 def test_valori_null_passano_come_null():
@@ -129,7 +130,7 @@ def test_valori_null_passano_come_null():
         "precipitation_probability_max": [None], "weather_code": [None]}}
     risultato = meteo("Cividale del Friuli", "sabato",
                       Servizio(httpx.Response(200, json=previsioni)).client(), OGGI)
-    assert risultato["ok"] is True
+    assert not e_errore(risultato)
     assert risultato["probabilita_precipitazione"] is None
     assert risultato["descrizione"] == "condizioni non disponibili"
 

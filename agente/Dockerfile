@@ -5,5 +5,5 @@ COPY contratti/ contratti/
 COPY agente/ agente/
 RUN pip install --no-cache-dir ./contratti ./agente
 ENV PYTHONUNBUFFERED=1
-EXPOSE 8000
+EXPOSE 8001
 CMD ["agente-fvg"]

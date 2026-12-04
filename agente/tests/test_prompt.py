@@ -12,7 +12,7 @@ def test_prompt_data():
 def test_prompt_regole():
     p = prompt_di_sistema(date(2026, 12, 5))
     for atteso in ["[F1]", "linea d'aria", "cerca_luoghi", "meteo",
-                   "LOCALITA_NON_NEL_CORPUS", "possono non essere aggiornati"]:
+                   "localita_non_coperta", "possono non essere aggiornati"]:
         assert atteso in p
 
 

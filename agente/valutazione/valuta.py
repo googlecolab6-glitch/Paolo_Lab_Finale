@@ -2,7 +2,7 @@
 
 Avvio (da agente/, con agente e LM Studio attivi):  python -m valutazione.valuta [--ripetizioni N]
 Il giudizio sul contenuto (rifiuto motivato, chiarimento, assenza dichiarata) resta manuale:
-qui si controllano solo strumenti usati, presenza delle fonti ed esito `ok`.
+qui si controllano solo strumenti usati, presenza delle fonti, assenza di `errore` e del limite di iterazioni.
 Il modello non è deterministico: con --ripetizioni N ogni caso gira N volte e il riepilogo dà,
 per caso, quante esecuzioni hanno superato i controlli (es. 2/3).
 """
@@ -13,6 +13,7 @@ from datetime import datetime
 from pathlib import Path
 
 import httpx
+from agente_fvg.ciclo import RISPOSTA_LIMITE
 from agente_fvg.distanze import NOTA_DISTANZA_RIMOSSA
 
 CARTELLA = Path(__file__).parent
@@ -24,8 +25,11 @@ def valuta_caso(caso: dict, risposta: dict) -> dict:
     dettagli = []
     usati = {s["nome"] for s in risposta.get("strumenti", [])}
 
-    if not risposta.get("ok"):
-        dettagli.append("La risposta ha ok=false (errore dell'agente).")
+    if risposta.get("errore"):
+        dettagli.append(f"Turno fallito: errore {risposta['errore'].get('codice')}.")
+    # Il contratto 2 non ha un campo `arresto`: la risposta al limite si riconosce dal testo fisso.
+    if risposta.get("risposta") == RISPOSTA_LIMITE:
+        dettagli.append("Raggiunto il limite di iterazioni (risposta controllata).")
     for nome in caso["strumenti_attesi"]:
         if nome not in usati:
             dettagli.append(f"Strumento atteso non usato: {nome}.")
@@ -55,14 +59,14 @@ def riepilogo(righe: list[dict]) -> dict[str, tuple[int, int]]:
 
 
 def _stampa_tabella(righe: list[dict]) -> None:
-    intestazione = ["id", "rip", "tip", "ok", "strumenti usati", "controlli", "a mano"]
+    intestazione = ["id", "rip", "tip", "errore", "strumenti usati", "controlli", "a mano"]
     tabella = [intestazione]
     for r in righe:
         risp = r["risposta"]
         usati = ", ".join(s["nome"] for s in risp.get("strumenti", [])) or "-"
         tabella.append([
             r["caso"]["id"], str(r["ripetizione"]), str(r["caso"]["tipologia"]),
-            "si" if risp.get("ok") else "no", usati,
+            (risp.get("errore") or {}).get("codice") or "-", usati,
             "superati" if r["valutazione"]["controlli_superati"] else "FALLITI",
             "si" if r["valutazione"]["da_valutare_a_mano"] else "no",
         ])
@@ -73,7 +77,7 @@ def _stampa_tabella(righe: list[dict]) -> None:
 
 def chiedi_all_agente(client: httpx.Client, url: str, caso: dict) -> dict:
     """POST /chat per un caso. Qualunque problema diventa una risposta d'errore: la run continua."""
-    corpo = {"conversazione_id": f"valutazione-{caso['id']}", "messaggio": caso["messaggio"], "cronologia": []}
+    corpo = {"id_conversazione": f"valutazione-{caso['id']}", "messaggio": caso["messaggio"], "cronologia": []}
     try:
         r = client.post(f"{url}/chat", json=corpo)
         r.raise_for_status()
@@ -81,8 +85,9 @@ def chiedi_all_agente(client: httpx.Client, url: str, caso: dict) -> dict:
         if not isinstance(risposta, dict):
             raise ValueError("la risposta non è un oggetto JSON")
     except (httpx.HTTPError, ValueError) as e:
-        return {"ok": False, "risposta": "", "fonti": [], "strumenti": [], "arresto": None,
-                "errore": {"codice": "RICHIESTA_FALLITA", "messaggio": str(e) or type(e).__name__}}
+        # Stessa forma di un turno fallito del contratto 2, con un codice solo della valutazione.
+        return {"risposta": "", "fonti": [], "strumenti": [], "citazioni_scartate": [],
+                "errore": {"codice": "richiesta_fallita", "messaggio": str(e) or type(e).__name__}}
     return risposta
 
 
@@ -105,7 +110,7 @@ def main(argv: list[str] | None = None) -> int:
     print("ATTENZIONE: con il cerca_luoghi finto (CERCA_LUOGHI_FINTO=1) i risultati coprono solo Cividale "
           "del Friuli e Udine; il caso T4 (Venzone, «nessuna evidenza») verifica allora il percorso "
           "«località fuori corpus», non quello «nessun risultato».")
-    url = os.environ.get("URL_AGENTE", "http://localhost:8000").rstrip("/")
+    url = os.environ.get("URL_AGENTE", "http://localhost:8001").rstrip("/")
     # Un turno può fare fino a MAX_ITERAZIONI chiamate da TIMEOUT_MODELLO_S: il tetto per caso è molto largo.
     timeout_s = float(os.environ.get("TIMEOUT_VALUTAZIONE_S", "3600"))
     casi = json.loads((CARTELLA / "casi.json").read_text(encoding="utf-8"))

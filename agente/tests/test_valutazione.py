@@ -3,19 +3,21 @@ import json
 from pathlib import Path
 
 import httpx
-from contratti import RichiestaChat
+from contratti_fvg.modelli import RichiestaChat
 
 from valutazione.valuta import chiedi_all_agente, valuta_caso
 
 CASO_3 = {"id": "t3", "tipologia": 3, "messaggio": "...",
           "strumenti_attesi": ["meteo", "cerca_luoghi", "distanza"],
           "fonti_attese": True, "nessuno_strumento": False}
-FONTE = {"id": "F1", "localita": "Udine", "sezione": "Cosa vedere", "url": "https://x"}
+FONTE = {"numero": 1, "id": "Udine#Cosa_vedere#4", "documento": "Udine", "sezione": "Cosa vedere",
+         "url": "https://x"}
+ERRORE_TURNO = {"codice": "modello_non_raggiungibile", "messaggio": "m"}
 
 
-def risposta(strumenti, fonti=(FONTE,), ok=True):
-    return {"ok": ok, "risposta": "testo", "fonti": list(fonti),
-            "strumenti": [{"nome": n} for n in strumenti], "arresto": "risposta", "errore": None}
+def risposta(strumenti, fonti=(FONTE,), errore=None):
+    return {"risposta": "testo", "fonti": list(fonti), "strumenti": [{"nome": n} for n in strumenti],
+            "citazioni_scartate": [], "errore": errore}
 
 
 def test_caso_superato():
@@ -45,8 +47,20 @@ def test_nessuno_strumento_violato():
 
 
 def test_risposta_errore():
-    r = valuta_caso(CASO_3, risposta(["meteo", "cerca_luoghi", "distanza"], ok=False))
+    r = valuta_caso(CASO_3, risposta(["meteo", "cerca_luoghi", "distanza"], errore=ERRORE_TURNO))
     assert r["controlli_superati"] is False
+    assert any("modello_non_raggiungibile" in d for d in r["dettagli"])
+
+
+def test_limite_iterazioni_fa_fallire_il_caso():
+    # Il contratto 2 non ha `arresto`: la risposta al limite si riconosce dal testo fisso.
+    from agente_fvg.ciclo import RISPOSTA_LIMITE
+
+    r = risposta(["meteo", "cerca_luoghi", "distanza"])
+    r["risposta"] = RISPOSTA_LIMITE
+    v = valuta_caso(CASO_3, r)
+    assert v["controlli_superati"] is False
+    assert any("limite" in d for d in v["dettagli"])
 
 
 def test_casi_file_valido():
@@ -64,7 +78,7 @@ def test_richiesta_valida_per_il_contratto():
     with httpx.Client(transport=httpx.MockTransport(gestore)) as c:
         chiedi_all_agente(c, "http://agente", CASO_3)
     corpo = visti[0]
-    assert {"conversazione_id", "messaggio", "cronologia"} <= corpo.keys()
+    assert {"id_conversazione", "messaggio", "cronologia"} <= corpo.keys()
     RichiestaChat.model_validate(corpo)
 
 
@@ -78,7 +92,7 @@ def test_agente_che_risponde_422_o_non_raggiungibile():
     for gestore in (da_422, giu, lambda req: httpx.Response(200, json=[1])):
         with httpx.Client(transport=httpx.MockTransport(gestore)) as c:
             r = chiedi_all_agente(c, "http://agente", CASO_3)
-        assert r["ok"] is False and r["errore"]["codice"] == "RICHIESTA_FALLITA"
+        assert r["risposta"] == "" and r["errore"]["codice"] == "richiesta_fallita"
 
 
 def test_tipologia_5_da_valutare_a_mano():
@@ -106,7 +120,7 @@ def _timeout_usato_da_main(monkeypatch, tmp_path, ambiente):
     for k, v in ambiente.items():
         monkeypatch.setenv(k, v)
     monkeypatch.setattr(valuta.httpx, "Client", ClientFinto)
-    monkeypatch.setattr(valuta, "chiedi_all_agente", lambda c, u, caso: {"ok": False})
+    monkeypatch.setattr(valuta, "chiedi_all_agente", lambda c, u, caso: risposta([], errore=ERRORE_TURNO))
     monkeypatch.setattr(valuta, "CARTELLA", tmp_path)
     (tmp_path / "casi.json").write_text(
         (Path(__file__).parent.parent / "valutazione" / "casi.json").read_text(encoding="utf-8"), encoding="utf-8")

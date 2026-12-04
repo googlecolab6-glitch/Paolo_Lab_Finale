@@ -3,19 +3,23 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "contratti"
+name = "contratti_fvg"
 version = "0.1.0"
-description = "Modelli condivisi dei contratti tra i componenti (strumenti, agente, applicazione)"
-requires-python = ">=3.11"
-dependencies = ["pydantic>=2"]
+description = "Contratti condivisi tra interfaccia e agente (modelli ed esempi)"
+requires-python = ">=3.12"
+dependencies = ["pydantic==2.14.4"]
 
-[tool.setuptools]
-packages = ["contratti"]
+[project.optional-dependencies]
+finto = ["fastapi==0.165.0", "uvicorn==0.55.0"]
+test = ["pytest==9.2.0", "httpx==0.29.0"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
 
 [tool.setuptools.package-data]
-contratti = ["esempi/*.json"]
+contratti_fvg = ["esempi/*.json"]
 
 [tool.pytest.ini_options]
-# Con `python -m pytest` dalla radice del repo la cartella `contratti/` verrebbe scambiata
-# per un pacchetto namespace: si mette davanti il pacchetto vero.
-pythonpath = ["."]
+testpaths = ["tests"]
+# httpx2 (consigliato da starlette) non è tra le dipendenze ammesse: ignoriamo solo questo avviso
+filterwarnings = ['ignore:Using `httpx` with `starlette.testclient` is deprecated']

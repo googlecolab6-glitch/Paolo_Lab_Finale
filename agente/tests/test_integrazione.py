@@ -3,7 +3,7 @@ import json
 from datetime import date
 
 import pytest
-from contratti import RichiestaChat, RispostaChat
+from contratti_fvg.modelli import RichiestaChat, RispostaChat
 from mcp.shared.memory import create_connected_server_and_client_session
 
 from agente_fvg.ciclo import esegui_turno
@@ -23,11 +23,11 @@ async def test_turno_completo_in_memoria(monkeypatch):
             "c1", "cerca_luoghi", json.dumps({"query": "musei", "localita": "Udine"}))]),
         RispostaModello("Vedi [F1]", []),
     ])
-    richiesta = RichiestaChat(conversazione_id="t", messaggio="Che musei ci sono a Udine?")
+    richiesta = RichiestaChat(id_conversazione="t", messaggio="Che musei ci sono a Udine?", cronologia=[])
 
     async with create_connected_server_and_client_session(server._mcp_server) as sessione:
         risposta = await esegui_turno(richiesta, modello, StrumentiMCP(sessione), 6, date(2026, 12, 3))
 
-    assert risposta.ok is True
-    assert [f.localita for f in risposta.fonti] == ["Udine"]
+    assert risposta.errore is None
+    assert [(f.numero, f.documento) for f in risposta.fonti] == [(1, "Udine")]
     RispostaChat.model_validate(risposta.model_dump())  # conforme al contratto 2

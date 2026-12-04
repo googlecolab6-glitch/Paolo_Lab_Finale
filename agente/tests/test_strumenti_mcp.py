@@ -20,28 +20,32 @@ def test_converti_strumento():
 
 
 def test_risultato_testo():
-    assert interpreta_risultato(_testo('{"ok": true, "km": 1.0}')) == {"ok": True, "km": 1.0}
+    assert interpreta_risultato(_testo('{"km": 1.0}')) == {"km": 1.0}
 
 
 def test_risultato_strutturato_con_result():
-    r = tipi.CallToolResult(content=[], structuredContent={"result": {"ok": True, "x": 1}})
-    assert interpreta_risultato(r) == {"ok": True, "x": 1}
+    r = tipi.CallToolResult(content=[], structuredContent={"result": {"x": 1}})
+    assert interpreta_risultato(r) == {"x": 1}
+
+
+def test_risultato_strutturato_diretto():
+    r = tipi.CallToolResult(content=[], structuredContent={"km": 2.5, "tipo": "in linea d'aria"})
+    assert interpreta_risultato(r) == {"km": 2.5, "tipo": "in linea d'aria"}
 
 
 def test_risultato_errore_mcp():
     r = interpreta_risultato(_testo("validation error", isError=True))
-    assert r["ok"] is False
-    assert r["errore"]["codice"] == "ARGOMENTI_NON_VALIDI"
-    assert "validation error" in r["errore"]["messaggio"]
+    assert r["errore"] == "parametri_non_validi"
+    assert "validation error" in r["messaggio"]
 
 
 def test_risultato_illeggibile():
-    assert interpreta_risultato(_testo("non json"))["errore"]["codice"] == "ERRORE_INTERNO"
+    assert interpreta_risultato(_testo("non json"))["errore"] == "errore_interno"
 
 
 def test_risultato_senza_testo_o_non_dict():
-    assert interpreta_risultato(tipi.CallToolResult(content=[]))["errore"]["codice"] == "ERRORE_INTERNO"
-    assert interpreta_risultato(_testo("[1, 2]"))["errore"]["codice"] == "ERRORE_INTERNO"
+    assert interpreta_risultato(tipi.CallToolResult(content=[]))["errore"] == "errore_interno"
+    assert interpreta_risultato(_testo("[1, 2]"))["errore"] == "errore_interno"
 
 
 @pytest.mark.anyio
@@ -55,6 +59,6 @@ async def test_con_server_vero(monkeypatch):
         nomi = {t["function"]["name"] for t in await strumenti.elenco()}
         assert {"cerca_luoghi", "meteo", "distanza"} <= nomi
         r = await strumenti.chiama("cerca_luoghi", {"query": "x", "localita": "Udine"})
-        assert r["ok"] is True
+        assert [p["localita"] for p in r["risultati"]] == ["Udine", "Udine"]
         r = await strumenti.chiama("meteo", {"localita": "Udine"})
-        assert r["errore"]["codice"] == "ARGOMENTI_NON_VALIDI"
+        assert r["errore"] == "parametri_non_validi"

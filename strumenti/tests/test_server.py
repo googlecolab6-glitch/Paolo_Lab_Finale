@@ -69,7 +69,9 @@ async def test_errore_interno(monkeypatch):
     monkeypatch.setattr(modulo_server, "distanza", guasta)
     async with create_connected_server_and_client_session(server._mcp_server) as sessione:
         risultato = await sessione.call_tool("distanza", {"da": "Udine", "a": "Trieste"})
-    assert _json(risultato)["errore"]["codice"] == "ERRORE_INTERNO"
+    assert _json(risultato) == {"errore": "errore_interno",
+                                "messaggio": "Errore interno durante il calcolo della distanza.",
+                                "suggerimenti": []}
 
 
 @pytest.mark.anyio
@@ -87,5 +89,10 @@ async def test_cerca_luoghi_filtri_vuoti_sono_nessun_filtro():
         r1 = _json(await sessione.call_tool("cerca_luoghi", {"query": "musei", "localita": ""}))
         r2 = _json(await sessione.call_tool(
             "cerca_luoghi", {"query": "x", "localita": "Udine", "sezione": "  "}))
-    assert r1["ok"] is True and len(r1["risultati"]) == 5
-    assert r2["ok"] is True and len(r2["risultati"]) == 2
+    assert len(r1["risultati"]) == 5
+    assert len(r2["risultati"]) == 2
+
+
+def test_porta_8002():
+    # La 8001 è dell'agente (contratto 2): il server MCP usa la 8002.
+    assert server.settings.port == 8002

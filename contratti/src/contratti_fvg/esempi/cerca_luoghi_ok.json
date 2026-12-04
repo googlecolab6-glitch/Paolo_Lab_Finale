@@ -1,25 +1,24 @@
 {
-  "ok": true,
   "risultati": [
-    {"id": "cividale-del-friuli/cosa-vedere/2",
+    {"id": "Cividale_del_Friuli#Cosa_vedere#3",
      "testo": "Il Tempietto longobardo, uno dei monumenti altomedievali meglio conservati d'Europa, sorge sopra il fiume Natisone.",
      "localita": "Cividale del Friuli", "sezione": "Cosa vedere",
-     "url": "https://it.wikivoyage.org/wiki/Cividale_del_Friuli#Cosa_vedere", "punteggio": 0.83},
-    {"id": "cividale-del-friuli/cosa-vedere/0",
+     "url": "https://it.wikivoyage.org/wiki/Cividale_del_Friuli", "punteggio": 0.83},
+    {"id": "Cividale_del_Friuli#Cosa_vedere#1",
      "testo": "Il Museo archeologico nazionale custodisce i corredi delle tombe longobarde ed è visitabile anche in caso di pioggia.",
      "localita": "Cividale del Friuli", "sezione": "Cosa vedere",
-     "url": "https://it.wikivoyage.org/wiki/Cividale_del_Friuli#Cosa_vedere", "punteggio": 0.78},
-    {"id": "cividale-del-friuli/dove-mangiare/1",
+     "url": "https://it.wikivoyage.org/wiki/Cividale_del_Friuli", "punteggio": 0.78},
+    {"id": "Cividale_del_Friuli#Dove_mangiare#2",
      "testo": "Nelle trattorie del centro si assaggiano la gubana e i piatti della cucina friulana.",
      "localita": "Cividale del Friuli", "sezione": "Dove mangiare",
-     "url": "https://it.wikivoyage.org/wiki/Cividale_del_Friuli#Dove_mangiare", "punteggio": 0.61},
-    {"id": "udine/cosa-vedere/3",
+     "url": "https://it.wikivoyage.org/wiki/Cividale_del_Friuli", "punteggio": 0.61},
+    {"id": "Udine#Cosa_vedere#4",
      "testo": "Piazza della Libertà, con la loggia del Lionello, è il cuore della città vecchia.",
      "localita": "Udine", "sezione": "Cosa vedere",
-     "url": "https://it.wikivoyage.org/wiki/Udine#Cosa_vedere", "punteggio": 0.52},
-    {"id": "udine/come-arrivare/0",
+     "url": "https://it.wikivoyage.org/wiki/Udine", "punteggio": 0.52},
+    {"id": "Udine#Come_arrivare#1",
      "testo": "La stazione ferroviaria collega Udine a Trieste, Venezia e Cividale.",
      "localita": "Udine", "sezione": "Come arrivare",
-     "url": "https://it.wikivoyage.org/wiki/Udine#Come_arrivare", "punteggio": 0.40}
+     "url": "https://it.wikivoyage.org/wiki/Udine", "punteggio": 0.40}
   ]
 }

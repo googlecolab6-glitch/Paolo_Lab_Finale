@@ -3,22 +3,67 @@
 > Documento di passaggio di consegne: chi riprende il lavoro (un membro del gruppo o una nuova
 > sessione di Claude) parte da qui. Aggiornarlo a ogni passo importante.
 
-**Ultimo aggiornamento:** 2026-12-01, fine sessione (valutazioni 4–6; correzioni B, C, D, E fatte)
-**Fase attuale:** **tutti i 14 task fatti**, revisione finale fatta con le correzioni applicate; tre
-valutazioni reali (Gemma 4 E2B, Qwen3 8B, Qwen3 8B con prompt rinforzato) e due giri di miglioramenti.
-**Da fare per primo nella prossima sessione:** decidere con l'utente le proposte dopo la sesta valutazione
-(vedi «Sesta valutazione», punti F–H, e «Prossimo passo»). Ramo `feature/agente-e-strumenti` = `dev`,
-207 test verdi, nessun push. Ramo `feature/agente-e-strumenti` = `dev` (ultimo merge 08ac815 + questo aggiornamento),
-182 test verdi, nessun push.
-- Design: `docs/superpowers/specs/2026-11-30-agente-e-strumenti-design.md`
+**Ultimo aggiornamento:** 2026-12-04 (adeguamento ai contratti dei colleghi, vedi sezione omonima)
+**Fase attuale:** 14 task del piano fatti, sei valutazioni reali; il 2026-12-04 agente e strumenti sono stati
+adeguati al contratto 2 del ruolo 3 e al formato di errore del ruolo 2 (piano
+`docs/superpowers/plans/2026-12-04-adeguamento-contratti.md`). 231 test verdi, nessun push.
+**Da fare per primo nella prossima sessione:** sentire la risposta dei colleghi alle tre richieste sul
+contratto 2 (vedi «Adeguamento ai contratti dei colleghi»), poi decidere le proposte F–H della sesta
+valutazione e ripetere la valutazione con `--ripetizioni 3` (nessuna valutazione reale dopo l'adeguamento).
+- Design: `docs/superpowers/specs/2026-11-30-agente-e-strumenti-design.md` (contratti superati dal 2026-12-04:
+  vale `docs/contratti.md`)
 - Piano: `docs/superpowers/plans/2026-11-30-agente-e-strumenti.md` (14 task)
-**Codice scritto:** tre pacchetti Python, installati in editabile nel venv `.venv/`:
-- `contratti/`: modelli Pydantic condivisi, esempi JSON, funzione `errore`, test di contratto;
-- `strumenti/` (`strumenti_fvg`): server MCP con `cerca_luoghi` (finto), `meteo`, `distanza`, geocoding,
-  date relative; Dockerfile;
+**Codice scritto:** tre pacchetti Python, installati in editabile (modalità `compat`) nel venv `.venv/`:
+- `contratti/`: pacchetto condiviso `contratti_fvg` del ruolo 3 (modelli del contratto 2, esempi, agente
+  finto), con l'aggiunta del ruolo 1 `strumenti.py` (contratto 1, `errore_strumento`, `e_errore`) ed esempi
+  `cerca_luoghi_*.json`;
+- `strumenti/` (`strumenti_fvg`): server MCP (porta 8002) con `cerca_luoghi` (finto), `meteo`, `distanza`,
+  geocoding, date relative; Dockerfile;
 - `agente/` (`agente_fvg`): client del modello LM Studio, prompt, client MCP, verifica citazioni, ciclo
-  dell'agente, servizio FastAPI (`/chat`, `/salute`), agente finto; Dockerfile.
+  dell'agente, servizio FastAPI (`/chat`, `/health`, porta 8001), agente finto; Dockerfile.
 Alla radice: `docker-compose.yml` provvisorio (`agente` + `mcp`) e `.env.example`.
+
+## Adeguamento ai contratti dei colleghi (2026-12-04)
+**Decisione dell'utente** («fai quel che dice la mail», 2026-12-04): si adotta il contratto 2 scritto dal ruolo 3
+(branch `feature_app`, `docs/contratti.md`) usando il **loro** pacchetto `contratti_fvg` (copiato identico) e il
+formato di errore unico del ruolo 2 (`{errore, messaggio, suggerimenti}`, codici minuscoli, README di
+`feature_rag`). Superati quindi il contratto 1 e il contratto 2 approvati qui il 2026-11-30.
+
+Cosa è cambiato (dettagli nel piano del 2026-12-04):
+- agente su porta **8001** con `GET /health`; server MCP spostato su **8002**; `MCP_URL` aggiornato in
+  `.env.example` e nel `.env` locale;
+- richiesta con `id_conversazione`; risposta senza `ok` né `arresto`, con `citazioni_scartate`, `fonti[]` con
+  `numero` e `documento`, `strumenti[].errore` oggetto; turno fallito con `risposta: ""` e codici minuscoli;
+- strumenti: risultati riusciti senza `ok`; un risultato è errore se ha la chiave `errore`; `parametri_non_validi`
+  al posto di `ARGOMENTI_NON_VALIDI`, `localita_non_coperta` al posto di `LOCALITA_NON_NEL_CORPUS`; `k` del finto
+  ammesso da 1 a 20 come nel ruolo 2; id del finto nel formato del ruolo 2 (`Cividale_del_Friuli#Cosa_vedere#3`);
+- scelte interne che **non** cambiano il contratto: il modello cita ancora con `F1`, `F2`…;
+  `citazioni_scartate` riporta le etichette come scritte dal modello; il limite di iterazioni va nel log e la
+  valutazione lo riconosce dal testo `RISPOSTA_LIMITE` (nuovo controllo che fa fallire il caso); uno strumento
+  inesistente chiamato dal modello riceve l'errore ma non compare in `strumenti` (il contratto ammette solo i
+  quattro nomi);
+- `docs/contratti.md` è quello del ruolo 3, più in fondo una sezione aggiunta dal ruolo 1 (codici di `meteo` e
+  `distanza`, precisazioni su citazioni, strumento inesistente, porte);
+- **guasto trovato nel container e corretto:** `opentelemetry-api` 1.46.0 (uscita da poco, dipendenza di
+  fastapi) fa rispondere 500 a ogni richiesta (`TypeError` in `get_logger`); in `agente/pyproject.toml` fissati
+  `fastapi==0.165.0` (come il ruolo 3) e `opentelemetry-api==1.45.2` (la versione del venv). **Da segnalare al
+  ruolo 3:** l'immagine del loro agente finto ha lo stesso rischio.
+
+Verifiche fatte: 231 test verdi; `docker compose up --build`: `/health` 200, `/chat` a LM Studio spento →
+`errore.codice = modello_non_raggiungibile` (quindi la connessione all'MCP su 8002 funziona), messaggio vuoto
+→ 422, agente finto (`AGENTE_FINTO=1`) → risposta conforme a `RispostaChat`. **Non** fatta una valutazione
+reale dopo l'adeguamento (LM Studio spento).
+
+Da mandare ai colleghi (richieste, il contratto per ora non cambia):
+1. timeout dell'app verso l'agente almeno 600 s (`AGENTE_TIMEOUT_S` predefinito 120: i turni reali con
+   Qwen3 8B su CPU durano 3–5 minuti, uno è andato oltre 600 s);
+2. aggiungere `arresto` (`risposta` | `limite_iterazioni`) alla risposta;
+3. togliere dal contratto «il modello cita i passaggi con il loro id» (è un dettaglio interno dell'agente) e
+   precisare che `citazioni_scartate` contiene le citazioni come scritte dal modello;
+4. segnalare l'aggiunta del ruolo 1 (`contratti_fvg/strumenti.py`, esempi `cerca_luoghi_*`, codici di
+   `meteo`/`distanza`) e il pin di `opentelemetry-api`.
+Merge con `feature_app`: i file di `contratti/` e `docs/contratti.md` (salvo la sezione aggiunta) sono identici
+ai loro, quindi i conflitti dovrebbero restare su `docker-compose.yml` e `HANDOFF.md`.
 
 ## Divisione del lavoro (aggiornata 2026-11-30)
 - **Il RAG non si fa in questo filone di lavoro:** il ruolo 2 *Documenti e retrieval* (acquisizione da
@@ -160,6 +205,7 @@ Non esistono: Codroipo, Cormons, Duino Aurisina.
   dura da 30 s a 4 min; l'intera valutazione 20–40 min.
 
 ## Prossimo passo
+0. Risposta dei colleghi alle richieste sul contratto 2 (sezione «Adeguamento ai contratti dei colleghi»).
 1. **Decidere con l'utente** le proposte F–H della sesta valutazione (sezione «Sesta valutazione»).
    Le proposte precedenti sono chiuse: A lasciata come limite dichiarato; B, C, D, E fatte (commit 34120ca,
    1b95347, 3f3d060).
@@ -171,8 +217,8 @@ Non esistono: Codroipo, Cormons, Duino Aurisina.
    - verifica delle distanze: limiti in spec §6.6 («tra 10 e 15 km» controlla solo il 15, «1.200 km», somme);
    - con il `cerca_luoghi` finto (solo Cividale e Udine) T3, T4 e T5 non sono significativi;
    - una sola esecuzione per caso non basta: usare `--ripetizioni 3` e riportare k/3.
-3. Segnalare ai colleghi le modifiche all'esempio del contratto 2 («sabato» e `[1]`, vedi `docs/contratti.md`).
-4. In parallelo (a cura dell'utente): mostrare `docs/contratti.md` ai colleghi — al ruolo 2 i punti
+3. *(Superato il 2026-12-04: si usa il contratto del ruolo 3.)* Segnalare ai colleghi le modifiche all'esempio del contratto 2 («sabato» e `[1]`, vedi `docs/contratti.md`).
+4. *(In parte superato il 2026-12-04: restano validi i punti su sezioni e «[distanza non verificata]».)* In parallelo (a cura dell'utente): mostrare `docs/contratti.md` ai colleghi — al ruolo 2 i punti
    «Da concordare» del contratto 1 (tra cui l'elenco esatto delle sezioni: il modello usa spesso «Cosa fare»,
    che il finto non ha) e la modifica di `distanza` (`SERVIZIO_NON_DISPONIBILE`), al ruolo 3 il contratto 2 e
    le variabili `.env` del ruolo 1 (spec §8). Al ruolo 3 segnalare anche che la risposta può contenere

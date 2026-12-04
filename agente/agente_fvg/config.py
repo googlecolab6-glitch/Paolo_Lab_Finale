@@ -30,6 +30,6 @@ def carica_config(env: Mapping[str, str] = os.environ) -> Config:
         temperatura=float(env.get("TEMPERATURA", "0.2")),
         max_iterazioni=int(env.get("MAX_ITERAZIONI", "6")),
         timeout_modello_s=float(env.get("TIMEOUT_MODELLO_S", "600")),
-        mcp_url=env.get("MCP_URL", "http://mcp:8001/mcp"),
+        mcp_url=env.get("MCP_URL", "http://mcp:8002/mcp"),
         agente_finto=env.get("AGENTE_FINTO", "0").strip().lower() in ("1", "true", "si"),
     )

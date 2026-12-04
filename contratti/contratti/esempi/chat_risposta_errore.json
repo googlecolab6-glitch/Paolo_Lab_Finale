@@ -1,6 +1,0 @@
-{
-  "ok": false, "risposta": null, "fonti": [], "strumenti": [], "arresto": null,
-  "errore": {"codice": "MODELLO_NON_RAGGIUNGIBILE",
-             "messaggio": "Il modello linguistico non risponde. Verifica che LM Studio sia avviato.",
-             "dettagli": {}}
-}

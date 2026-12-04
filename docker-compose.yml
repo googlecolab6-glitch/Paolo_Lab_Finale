@@ -6,7 +6,7 @@ services:
       context: .
       dockerfile: agente/Dockerfile
     ports:
-      - "8000:8000"
+      - "8001:8001"
     env_file: .env
     # Permette di raggiungere LM Studio, in esecuzione sull'host, come host.docker.internal (anche su Linux).
     extra_hosts:
@@ -19,5 +19,5 @@ services:
       context: .
       dockerfile: strumenti/Dockerfile
     ports:
-      - "8001:8001"
+      - "8002:8002"
     env_file: .env
