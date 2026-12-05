@@ -1,0 +1,30 @@
+# Luoghi oltre confine vicini al FVG che il dump di Wikivoyage non ha come pagine né come redirect (2026-12-05, approvati dall'utente).
+# Nome italiano e nome locale. Esclusi i nomi che sono anche parole comuni (Fiume, Abbazia, Trenta).
+# Li legge esplorazione/crea_luoghi.py, che li aggiunge a luoghi_esterni.txt.gz. Uno per riga.
+# Slovenia, valle dell'Isonzo e Goriziano sloveno
+Bovec
+Plezzo
+Kobarid
+Caporetto
+Log pod Mangartom
+Solkan
+Salcano
+Šempeter
+Vipava
+Vipacco
+Ajdovščina
+Aidussina
+Koper
+# Austria, Carinzia
+Villach
+Arnoldstein
+Hermagor
+Ossiach
+# Croazia, Istria e Quarnaro
+Opatija
+Umag
+Umago
+Poreč
+Novigrad
+Motovun
+Montona

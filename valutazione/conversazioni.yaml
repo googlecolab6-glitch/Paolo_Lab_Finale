@@ -1,0 +1,64 @@
+# BOZZA da rivedere (2026-12-02): conversazioni di lunghezza diversa per vedere cosa fa il RAG con il contesto.
+# Il RAG non ha memoria: ogni domanda e' una ricerca a se'. Per questo ogni turno ha due testi:
+#   utente    cio' che scrive la persona, anche incompleto ("e quanto costa?")
+#   riscritta la stessa domanda resa autonoma, come dovra' passarla l'agente a cerca_luoghi (manca se e' gia' autonoma)
+# "@Localita'" in fondo = filtro sulla localita', come in esplorazione/prova_a_mano.py.
+# attesi / esito: come in domande.yaml. Per un turno basta che esca uno dei passaggi attesi.
+
+- id: c1
+  titolo: "Corta: farfalle a Bordano"
+  turni:
+    - {utente: "Dove posso vedere farfalle vive?", esito: risultati, risposta: "Casa delle Farfalle, Bordano", attesi: [{localita: Bordano, scheda: Casa delle Farfalle}]}
+    - {utente: "e lì si può anche dormire?", riscritta: "dove dormire @Bordano", esito: risultati, risposta: "Albergo Trattoria Alla Terrazza", attesi: [{localita: Bordano, scheda: Albergo Trattoria Alla Terrazza}]}
+
+- id: c2
+  titolo: "Corta: salita al Lussari"
+  turni:
+    - {utente: "Quanto costa la telecabina del Monte Lussari?", esito: risultati, risposta: "14 € andata e ritorno", attesi: [{localita: Sentiero del Pellegrino (Monte Lussari), scheda: Telecabina Monte Lussari}]}
+    - {utente: "e a piedi quanto ci si mette?", riscritta: "quanto tempo ci vuole a piedi per salire al Monte Lussari", esito: risultati, risposta: "circa 3 ore, 1000 m di dislivello", attesi: [{localita: Sentiero del Pellegrino (Monte Lussari), contiene: "3 ore"}, {localita: Monte Lussari, sezione: Come arrivare, contiene: "Sentiero del Pellegrino"}]}
+    - {utente: "il santuario quando è aperto?", riscritta: "orari del santuario @Monte Lussari", esito: risultati, risposta: "quando è in funzione la telecabina", attesi: [{localita: Monte Lussari, scheda: Santuario}]}
+
+- id: c3
+  titolo: "Media: Aquileia, con refuso nella località"
+  turni:
+    - {utente: "orari museo archeologico @Aquilea", esito: risultati, risposta: "mar-dom 8:30-19:30", attesi: [{localita: Aquileia, scheda: Museo archeologico nazionale}]}
+    - {utente: "e quanto costa?", riscritta: "prezzo museo archeologico nazionale @Aquilea", esito: risultati, risposta: "6 €, 12 € con la Basilica", attesi: [{localita: Aquileia, scheda: Museo archeologico nazionale}]}
+    - {utente: "c'è un museo gratis?", riscritta: "museo gratis @Aquilea", esito: risultati, risposta: "Museo nazionale paleocristiano, gio-dom 8:30-13:30", attesi: [{localita: Aquileia, scheda: Museo nazionale paleocristiano}]}
+    - {utente: "come ci arrivo in treno?", riscritta: "come arrivare in treno @Aquilea", esito: risultati, risposta: "treno fino a Cervignano, poi bus", attesi: [{localita: Aquileia, sezione: Come arrivare, contiene: "stazione più vicina"}]}
+
+- id: c4
+  titolo: "Media: domanda senza risposta, poi si cambia idea"
+  turni:
+    - {utente: "escape room @Pordenone", esito: nessun_risultato, risposta: "non c'è nel corpus", attesi: []}
+    - {utente: "allora un festival di libri?", riscritta: "festival di libri @Pordenone", esito: risultati, risposta: "Pordenonelegge, settembre", attesi: [{localita: Pordenone, scheda: "Pordenonelegge.it - Festa del libro con gli autori"}]}
+    - {utente: "e uno di cinema?", riscritta: "festival di cinema @Pordenone", esito: risultati, risposta: "Le Giornate del cinema muto, ottobre", attesi: [{localita: Pordenone, scheda: Le Giornate del cinema muto}]}
+
+- id: c5
+  titolo: "Media: località non coperta, poi una vicina"
+  turni:
+    - {utente: "cosa vedere @Tarcento", esito: localita_non_coperta, risposta: "Tarcento non ha una pagina nel corpus", attesi: []}
+    - {utente: "e a Venzone?", riscritta: "cosa vedere @Venzon", esito: risultati, risposta: "Duomo, mummie", attesi: [{localita: Venzone, scheda: Duomo di Venzone}, {localita: Venzone, scheda: Mummie di Venzone}]}
+    - {utente: "c'è qualche festa in autunno?", riscritta: "festa in autunno @Venzon", esito: risultati, risposta: "Festa della zucca, ottobre", attesi: [{localita: Venzone, scheda: Festa della zucca}, {localita: Venzone, contiene: "Festa della Zucca"}]}
+    - {utente: "dove mangio cucina tipica?", riscritta: "ristorante di cucina tipica friulana @Venzon", esito: risultati, risposta: "Alle Scaligere, Marcurele, Caffè Vecchio", attesi: [{localita: Venzone, scheda: Trattoria Alle Scaligere}, {localita: Venzone, scheda: Osteria Marcurele}, {localita: Venzone, scheda: Caffè Vecchio ristorante}]}
+
+- id: c6
+  titolo: "Lunga: due giorni a Trieste e sul Carso"
+  turni:
+    - {utente: "Cosa sono le osmize?", esito: risultati, risposta: "case di contadini che vendono vino e prodotti propri", attesi: [{localita: Trieste, sezione: Dove mangiare, contiene: "osmica"}, {localita: Carso triestino, sezione: Dove mangiare, contiene: "osmize"}, {localita: Sgonico, scheda: Osmize}]}
+    - {utente: "che vino si beve lì?", riscritta: "vino tipico del Carso", esito: risultati, risposta: "Terrano", attesi: [{localita: Carso triestino, contiene: "Terrano"}]}
+    - {utente: "campo di concentramento da visitare @Trieste", esito: risultati, risposta: "Risiera di San Sabba", attesi: [{localita: Periferia est di Trieste, scheda: Risiera di San Sabba}]}
+    - {utente: "è a pagamento?", riscritta: "la Risiera di San Sabba è a pagamento? @Trieste", esito: risultati, risposta: "ingresso gratuito", attesi: [{localita: Periferia est di Trieste, scheda: Risiera di San Sabba}]}
+    - {utente: "ci sono feste a giugno?", riscritta: "eventi a giugno @Trieste", esito: risultati, risposta: "Bloomsday, Triskell, Maremetraggio", attesi: [{localita: Trieste, scheda: Bloomsday}, {localita: Trieste, scheda: Triskell}, {localita: Trieste, scheda: Maremetraggio}]}
+    - {utente: "Il giorno dopo vorrei andare in Val Rosandra, che autobus prendo?", riscritta: "autobus da Trieste @Val Rosandra", esito: risultati, risposta: "40 o 41 da via Ghega", attesi: [{localita: Val Rosandra, sezione: Come arrivare, contiene: "40 o 41"}]}
+
+- id: c7
+  titolo: "Lunga: si cambia posto e poi si torna al primo"
+  turni:
+    - {utente: "Ci sono le terme? @Grado", esito: risultati, risposta: "Terme marine", attesi: [{localita: Grado (Italia), scheda: Terme marine}]}
+    - {utente: "e un campeggio?", riscritta: "campeggio @Grado", esito: risultati, risposta: "Isola del Paradiso, Al Bosco, Belvedere Pineta", attesi: [{localita: Grado (Italia), scheda: Campeggio Isola del Paradiso}, {localita: Grado (Italia), scheda: Camping Al Bosco}, {localita: Grado (Italia), scheda: Villaggio Turistico Belvedere Pineta Camping Village}]}
+    - {utente: "posso noleggiare una bici?", riscritta: "noleggio biciclette @Grado", esito: risultati, risposta: "Elektra mobilità sostenibile", attesi: [{localita: Grado (Italia), scheda: Elektra mobilità sostenibile}]}
+    - {utente: "Poi ci spostiamo a Gorizia: c'è un parcheggio gratis?", riscritta: "parcheggio gratis @Gorizzia", esito: risultati, risposta: "via Manzoni 3", attesi: [{localita: Gorizia, scheda: Parcheggio}]}
+    - {utente: "dove si mangia tanto?", riscritta: "trattoria con porzioni abbondanti @Gorizzia", esito: risultati, risposta: "Trattoria da Gianni", attesi: [{localita: Gorizia, scheda: Trattoria da Gianni}]}
+    - {utente: "che evento c'è ad agosto?", riscritta: "evento ad agosto @Gorizzia", esito: risultati, risposta: "Festival Mondiale del Folklore, Puppet Festival", attesi: [{localita: Gorizia, contiene: "Festival Mondiale del Folklore"}, {localita: Gorizia, contiene: "Puppett Festival"}]}
+    - {utente: "Tornando al primo posto, c'è una processione in barca?", riscritta: "processione in barca @Grado", esito: risultati, risposta: "Perdòn de Barbana, luglio", attesi: [{localita: Grado (Italia), contiene: "Barbana", sezione: Eventi e feste}]}
+    - {utente: "e ci si arriva in treno?", riscritta: "come arrivare in treno @Grado", esito: risultati, risposta: "no: treno fino a Cervignano o Monfalcone, poi autobus", attesi: [{localita: Grado (Italia), sezione: Come arrivare, contiene: "linea ferroviaria"}]}

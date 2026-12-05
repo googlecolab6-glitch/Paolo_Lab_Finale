@@ -1,0 +1,339 @@
+"""Interpretazione della domanda prima della ricerca: refusi, localita' scritta nel testo, sezione, mesi, pioggia, gratis.
+
+Regole esplicite e deterministiche (nessun LLM): servono quando chi chiama `cerca_luoghi` passa la frase dell'utente senza
+filtri, o scritta male. I filtri passati esplicitamente vincono sempre su quelli ricavati dal testo.
+"""
+import gzip
+import re
+from collections import Counter
+from collections.abc import Iterable
+from dataclasses import dataclass, field
+from functools import lru_cache
+from pathlib import Path
+
+from rag_fvg.arricchimento import estrai_mesi
+from rag_fvg.corpus import PAGINA_REGIONALE, Corpus, normalizza
+
+PAROLE_IT = Path(__file__).resolve().parents[2] / "dati" / "parole_it.txt.gz"  # da esplorazione/crea_parole.py
+LUOGHI_ESTERNI = PAROLE_IT.with_name("luoghi_esterni.txt.gz")  # da esplorazione/crea_luoghi.py
+_PAROLE = re.compile(r"[a-z0-9]+")
+MIN_FREQUENZA = 2          # una parola vista una volta sola nel corpus puo' essere essa stessa un refuso
+MIN_FREQUENZA_CORREZIONE = 3
+MIN_LUNGHEZZA_RARA = 7    # una parola lunga e' un bersaglio valido anche se rara ("salisbrgo" -> "salisburgo")
+MAX_PAROLE_LOCALITA = 5
+
+# Parole che compongono la domanda ma non dicono che cosa si cerca.
+VUOTE = set("""
+a ad al allo alla ai agli alle da dal dallo dalla dai dagli dalle di del dello della dei degli delle d in nel nello nella nei
+negli nelle su sul sullo sulla sui sugli sulle con per tra fra e ed o od il lo la i gli le l un uno una c ci vi si mi ti ne
+che cosa cose cos chi come dove quando quanto quale quali qual perche se non piu molto poco qualche qualcosa alcuni alcune
+e' sono sei siamo c'e ce era essere ha ho hai hanno abbiamo avere vorrei voglio vogliamo posso possiamo puo potrei devo fare
+faccio facciamo fa andare vado andiamo sto stare sarò saro sara consigli consiglia consigliate consigliami suggerisci mi dici
+dimmi oggi domani dopodomani sabato domenica lunedi martedi mercoledi giovedi venerdi giorno giorni giornata weekend mattina
+pomeriggio sera settimana mese visita gita qui li la' zona posto posti luogo luoghi citta paese carine carina carino carini
+bello bella belle belli interessante interessanti principali principale attrazioni attrazione attivita ciao grazie allora poi
+anche solo tipo ok bene ci sono esiste esistono trova trovare trovo cerco cercare prima volta niente nulla praticamente poco spendendo spendere economico economica economici iniziare conviene
+chiedo chiedere chiedi portano portare dicono significa chiama chiamano spiegami
+the is are what to in of and where there i im m s for just one day must see places visit can you my we it best things do
+""".split())
+
+# Parole che indicano una sezione di Wikivoyage. Le "generiche" non aggiungono altro ("cosa vedere"); le altre dicono
+# anche che cosa si cerca ("campeggio", "treno") e restano nella domanda.
+GENERICHE = {
+    "Cosa vedere": "vedere visitare vede visito visitiamo vediamo vedo guardare monumenti",
+    "Dove mangiare": "mangiare mangio mangia mangiamo mangi cenare pranzare cena pranzo ristorante ristoranti trattoria trattorie",
+    "Dove alloggiare": "dormire dormo dormiamo alloggiare alloggio alloggi pernottare pernottamento hotel albergo alberghi",
+    "Eventi e feste": "evento eventi festa feste sagra sagre festival manifestazione manifestazioni",
+    # 2026-12-05, scheda 6: "cosa si compra a Fagagna?" non arrivava alla sezione Acquisti (formaggio di Fagagna)
+    "Acquisti": "comprare compro compra compriamo comprano acquistare shopping souvenir",
+}
+SPECIFICHE = {
+    "Dove mangiare": "osteria osterie pizzeria pizzerie piatti piatto",
+    "Dove alloggiare": "campeggio campeggi camping agriturismo ostello rifugio",
+    "Come arrivare": "arrivare arrivo arriva treno autobus bus corriera stazione autostrada aeroporto",
+    "Eventi e feste": "processione carnevale concerti concerto mercatini",
+    "Sicurezza": "farmacia farmacie",
+}
+# Attributi: dicono quale dato si vuole, non di quale posto ("Orari:" e' in centinaia di schede).
+ATTRIBUTI = set("orari orario prezzo prezzi costa costo costano biglietto biglietti ingresso aperto aperta aperti aprono chiuso".split())
+POCO_INDICATIVE: set[str] = VUOTE | ATTRIBUTI | {p for v in GENERICHE.values() for p in v.split()}
+_GENERICHE = {p: s for s, parole in GENERICHE.items() for p in parole.split()}
+_SPECIFICHE = {p: s for s, parole in SPECIFICHE.items() for p in parole.split()}
+_PIOGGIA = re.compile(r"\b(?:piov\w*|pioggia|piogge|maltempo|al coperto|al chiuso|rain\w*)\b")
+# se la domanda chiede gia' una cosa precisa ("la cascata che si forma quando piove") la pioggia conta solo detta cosi'
+_SE_PIOVE = re.compile(r"\b(?:se|oggi|domani|in caso di)\s+(?:\w+\s+)?(?:piov\w*|pioggia|maltempo)\b|\bal (?:coperto|chiuso)\b")
+_STRANIERE = set("the is are what where can how there and of to wo kann man im gibt es ist und der die das ou est les des avec".split())
+# Modi di dire che non contengono la parola usata dalla guida: si aggiunge al testo da cercare.
+_VEICOLO = r"(?:macchina|auto|automobile|camper|moto|furgone)"
+_PARCHEGGIO = re.compile(
+    rf"\b(?:lasci\w*|mett\w+|posteggi\w*|sost\w+)\s+(?:(?:la|l|il|mia|mio|nostra|nostro)\b[\s']*)*{_VEICOLO}\b|\bposteggi\w*")
+_GRATIS = re.compile(r"\b(?:gratis|gratuit[oaie]|senza pagare|free)\b")
+_DATA = re.compile(r"\b(\d{1,2})\s+(gennaio|febbraio|marzo|aprile|maggio|giugno|luglio|agosto|settembre|ottobre|novembre|dicembre)\b")
+_PERIODI = set("""gennaio febbraio marzo aprile maggio giugno luglio agosto settembre ottobre novembre dicembre primavera estate
+autunno inverno estivo estiva estivi estive invernale invernali autunnale autunnali primaverile primaverili natale epifania
+ferragosto inizio meta fine""".split())
+# Parole delle domande che nel corpus sono rare o assenti: senza, "vedr" o "qunto" non avrebbero la correzione giusta.
+COMUNI = VUOTE | _GENERICHE.keys() | _SPECIFICHE.keys() | _PERIODI | set("""
+orari orario prezzo prezzi costa costo costano biglietto biglietti ingresso aperto aperta aperti chiuso parcheggio parcheggiare
+gratis gratuito noleggio noleggiare bici bicicletta biciclette bambini famiglia museo musei castello chiesa spiaggia spiagge
+montagna mare lago laghi sentiero passeggiata passeggiate terme vino vini birra piove pioggia telefono numero vicino vicinanze
+tipico tipica tipici tipiche cucina locale locali escape room piscina discoteca
+""".split()) | set("""
+cammino entro giro fermo parcheggio noleggio
+""".split())
+# Forme dei verbi piu' comuni nelle domande di viaggio (2026-12-05), per infinito. Sono protette: non vengono mai "corrette"
+# ("bevo" diventava "devo", "scio" diventava "sono") e non vengono mai prese per una localita' scritta male. Nel testo da cercare
+# diventano l'infinito: la guida scrive "sciare", "sciistica", mai "scio". Sopra, le forme protette ma lasciate come sono perche'
+# sono anche nomi o preposizioni ("il Cammino Celeste", "entro 5 km", "un giro in barca").
+VERBI = {
+    "bere": "bevo beviamo bevi", "sciare": "scio sciamo", "nuotare": "nuoto nuotiamo", "camminare": "camminiamo",
+    "comprare": "compro compriamo", "pagare": "pago paghiamo", "prenotare": "prenoto prenotiamo", "noleggiare": "noleggiamo",
+    "partire": "parto partiamo", "tornare": "torno torniamo", "salire": "salgo saliamo", "scendere": "scendo scendiamo",
+    "guidare": "guido", "pedalare": "pedalo", "entrare": "entriamo", "uscire": "esco usciamo", "cenare": "ceno ceniamo",
+    "pranzare": "pranziamo", "pernottare": "pernotto pernottiamo", "parcheggiare": "parcheggiamo", "girare": "giriamo",
+}
+_FORMA_VERBO = {f: inf for inf, forme in VERBI.items() for f in forme.split()}
+COMUNI |= set(VERBI) | set(_FORMA_VERBO)
+MESI = set("gennaio febbraio marzo aprile maggio giugno luglio agosto settembre ottobre novembre dicembre".split())
+
+_PREP = r"(?:a|ad|in|di|da|per|verso|presso|tra|fra|su|al|alla|del|della|nel|nella)"
+_LOCATIVE = {"a", "ad", "in", "nel", "nella", "per", "verso", "presso", "al", "alla"}
+_PARTENZA = {"da", "dal", "dalla"}
+_STATO_IN_LUOGO = {"a", "ad", "in", "nel", "nella"}  # "per" no: "il treno per Lubiana" parte da una nostra localita'
+_VICINO = re.compile(r"\b(?:vicino(?:\s+(?:a|ad|al|alla))?|vicinanze di|nei dintorni di|dintorni di|intorno a|attorno a|nei pressi di)\s*$")
+_ENTRO_KM = re.compile(r"\b(?:entro|a meno di|nel raggio di)\s+(\d{1,3})\s*(?:km|chilometri)\s+(?:da|di)\s*$")
+
+
+def distanza_lettere(a: str, b: str, limite: int = 2) -> int:
+    """Distanza di Damerau-Levenshtein (una lettera in piu', in meno, diversa, o due vicine scambiate = 1)."""
+    if abs(len(a) - len(b)) > limite:
+        return limite + 1
+    prima: list[int] = []
+    corrente = list(range(len(b) + 1))
+    for i, x in enumerate(a, 1):
+        prima2, prima, corrente = prima, corrente, [i]
+        for j, y in enumerate(b, 1):
+            d = min(prima[j] + 1, corrente[j - 1] + 1, prima[j - 1] + (x != y))
+            if i > 1 and j > 1 and x == b[j - 2] and a[i - 2] == y:
+                d = min(d, prima2[j - 2] + 1)
+            corrente.append(d)
+    return corrente[-1]
+
+
+def straniera(testo: str) -> bool:
+    """Domanda in un'altra lingua: bge-m3 la capisce da solo, le regole sulle parole italiane non valgono."""
+    return sum(p in _STRANIERE for p in _PAROLE.findall(normalizza(testo))) >= 2
+
+
+class Correttore:
+    """Corregge le parole assenti dal corpus con la parola nota piu' vicina (una lettera; due se lunga o comune).
+
+    Le parole note non si toccano mai. Il testo corretto non sostituisce l'originale: la ricerca prova entrambi, cosi'
+    una correzione sbagliata (es. su una parola straniera) non peggiora il risultato."""
+
+    def __init__(self, testi: Iterable[str], italiane: Iterable[str] | None = None):
+        if italiane is None:
+            italiane = gzip.decompress(PAROLE_IT.read_bytes()).decode("utf-8").split()
+        self._italiane = frozenset(italiane)
+        self.frequenze = Counter(p for t in testi for p in _PAROLE.findall(normalizza(t)))
+        self._per_lunghezza: dict[int, list[str]] = {}
+        for p in self.frequenze.keys() | COMUNI:
+            if not p.isdigit() and (p in COMUNI or self.frequenze[p] >= MIN_FREQUENZA_CORREZIONE
+                                    or len(p) >= MIN_LUNGHEZZA_RARA):
+                self._per_lunghezza.setdefault(len(p), []).append(p)
+
+    def italiana(self, parola: str) -> bool:
+        return parola in self._italiane
+
+    def nota(self, parola: str) -> bool:
+        return parola in COMUNI or parola in self._italiane or self.frequenze[parola] >= MIN_FREQUENZA or any(c.isdigit() for c in parola)
+
+    def parola(self, parola: str) -> str:
+        if len(parola) < 3 or self.nota(parola):
+            return parola
+        migliori = []
+        for n in range(len(parola) - 2, len(parola) + 3):
+            for c in self._per_lunghezza.get(n, ()):
+                if len(c) < 3:
+                    continue
+                d = distanza_lettere(parola, c)
+                comune = c in COMUNI
+                ammessa = d == 1 or (d == 2 and c[0] == parola[0] and (len(parola) >= 8 or (comune and len(parola) >= 4)))
+                if ammessa:
+                    # un mese vince solo se nessun'altra parola e' altrettanto vicina: "manggio" e' mangio, non maggio;
+                    # la doppia mancante, il refuso piu' comune, vince su tutto: "tore" e' torre, non "tre" o "tra" (scheda 6).
+                    # Niente spareggio sulla distanza: "casetlo" diventava "casello" invece di castello (parola comune)
+                    doppia = len(c) == len(parola) + 1 and any(parola[:i] + parola[i] + parola[i:] == c for i in range(len(parola)))
+                    migliori.append((not doppia, d - comune, c in MESI, c[0] != parola[0], -self.frequenze[c], c))
+        return min(migliori)[-1] if migliori else parola
+
+    def correggi(self, testo: str) -> str:
+        """Testo normalizzato (minuscole, senza accenti) con le parole corrette; uguale all'originale se non cambia nulla."""
+        t = normalizza(testo)
+        if straniera(t):
+            return testo
+        corretto = _PAROLE.sub(lambda m: self.parola(m.group(0)), t)
+        return testo if corretto == t else corretto
+
+
+@dataclass(frozen=True)
+class Analisi:
+    testo: str                       # domanda senza la localita' usata come filtro
+    corretto: str                    # lo stesso testo con i refusi corretti (uguale a `testo` se non ce ne sono)
+    localita: list[str] = field(default_factory=list)  # localita' da usare come filtro
+    citate: list[str] = field(default_factory=list)    # localita' nominate senza "a/in": solo una preferenza
+    vicino_a: str | None = None
+    raggio_km: float | None = None
+    sezione: str | None = None
+    mesi: list[int] = field(default_factory=list)
+    generica: bool = False           # chiede la sezione intera ("cosa vedere"), non qualcosa di preciso
+    pioggia: bool = False
+    gratis: bool = False
+    esterna: str | None = None       # luogo chiesto che non ha una pagina nel corpus ("cosa vedere a Bibione")
+    data: str | None = None          # giorno preciso ("16 giugno"): l'evento che lo nomina va per primo
+
+
+def _localita_nel_testo(testo: str, corpus: Corpus, correttore: Correttore) -> list[tuple[int, int, str, str]]:
+    """(inizio, fine, localita', parola precedente) dei nomi trovati, dal piu' lungo, senza sovrapposizioni.
+
+    Nomi esatti ovunque; abbreviati ("Cividale") o con refusi ("manniago") solo dopo una preposizione, e con refusi solo
+    se la parola non esiste nel corpus. Una parola comune non e' un'abbreviazione: "vicino al centro", "in cima", "al lago" non sono
+    Centro di Trieste, Cima Sappada e Lago di Cavazzo."""
+    esatti = {**corpus.alias, **{normalizza(n): n for n in corpus.localita}}
+    parole = [(m.start(), m.end(), m.group(0)) for m in re.finditer(r"[a-z0-9]+", testo)]
+    trovate, i = [], 0
+    while i < len(parole):
+        precedente = parole[i - 1][2] if i else ""
+        dopo_preposizione = bool(re.fullmatch(_PREP, precedente))
+        for n in range(min(MAX_PAROLE_LOCALITA, len(parole) - i), 0, -1):
+            inizio, fine = parole[i][0], parole[i + n - 1][1]
+            nome = testo[inizio:fine]
+            loc = esatti.get(nome)
+            if loc is None and dopo_preposizione and n == 1 and len(nome) >= 4 and nome not in COMUNI:
+                if not correttore.nota(nome) or (not correttore.italiana(nome) and len(corpus.prefissati(nome)) == 1):
+                    loc = corpus.risolvi(nome)
+            elif loc is None and dopo_preposizione and n > 1 and not {parole[i][2], parole[i + n - 1][2]} & COMUNI and len(corpus.prefissati(nome)) == 1:
+                loc = corpus.risolvi(nome)
+            if loc is not None:
+                trovate.append((inizio, fine, loc, precedente))
+                i += n - 1
+                break
+        i += 1
+    return trovate
+
+
+@lru_cache(maxsize=1)
+def luoghi_esterni() -> frozenset[str]:
+    return frozenset(gzip.decompress(LUOGHI_ESTERNI.read_bytes()).decode("utf-8").split("\n"))
+
+
+def _nome_esterno(parola: str, correttore: Correttore) -> str:
+    """Refuso di un luogo esterno: prima fra le parole della guida ("bibbione"), poi fra i luoghi, se uno solo dista una lettera
+    ("jesollo": Jesolo nella guida non compare)."""
+    corretta = correttore.parola(parola)
+    if corretta != parola or correttore.nota(parola) or len(parola) < MIN_LUNGHEZZA_RARA - 1:
+        return corretta
+    vicini = [n for n in luoghi_esterni() if abs(len(n) - len(parola)) <= 1 and distanza_lettere(parola, n, 1) == 1]
+    return vicini[0] if len(vicini) == 1 else parola
+
+
+def _luogo_esterno(testo: str, corpus: Corpus, correttore: Correttore) -> tuple[int, int, str] | None:
+    """(inizio, fine, nome) del luogo fuori dal corpus in cui si chiede qualcosa, o None.
+
+    Vale dopo "a/in", oppure ovunque se tolto il nome resta una domanda generica ("Lubiana cosa vedere")."""
+    parole = [(m.start(), m.end(), m.group(0)) for m in _PAROLE.finditer(testo)]
+    for i, (inizio, _, prima_parola) in enumerate(parole):
+        if prima_parola in COMUNI:
+            continue
+        precedente = parole[i - 1][2] if i else ""
+        for n in range(min(MAX_PAROLE_LOCALITA, len(parole) - i), 0, -1):
+            fine = parole[i + n - 1][1]
+            nome = testo[inizio:fine]
+            if n == 1 and nome not in luoghi_esterni() and corpus.risolvi(nome) is None:
+                nome = _nome_esterno(nome, correttore)
+            if nome not in luoghi_esterni() or corpus.risolvi(nome) is not None:
+                continue
+            a = parole[i - 1][0] if re.fullmatch(_PREP, precedente) else inizio
+            if precedente not in _STATO_IN_LUOGO:
+                if re.match(r"(?:san|santo|santa|sant)\b", nome):  # "sagra di San Martino" e' un santo
+                    continue
+                resto = [correttore.parola(p) for p in _PAROLE.findall(testo[:a] + " " + testo[fine:])]
+                if not any(p in _GENERICHE for p in resto) or not all(
+                        p in VUOTE or p in _GENERICHE or p in _PERIODI or p.isdigit() for p in resto):
+                    continue
+            accanto = _VICINO.search(testo[:inizio])
+            return (accanto.start() if accanto else a), fine, nome
+    return None
+
+
+def analizza_domanda(query: str, corpus: Corpus, correttore: Correttore, cerca_localita: bool = True) -> Analisi:
+    """`cerca_localita=False` quando chi chiama ha gia' passato `localita` o `vicino_a`."""
+    testo = normalizza(query).replace("’", "'")
+    filtro: list[str] = []
+    citate: list[str] = []
+    vicino = raggio = None
+    da_togliere: list[tuple[int, int]] = []
+    trovate = _localita_nel_testo(testo, corpus, correttore)
+    for inizio, fine, loc, precedente in trovate:
+        if loc == PAGINA_REGIONALE or loc in corpus._aree:
+            continue
+        prima = testo[:inizio]
+        km, accanto = _ENTRO_KM.search(prima), _VICINO.search(prima)
+        if km or accanto:
+            if cerca_localita:
+                vicino, raggio = loc, float(km.group(1)) if km else None
+            da_togliere.append(((km or accanto).start(), fine))
+        elif precedente in _LOCATIVE:
+            filtro.append(loc)
+            da_togliere.append((inizio - len(precedente) - 1, fine))
+        elif precedente in _PARTENZA and len(trovate) > 1:
+            continue  # "da Trieste per la Val Rosandra": Trieste e' la partenza
+        else:
+            citate.append(loc)
+    if cerca_localita and not filtro and not vicino and len(citate) == 1:
+        # "Trst cosa vedere", "eventi pordenone 10 luglio": tolto il nome resta una domanda generica, quindi e' un filtro
+        inizio, fine = next((i, f) for i, f, l, _ in trovate if l == citate[0])
+        senza = _PAROLE.findall(correttore.correggi(testo[:inizio] + " " + testo[fine:]))
+        if senza and all(p in VUOTE or p in _GENERICHE or p in _PERIODI or p.isdigit() for p in senza):
+            filtro, citate = citate, []
+            da_togliere.append((inizio, fine))
+    esterno = _luogo_esterno(testo, corpus, correttore) if cerca_localita else None
+    if trovate and esterno and " " in esterno[2] and all(esterno[0] <= i and f <= esterno[1] for i, f, *_ in trovate):  # "Cortina d'Ampezzo" non e' Ampezzo
+        trovate, filtro, citate, vicino, raggio, da_togliere = [], [], [], None, None, []
+    elif trovate:
+        esterno = None
+    if esterno:
+        da_togliere.append(esterno[:2])
+    resto = testo
+    if cerca_localita:
+        for a, b in sorted(da_togliere, reverse=True):
+            resto = resto[:a] + " " + resto[b:]
+    else:  # la localita' e' gia' un filtro: ripeterla nel testo gonfia il coseno di qualunque suo passaggio
+        for inizio, fine, _, precedente in reversed(trovate):
+            a = inizio - len(precedente) - 1 if re.fullmatch(_PREP, precedente) else inizio
+            resto = resto[:a] + " " + resto[fine:]
+        filtro, citate = [], []
+    resto = re.sub(r"\s+", " ", resto).strip(" ?!.,;:")
+    corretto = correttore.correggi(resto)
+    if _PARCHEGGIO.search(corretto) and "parchegg" not in corretto:
+        corretto = _PARCHEGGIO.sub("parcheggio", corretto)
+    corretto = _PAROLE.sub(lambda m: _FORMA_VERBO.get(m.group(0), m.group(0)), corretto)  # "scio" -> "sciare"
+    parole = _PAROLE.findall(normalizza(corretto))
+    sezioni = [_SPECIFICHE[p] for p in parole if p in _SPECIFICHE] or [_GENERICHE[p] for p in parole if p in _GENERICHE]
+    contenuto = [p for p in _PAROLE.findall(_PIOGGIA.sub(" ", corretto))
+                 if p not in VUOTE and p not in _GENERICHE and p not in _PERIODI and not p.isdigit()]
+    pioggia = bool(_SE_PIOVE.search(corretto)) or (not contenuto and bool(_PIOGGIA.search(corretto)))
+    sezione = sezioni[0] if len(set(sezioni)) == 1 else None
+    if not sezioni and not contenuto and not pioggia and any(p in _PERIODI for p in parole) and estrai_mesi(corretto):
+        sezione = "Eventi e feste"  # "cosa c'e' il 16 giugno?"
+    data = _DATA.search(corretto)
+    eventi = sezione == "Eventi e feste"
+    return Analisi(
+        testo=resto or testo, corretto=corretto or testo, localita=list(dict.fromkeys(filtro)),
+        citate=list(dict.fromkeys(citate)), vicino_a=vicino, raggio_km=raggio, sezione=sezione,
+        mesi=estrai_mesi(corretto) if eventi else [],
+        generica=not contenuto and len(set(sezioni)) <= 1,
+        pioggia=pioggia, gratis=bool(_GRATIS.search(corretto)),
+        data=data.group(0) if data and eventi else None,
+        esterna=esterno[2] if esterno else None,
+    )

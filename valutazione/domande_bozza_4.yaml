@@ -1,0 +1,52 @@
+# BOZZA 4 (2026-12-04), da approvare: domande scritte leggendo il corpus dopo la seconda prova a mano, quasi tutte senza "@".
+# Formato come domande_bozza_3.yaml. Esito del primo giro in risultati/prova_bozza_4.md.
+
+# --- A. Il luogo è nella frase, senza chiocciola
+- {id: o01, gruppo: A, domanda: "C'è un museo sulla guerra a Forni Avoltri?", filtri: {}, esito: risultati, attesi: [{localita: Forni Avoltri, scheda: Museo della Grande guerra}], risposta: "Museo della Grande guerra"}
+- {id: o02, gruppo: A, domanda: "Quante specie di farfalle ci sono a Bordano?", filtri: {}, esito: risultati, attesi: [{localita: Bordano, scheda: Casa delle Farfalle}], risposta: "oltre 400, Casa delle Farfalle"}
+- {id: o03, gruppo: A, domanda: "Dove posso mangiare pesce ad Aquileia?", filtri: {}, esito: risultati, attesi: [{localita: Aquileia, scheda: Ristorante Corallo}], risposta: "Ristorante Corallo"}
+- {id: o04, gruppo: A, domanda: "Quando si fa la Barcolana a Trieste?", filtri: {}, esito: risultati, attesi: [{localita: Trieste, scheda: Barcolana}], risposta: "seconda domenica di ottobre"}
+- {id: o05, gruppo: A, domanda: "Come arrivo a Valvasone in treno?", filtri: {}, esito: risultati, attesi: [{localita: Valvasone, sezione: Come arrivare, contiene: "Casarsa"}], risposta: "stazione di Casarsa (6 km), poi autobus"}
+- {id: o06, gruppo: A, domanda: "a Gorizia voglio una trattoria con porzioni enormi", filtri: {}, esito: risultati, attesi: [{localita: Gorizia, scheda: Trattoria da Gianni}], risposta: "Trattoria da Gianni"}
+- {id: o07, gruppo: A, domanda: "È pericoloso girare di notte a Pordenone?", filtri: {}, esito: risultati, attesi: [{localita: Pordenone, sezione: Sicurezza, contiene: "di notte"}], risposta: "no, è una città tranquilla"}
+- {id: o08, gruppo: A, domanda: "Chi ha scolpito il crocifisso della chiesa di Erto?", filtri: {}, esito: risultati, attesi: [{localita: Erto e Casso, scheda: Chiesa parrocchiale di San Bartolomeo Apostolo}], risposta: "Andrea Brustolon"}
+- {id: o09, gruppo: A, domanda: "In che anno è stato completato il duomo di Palmanova?", filtri: {}, esito: risultati, attesi: [{localita: Palmanova, scheda: Duomo}], risposta: "1636"}
+- {id: o10, gruppo: A, domanda: "C'è un supermercato a Villa Vicentina? Che orari fa?", filtri: {}, esito: risultati, attesi: [{localita: Villa Vicentina, scheda: "iN's Mercato"}], risposta: "iN's Mercato, lun-sab 8:30-20"}
+- {id: o11, gruppo: A, domanda: "Quanto ci vuole per salire al rifugio Flaiban Pacherini?", filtri: {}, esito: risultati, attesi: [{localita: Forni di Sopra, scheda: Escursione al Rifugio Flaiban Pacherini}], risposta: "circa 2 ore"}
+- {id: o12, gruppo: A, domanda: "C'è un treno da Trieste a Lubiana?", filtri: {}, esito: risultati, attesi: [{localita: Trieste, sezione: Come arrivare, contiene: "Lubiana"}, {localita: Periferia est di Trieste, contiene: "Lubiana"}, {localita: Opicina, contiene: "Lubiana"}], risposta: "sì, dalla stazione di Villa Opicina"}
+
+# --- B. Il nome del posto non c'è
+- {id: o13, gruppo: B, domanda: "gallerie antiaeree sotterranee della seconda guerra mondiale", filtri: {}, esito: risultati, attesi: [{localita: Centro di Trieste, scheda: Kleine Berlin}], risposta: "Kleine Berlin, Trieste"}
+- {id: o14, gruppo: B, domanda: "ci sono serpenti velenosi sui sentieri?", filtri: {}, esito: risultati, attesi: [{localita: Val Rosandra, sezione: Sicurezza, contiene: "Vipera"}], risposta: "vipera dal corno, Val Rosandra"}
+- {id: o15, gruppo: B, domanda: "il paese che ha ispirato Ippolito Nievo e Pasolini", filtri: {}, esito: risultati, attesi: [{localita: Cordovado, contiene: "Ippolito Nievo e Pasolini"}], risposta: "Cordovado"}
+- {id: o16, gruppo: B, domanda: "statua portata in processione in barca", filtri: {}, esito: risultati, attesi: [{localita: Marano Lagunare, scheda: Chiesa della Madonna della Salute}, {localita: Marano Lagunare, scheda: Festa della Beata Vergine della Salute}], risposta: "Madonna della Salute, Marano Lagunare"}
+- {id: o17, gruppo: B, domanda: "museo sui moti friulani del 1864", filtri: {}, esito: risultati, attesi: [{localita: Meduno, scheda: Museo Casa Andreuzzi}], risposta: "Casa Andreuzzi, Meduno"}
+- {id: o18, gruppo: B, domanda: "palazzo liberty progettato da Raimondo D'Aronco", filtri: {}, esito: risultati, attesi: [{localita: Udine, scheda: "Palazzo d'Aronco"}], risposta: "Palazzo del Comune, Udine"}
+- {id: o19, gruppo: B, domanda: "gara di corsa che arriva a Piancavallo", filtri: {}, esito: risultati, attesi: [{localita: Aviano, scheda: 10 miglia internazionale Aviano Piancavallo}], risposta: "10 miglia Aviano-Piancavallo, fine giugno"}
+- {id: o20, gruppo: B, domanda: "In quale paese ha soggiornato Carducci?", filtri: {}, esito: risultati, attesi: [{localita: Arta Terme, contiene: "Carducci"}], risposta: "Arta Terme"}
+- {id: o21, gruppo: B, domanda: "festa che ricorda un miracolo eucaristico", filtri: {}, esito: risultati, attesi: [{localita: Valvasone, scheda: Festa della Sacra Tovaglia}], risposta: "Sacra Tovaglia, Valvasone"}
+- {id: o22, gruppo: B, domanda: "percorsi per mountain bike in un parco naturale", filtri: {}, esito: risultati, attesi: [{localita: Parco naturale delle Prealpi Giulie, scheda: Percorsi ciclabili}], risposta: "cinque percorsi, Prealpi Giulie"}
+
+# --- C. Eventi e mesi
+- {id: o23, gruppo: C, domanda: "cosa c'è il 25 aprile a Redipuglia?", filtri: {}, esito: risultati, attesi: [{localita: Fogliano Redipuglia, scheda: Marcia di Redipuglia}], risposta: "Marcia di Redipuglia"}
+- {id: o24, gruppo: C, domanda: "festival del folklore ad agosto a Gorizia", filtri: {}, esito: risultati, attesi: [{localita: Gorizia, scheda: Festival Mondiale del Folklore}, {localita: Gorizia, sezione: Eventi e feste, contiene: "olklore"}], risposta: "Festival Mondiale del Folklore"}
+- {id: o25, gruppo: C, domanda: "feste a settembre a San Daniele", filtri: {}, esito: risultati, attesi: [{localita: San Daniele del Friuli, scheda: Festa Ladina}], risposta: "Festa Ladina"}
+- {id: o26, gruppo: C, domanda: "che feste ci sono a Cormons?", filtri: {}, esito: risultati, attesi: [{localita: Friuli-Venezia Giulia, sezione: Eventi e feste, contiene: "Cormons"}], risposta: "eventi della pagina regionale (Cormons non ha una pagina sua)"}
+
+# --- D. Scritte male
+- {id: o27, gruppo: D, domanda: "quado si fa la barcollana", filtri: {}, esito: risultati, attesi: [{localita: Trieste, scheda: Barcolana}], risposta: "seconda domenica di ottobre"}
+- {id: o28, gruppo: D, domanda: "casa dele farfale a brodano", filtri: {}, esito: risultati, attesi: [{localita: Bordano, scheda: Casa delle Farfalle}], risposta: "Casa delle Farfalle"}
+- {id: o29, gruppo: D, domanda: "ristorannte di pesce ad aquilea", filtri: {}, esito: risultati, attesi: [{localita: Aquileia, scheda: Ristorante Corallo}], risposta: "Ristorante Corallo"}
+- {id: o30, gruppo: D, domanda: "trattorria con porzzioni giganti a gorizzia", filtri: {}, esito: risultati, attesi: [{localita: Gorizia, scheda: Trattoria da Gianni}], risposta: "Trattoria da Gianni"}
+
+# --- E. La risposta non c'è: il tool deve dirlo
+- {id: o31, gruppo: E, domanda: "cosa vedere a Caorle", filtri: {}, esito: localita_non_coperta, attesi: [], risposta: "Caorle non è coperta (è in Veneto)"}
+- {id: o32, gruppo: E, domanda: "ristoranti a Villaco", filtri: {}, esito: localita_non_coperta, attesi: [], risposta: "Villaco non è coperta (è in Austria)"}
+- {id: o33, gruppo: E, domanda: "hotel economico a Cortina", filtri: {}, esito: localita_non_coperta, attesi: [], risposta: "Cortina non è coperta"}
+- {id: o34, gruppo: E, domanda: "c'è un museo archeologico a Portogruaro?", filtri: {}, esito: localita_non_coperta, attesi: [], risposta: "Portogruaro non è coperta"}
+- {id: o35, gruppo: E, domanda: "che cosa si può fare a Capodistria?", filtri: {}, esito: localita_non_coperta, attesi: [], risposta: "Capodistria non è coperta (è in Slovenia)"}
+- {id: o36, gruppo: E, domanda: "cosa vedre a jesollo", filtri: {}, esito: localita_non_coperta, attesi: [], risposta: "Jesolo non è coperta"}
+- {id: o37, gruppo: E, domanda: "acquario a Sappada", filtri: {}, esito: nessun_risultato, attesi: [], risposta: "nessun risultato"}
+- {id: o38, gruppo: E, domanda: "fermata della metropolitana a Udine", filtri: {}, esito: nessun_risultato, attesi: [], risposta: "nessun risultato"}
+- {id: o39, gruppo: E, domanda: "pista di go-kart a Maniago", filtri: {}, esito: nessun_risultato, attesi: [], risposta: "nessun risultato"}
+- {id: o40, gruppo: E, domanda: "ristorante giapponese a Spilimbergo", filtri: {}, esito: nessun_risultato, attesi: [], risposta: "nessun risultato"}

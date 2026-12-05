@@ -1,0 +1,76 @@
+# BOZZA 3 (2026-12-04), da approvare: domande nuove per la seconda prova a mano. Passaggi attesi scelti leggendo il corpus, PRIMA
+# di lanciare la ricerca su queste domande: e' il primo gruppo non usato per tarare o correggere. Formato come domande_bozza_2.yaml.
+
+# --- A. Fatti precisi
+- {id: n01, gruppo: A, domanda: "Quanto si paga per entrare in macchina in Val Cimoliana?", filtri: {}, esito: risultati, attesi: [{localita: Val Cimoliana, contiene: "auto € 6,00"}], risposta: "6 € per auto (weekend ed estate)"}
+- {id: n02, gruppo: A, domanda: "A Lignano d'inverno trovo ristoranti aperti?", filtri: {}, esito: risultati, attesi: [{localita: Lignano Sabbiadoro, contiene: "si spegne"}], risposta: "quasi tutto chiude a ottobre e riapre a maggio"}
+- {id: n03, gruppo: A, domanda: "Quando è aperto il rifugio Calvi?", filtri: {}, esito: risultati, attesi: [{localita: Sappada, scheda: Rifugio Calvi}], risposta: "da metà giugno a fine settembre"}
+- {id: n04, gruppo: A, domanda: "ospedale per bambini a Trieste", filtri: {}, esito: risultati, attesi: [{localita: Trieste, contiene: "Burlo"}], risposta: "Burlo Garofolo, via dell'Istria 65/1"}
+- {id: n05, gruppo: A, domanda: "In che giorni si visita la Casa Carsica?", filtri: {}, esito: risultati, attesi: [{localita: Carso triestino, scheda: Casa Carsica}], risposta: "domenica e festivi, aprile-ottobre"}
+- {id: n06, gruppo: A, domanda: "orari cocktail bar @Spilimbergo", filtri: {localita: Spilimbergo}, esito: risultati, attesi: [{localita: Spilimbergo, scheda: La Macia Cocktail Bar}], risposta: "La Macia, lun-ven 17-1:30, sab-dom 11-1:30"}
+- {id: n07, gruppo: A, domanda: "quanti km di piste ci sono sullo Zoncolan?", filtri: {}, esito: risultati, attesi: [{localita: Monte Zoncolan, contiene: "30 km di piste"}], risposta: "circa 30 km"}
+- {id: n08, gruppo: A, domanda: "Quanto è alto il Campanile di Val Montanaia?", filtri: {}, esito: risultati, attesi: [{localita: Val Cimoliana, scheda: Campanile di Val Montanaia}], risposta: "300 metri"}
+- {id: n09, gruppo: A, domanda: "da quale piazza di Trieste parte il tram per Opicina?", filtri: {}, esito: risultati, attesi: [{localita: Opicina, contiene: "piazza Oberdan"}], risposta: "piazza Oberdan"}
+
+# --- B. Il nome del posto non c'è: si cerca per significato
+- {id: n10, gruppo: B, domanda: "una grotta usata come tempio dagli antichi romani", filtri: {}, esito: risultati, attesi: [{localita: Duino, scheda: Mitreo}], risposta: "Mitreo di Duino"}
+- {id: n11, gruppo: B, domanda: "Dove hanno trovato lo scheletro di un dinosauro?", filtri: {}, esito: risultati, attesi: [{localita: Trieste, contiene: "Villaggio del Pescatore"}, {localita: Trieste, contiene: "Antonio”: In alcuni periodi"}], risposta: "Villaggio del Pescatore, Duino-Aurisina (dinosauro Antonio)"}
+- {id: n12, gruppo: B, domanda: "impronte di dinosauro sulla roccia", filtri: {}, esito: risultati, attesi: [{localita: Claut, scheda: Parco dei Dinosauri}], risposta: "Parco dei Dinosauri, Claut"}
+- {id: n13, gruppo: B, domanda: "vorrei guardare le stelle con un telescopio", filtri: {}, esito: risultati, attesi: [{localita: Montereale Valcellina, scheda: Osservatorio astronomico}], risposta: "Osservatorio astronomico, Montereale Valcellina"}
+- {id: n14, gruppo: B, domanda: "paese sepolto da una frana secoli fa", filtri: {}, esito: risultati, attesi: [{localita: Socchieve, scheda: Frana di Borta}], risposta: "Borta, Socchieve"}
+- {id: n15, gruppo: B, domanda: "In quale castello ha dormito Napoleone?", filtri: {}, esito: risultati, attesi: [{localita: Valvasone, scheda: Castello del Lupo e piazza}], risposta: "castello di Valvasone"}
+- {id: n16, gruppo: B, domanda: "museo su come si costruiscono le navi", filtri: {}, esito: risultati, attesi: [{localita: Monfalcone, scheda: Museo della Cantieristica}], risposta: "Museo della Cantieristica, Monfalcone"}
+- {id: n17, gruppo: B, domanda: "il punto dove si toccano Italia, Austria e Slovenia", filtri: {}, esito: risultati, attesi: [{localita: Tarvisio, contiene: "triplice frontiera"}, {localita: Tarvisiano, contiene: "triplice frontiera"}, {localita: Arco alpino friulano, contiene: "triplice frontiera"}, {localita: Friuli, contiene: "triplice frontiera"}, {localita: Val Canale, contiene: "triplice frontiera"}], risposta: "Monte Forno, Tarvisio"}
+- {id: n18, gruppo: B, domanda: "un'abbazia fortificata con le torri", filtri: {}, esito: risultati, attesi: [{localita: Sesto al Reghena, scheda: Abbazia benedettina di Santa Maria in Sylvis}], risposta: "Santa Maria in Sylvis, Sesto al Reghena"}
+- {id: n19, gruppo: B, domanda: "itinerario sui luoghi di Joyce e Svevo", filtri: {}, esito: risultati, attesi: [{localita: Trieste, scheda: Percorsi letterari}], risposta: "Percorsi letterari, Trieste"}
+- {id: n20, gruppo: B, domanda: "Dove è stato girato il film La Grande Guerra di Monicelli?", filtri: {}, esito: risultati, attesi: [{localita: Venzone, contiene: "Monicelli"}], risposta: "Venzone e dintorni"}
+- {id: n21, gruppo: B, domanda: "casa progettata da Carlo Scarpa", filtri: {}, esito: risultati, attesi: [{localita: Udine, scheda: Villa Veritti}], risposta: "Villa Veritti, Udine"}
+- {id: n22, gruppo: B, domanda: "dove vedo gli affreschi del Tiepolo? @Udine", filtri: {localita: Udine}, esito: risultati, attesi: [{localita: Udine, scheda: Oratorio della Purità}, {localita: Udine, scheda: Museo Diocesano e Gallerie del Tiepolo}, {localita: Udine, scheda: Cattedrale}, {localita: Udine, scheda: Palazzo Arcivescovile}], risposta: "Oratorio della Purità, Museo Diocesano, Cattedrale"}
+
+# --- C. Eventi e mesi
+- {id: n23, gruppo: C, domanda: "festival di romanzi gialli e thriller", filtri: {}, esito: risultati, attesi: [{localita: "Grado (Italia)", scheda: Grado Giallo}], risposta: "Grado Giallo"}
+- {id: n24, gruppo: C, domanda: "quando c'è la festa del prosciutto a San Daniele?", filtri: {}, esito: risultati, attesi: [{localita: San Daniele del Friuli, scheda: Aria di Festa}, {localita: San Daniele del Friuli, contiene: "Festa del prosciutto a San Daniele"}], risposta: "Aria di Festa; il mese cambia tra le due pagine (guarda se escono entrambe)"}
+- {id: n25, gruppo: C, domanda: "concerti jazz a settembre", filtri: {mese: 9}, esito: risultati, attesi: [{localita: Muggia, contiene: "Jazz"}], risposta: "Muggia Jazz Festival"}
+- {id: n26, gruppo: C, domanda: "cosa c'è a fine novembre? @Tarvisio", filtri: {localita: Tarvisio, mese: 11}, esito: risultati, attesi: [{localita: Tarvisio, contiene: "Ein Prosit"}], risposta: "Ein Prosit, rassegna di vini"}
+- {id: n27, gruppo: C, domanda: "una festa dedicata ai funghi", filtri: {}, esito: risultati, attesi: [{localita: Forni di Sopra, contiene: "Forni Funghi"}], risposta: "Forni Funghi e Gastronomia, settembre"}
+- {id: n28, gruppo: C, domanda: "Palio della scure quando si fa?", filtri: {}, esito: risultati, attesi: [{localita: "Gradisca d'Isonzo", scheda: Palio della scure}], risposta: "prima domenica di giugno, Gradisca d'Isonzo"}
+- {id: n29, gruppo: C, domanda: "carnevale con i carri in un paese sul mare", filtri: {}, esito: risultati, attesi: [{localita: Muggia, scheda: Carnevale muggesano}, {localita: Muggia, contiene: "Carnevale Muggesano"}], risposta: "Carnevale di Muggia"}
+- {id: n30, gruppo: C, domanda: "rievocazione storica ad agosto @Spilimbergo", filtri: {localita: Spilimbergo, mese: 8}, esito: risultati, attesi: [{localita: Spilimbergo, contiene: "Rievocazione Storica della Macia"}, {localita: Spilimbergo, contiene: "rievocazione storica in costumi"}], risposta: "La Macia, 13-16 agosto"}
+- {id: n31, gruppo: C, domanda: "eventi a gennaio a Forni di Sopra", filtri: {localita: Forni di Sopra, mese: 1}, esito: risultati, attesi: [{localita: Forni di Sopra, contiene: "La befana"}, {localita: Forni di Sopra, contiene: "Bichinada"}], risposta: "La befana cul Firâl alt, Bichinada"}
+
+# --- D. Mangiare e comprare
+- {id: n32, gruppo: D, domanda: "cos'è il pistum?", filtri: {}, esito: risultati, attesi: [{localita: Tramonti di Sotto, contiene: "Pistum"}], risposta: "crema di foglie di rapa e farina di polenta, Val Tramontina"}
+- {id: n33, gruppo: D, domanda: "formaggio conservato in salamoia", filtri: {}, esito: risultati, attesi: [{localita: "Toppo (Travesio)", contiene: "formaggio salato della Val Cosa"}, {localita: Travesio, contiene: "formaggio salato della Val Cosa"}], risposta: "formaggio salato della Val Cosa, Travesio"}
+- {id: n34, gruppo: D, domanda: "pesce crudo a Trieste", filtri: {}, esito: risultati, attesi: [{localita: Centro di Trieste, scheda: Antica Trattoria Le Barettine}], risposta: "Le Barettine, 30-50 €"}
+- {id: n35, gruppo: D, domanda: "birrificio @Forni di Sopra", filtri: {localita: Forni di Sopra}, esito: risultati, attesi: [{localita: Forni di Sopra, contiene: "Foglie d'Erba"}], risposta: "Foglie d'Erba, via Nazionale 87"}
+- {id: n36, gruppo: D, domanda: "dove compro il prosciutto? @San Daniele", filtri: {localita: San Daniele del Friuli}, esito: risultati, attesi: [{localita: San Daniele del Friuli, scheda: Prosciuttificio Bagatto}, {localita: San Daniele del Friuli, scheda: Prosciutti Coradazzi S.N.C.}, {localita: San Daniele del Friuli, scheda: CRUdiS - Prosciutto crudo di San Daniele}], risposta: "Bagatto, Coradazzi, CRUdiS"}
+- {id: n37, gruppo: D, domanda: "olio d'oliva prodotto in zona @Muggia", filtri: {localita: Muggia}, esito: risultati, attesi: [{localita: Muggia, contiene: "olio di oliva"}], risposta: "sì, Muggia è Città dell'olio"}
+- {id: n38, gruppo: D, domanda: "ravioli con patate e menta", filtri: {}, esito: risultati, attesi: [{localita: Sappada, sezione: Dove mangiare, contiene: "patate e menta"}], risposta: "gepitschta kròpfn, Sappada"}
+
+# --- E. Muoversi, dormire, attività
+- {id: n39, gruppo: E, domanda: "noleggio barche senza patente @Lignano Sabbiadoro", filtri: {localita: Lignano Sabbiadoro}, esito: risultati, attesi: [{localita: Lignano Sabbiadoro, scheda: Emoz Boat Rent}], risposta: "Emoz Boat Rent"}
+- {id: n40, gruppo: E, domanda: "dove si può fare canyoning?", filtri: {}, esito: risultati, attesi: [{localita: Claut, scheda: Canyoning}, {localita: Val Cimoliana, scheda: Canyoning}], risposta: "Claut (percorso Ciafurle), Val Cimoliana"}
+- {id: n41, gruppo: E, domanda: "autobus da Pordenone a Piancavallo", filtri: {}, esito: risultati, attesi: [{localita: Aviano, contiene: "ATAP"}], risposta: "ATAP dalla stazione di Pordenone"}
+- {id: n42, gruppo: E, domanda: "piste di sci di fondo a Lauco", filtri: {}, esito: risultati, attesi: [{localita: Lauco, scheda: Sci di fondo}], risposta: "tre piste: 3, 5 e 8 km"}
+- {id: n43, gruppo: E, domanda: "dove lascio la macchina vicino al centro? @Udine", filtri: {localita: Udine}, esito: risultati, attesi: [{localita: Udine, scheda: Parcheggio Magrini}, {localita: Udine, scheda: Park Piazza 1° Maggio}], risposta: "Magrini, piazza 1° Maggio"}
+- {id: n44, gruppo: E, domanda: "passeggiata facile con i bambini a Forni di Sopra", filtri: {}, esito: risultati, attesi: [{localita: Forni di Sopra, scheda: Sentiero dei Bambini}, {localita: Forni di Sopra, scheda: Giro dei laghetti e pineta}], risposta: "Sentiero dei Bambini, Giro dei laghetti"}
+- {id: n45, gruppo: E, domanda: "dormire in vecchie case della Carnia ristrutturate", filtri: {}, esito: risultati, attesi: [{localita: Ovaro, sezione: Dove alloggiare, contiene: "antiche case di tipo carnico"}], risposta: "albergo diffuso, Ovaro e dintorni"}
+- {id: n46, gruppo: E, domanda: "posto per la roulotte @Paularo", filtri: {localita: Paularo}, esito: risultati, attesi: [{localita: Paularo, contiene: "Saletti"}], risposta: "area campeggio Saletti"}
+
+# --- F. Scritte male o in un'altra lingua
+- {id: n47, gruppo: F, domanda: "cosa vdere a spilinbergo", filtri: {localita: Spilimbergo}, esito: risultati, attesi: [{localita: Spilimbergo, scheda: Castello}, {localita: Spilimbergo, scheda: Cattedrale}], risposta: "castello, cattedrale"}
+- {id: n48, gruppo: F, domanda: "sentero per le cascte del arzino", filtri: {}, esito: risultati, attesi: [{localita: Verzegnis, scheda: "Cascate dell'Arzino"}], risposta: "due sentieri da Pozzis, Verzegnis"}
+- {id: n49, gruppo: F, domanda: "musseo etnografco a udin", filtri: {localita: Udine}, esito: risultati, attesi: [{localita: Udine, scheda: Museo etnografico del Friuli}], risposta: "Museo etnografico del Friuli, Palazzo Giacomelli"}
+- {id: n50, gruppo: F, domanda: "dove magnare una piza a mugia", filtri: {localita: Muggia}, esito: risultati, attesi: [{localita: Muggia, contiene: "Pizzeria"}], risposta: "Alla Mamola, Alla Tappa, Aquila"}
+- {id: n51, gruppo: F, domanda: "laggi vicno a tarviso", filtri: {}, esito: risultati, attesi: [{localita: Tarvisio, scheda: Laghi di Fusine}, {localita: Tarvisio, scheda: Lago del Predil}, {localita: Laghi di Fusine, contiene: "lag"}], risposta: "laghi di Fusine, lago del Predil"}
+- {id: n52, gruppo: F, domanda: "Is there a jazz festival in Udine?", filtri: {localita: Udine}, esito: risultati, attesi: [{localita: Udine, contiene: "Udine Jazz"}], risposta: "Udine Jazz, fine giugno - inizio luglio"}
+
+# --- G. Senza risposta: deve dire che non c'è
+- {id: n53, gruppo: G, domanda: "ristorante messicano a Gorizia", filtri: {localita: Gorizia}, esito: nessun_risultato, attesi: []}
+- {id: n54, gruppo: G, domanda: "pista di pattinaggio a Sacile", filtri: {localita: Sacile}, esito: nessun_risultato, attesi: []}
+- {id: n55, gruppo: G, domanda: "zoo @Pordenone", filtri: {localita: Pordenone}, esito: nessun_risultato, attesi: []}
+- {id: n56, gruppo: G, domanda: "campo da golf a Barcis", filtri: {localita: Barcis}, esito: nessun_risultato, attesi: []}
+- {id: n57, gruppo: G, domanda: "museo egizio @Udine", filtri: {localita: Udine}, esito: nessun_risultato, attesi: []}
+- {id: n58, gruppo: G, domanda: "noleggio sci @Palmanova", filtri: {localita: Palmanova}, esito: nessun_risultato, attesi: []}
+- {id: n59, gruppo: G, domanda: "cosa vedere @Bibione", filtri: {localita: Bibione}, esito: localita_non_coperta, attesi: []}
+- {id: n60, gruppo: G, domanda: "eventi @Lubiana", filtri: {localita: Lubiana}, esito: localita_non_coperta, attesi: []}

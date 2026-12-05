@@ -1,0 +1,387 @@
+"""`cerca_luoghi`: interpreta la domanda, filtra, ordina, toglie i doppioni e decide quando non c'e' risposta.
+
+Punteggio di un passaggio = coseno denso (bge-m3) + `peso_sparse` * sovrapposizione lessicale, piu' piccole preferenze
+esplicite (`Parametri`). La soglia di "nessun risultato" guarda invece solo denso e lessicale, senza preferenze.
+L'indice e' in memoria (ricerca esatta su ~3.400 passaggi, pochi ms); il Task 8 lo sostituira' con Qdrant dietro la stessa
+interfaccia (`IndiceMemoria.somiglianze`).
+"""
+import difflib
+import re
+from collections import defaultdict
+from collections.abc import Callable
+from dataclasses import dataclass, field
+
+import numpy as np
+
+from rag_fvg.chunking import SEZIONE_EVENTI, Chunk
+from rag_fvg.corpus import Corpus, normalizza
+from rag_fvg.domanda import POCO_INDICATIVE, VUOTE, Analisi, Correttore, analizza_domanda, luoghi_esterni, straniera
+from rag_fvg.embedding import Embedder, Vettori
+from rag_fvg.geo import distanza_km
+
+SEZIONI_ALIAS = {
+    "da vedere": "Cosa vedere", "da fare": "Cosa fare", "mangiare": "Dove mangiare", "dormire": "Dove alloggiare",
+    "dove dormire": "Dove alloggiare", "eventi": SEZIONE_EVENTI, "feste": SEZIONE_EVENTI, "arrivare": "Come arrivare",
+}
+SEZIONI_EQUIVALENTI = {"Dove alloggiare": {"Dove alloggiare", "Dove dormire"}}
+TIPI_RIPETUTI = {"chiesa", "chiesetta", "palazzo", "villa", "piazza", "porta", "museo", "parco", "casa", "stazione", "cappella"}
+SEZIONI_CHIUSE = {"Dove mangiare", "Dove alloggiare", SEZIONE_EVENTI}  # chieste in blocco e assenti = nessun risultato
+SOGLIA_COPIA = 0.5
+K_MAX = 20
+RAGGIO_PREDEFINITO_KM = 10.0
+RAGGIO_VICINO_KM = 25.0  # "vicino a X" scritto nel testo, senza chilometri
+_PAROLE = re.compile(r"[a-z0-9]+")
+_MAIUSCOLE = re.compile(r"\b(?!(?:d|di|del|della|dei|degli|delle|dell|in|sul)\b)[a-z]")  # "cortina d'ampezzo" -> "Cortina d'Ampezzo"
+_GRATIS = re.compile(r"\b(?:gratis|gratuit[oaie]|ingresso libero|entrata libera)\b")
+_A_PAGAMENTO = re.compile(r"(?:€|\beuro\b)")
+
+
+@dataclass(frozen=True)
+class Parametri:
+    peso_sparse: float = 0.3         # parole pesate da bge-m3
+    peso_parole: float = 0.2         # quota delle parole importanti della domanda presenti nel passaggio (`ParoleEsatte`)
+    pref_localita: float = 0.08      # localita' nominata senza "a/in" ("telecabina del Monte Lussari")
+    pref_sezione: float = 0.08       # la domanda nomina il tipo di cosa ("campeggio" -> Dove alloggiare)
+    pref_descrizione: float = 0.04   # una scheda con una descrizione vale piu' di una con il solo nome
+    pref_descrizione_generica: float = 1.0  # "cosa vedere": la somiglianza non distingue, conta la descrizione
+    pref_citazioni: float = 1.0      # ... e quante volte il luogo e' nominato altrove nella citta' e nelle pagine d'area
+    pref_gratis: float = 0.10
+    pref_al_coperto: float = 0.10
+    pref_data: float = 3.0           # piu' di descrizione + citazioni: il giorno esatto vince sempre
+    soglia: float = 0.48             # sotto: nessun risultato
+    soglia_assenti: float = 0.04     # la soglia sale fino a tanto se la guida non contiene le parole della domanda
+    stesso_tipo: int = 2             # in un elenco generico, al massimo 2 chiese, 2 palazzi, ...
+    coda: float = 0.2                # scarta i risultati che distano piu' di cosi' dal primo
+    interpreta: bool = True          # False = solo la domanda grezza (per i confronti)
+    doppioni: bool = True
+
+
+@dataclass
+class Risultato:
+    chunk: Chunk
+    punteggio: float  # serve a ordinare i risultati di una stessa ricerca, non a confrontare ricerche diverse
+    doppioni: list[str] = field(default_factory=list)  # id dei passaggi uguali, non mostrati
+
+
+class IndiceMemoria:
+    def __init__(self, chunks: list[Chunk], vettori: list[Vettori]):
+        self.chunks = chunks
+        self._dense = np.array([v.dense for v in vettori])
+        voci: dict[int, list[tuple[int, float]]] = defaultdict(list)
+        for i, v in enumerate(vettori):
+            for k, p in (v.sparse or {}).items():
+                voci[k].append((i, p))
+        self._sparse = {k: (np.array([i for i, _ in x]), np.array([p for _, p in x])) for k, x in voci.items()}
+
+    def somiglianze(self, v: Vettori) -> tuple[np.ndarray, np.ndarray]:
+        """(coseno denso, prodotto dei pesi lessicali) della domanda con ogni passaggio."""
+        lessicale = np.zeros(len(self.chunks))
+        for k, p in (v.sparse or {}).items():
+            if k in self._sparse:
+                i, pesi = self._sparse[k]
+                lessicale[i] += p * pesi
+        return self._dense @ np.array(v.dense), lessicale
+
+
+def corpo(c: Chunk) -> str:
+    """Testo senza la riga di intestazione "Localita' › Sezione"."""
+    return c.testo.split("\n", 1)[-1]
+
+
+def _ricchezza(c: Chunk) -> float:
+    """0-1: quante parole ha oltre al nome (40 bastano)."""
+    nome = set(_PAROLE.findall(normalizza(c.nome or "")))
+    return min(sum(p not in nome for p in _PAROLE.findall(normalizza(corpo(c)))), 40) / 40
+
+
+def _parole_utili(t: str) -> set[str]:
+    return {p for p in _PAROLE.findall(normalizza(t)) if p not in VUOTE and len(p) > 2}
+
+
+def radice(p: str) -> str:
+    """Parola senza le vocali finali: "castelli", "castello" -> "castell" (singolare e plurale contano come uguali)."""
+    return p.rstrip("aeio") if len(p) > 4 else p
+
+
+class ParoleEsatte:
+    """Quota delle parole importanti della domanda presenti in ogni passaggio (0-1), pesate per rarita'.
+
+    Una parola mai vista nel corpus pesa piu' di tutte e non e' coperta da nessun passaggio: "escape room" resta a zero."""
+
+    def __init__(self, testi: list[str]):
+        self.n = len(testi)
+        voci: dict[str, list[int]] = defaultdict(list)
+        for i, t in enumerate(testi):
+            for p in {radice(x) for x in _parole_utili(t)}:
+                voci[p].append(i)
+        self._voci = {p: np.array(v) for p, v in voci.items()}
+        self._trovate: dict[str, np.ndarray] = {}
+
+    def passaggi(self, parola: str) -> np.ndarray:
+        """Passaggi con la parola o, se e' lunga, con una che inizia cosi' ("mosaic" -> "mosaicist")."""
+        if parola not in self._trovate:
+            if len(parola) >= 6:
+                trovati = [v for p, v in self._voci.items() if p.startswith(parola)]
+                self._trovate[parola] = np.unique(np.concatenate(trovati)) if trovati else np.array([], dtype=int)
+            else:
+                self._trovate[parola] = self._voci.get(parola, np.array([], dtype=int))
+        return self._trovate[parola]
+
+    def peso(self, parola: str) -> float:
+        return float(np.log(1 + self.n / (1 + len(self.passaggi(parola)))))
+
+    def copertura(self, domanda: str) -> np.ndarray:
+        c = np.zeros(self.n)
+        parole = {radice(p) for p in _parole_utili(domanda) - POCO_INDICATIVE}
+        totale = sum(self.peso(p) for p in parole)
+        for p in parole:
+            c[self.passaggi(p)] += self.peso(p) / totale
+        return c
+
+
+    def quota_assente(self, domanda: str, vera: Callable[[str], bool]) -> float:
+        """0-1: peso delle parole importanti che esistono in italiano (`vera`) ma in nessun passaggio ("museo egizio": 0,7).
+
+        Refusi e parole straniere non contano: che manchino dal corpus non dice nulla."""
+        parole = {radice(p): p for p in _parole_utili(domanda) - POCO_INDICATIVE}
+        totale = sum(self.peso(r) for r in parole)
+        return sum(self.peso(r) for r, p in parole.items() if not len(self.passaggi(r)) and vera(p)) / totale if totale else 0.0
+
+
+def _titolo_evento(c: Chunk) -> str:
+    t = c.nome or re.split(r"\s[-–—]\s", corpo(c), maxsplit=1)[0]
+    return " ".join(p for p in _PAROLE.findall(normalizza(t)) if len(p) > 3)  # via articoli e preposizioni
+
+
+def stesso_evento(a: Chunk, b: Chunk) -> bool:
+    """Lo stesso evento della stessa localita', scritto nella sua pagina e in quella regionale."""
+    if a.sezione == b.sezione == SEZIONE_EVENTI and a.localita == b.localita and a.fonte_pagina != b.fonte_pagina:
+        if not a.mesi or not b.mesi or set(a.mesi) & set(b.mesi):
+            if difflib.SequenceMatcher(None, _titolo_evento(a), _titolo_evento(b)).ratio() >= 0.8:
+                return True
+    return False
+
+
+def stesso_contenuto(a: Chunk, b: Chunk) -> bool:
+    """Stesso evento, o testo quasi copiato da una pagina all'altra.
+
+    Per il testo contano le parole in comune sul totale delle due: un testo breve contenuto in uno lungo (la scheda di un
+    caffe' e il paragrafo sui caffe' della citta') non e' un doppione."""
+    if stesso_evento(a, b):
+        return True
+    pa, pb = _parole_utili(corpo(a)), _parole_utili(corpo(b))
+    return min(len(pa), len(pb)) >= 8 and len(pa & pb) / len(pa | pb) >= SOGLIA_COPIA
+
+
+class Motore:
+    def __init__(self, indice: IndiceMemoria, corpus: Corpus, embedder: Embedder, parametri: Parametri = Parametri()):
+        self.indice, self.corpus, self.embedder, self.parametri = indice, corpus, embedder, parametri
+        self.chunks = indice.chunks
+        self.correttore = Correttore(c.testo for c in self.chunks)
+        self.sezioni = {normalizza(c.sezione): c.sezione for c in self.chunks}
+        self.parole = ParoleEsatte([c.testo for c in self.chunks])
+        self._ricchezza = np.array([_ricchezza(c) for c in self.chunks])
+        testi = [normalizza(corpo(c)) for c in self.chunks]
+        self._testi = testi
+        self._citazioni = self._conta_citazioni(testi)
+        self._gratis = np.array([bool(_GRATIS.search(t)) for t in testi])
+        self._pagamento = np.array([bool(_A_PAGAMENTO.search(t)) for t in testi])
+
+    def _conta_citazioni(self, testi: list[str]) -> np.ndarray:
+        """0-1 per ogni scheda: in quanti altri passaggi della stessa citta' o delle pagine d'area compare il suo nome
+        (4 bastano). "Castello di Udine" vale anche come "castello" nei testi di Udine, non altrove."""
+        parole = [" " + " ".join(_PAROLE.findall(t)) + " " for t in testi]
+        famiglia: dict[str, list[int]] = defaultdict(list)
+        for i, c in enumerate(self.chunks):
+            famiglia[c.localita_madre or c.localita].append(i)
+        aree = [i for i, c in enumerate(self.chunks) if c.localita in self.corpus._aree]
+        valori = np.zeros(len(self.chunks))
+        for i, c in enumerate(self.chunks):
+            nome = _PAROLE.findall(normalizza(c.nome or ""))
+            luogo = {*_PAROLE.findall(normalizza(c.localita)), "di", "del", "della"}
+            while len(nome) > 1 and nome[-1] in luogo:
+                nome.pop()
+            if not nome:
+                continue
+            cercato = " " + " ".join(nome) + " "
+            dove = famiglia[c.localita_madre or c.localita] + (aree if len(nome) >= 2 else [])
+            valori[i] = min(sum(cercato in parole[j] for j in set(dove) - {i}), 4) / 4
+        return valori
+
+    # ------------------------------------------------------------ filtri
+
+    def _maschera(self, localita, sezione, vicino_a, raggio_km, mesi, al_coperto) -> np.ndarray:
+        m = np.ones(len(self.chunks), dtype=bool)
+        if localita:
+            nomi = {n for l in localita for n in (l, *self.corpus.figlie(l))}
+            m &= np.array([bool(nomi & {c.localita, *c.citata_in}) for c in self.chunks])
+        if sezione:
+            ammesse = SEZIONI_EQUIVALENTI.get(sezione, {sezione})
+            m &= np.array([c.sezione in ammesse for c in self.chunks])
+        if vicino_a:
+            loc = self.corpus.localita[vicino_a]
+            m &= np.array([c.lat is not None and distanza_km((loc.lat, loc.lon), (c.lat, c.lon)) <= raggio_km
+                           for c in self.chunks])
+        if mesi:
+            m &= np.array([bool(set(mesi) & set(c.mesi)) for c in self.chunks])
+        if al_coperto:
+            m &= np.array([c.al_coperto == al_coperto for c in self.chunks])
+        return m
+
+    # ------------------------------------------------------------ ordinamento
+
+    def _ordina(self, a: Analisi, maschera: np.ndarray, ordina_per_ricchezza: bool) -> tuple[np.ndarray, np.ndarray]:
+        """(punteggio con le preferenze, somiglianza pura): il massimo fra domanda com'e' scritta e domanda corretta."""
+        p = self.parametri
+        pura = np.full(len(self.chunks), -1.0)
+        for testo in dict.fromkeys((a.testo, a.corretto)):
+            denso, lessicale = self.indice.somiglianze(self.embedder.codifica_query(testo))
+            pura = np.maximum(pura, denso + p.peso_sparse * lessicale + p.peso_parole * self.parole.copertura(testo))
+        punti = pura.copy()
+        if p.interpreta:
+            if ordina_per_ricchezza:
+                punti += p.pref_descrizione_generica * self._ricchezza + p.pref_citazioni * self._citazioni
+            else:
+                punti += p.pref_descrizione * self._ricchezza
+            if a.citate:
+                nomi = {n for l in a.citate for n in (l, *self.corpus.figlie(l))}
+                punti += p.pref_localita * np.array([c.localita in nomi for c in self.chunks])
+            if a.sezione:
+                punti += p.pref_sezione * np.array([c.sezione in SEZIONI_EQUIVALENTI.get(a.sezione, {a.sezione}) for c in self.chunks])
+            if a.gratis:
+                punti += p.pref_gratis * (self._gratis.astype(float) - (self._pagamento & ~self._gratis))
+            if a.data:
+                punti += p.pref_data * np.array([f" {a.data} " in f" {' '.join(_PAROLE.findall(t))} " for t in self._testi])
+            if a.pioggia:
+                punti += p.pref_al_coperto * np.array([{"sì": 1.0, "no": -1.0}.get(c.al_coperto, 0.0) for c in self.chunks])
+        return np.where(maschera, punti, -np.inf), np.where(maschera, pura, -np.inf)
+
+    def cerca(self, query: str, localita: str | None = None, sezione: str | None = None, vicino_a: str | None = None,
+              raggio_km: float | None = None, mese: int | None = None, al_coperto: str | None = None, k: int = 5
+              ) -> tuple[list[Risultato], Analisi]:
+        """Ricerca con parametri gia' validi e nomi canonici. Lista vuota = nessun risultato."""
+        p = self.parametri
+        if not p.interpreta:
+            a = Analisi(query, query)
+        else:
+            a = analizza_domanda(query, self.corpus, self.correttore, cerca_localita=not (localita or vicino_a))
+        luoghi = [localita] if localita else a.localita
+        if not vicino_a and a.vicino_a and self.corpus.localita[a.vicino_a].lat is not None:
+            vicino_a, raggio_km = a.vicino_a, a.raggio_km or RAGGIO_VICINO_KM
+        mesi = [mese] if mese else a.mesi
+        maschera = self._maschera(luoghi, sezione, vicino_a, raggio_km or RAGGIO_PREDEFINITO_KM, mesi, al_coperto)
+        if a.esterna:  # luogo senza pagina: valgono solo i passaggi che lo nominano (o, per "feste a Cormons", i suoi eventi)
+            if a.generica:
+                if a.sezione != SEZIONE_EVENTI:
+                    return [], a
+                maschera &= np.array([a.esterna in map(normalizza, c.luoghi_citati) for c in self.chunks])
+            else:
+                maschera &= np.array([bool(re.search(rf"\b{re.escape(a.esterna)}\b", t)) for t in self._testi])
+        elenco = False  # domanda generica dentro una localita': si elenca la sezione, dalle schede piu' descritte
+        if a.generica and (luoghi or vicino_a or a.esterna):
+            voluta = sezione or a.sezione or "Cosa vedere"
+            solo_sezione = maschera & self._maschera(None, voluta, None, None, None, None)
+            if solo_sezione.any():
+                maschera, elenco = solo_sezione, True
+                if a.pioggia:
+                    riparati = maschera & np.array([c.al_coperto != "no" for c in self.chunks])
+                    maschera = riparati if riparati.any() else maschera
+            elif a.sezione in SEZIONI_CHIUSE:
+                return [], a  # "ristoranti a Pordenone": la pagina non ha "Dove mangiare"
+        if not maschera.any():
+            return [], a
+        punti, pura = self._ordina(a, maschera, elenco)
+        assenti = self.parole.quota_assente(a.corretto, self.correttore.italiana) if p.interpreta and not straniera(query) else 0.0
+        if not elenco and pura.max() < p.soglia + p.soglia_assenti * assenti:
+            return [], a
+        risultati: list[Risultato] = []
+        tipi: dict[str, int] = defaultdict(int)
+        saltati: list[Risultato] = []  # servono solo se l'elenco resta corto
+        massimo = punti.max()
+        # negli elenchi generici il voto riassume descrizione e citazioni, non la somiglianza con la domanda
+        scala = p.pref_descrizione_generica + p.pref_citazioni + 1 if elenco else 1.0
+        voto = lambda i: float(punti[i]) / scala
+        for i in np.argsort(-punti, kind="stable"):
+            if not np.isfinite(punti[i]) or (not elenco and (punti[i] < massimo - p.coda or pura[i] < p.soglia)):
+                break
+            c = self.chunks[i]
+            uguale = next((r for r in risultati if stesso_contenuto(r.chunk, c)), None) if p.doppioni else None
+            if uguale is not None:
+                uguale.doppioni.append(c.id)
+                if stesso_evento(uguale.chunk, c) and len(corpo(c)) > len(corpo(uguale.chunk)):  # la versione piu' completa
+                    uguale.doppioni[-1], uguale.chunk = uguale.chunk.id, c
+                continue
+            if len(risultati) == k:
+                break
+            if elenco and c.nome:
+                tipo = _PAROLE.findall(normalizza(c.nome))[:1]
+                if tipo and tipo[0] in TIPI_RIPETUTI:
+                    if tipi[tipo[0]] >= p.stesso_tipo:
+                        saltati.append(Risultato(c, voto(i)))
+                        continue
+                    tipi[tipo[0]] += 1
+            risultati.append(Risultato(c, voto(i)))
+        return (risultati + saltati)[:k], a
+
+    # ------------------------------------------------------------ strumento
+
+    def _voce(self, r: Risultato, localita: str | None) -> dict:
+        c = r.chunk
+        nome_loc, url, testo = c.localita, c.url, c.testo
+        if localita:
+            nomi = {localita, *self.corpus.figlie(localita)}
+            citata = sorted(nomi & set(c.citata_in), key=lambda n: (n != localita, n))
+            if c.localita not in nomi and citata:  # scheda copiata in piu' pagine: si mostra quella chiesta
+                nome_loc = citata[0]
+                url = self.corpus.localita[nome_loc].url
+                testo = " › ".join([nome_loc, c.sezione] + ([c.sottosezione] if c.sottosezione else [])) + "\n" + corpo(c)
+        fonte = c.fonte_pagina if nome_loc == c.localita else nome_loc
+        return {"id": c.id, "tipo": c.tipo, "nome": c.nome, "testo": testo, "localita": nome_loc, "sezione": c.sezione,
+                "sottosezione": c.sottosezione, "fonte": fonte, "url": url, "punteggio": round(min(max(r.punteggio, 0.0), 1.0), 3),
+                "lat": c.lat, "lon": c.lon, "coordinate_approssimative": c.coordinate_approssimative, "mesi": c.mesi, "al_coperto": c.al_coperto,
+                "info": c.info, "citata_in": c.citata_in}
+
+    def cerca_luoghi(self, query: str, localita: str | None = None, sezione: str | None = None, vicino_a: str | None = None,
+                     raggio_km: float = RAGGIO_PREDEFINITO_KM, mese: int | None = None, al_coperto: str | None = None,
+                     k: int = 5) -> dict:
+        def errore(codice: str, messaggio: str, suggerimenti: list[str] | None = None) -> dict:
+            return {"errore": codice, "messaggio": messaggio, **({"suggerimenti": suggerimenti} if suggerimenti else {})}
+
+        if not query or not query.strip():
+            return errore("parametri_non_validi", "Il parametro query è vuoto.")
+        if not 1 <= k <= K_MAX:
+            return errore("parametri_non_validi", f"Il parametro k deve essere tra 1 e {K_MAX}.")
+        if mese is not None and not 1 <= mese <= 12:
+            return errore("parametri_non_validi", "Il parametro mese deve essere tra 1 e 12.")
+        if raggio_km <= 0:
+            return errore("parametri_non_validi", "Il parametro raggio_km deve essere maggiore di 0.")
+        if al_coperto not in (None, "sì", "no"):
+            return errore("parametri_non_validi", "Il parametro al_coperto accetta solo 'sì' o 'no'.")
+        def non_coperta(nome: str) -> dict:
+            # un luogo che esiste fuori dalla guida (Villaco, Lubiana) non e' un refuso: i nomi simili sarebbero solo rumore
+            simili = [] if normalizza(nome) in luoghi_esterni() else self.corpus.suggerisci(nome)
+            return errore("localita_non_coperta", f"La località '{nome}' non è nel corpus."
+                          + (f" Nomi simili: {', '.join(simili)}." if simili else ""), simili)
+
+        risolte: dict[str, str | None] = {"localita": None, "vicino_a": None}
+        for campo, nome in (("localita", localita), ("vicino_a", vicino_a)):
+            if nome:
+                risolte[campo] = self.corpus.risolvi(nome)
+                if risolte[campo] is None:
+                    return non_coperta(nome)
+        if risolte["vicino_a"] and self.corpus.localita[risolte["vicino_a"]].lat is None:
+            return errore("parametri_non_validi", f"Per vicino_a = '{vicino_a}' non ci sono coordinate.")
+        canonica = None
+        if sezione:
+            s = normalizza(sezione)
+            canonica = self.sezioni.get(s) or SEZIONI_ALIAS.get(s)
+            if canonica is None:
+                return errore("sezione_non_valida", f"La sezione '{sezione}' non esiste. Sezioni: {', '.join(sorted(self.sezioni.values()))}.")
+        risultati, a = self.cerca(query, risolte["localita"], canonica, risolte["vicino_a"], raggio_km, mese, al_coperto, k)
+        luogo = risolte["localita"] or (a.localita[0] if len(a.localita) == 1 else None)
+        if not risultati and a.esterna:
+            return non_coperta(_MAIUSCOLE.sub(lambda m: m.group(0).upper(), a.esterna))
+        if not risultati:
+            dove = f" per {luogo}" if luogo else ""
+            return errore("nessun_risultato", f"Nessun passaggio pertinente{dove}: la guida non contiene questa informazione.")
+        return {"risultati": [self._voce(r, luogo) for r in risultati]}

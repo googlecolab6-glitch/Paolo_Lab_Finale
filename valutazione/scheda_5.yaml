@@ -1,0 +1,31 @@
+# SCHEDA 5 (2026-12-05), da approvare: prova veloce dopo i sei interventi del 2026-12-05. Località mai usate nelle prove precedenti.
+# Risposte attese scritte leggendo il corpus prima di provare la ricerca. Uso: prova_a_mano.py --scheda 5
+# Formato: domanda, esito (risultati | localita_non_coperta | nessun_risultato), attesi (come domande.yaml), risposta (per l'utente).
+
+# --- Con risposta, senza "@"
+- {domanda: "quando arrivano i Krampus a Tarvisio?", esito: risultati, attesi: [{localita: Tarvisio, scheda: Festa di San Nicolò e dei Krampus}], risposta: "Festa di San Nicolò e dei Krampus, 5 dicembre"}
+# Corretta il 2026-12-05 dopo la prova: la guida si contraddice, Sappada "supera Sauris di 33 m" (è in FVG dal 2017) e la pagina di Sauris
+# dice ancora "il comune più alto". Vale Sappada; anche Sauris è accettata, la contraddizione la gestisce l'agente.
+- {domanda: "qual è il comune più alto della regione?", esito: risultati, attesi: [{localita: Sappada, sezione: Da sapere, contiene: "comune più alto"}, {localita: Sauris, sezione: Da sapere, contiene: "comune più alto"}], risposta: "Sappada (supera Sauris di 33 m); la pagina di Sauris dice ancora Sauris"}
+- {domanda: "fiera degli uccelli da canto", esito: risultati, attesi: [{localita: Sacile, scheda: Sagra dei Osei}], risposta: "Sagra dei Osei, Sacile"}
+- {domanda: "torre costruita contro i Turchi a Tolmezzo", esito: risultati, attesi: [{localita: Tolmezzo, scheda: Torre Picotta}], risposta: "Torre Picotta (1477)"}
+- {domanda: "il secondo lago naturale del Friuli", esito: risultati, attesi: [{localita: Tarvisio, scheda: Lago del Predil}], risposta: "Lago del Predil, Tarvisio"}
+- {domanda: "dove si studia il mosaico a Spilimbergo?", esito: risultati, attesi: [{localita: Spilimbergo, contiene: "Scuola Mosaicisti"}], risposta: "Scuola Mosaicisti del Friuli"}
+- {domanda: "come arrivo a Lignano in treno da Mestre?", esito: risultati, attesi: [{localita: Lignano Sabbiadoro, sezione: Come arrivare, contiene: "Latisana"}], risposta: "treno fino a Latisana, poi autobus"}
+- {domanda: "a Lignano d'inverno è tutto chiuso?", esito: risultati, attesi: [{localita: Lignano Sabbiadoro, contiene: "inverno si spegne"}], risposta: "sì, quasi tutto chiude da ottobre a maggio"}
+- {domanda: "chiesa esagonale sul fiume Livenza", esito: risultati, attesi: [{localita: Sacile, scheda: Chiesa di Santa Maria della Pietà}], risposta: "Santa Maria della Pietà, Sacile"}
+- {domanda: "museo delle arti popolari a Tolmezzo", esito: risultati, attesi: [{localita: Tolmezzo, scheda: Palazzo Campeis}], risposta: "Palazzo Campeis, museo Gortani"}
+
+# --- Con risposta: verbi e refusi (il punto 4 di oggi)
+- {domanda: "dove bevo un cocktail a Spilimbergo", esito: risultati, attesi: [{localita: Spilimbergo, scheda: La Macia Cocktail Bar}], risposta: "La Macia Cocktail Bar"}
+- {domanda: "dove scio a Tarvisio?", esito: risultati, attesi: [{localita: Tarvisio, contiene: "Di Prampero"}], risposta: "pista Di Prampero, Monte Lussari"}
+- {domanda: "dove manggio a Spilimbergo", esito: risultati, attesi: [{localita: Spilimbergo, sezione: Dove mangiare}], risposta: "un ristorante di Spilimbergo (es. Al Bachero), non eventi di maggio"}
+- {domanda: "dove dormo a Tarvisio", esito: risultati, attesi: [{localita: Tarvisio, sezione: Dove alloggiare}], risposta: "Albergo Diffuso Foresta di Tarvisio"}
+- {domanda: "lago artificale a sauirs", esito: risultati, attesi: [{localita: Sauris, scheda: Lago di Sauris}], risposta: "Lago di Sauris"}
+
+# --- Senza risposta: il tool deve dirlo
+- {domanda: "cosa vedere a Klagenfurt", esito: localita_non_coperta, attesi: [], risposta: "Klagenfurt non è coperta, senza nomi simili"}
+- {domanda: "ristoranti a Bovec", esito: localita_non_coperta, attesi: [], risposta: "Bovec non è coperta (Slovenia)"}
+- {domanda: "andiamo a sciare a Kranjska Gora", esito: localita_non_coperta, attesi: [], risposta: "Kranjska Gora non è coperta"}
+- {domanda: "noleggio barche a Sacile", esito: nessun_risultato, attesi: [], risposta: "nessun risultato"}
+- {domanda: "discoteca a Sauris", esito: nessun_risultato, attesi: [], risposta: "nessun risultato"}

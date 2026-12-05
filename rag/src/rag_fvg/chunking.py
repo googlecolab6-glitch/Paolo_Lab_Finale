@@ -100,9 +100,8 @@ def _unisci(unita: list[tuple[str, bool]]) -> str:
 
 
 def _coda(testo: str, fine: bool, obiettivo: float, tetto: float, contatore: Callable[[str], int]):
-    """Ultima parte di un'unita' troppo lunga per essere ripetuta intera: frasi finali, e se una frase da
-    sola supera il tetto, sue parole finali. Restituisce unita' (testo, fine) che coprono >= obiettivo
-    (se possibile) senza superare `tetto`."""
+    """Ultime frasi intere di un'unita' troppo lunga per essere ripetuta tutta: coprono `obiettivo` se possibile, mai
+    oltre `tetto`. Una frase che non ci sta non si riprende a pezzi: il passaggio inizierebbe a meta' frase."""
     pezzi = [f.strip() for f in _FRASI.split(testo) if f.strip()]
     scelti: list[str] = []
     for frase in reversed(pezzi):
@@ -110,13 +109,6 @@ def _coda(testo: str, fine: bool, obiettivo: float, tetto: float, contatore: Cal
         if corrente + contatore(frase) <= tetto:
             scelti.insert(0, frase)
         else:
-            if corrente < obiettivo:  # frase troppo lunga: solo le sue ultime parole, fino all'obiettivo
-                parole: list[str] = []
-                for w in reversed(frase.split()):
-                    parole.insert(0, w)
-                    if corrente + contatore(" ".join(parole)) >= obiettivo:
-                        break
-                scelti.insert(0, " ".join(parole))
             break
         if contatore(" ".join(scelti)) >= obiettivo:
             break
@@ -125,8 +117,8 @@ def _coda(testo: str, fine: bool, obiettivo: float, tetto: float, contatore: Cal
 
 def _corpi_testo(testo: str, p: ParametriChunk, contatore: Callable[[str], int]) -> list[str]:
     """Corpi dei chunk di testo libero: accumulo fino a `token`; il successivo riparte dalla coda del
-    precedente (ultime unita', o ultime frasi/parole di un'unita' lunga) che copre almeno `overlap * token`
-    e al massimo il doppio, senza mai ripetere tutto il chunk."""
+    precedente (ultime unita', o ultime frasi intere di un'unita' lunga) che copre circa `overlap * token`
+    e al massimo il doppio, senza mai ripetere tutto il chunk; nessuna ripetizione se l'ultima frase e' troppo lunga."""
     unita = _unita(testo, p.token, contatore)
     tok = [contatore(t) for t, _ in unita]
     corpi: list[str] = []

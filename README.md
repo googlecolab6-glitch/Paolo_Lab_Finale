@@ -76,7 +76,7 @@ presenti nel corpus e non dipende da altri strumenti.
 | Parametro | Tipo | Obbligatorio | Descrizione |
 |---|---|---|---|
 | `query` | stringa | sì | testo della richiesta |
-| `localita` | stringa | no | filtro per località; accetta alias e nomi locali (es. `Trst` → Trieste) |
+| `localita` | stringa | no | filtro per località; accetta alias, nomi locali e refusi (es. `Trst` → Trieste); se manca si cerca nel testo della domanda |
 | `sezione` | stringa | no | filtro per sezione, da un elenco chiuso (es. `Cosa vedere`, `Come arrivare`, `Dove mangiare`, `Eventi e feste`) |
 | `vicino_a` | stringa | no | nome di una località del corpus: si cercano i passaggi entro `raggio_km` dalle sue coordinate |
 | `raggio_km` | numero | no | raggio per `vicino_a`, predefinito 10 |
@@ -97,6 +97,7 @@ presenti nel corpus e non dipende da altri strumenti.
       "localita": "Cividale del Friuli",
       "sezione": "Cosa vedere",
       "sottosezione": null,
+      "fonte": "Cividale del Friuli",
       "url": "https://it.wikivoyage.org/wiki/Cividale_del_Friuli",
       "punteggio": 0.82,
       "lat": 46.0951,
@@ -115,7 +116,10 @@ presenti nel corpus e non dipende da altri strumenti.
 - `tipo` vale `scheda` (singolo luogo, con `nome` e `info`) oppure `testo` (testo libero della sezione).
 - `info` contiene solo i campi presenti nella fonte (orari, prezzo, telefono...).
 - `coordinate_approssimative` è `true` quando la scheda non ha coordinate proprie e usa quelle della località.
-- `citata_in` elenca le altre pagine in cui compare la stessa scheda.
+- `citata_in` elenca le altre pagine in cui compare la stessa scheda. Se si filtra per una di queste, `localita`, `fonte` e
+  `url` sono quelli della pagina chiesta.
+- `fonte` è il titolo della pagina a cui porta `url`: per gli eventi presi dalla pagina regionale è diverso da `localita`.
+- `punteggio` serve solo a ordinare i risultati della stessa ricerca, non a confrontare ricerche diverse.
 - `al_coperto` vale `sì`, `no` o `non so` (classificazione dal tipo di scheda e da parole chiave nel nome).
 - I passaggi della sezione `Eventi e feste` hanno anche `mesi` (lista di interi). Gli eventi della pagina regionale
   che riguardano un paese senza pagina restano della pagina regionale, ma hanno le coordinate vere del paese e un
@@ -175,7 +179,7 @@ presenti nel corpus e non dipende da altri strumenti.
   all'interno del territorio regionale.
 - **Regola di selezione in dettaglio:** entra una pagina che dichiara il FVG (quickbar o footer), oppure che ha
   coordinate dentro il confine regionale e non dichiara un'altra regione né solo stati esteri; più la pagina
-  regionale. Escluse Dolomiti e Val Visdende (a cavallo con altre regioni). Risultato: **135 località** (133 per
+  regionale. Escluse Dolomiti, Val Visdende e la sua strada delle malghe (descrivono il Veneto). Risultato: **134 località** (132 per
   regione dichiarata, 1 per coordinate — Collio (territorio) —, 1 pagina regionale).
 - **Nomi delle località:** il filtro accetta il nome esatto (senza badare a maiuscole e accenti), gli alias presi dai
   redirect di Wikivoyage e dai titoli senza parentesi (`Trst`, `Grado`, `Collio`...), le forme brevi univoche
@@ -213,15 +217,16 @@ conservano più il dump completo: per questo si usa un mirror e il file va conse
 
 **Scelta.** Entra una pagina che dichiara il FVG (quickbar o footer), oppure che ha coordinate dentro il **poligono
 reale** della regione (OpenStreetMap, semplificato a 317 vertici) e non dichiara un'altra regione né solo stati esteri;
-più la pagina regionale. Escluse Dolomiti e Val Visdende (a cavallo con altre regioni).
+più la pagina regionale. Escluse Dolomiti, Val Visdende e "Strada delle malghe in Val Visdende" (dichiarano anche il FVG
+ma descrivono il Veneto).
 **Perché.** La categoria "Friuli-Venezia Giulia" di Wikivoyage è incompleta (Opicina, Prosecco e i quartieri di
 Trieste non ci sono): prendere tutto dal dump evita buchi. Il rettangolo delle coordinate prenderebbe pagine di Veneto,
 Slovenia e Austria; il poligono no. Il controllo dello stato esclude pagine slovene vicine al confine (Nova Gorica).
 **Alternative scartate.** Solo la categoria (incompleta); solo la regione dichiarata (perde Collio (territorio));
 rettangolo di coordinate (prende pagine fuori regione).
-**Risultato.** 135 località: 133 per regione dichiarata, 1 per coordinate, 1 pagina regionale.
+**Risultato.** 134 località: 132 per regione dichiarata, 1 per coordinate, 1 pagina regionale.
 **Limiti.** Il poligono semplificato ha un errore di circa 500 m sul bordo; una pagina senza regione e senza coordinate
-non può entrare.
+non può entrare. Le tre esclusioni sono un elenco scritto a mano.
 
 ### Parsing del wikitext: conteggio delle graffe, non espressioni regolari
 
@@ -234,6 +239,29 @@ la virgola decimale e i gradi/primi/secondi (il quickbar di Gorizia è in `45°5
 **Alternative scartate.** Regex sui template (si rompe con l'annidamento); librerie di parsing completo del wikitext
 (dipendenza pesante per un sottoinsieme piccolo di template).
 **Risultato.** 3.487 schede con nome nelle pagine candidate, nessuna eccezione sul dump intero.
+**Correzione (2026-12-02): template dentro le frasi.** La pulizia toglieva tutti i template, anche quelli che mostrano
+testo: "`{{marker|nome=Stazione di Gorizia Centrale}}`, posta lungo la ferrovia" diventava "`, posta lungo la ferrovia`". Ora
+si tengono il nome di `{{marker}}` (140 casi in 52 pagine), la sigla di `{{IATA}}` e la strada di `{{strada}}`; gli altri
+template continuano a sparire. *Alternativa scartata:* tenere il testo di ogni template, perché porterebbe nei passaggi
+parametri di mappe, immagini e avvisi di servizio. *Risultato:* passaggi con un nome perso da 47 a 1, passaggi totali da
+3.367 a 3.368; la recall@5 dell'anteprima non cambia (0,589): migliora il testo dato all'agente, non quella misura.
+**Correzione (2026-12-04): template a blocco ed etichette.** Si recuperano gli elenchi di luoghi con una descrizione
+(`Citylist`, `Destinationlist`, `Regionlist`), le note e i sentieri (dati e tappe in ordine); restano fuori avvisi di servizio,
+mappe, citazioni e la tabella del clima di Gorizia. Ogni voce di un elenco è un paragrafo, così il chunking non unisce un luogo
+alla descrizione di un altro. Le voci senza descrizione non si tengono: un nome da solo non informa. Un'etichetta in grassetto
+sopra le schede ("**Farmacie**") diventa la sottosezione delle schede invece di un passaggio a sé: spariscono i 34 passaggi
+fatti solo di "Farmacia/Farmacie". I punti di elenco rimasti vuoti si tolgono. *Risultato:* 3.353 passaggi, con testo identico a
+un altro da 158 a 123.
+**Correzione (2026-12-04, seconda prova a mano): schede scritte male nella fonte.** Quattro pagine lasciavano codice wiki nei passaggi: una
+scheda con un titolo dentro la descrizione, una chiusa con una sola graffa, "alt=" finito nel nome, una scheda in mezzo a una frase
+("servito dall'ATAP di Pordenone"). Le regole sono generali, non legate alle singole pagine. *Risultato:* schede estratte 2.330 su 2.330
+(prima 2.328), nessun residuo, 3.351 passaggi.
+**Velocità (2026-12-05).** La costruzione del corpus richiedeva circa 190 s su 13.891 pagine. Il profilo ha mostrato due cause: la ricerca
+della graffa di chiusura avanzava un carattere alla volta, e per leggere regione e stato si divideva in campi ogni template della pagina,
+4 volte per pagina (965.000 divisioni). Ora si salta da un delimitatore al successivo con `str.find` e si divide solo il template cercato,
+riconosciuto dal nome. *Risultato:* lettura del dump e corpus da 233,6 s a 14,9 s, con località, alias, pagine e passaggi **identici**
+(confronto con `esplorazione/confronta_corpus.py`); test lenti da 11 a 6,5 minuti. Per le prove e le misure corpus e passaggi si salvano
+anche su disco (`valutazione/cache_corpus.py`): la prova a mano parte in circa 15 s invece di 3,5 minuti.
 
 ### Nomi delle località: esatto → alias → forma breve univoca → errore di battitura
 
@@ -330,7 +358,8 @@ si accettano solo nomi esatti.
 
 **Scelta.** Due tipi di passaggi. *Scheda*: un luogo, un passaggio intero (intestazione "Località › Sezione" + nome,
 alt, descrizione, indirizzo, orari, prezzo). *Testo libero*: tagli su paragrafo, poi frase, poi parola; base 250
-token; sovrapposizione tra il 15% e il 30% (le ultime frasi del passaggio precedente); mai a cavallo di due sezioni.
+token; sovrapposizione fino al 30% (le ultime frasi **intere** del passaggio precedente, dal 2026-12-04: se l'ultima è troppo lunga non
+si ripete nulla, perché riprenderne un pezzo faceva iniziare il passaggio a metà frase); mai a cavallo di due sezioni.
 `id` stabili `Località#Sezione#n`.
 **Perché.** Il chunking a lunghezza fissa spezza i luoghi a metà; una scheda intera porta insieme nome, orari e
 posizione. L'intestazione dà al passaggio il contesto di dove si trova. La sovrapposizione evita di perdere una frase
@@ -475,14 +504,118 @@ del progetto).
 piccolo (lavoro e modelli in più, esito incerto; si riconsidera se ColBERT non basta). La soglia si tara dopo il Task 9 sulle domande senza risposta del set e
 poi per ogni configurazione nel Task 13.
 
-### `cerca_luoghi` non estrae la località dalla domanda (*con variante da verificare*)
+### Interpretazione della domanda: regole esplicite prima della ricerca
 
-**Scelta.** I filtri (località, sezione, mese, al coperto) li passa l'agente; il tool non indovina la località dal
-testo della domanda.
-**Perché.** Separa le responsabilità: il tool è prevedibile e testabile, e l'agente decide cosa chiedere.
-**Rischio e variante.** Il modello locale dell'agente è piccolo e potrebbe dimenticare i filtri. Nella griglia si prova
-una variante con *località di riserva*: se manca il filtro, il tool cerca nella domanda i nomi esatti delle località
-del corpus e li usa come filtro.
+**Scelta** (2026-12-04, dopo la prova a mano). Prima di cercare, `domanda.py` ricava dal testo, con regole e senza LLM:
+- **refusi:** una parola assente sia dal corpus sia da un vocabolario di circa 57.000 parole (contate in tutto il dump, non solo
+  nel FVG) si sostituisce con la parola nota più vicina (distanza di Damerau-Levenshtein 1, oppure 2 per parole lunghe o
+  comuni). Si cercano sia il testo originale sia quello corretto e vale il punteggio migliore; le domande in altre lingue non
+  si toccano;
+- **località:** con "a/in" è un filtro ("a manniago" → Maniago), altrimenti solo una preferenza ("telecabina del Monte
+  Lussari"); "vicino a X" ed "entro N km da X" diventano raggio. Il nome usato come filtro si toglie dal testo;
+- **mesi** (solo per gli eventi), **sezione**, pioggia, "gratis";
+- **modi di dire:** "lasciare la macchina", "mettere il camper", "posteggiare" si cercano come "parcheggio", la parola usata dalla
+  guida. È una regola scritta a mano per questo solo caso, non un dizionario di sinonimi.
+
+I parametri passati dall'agente vincono sempre.
+**Perché.** Il requisito è reggere "csa è da vedr a manniago", e un agente piccolo può dimenticare i filtri. Prima il tool non
+leggeva la località dalla domanda; il progetto prevedeva già questa variante di riserva.
+**Alternative scartate.** Correzione con un LLM (secondi in più per domanda, risultati non ripetibili); dizionario esterno (una
+dipendenza in più, e non conosce i nomi del corpus).
+**Verbi e mesi (2026-12-05, terza prova a mano).** Il correttore storpiava verbi assenti dalla guida: "bevo" → "devo", "scio" → "sono",
+"manggio" → "maggio" (un mese, quindi un filtro sugli eventi). Ora le forme dei verbi più comuni nei viaggi sono protette (mai corrette, mai
+prese per una località) e nel testo da cercare diventano l'infinito ("scio" → "sciare": la guida scrive "sciare", mai "scio"). Fra due
+correzioni ugualmente vicine un mese vince solo se non c'è altro: "manggio" diventa "mangio", "agoto" resta "agosto". Il dialetto ("dove
+magno?") non si corregge: lo traduce l'agente. *Risultato:* sulle 37 frasi di prova nessun verbo diventa località né mese; misure invariate
+su tutti i gruppi; nella scheda 5 "dove scio a Tarvisio" passa da "nessun risultato" alla pista Di Prampero.
+**Limiti.** Le liste di parole sono scritte a mano e in italiano. Un refuso in una domanda in un'altra lingua non si corregge.
+
+**Doppia mancante e "comprare" (2026-12-05, scheda 6).** Tre errori trovati dalla scheda 6:
+- *"grote da vedere a clauzeto" → nessun risultato.* "Grote" era nel vocabolario delle parole giuste perché compare 3 volte nel dump
+  (testo olandese); "grotte" compare 1237 volte. *Tecnica:* `crea_parole.py` toglie dal vocabolario le parole rare (meno di 20 volte) che,
+  raddoppiando una lettera, diventano una parola almeno 50 volte più frequente. *Alternativa scartata:* lo stesso criterio con qualunque
+  lettera di differenza: avrebbe tolto 3539 parole, molte italiane vere ("scaduta" → "caduta", "isolare" → "solare"). Con la sola doppia
+  sono 62 coppie, quasi tutte refusi del dump ("prezo", "sopratutto", "villagio"); 12 parole vere controllate a mano restano ("capello",
+  "fata", "tuta", "contato", "steso"…). Tolte 50 parole, nessuna aggiunta (`esplorazione/parole_rare_vicine.py`).
+- *"tore" → "tra" (poi "tre").* Una parola comune vicina batteva "torre". Ora, fra le correzioni possibili, la doppia mancante vince su tutto:
+  è il refuso più comune in italiano ("tore" → torre, "pizeria" → pizzeria).
+- *"cosa si compra a Fagagna?" → nessun risultato.* "Comprare" non portava alla sezione Acquisti: aggiunte le parole del comprare
+  (comprare, compro, compra, acquistare, shopping, souvenir) alle domande generiche di sezione, come "dove mangiare". "Dove compro i
+  biglietti del bus" resta una domanda su Come arrivare, perché "bus" è più preciso.
+
+*Risultato:* scheda 6 da 13/15 a **15/15** al primo posto; gruppo refusi R@1 0,862 → 0,871, recall@5 0,946 → 0,951 ("feta della zuca" ora
+trovata); tutti gli altri gruppi identici. Un primo tentativo per "tore" (a parità, vince la parola più vicina) faceva diventare
+"casetlo" "casello" invece di castello: le misure l'hanno mostrato ed è stato tolto.
+
+### Luoghi fuori dalla guida scritti nella domanda
+
+**Problema** (2026-12-04, seconda prova a mano). Con il filtro, `localita="Bibione"` dava già `localita_non_coperta`. Con "cosa vedere a
+Bibione" nel testo il nome non era riconosciuto e si mostravano luoghi di altre città.
+**Scelta.** Un elenco di 11.397 nomi (`rag/dati/luoghi_esterni.txt.gz`, 56 KB): le pagine geografiche di tutto il dump italiano di
+Wikivoyage, i loro redirect e i comuni del FVG senza pagina. Se la domanda chiede qualcosa "a/in" uno di questi luoghi e non nomina una
+nostra località, valgono solo i passaggi che lo citano; se non ce ne sono, l'errore è `localita_non_coperta`. Così "feste a Cormons" trova gli
+eventi della pagina regionale e "treno da Trieste a Lubiana" funziona come prima.
+**Perché.** È ripetibile, non aggiunge tempo e usa dati che abbiamo già. I nomi usati soprattutto in minuscolo ("amaro", "mare") sono esclusi.
+**Nomi abbreviati.** "Cividale" vale per Cividale del Friuli, ma una parola comune non è più un'abbreviazione: "vicino al centro" portava al Centro di
+Trieste.
+**Alternative scartate.** Riconoscere i nomi con un modello (altro modello, tempi più lunghi); affidarsi alle maiuscole (gli utenti
+scrivono in minuscolo); alzare la soglia (respinge anche domande buone).
+**Risultato.** Da 8/13 a 13/13 domande senza risposta riconosciute, nessuna domanda buona persa in tutti i gruppi.
+**Limiti.** Un luogo che non ha una pagina su Wikivoyage italiano e non è un comune del FVG non è riconosciuto. Se la domanda nomina anche
+una nostra località, vale quella.
+**Niente "nomi simili" (2026-12-05).** Per un luogo dell'elenco il messaggio non propone più nomi simili: per Villaco proponeva Lauco,
+Vivaro e Aviano, per Lubiana Latisana. Il luogo esiste davvero, quindi non è un refuso e i suggerimenti sarebbero solo rumore. Per un nome
+sconosciuto (probabile refuso) i suggerimenti restano.
+
+**Luoghi oltre confine senza pagina (2026-12-05).** La scheda 5 ha mostrato che "ristoranti a Bovec" dava ristoranti di altri posti:
+Bovec (Plezzo in italiano) non ha né pagina né redirect nel dump, quindi non era nell'elenco. *Tecnica:* una lista scritta a mano e
+approvata, `rag/dati/luoghi_confine.txt` (24 nomi, italiano e locale: Plezzo/Bovec, Caporetto/Kobarid, Villaco/Villach, Capodistria/Koper…),
+che `crea_luoghi.py` aggiunge all'elenco. *Alternativa scartata:* ricavare i nomi dalle sezioni "Nei dintorni" del corpus: oltre a Bovec
+avrebbe preso solo posti del FVG senza pagina (Canin, Sistiana, Val Resia, Lago del Predil), che la guida descrive e che diventerebbero
+"non coperti". Esclusi i nomi che sono anche parole comuni (Fiume, Abbazia, Trenta). *Risultato:* elenco con 24 nomi in più e nessuno
+tolto; scheda 5 da 14/15 e 4/5 a **15/15 e 5/5** (con la riga 2 corretta, vedi handoff §6a-octies); misure della ricerca identiche.
+
+### Ordinamento, elenchi e "nessun risultato"
+
+**Scelta** (`ricerca.py`). Punteggio = coseno denso + 0,3 × pesi lessicali di bge-m3 + 0,2 × quota delle **parole importanti** della
+domanda presenti nel passaggio, pesate per rarità, più piccole preferenze (sezione, descrizione, gratis, al coperto).
+- **Soglia 0,48** sul punteggio senza preferenze: "escape room" non compare mai nel corpus, quindi resta sotto. È la più alta
+  che sul set ufficiale respinge al massimo una domanda con risposta, secondo il criterio permissivo già deciso.
+- **Parole assenti dalla guida (2026-12-04):** la soglia sale fino a 0,04 in più, in proporzione al peso delle parole italiane della
+  domanda che nessun passaggio contiene. In "museo egizio" a Udine bastava "museo" per superare la soglia di pochissimo (0,482).
+  Refusi e domande in altre lingue sono esclusi: che manchino dalla guida non dice nulla. *Alternativa scartata:* alzare la soglia
+  per tutti, perché respingerebbe domande buone. Il valore è il più alto, fra quelli provati (0,03–0,05), che sul set ufficiale non
+  respinge altre domande con risposta.
+- **Coda 0,20:** i risultati troppo lontani dal primo non si mostrano (in media 2–4 invece di 5 fissi).
+- **Domande generiche** ("cosa vedere a Venzone"): il significato non distingue un luogo dall'altro, quindi si elenca la sezione
+  ordinando per descrizione e per quante volte il luogo è nominato nella città e nelle pagine d'area, al massimo due chiese,
+  due palazzi e così via.
+- **Doppioni:** lo stesso evento nella pagina locale e in quella regionale, o un testo copiato, si mostra una volta.
+
+**Perché non DBSF, come deciso il 2026-12-01.** DBSF e RRF normalizzano i punteggi dentro la singola ricerca e non danno un valore
+assoluto per la soglia; la somma pesata ordina e decide con lo stesso numero. DBSF non è stata misurata: il confronto resta da
+fare al Task 8 con Qdrant. I pesi stanno su un plateau: fra 0,1 e 0,3 la recall@5 cambia di circa un centesimo.
+**Approvazione (2026-12-05).** L'utente ha confermato le cinque scelte nate dalla correzione della prima prova a mano: somma pesata al
+posto di DBSF (che resta da misurare al Task 8), località ricavata dal testo quando manca il filtro, indice in memoria finché arriva
+Qdrant, campo `fonte` nel risultato, "Strada delle malghe in Val Visdende" fra le pagine escluse. Le prove a mano veloci (schede 5 e 6,
+40 domande scritte senza guardare i risultati) danno 30/30 al primo posto e 10/10 senza risposta riconosciute.
+**Risultato.** `valutazione/risultati/misure_ricerca.md` (tabella in "Valutazione").
+**Limiti.** L'indice è in memoria (numpy, ricerca esatta); Qdrant arriva al Task 8. Pesi e soglia sono tarati sul set ufficiale, che
+quindi non è una verifica indipendente; alcune regole sono nate guardando gli errori della prova a mano.
+
+### Quanti risultati (top-k) e memoria della conversazione
+
+**Scelta (2026-12-05).** `cerca_luoghi` restituisce al massimo **k = 5** passaggi; la coda (0,20 dal primo) toglie quelli deboli, quindi
+in media ne arrivano 2–4. La qualità dell'ordine si misura anche con **R@1**, la quota di domande con un passaggio atteso al primo posto.
+**Perché non k = 1.** Nessun sistema di ricerca mette sempre al primo posto la risposta giusta, e non serve: l'LLM legge tutti i passaggi
+e sceglie. Molte domande poi ne richiedono più d'uno ("cosa vedere a Bordano"). Un k più alto invece allunga il contesto dell'LLM e
+aumenta il rischio che si confonda. Nella terza prova a mano il passaggio giusto era primo in 37 domande su 39; sul set ufficiale,
+più difficile, l'MRR è 0,68.
+**Come si migliora il primo posto.** Con il riordino dei candidati (ColBERT, Task 8), poi con modello e lunghezza dei chunk (griglia,
+Task 12–13); non con ritocchi a mano sui singoli casi, che farebbero perdere al set il valore di verifica.
+**Memoria della conversazione.** `cerca_luoghi` non ricorda le domande precedenti: è chiamato via MCP da più utenti e la cronologia
+ce l'ha l'agente, che riscrive la domanda ("e per mangiare pesce?" → "ristorante di pesce ad Aquileia") o passa `localita`. Nella
+terza prova le frasi riscritte hanno funzionato tutte; quelle senza luogo no.
 
 ### Valutazione: recall@5 sotto un tetto di latenza
 
@@ -501,6 +634,10 @@ c'è qualcosa di pertinente (è una misura assoluta), la fusione DBSF di denso e
 punteggio RRF non va bene come soglia perché dipende solo dalla posizione. La soglia è **permissiva**: meglio passare
 all'agente un passaggio in più che dire "non ho trovato niente" quando la risposta c'era. Il criterio è la soglia più
 alta che respinge al massimo 1–2 domande con risposta.
+*Da verificare (2026-12-02):* il nome della località nel testo della domanda alza il coseno anche senza risposta. Sulle 50
+domande della prova a mano, quelle senza risposta con il nome nel testo prendono 0,55–0,64, più di 8 domande buone; con il
+nome solo nel filtro, le tre provate scendono a 0,33–0,45 e le buone partono da 0,446. La soglia va quindi tarata con la
+località nel filtro e non nella query; tre casi sono pochi e la prova va ripetuta sul set ufficiale.
 **Reranker nella griglia.** Si misura per ogni lunghezza dei chunk con bge-m3 e sulle 3 configurazioni migliori: il
 reranker legge testo, quindi il suo effetto dipende soprattutto dalla lunghezza dei chunk e meno dal modello. In un
 secondo momento si estende a tutte le combinazioni (circa 3–4 h). La configurazione finale è quella con la recall@5 più
@@ -518,6 +655,47 @@ Il set di domande è in `valutazione/domande.yaml` (68 domande, approvate; 16 se
 l'esito atteso e i passaggi che devono comparire nei risultati, descritti come località + sezione + scheda o frase,
 così da restare validi per qualsiasi strategia di chunking. Il retrieval si misura con recall@k, MRR e latenza; le
 risposte complete coprono le tipologie della tabella dei casi di prova.
+
+**Ricerca (2026-12-04).** `valutazione/misure_ricerca.py`, report in `valutazione/risultati/misure_ricerca.md`. "Prima" = solo coseno
+denso sulla domanda com'è scritta; "adesso" = `cerca_luoghi` con indice in memoria, sugli stessi passaggi.
+
+| Gruppo | Passaggio atteso fra i mostrati (max 5): prima | adesso | Riconosce che manca la risposta: prima | adesso |
+|---|---|---|---|---|
+| set ufficiale, domanda com'è scritta | 29/43 (recall@5 0,589) | 36/43 (0,702) | 0/16 | 13/16 |
+| set ufficiale, con i filtri dell'agente | 30/43 (0,620) | 35/43 (0,690) | 4/16 | 14/16 |
+| 50 domande della prova a mano | 41/42 | 42/42 | 2/8 | 8/8 |
+| le stesse con errori di battitura casuali (5 versioni) | 195/210 | 204/210 | – | – |
+| conversazioni, turni in forma autonoma | 27/28 | 28/28 | 1/2 | 2/2 |
+| 60 domande nuove (`domande_bozza_3.yaml`), con i filtri, **primo giro** | – | 51/52 | – | 7/8 |
+| 5 conversazioni nuove, turni in forma autonoma, **primo giro** | – | 20/20 | – | 0/1 |
+
+Pesi e soglia sono tarati sul set ufficiale; le 50 domande e i refusi sono serviti a trovare gli errori. Le 60 domande e le 5
+conversazioni nuove sono invece state scritte dopo e provate una volta sola, senza ritoccare la ricerca. Le 50 e le 60 sono più facili
+del set ufficiale, perché scritte partendo dai passaggi. Il primo giro aveva
+due errori: "dove lascio la macchina vicino al centro?" non trovava i parcheggi di Udine e "museo egizio" a Udine (presente anche in una
+conversazione) restituiva altri musei. Sono stati poi corretti con due regole (vedi "Scelte tecniche"): da quel momento anche questo gruppo
+non è più una verifica indipendente, e i numeri onesti sono quelli del primo giro. Dopo le
+correzioni: 52/52 e 8/8 sulle domande, 20/20 e 1/1 sulle conversazioni. Il prezzo è di due domande con refusi in meno (da 206 a 204 su 210):
+succede quando il refuso è un'altra parola italiana ("feta" per "festa").
+
+**Seconda e terza prova a mano (2026-12-04).** Le stesse 60 domande e 5 conversazioni, provate dall'utente. Due osservazioni: senza indicare il luogo
+con "@" la ricerca sbaglia spesso, e alcune risposte sembrano tagliate. La verifica sui dati dice che non dipendono dalla lunghezza
+dei chunk né dal modello di embedding. Le cause erano tre: luoghi fuori dalla guida non riconosciuti nel testo, parole comuni
+prese per nomi di luogo, testo accorciato dallo script di prova. Corrette le prime due (vedi "Luoghi fuori dalla guida"), le 74 domande con
+"@Udine" riscritte con "a Udine", senza filtro, danno:
+
+| Luogo scritto nel testo, senza filtro | prima | adesso |
+|---|---|---|
+| passaggio atteso fra i mostrati | 60/61 | 61/61 |
+| riconosce che manca la risposta | 8/13 | 13/13 |
+
+Gli altri gruppi non cambiano. Le 40 domande e 4 conversazioni della terza prova (`domande_bozza_4.yaml`, `conversazioni_4.yaml`), scritte
+dopo, al primo giro danno 30/30 con risposta, 8/10 senza e 7/7 turni riscritti. Dei due errori uno è stato corretto ("jesollo"), l'altro resta:
+"fermata della metropolitana a Udine" porta alla Cattedrale Metropolitana.
+
+Le conversazioni mostrano che il RAG non ha memoria: dei 22 turni che dipendono dal contesto, 12 trovano il passaggio giusto come
+li scrive l'utente e 22 se riscritti a mano in forma autonoma. Riscrivere la domanda spetta all'agente. Guida alla prova a mano:
+`valutazione/prova_a_mano.md`.
 
 _TODO: rapporto sintetico con la tabella dei casi di prova (quesito sui documenti, su servizio esterno, combinato,
 privo di evidenze, errore o risultato vuoto, richiesta ambigua, richiesta fuori ambito), confronto delle varianti di
@@ -543,8 +721,13 @@ chunking ed embedding, limiti noti._
   ("Rifugio Luigi Zacchi" / "Rifugio Zacchi", "Al Triestino" / "Al Triestin"…). Una regola per nomi simili fonderebbe
   anche posti diversi vicini (due pizzerie di Grado a 78 m), quindi non è stata adottata. Schede uguali senza coordinate
   proprie in paesi diversi restano separate (il "Parco intercomunale delle colline carniche" compare 3 volte).
-- **Testo ripetuto.** 158 chunk hanno lo stesso testo di un altro (righe brevi copiate tra pagine, es. "Farmacia" o le
-  linee degli autobus).
+- **Testo ripetuto.** 123 chunk hanno lo stesso testo di un altro (righe brevi copiate tra pagine, es. le linee degli autobus).
+- **"Nessun risultato" non è infallibile.** Due domande su 16 senza risposta nel set ufficiale (tre senza i filtri) ricevono comunque passaggi: orari
+  dell'acquario di Gorizia, funivia a Grado, spiagge vicino a Tolmezzo. L'agente deve controllare che il passaggio risponda.
+- **Domande lunghe o con più richieste.** Sono la maggior parte delle domande del set che non trovano il passaggio atteso: l'agente
+  dovrebbe dividerle in più ricerche.
+- **Nessuna memoria.** "E quanto costa?" va riscritta dall'agente in forma autonoma.
+- **Fonti in contraddizione.** Due pagine possono dare informazioni diverse (Monte Lussari a piedi: 2 ore e 30 o 3 ore).
 - **Tutto su CPU.** Senza GPU l'ingestion richiede circa 14 minuti e il reranking con cross-encoder decine di secondi
   per domanda (in corso la scelta del rimedio).
 - _Da completare con i risultati della valutazione._

@@ -1,0 +1,41 @@
+# BOZZA 3 (2026-12-04), da approvare: conversazioni nuove. Formato come conversazioni.yaml.
+- id: d1
+  titolo: "Una giornata a Udine"
+  turni:
+    - {utente: "cosa vedere a Udine", esito: risultati, risposta: "castello, piazza Libertà, cattedrale, musei", attesi: [{localita: Udine, scheda: Castello}, {localita: Udine, scheda: Cattedrale}, {localita: Udine, scheda: Loggia del Lionello}, {localita: Udine, scheda: Loggia di San Giovanni}, {localita: Udine, scheda: "Torre dell'Orologio"}]}
+    - {utente: "c'è un museo di arte moderna?", riscritta: "museo di arte moderna @Udine", esito: risultati, risposta: "Casa Cavazzini", attesi: [{localita: Udine, scheda: Casa Cavazzini}]}
+    - {utente: "dove parcheggio?", riscritta: "parcheggio @Udine", esito: risultati, risposta: "Magrini, piazza 1° Maggio", attesi: [{localita: Udine, scheda: Parcheggio Magrini}, {localita: Udine, scheda: Park Piazza 1° Maggio}]}
+    - {utente: "e un'osteria per pranzo?", riscritta: "osteria dove mangiare @Udine", esito: risultati, risposta: "Al Vecchio Stallo", attesi: [{localita: Udine, scheda: Osteria Al Vecchio Stallo}]}
+    - {utente: "se torno a settembre c'è qualche festa?", riscritta: "feste a settembre @Udine", esito: risultati, risposta: "Friuli DOC", attesi: [{localita: Udine, contiene: "Friuli DOC"}]}
+
+- id: d2
+  titolo: "Famiglia in montagna a Forni di Sopra"
+  turni:
+    - {utente: "passeggiate facili per bambini a Forni di Sopra", esito: risultati, risposta: "Sentiero dei Bambini, Giro dei laghetti", attesi: [{localita: Forni di Sopra, scheda: Sentiero dei Bambini}, {localita: Forni di Sopra, scheda: Giro dei laghetti e pineta}]}
+    - {utente: "e un rifugio facile da raggiungere?", riscritta: "rifugio con percorso facile @Forni di Sopra", esito: risultati, risposta: "Giaf o Baita Som Picol, circa 1 ora", attesi: [{localita: Forni di Sopra, scheda: Escursione al Rifugio Giaf}, {localita: Forni di Sopra, scheda: Escursione al Rifugio Baita Som Picol}]}
+    - {utente: "dove compriamo del formaggio di malga?", riscritta: "comprare formaggio di malga @Forni di Sopra", esito: risultati, risposta: "La Còpera, Malga alta Carnia", attesi: [{localita: Forni di Sopra, sezione: Acquisti, contiene: "malg"}]}
+    - {utente: "ci si arriva in treno?", riscritta: "come arrivare in treno @Forni di Sopra", esito: risultati, risposta: "no: dal Veneto treno fino a Calalzo, poi altri mezzi", attesi: [{localita: Forni di Sopra, contiene: "Calalzo"}]}
+
+- id: d3
+  titolo: "Corta: Muggia"
+  turni:
+    - {utente: "Di che secolo è il carnevale di Muggia?", esito: risultati, risposta: "si fa risalire al XV secolo", attesi: [{localita: Muggia, scheda: Carnevale muggesano}]}
+    - {utente: "ci posso andare in barca da Trieste?", riscritta: "come arrivare in nave da Trieste @Muggia", esito: risultati, risposta: "sì, battelli di linea", attesi: [{localita: Muggia, contiene: "battelli"}]}
+    - {utente: "il castello si visita?", riscritta: "il castello si può visitare? @Muggia", esito: risultati, risposta: "è privato, apre solo in particolari occasioni", attesi: [{localita: Muggia, scheda: Castello}]}
+
+- id: d4
+  titolo: "Senza risposta, poi l'utente si corregge"
+  turni:
+    - {utente: "museo egizio @Udine", esito: nessun_risultato, risposta: "non c'è nel corpus", attesi: []}
+    - {utente: "allora uno sulle tradizioni friulane", riscritta: "museo sulle tradizioni popolari friulane @Udine", esito: risultati, risposta: "Museo etnografico del Friuli", attesi: [{localita: Udine, scheda: Museo etnografico del Friuli}]}
+    - {utente: "no scusa, sono a Tolmezzo", riscritta: "museo sulle tradizioni popolari @Tolmezo", esito: risultati, risposta: "Museo carnico Gortani, Palazzo Campeis", attesi: [{localita: Tolmezzo, scheda: Palazzo Campeis}]}
+    - {utente: "e una pinacoteca a Gorizia?", riscritta: "pinacoteca @Gorizia", esito: risultati, risposta: "Palazzo Attems-Petzenstein", attesi: [{localita: Gorizia, scheda: Palazzo Attems-Petzenstein}]}
+
+- id: d5
+  titolo: "Si cambia posto e poi si torna al primo"
+  turni:
+    - {utente: "tempio del dio Mitra in una grotta", esito: risultati, risposta: "Mitreo, Duino", attesi: [{localita: Duino, scheda: Mitreo}]}
+    - {utente: "in zona ci sono anche dinosauri?", riscritta: "dinosauro vicino a Duino", esito: risultati, risposta: "Villaggio del Pescatore, dinosauro Antonio", attesi: [{localita: Trieste, contiene: "Villaggio del Pescatore"}, {localita: Trieste, contiene: "Antonio”: In alcuni periodi"}]}
+    - {utente: "Il giorno dopo andiamo a Monfalcone, c'è un museo sulle navi?", riscritta: "museo sulle navi @Monfalcone", esito: risultati, risposta: "Museo della Cantieristica", attesi: [{localita: Monfalcone, scheda: Museo della Cantieristica}]}
+    - {utente: "qualche festival a giugno?", riscritta: "festival a giugno @Monfalcone", esito: risultati, risposta: "Absolute Poetry, festival di poesia", attesi: [{localita: Monfalcone, scheda: Absolute Poetry}]}
+    - {utente: "Tornando al primo posto, c'è un castello?", riscritta: "castello @Duino", esito: risultati, risposta: "Castello di Duino", attesi: [{localita: Duino, scheda: Castello}]}

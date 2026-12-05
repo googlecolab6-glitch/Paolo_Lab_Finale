@@ -1,6 +1,6 @@
 # CLAUDE.md — Progetto finale: assistente di viaggio FVG
 
-> Bozza (aggiornata 2026-12-01, Task 7 in corso), da aggiornare quando si definiscono struttura del repo, linguaggio e comandi.
+> Bozza (aggiornata 2026-12-05: Task 7 chiuso e pushato; prove a mano 3–5 fatte e corrette, schede 5 e 6 15/15 e 5/5, scelte di §6a-quinquies approvate, commit "task 7 tris: prove a mano e correzioni" non pushato; prossimo Task 8: handoff §6a-octies), da aggiornare quando si definiscono struttura del repo, linguaggio e comandi.
 
 ## Il progetto
 
@@ -27,13 +27,28 @@ compose) vanno toccate solo se l'utente lo chiede.
   q54–q68 sono "senza risposta nel corpus", verificate con `esplorazione/verifica_negative.py` sulle candidate in
   `valutazione/candidate_negative.yaml`. Il primo giro salva i chunk in `data/interim/chunk_base.pkl`. Nei YAML le
   regex vanno tra apici singoli: tra virgolette doppie `\b` diventa un carattere di controllo.
+- `esplorazione/prova_a_mano.py` — prova di `cerca_luoghi` con l'indice in memoria (interattiva, `--bozza`, `--conversazioni`); guida
+  in `valutazione/prova_a_mano.md`, dati in `valutazione/domande_bozza_2.yaml` (50 domande approvate, separate dal set
+  ufficiale perché più facili) e `valutazione/conversazioni.yaml` (bozza, 7 conversazioni).
 - `valutazione/misure_pipeline.py` — misure di qualità dei passaggi della pipeline (Task 1–6) sul dump vero; report in
   `valutazione/risultati/misure_pipeline.md`; campioni etichettati e approvati dall'utente in `valutazione/campioni/`
   (varianti dei nomi, al_coperto, eventi). Rilanciarlo dopo ogni modifica alla pipeline (prima/dopo).
 - `docs/superpowers/specs/2026-11-28-modulo-rag-design.md` — spec approvata del modulo RAG (autorità di riferimento).
 - `docs/superpowers/plans/2026-11-28-modulo-rag.md` — piano di implementazione in 13 task (esecuzione con subagenti).
 - `rag/` — pacchetto Python `rag_fvg` (in costruzione secondo il piano): finora `dump`, `wikitext`, `geo`, `corpus`,
-  `arricchimento`, `chunking`, `dedup` (Task 1–6), `embedding` (Task 7, in revisione).
+  `arricchimento`, `chunking`, `dedup` (Task 1–6), `embedding` (Task 7: bge-m3 denso + sparso, reranker con calcolo veloce, cache dei vettori),
+  `domanda` (refusi, località, mesi e sezione ricavati dal testo) e `ricerca` (`Motore.cerca_luoghi`, indice in memoria).
+- `valutazione/prova_a_mano_2.md` — scheda della seconda prova a mano (60 domande, 5 conversazioni), da `domande_bozza_3.yaml` e
+  `conversazioni_3.yaml`, ancora da approvare; esito automatico con `prova_a_mano.py --bozza3`.
+- `valutazione/prova_a_mano_3.md` — terza prova a mano (40 domande, 4 conversazioni, quasi tutte senza "@"), da `domande_bozza_4.yaml` e
+  `conversazioni_4.yaml`, da approvare; esito automatico con `prova_a_mano.py --bozza4`.
+- `valutazione/cache_corpus.py` — `corpus_e_chunk()`: corpus e chunk salvati in `data/interim/cache_corpus/`, ricostruiti solo se
+  cambiano dump, codice di `rag_fvg`, `rag/dati/` o parametri. Usarlo negli script di prova e misura invece di rileggere il dump.
+- `esplorazione/confronta_corpus.py` — `salva FILE` / `confronta FILE`: verifica che un'ottimizzazione non cambi corpus e chunk.
+- `rag/dati/luoghi_esterni.txt.gz` — luoghi senza pagina nel corpus ("Bibione"); si rigenera con `esplorazione/crea_luoghi.py`, che aggiunge
+  la lista a mano `rag/dati/luoghi_confine.txt` (Bovec/Plezzo, Villach…). Prove veloci: `valutazione/scheda_N.yaml` con guida `prova_a_mano_N.md`.
+- `valutazione/misure_ricerca.py` — confronto delle configurazioni della ricerca; rilanciarlo dopo ogni modifica a `domanda.py` o
+  `ricerca.py`. `rag/dati/parole_it.txt.gz` (vocabolario dei refusi) si rigenera con `esplorazione/crea_parole.py`.
 - `C:\Users\EliaMezzasalma\modelli_hf` — modelli bge-m3 e bge-reranker-v2-m3 (~4,3 GB), cartella condivisa fuori dal
   progetto (riuso in altri progetti): impostare `RAG_CARTELLA_MODELLI` su questo percorso per test lenti e misure.
 - `data/rag/` — cache dei vettori dei chunk per modello (ignorata da Git).
@@ -55,16 +70,24 @@ compose) vanno toccate solo se l'utente lo chiede.
   il lavoro va sul ramo `feature_rag`; il `main` del gruppo ha una storia sua, non toccarlo); `origin` = repo privata
   temporanea `eliafilippomezzasalma/rag_agente_gruppo_6` (copia).
 - **Git:** commit e push **solo su conferma esplicita** dell'utente, anche a task finito. Proponi il messaggio
-  (stile "task N: …"), poi aspetta.
+  (stile "task N: …"), poi aspetta. `CLAUDE.md` rientra in **ogni** commit quando è modificato e non va mai messo nel
+  `.gitignore` (richiesta dell'utente 2026-12-01).
 - **Scelte nel README:** ogni scelta tecnica approvata va aggiunta subito al `README.md`, sezione "Scelte
   tecniche e motivazioni": problema, tecnica, perché, alternative scartate, risultato misurato, limiti.
 - **Comando "aggiorna":** quando l'utente scrive "aggiorna", aggiornare insieme la memoria di Claude, `CLAUDE.md`,
   `handoff.md`, `README.md` e `cosa_mi_serve(agente_e_tool).md` con stato e decisioni correnti (senza committare).
 - **Prima di ogni task del piano:** definire con l'utente le specifiche del task (nuova sezione della spec) e fargli
-  le domande aperte; implementare solo dopo il suo ok (Task 7 in corso, vedi handoff §6a-ter; spec nella §12, ogni
+  le domande aperte; implementare solo dopo il suo ok (prossimo: Task 8, brainstorming in corso, decisioni in handoff §6a-ter; spec del Task 8 sarà la §13, ogni
   task nuovo = nuova sezione della spec).
 - **Ritmo:** un task del piano alla volta; finito un task (revisione compresa) ti fermi e riferisci.
-- **Promemoria** (vedi handoff §6a-ter e §6b): far scegliere all'utente il top-k; più avanti applicare anche la strada a
+- **Errori della prova a mano:** corretti il 2026-12-04/05 (handoff §6a-quinquies, scelte approvate il 2026-12-05, §6a-sexies–octies); restano all'agente
+  il contesto fra i turni e le fonti in contraddizione.
+- **Domande scritte male:** requisito dell'utente; ogni modifica alla ricerca va misurata anche sul gruppo "refusi".
+- **Top-k (deciso 2026-12-05):** k = 5 nel tool, la coda taglia i risultati deboli; R@1 (giusta al primo posto) si misura sempre in
+  `misure_ricerca.py`; il primo posto si migliora al Task 8 (ColBERT) e con la griglia, non ritoccando a mano i singoli casi.
+- **Prove a mano dell'utente:** brevi e veloci (modalità `--scheda`: una riga per domanda con la posizione del risultato atteso), più
+  5–10 domande libere sue.
+- **Promemoria** (vedi handoff §6a-ter e §6b): top-k scelto (5, vedi sopra); più avanti applicare anche la strada a
   del reranker (su tutte le combinazioni); ColBERT da misurare al Task 8 (deciso); dopo il RAG streaming della risposta
   e strumenti chiamati visibili nell'interfaccia.
 - **Reranker:** spento di default nel sistema (troppo lento su CPU), attivabile; nella griglia strada b.
@@ -108,7 +131,7 @@ Test del pacchetto RAG (da `rag/`, con il venv del progetto):
 
 ```bash
 PYTHONIOENCODING=utf-8 ../.venv/Scripts/python -m pytest -m "not lento"   # veloci, nessun modello né dump
-PYTHONIOENCODING=utf-8 ../.venv/Scripts/python -m pytest -m lento          # dump e modelli veri, ~8 min
+PYTHONIOENCODING=utf-8 ../.venv/Scripts/python -m pytest -m lento          # dump e modelli veri, ~6,5 min
 ```
 
 Per i test lenti con i modelli: `RAG_CARTELLA_MODELLI=C:\Users\EliaMezzasalma\modelli_hf`.
@@ -117,6 +140,13 @@ Misure degli embedding (dalla cartella del progetto; la prima volta ~15 min di c
 
 ```bash
 PYTHONIOENCODING=utf-8 RAG_CARTELLA_MODELLI="C:\Users\EliaMezzasalma\modelli_hf" .venv/Scripts/python valutazione/misure_embedding.py --riusa-cache
+```
+
+Prova a mano della ricerca (caricamento ~15 s grazie a `valutazione/cache_corpus.py`; si esce con `esci` o Ctrl+C):
+
+```bash
+.venv/Scripts/python esplorazione/prova_a_mano.py                  # oppure --bozza, --conversazioni
+.venv/Scripts/python esplorazione/prova_a_mano.py --scheda 5       # prova veloce: una riga per domanda (valutazione/scheda_5.yaml)
 ```
 
 Verifica delle regole di arricchimento sui dati veri: `python -I esplorazione/verifica_arricchimento.py` (~4 min).

@@ -6,31 +6,31 @@
   "redirect": 2512,
   "articoli_vuoti": 0,
   "titoli_duplicati": 0,
-  "secondi_lettura": 23.3
+  "secondi_lettura": 9.0
  },
  "chunking": {
   "150/0.15": {
    "token": 150,
    "overlap": 0.15,
    "statistiche": {
-    "totali": 3513,
-    "schede": 2110,
-    "testo": 1403,
+    "totali": 3519,
+    "schede": 2099,
+    "testo": 1420,
     "parole_testo": {
      "min": 1,
-     "mediana": 28,
+     "mediana": 33.0,
      "p95": 142,
      "max": 150,
-     "n": 1403
+     "n": 1420
     },
     "parole_schede": {
      "min": 1,
-     "mediana": 9.0,
-     "p95": 128,
+     "mediana": 9,
+     "p95": 129,
      "max": 864,
-     "n": 2110
+     "n": 2099
     },
-    "testo_sotto_20_parole": 538
+    "testo_sotto_20_parole": 496
    },
    "attesi": {
     "esiti": {
@@ -43,24 +43,24 @@
    "token": 250,
    "overlap": 0.15,
    "statistiche": {
-    "totali": 3367,
-    "schede": 2110,
-    "testo": 1257,
+    "totali": 3351,
+    "schede": 2099,
+    "testo": 1252,
     "parole_testo": {
      "min": 1,
-     "mediana": 23,
-     "p95": 212,
+     "mediana": 26.0,
+     "p95": 221,
      "max": 250,
-     "n": 1257
+     "n": 1252
     },
     "parole_schede": {
      "min": 1,
-     "mediana": 9.0,
-     "p95": 128,
+     "mediana": 9,
+     "p95": 129,
      "max": 864,
-     "n": 2110
+     "n": 2099
     },
-    "testo_sotto_20_parole": 538
+    "testo_sotto_20_parole": 496
    },
    "attesi": {
     "esiti": {
@@ -73,24 +73,24 @@
    "token": 250,
    "overlap": 0.0,
    "statistiche": {
-    "totali": 3360,
-    "schede": 2110,
-    "testo": 1250,
+    "totali": 3343,
+    "schede": 2099,
+    "testo": 1244,
     "parole_testo": {
      "min": 1,
-     "mediana": 23.0,
-     "p95": 202,
+     "mediana": 26.0,
+     "p95": 211,
      "max": 250,
-     "n": 1250
+     "n": 1244
     },
     "parole_schede": {
      "min": 1,
-     "mediana": 9.0,
-     "p95": 128,
+     "mediana": 9,
+     "p95": 129,
      "max": 864,
-     "n": 2110
+     "n": 2099
     },
-    "testo_sotto_20_parole": 539
+    "testo_sotto_20_parole": 497
    },
    "attesi": {
     "esiti": {
@@ -103,24 +103,24 @@
    "token": 350,
    "overlap": 0.15,
    "statistiche": {
-    "totali": 3317,
-    "schede": 2110,
-    "testo": 1207,
+    "totali": 3295,
+    "schede": 2099,
+    "testo": 1196,
     "parole_testo": {
      "min": 1,
-     "mediana": 22,
-     "p95": 261,
+     "mediana": 24.0,
+     "p95": 278,
      "max": 350,
-     "n": 1207
+     "n": 1196
     },
     "parole_schede": {
      "min": 1,
-     "mediana": 9.0,
-     "p95": 128,
+     "mediana": 9,
+     "p95": 129,
      "max": 864,
-     "n": 2110
+     "n": 2099
     },
-    "testo_sotto_20_parole": 538
+    "testo_sotto_20_parole": 496
    },
    "attesi": {
     "esiti": {
@@ -133,24 +133,24 @@
    "token": 700,
    "overlap": 0.15,
    "statistiche": {
-    "totali": 3285,
-    "schede": 2110,
-    "testo": 1175,
+    "totali": 3257,
+    "schede": 2099,
+    "testo": 1158,
     "parole_testo": {
      "min": 1,
-     "mediana": 21,
-     "p95": 244,
+     "mediana": 23.0,
+     "p95": 261,
      "max": 685,
-     "n": 1175
+     "n": 1158
     },
     "parole_schede": {
      "min": 1,
-     "mediana": 9.0,
-     "p95": 128,
+     "mediana": 9,
+     "p95": 129,
      "max": 864,
-     "n": 2110
+     "n": 2099
     },
-    "testo_sotto_20_parole": 538
+    "testo_sotto_20_parole": 496
    },
    "attesi": {
     "esiti": {
@@ -163,24 +163,24 @@
    "token": 1000,
    "overlap": 0.15,
    "statistiche": {
-    "totali": 3281,
-    "schede": 2110,
-    "testo": 1171,
+    "totali": 3252,
+    "schede": 2099,
+    "testo": 1153,
     "parole_testo": {
      "min": 1,
-     "mediana": 21,
-     "p95": 232,
+     "mediana": 23,
+     "p95": 256,
      "max": 962,
-     "n": 1171
+     "n": 1153
     },
     "parole_schede": {
      "min": 1,
-     "mediana": 9.0,
-     "p95": 128,
+     "mediana": 9,
+     "p95": 129,
      "max": 864,
-     "n": 2110
+     "n": 2099
     },
-    "testo_sotto_20_parole": 538
+    "testo_sotto_20_parole": 496
    },
    "attesi": {
     "esiti": {
@@ -191,22 +191,11 @@
   }
  },
  "schede": {
-  "schede_nel_grezzo": 2342,
-  "schede_estratte": 2340,
-  "pagine_con_differenze": [
-   {
-    "pagina": "Tramonti di Sopra",
-    "nel_grezzo": 14,
-    "estratte": 13
-   },
-   {
-    "pagina": "Lignano Pineta",
-    "nel_grezzo": 24,
-    "estratte": 23
-   }
-  ],
-  "lat_scritte": 1993,
-  "lat_lette": 1987,
+  "schede_nel_grezzo": 2330,
+  "schede_estratte": 2330,
+  "pagine_con_differenze": [],
+  "lat_scritte": 1980,
+  "lat_lette": 1974,
   "lat_non_lette_esempi": [
    {
     "pagina": "Val Rosandra",
@@ -234,7 +223,7 @@
    }
   ],
   "chunk_con_residui": {
-   "template {{ }}": 3,
+   "template {{ }}": 0,
    "link [[ ]]": 0,
    "tag html": 0,
    "grassetto/corsivo ''": 0,
@@ -243,20 +232,7 @@
    "entita' &...;": 0
   },
   "esempi_residui": {
-   "template {{ }}": [
-    {
-     "id": "Tramonti_di_Sopra#Cosa_vedere#2",
-     "estratto": "Tramonti di Sopra › Cosa vedere * {{see | nome=Lago di Cà Selva | alt= | sito= | email"
-    },
-    {
-     "id": "Tramonti_di_Sopra#Cosa_vedere#6",
-     "estratto": " strada che porta al più discosto lago di Cà Zul. }}"
-    },
-    {
-     "id": "Lignano_Pineta#Cosa_fare#5",
-     "estratto": "Lignano Pineta › Cosa fare * {{do | nome=Centro Benessere Fra i Pini | alt= | sit"
-    }
-   ],
+   "template {{ }}": [],
    "link [[ ]]": [],
    "tag html": [],
    "grassetto/corsivo ''": [],
@@ -264,10 +240,10 @@
    "tabella {| |}": [],
    "entita' &...;": []
   },
-  "chunk_totali": 3367
+  "chunk_totali": 3351
  },
  "localita": {
-  "localita_corpus": 135,
+  "localita_corpus": 134,
   "localita_nel_set": 34,
   "mancanti": [],
   "filtri_del_set": [
@@ -477,6 +453,126 @@
     "risolto": "Sauris",
     "via": "esatto",
     "esito_domanda": "risultati",
+    "ok": true
+   },
+   {
+    "id": "q54",
+    "valore": "Arta Terme",
+    "risolto": "Arta Terme",
+    "via": "esatto",
+    "esito_domanda": "nessun_risultato",
+    "ok": true
+   },
+   {
+    "id": "q55",
+    "valore": "Cervignano del Friuli",
+    "risolto": "Cervignano del Friuli",
+    "via": "esatto",
+    "esito_domanda": "nessun_risultato",
+    "ok": true
+   },
+   {
+    "id": "q56",
+    "valore": "Malborghetto-Valbruna",
+    "risolto": "Malborghetto-Valbruna",
+    "via": "esatto",
+    "esito_domanda": "nessun_risultato",
+    "ok": true
+   },
+   {
+    "id": "q57",
+    "valore": "Venzone",
+    "risolto": "Venzone",
+    "via": "esatto",
+    "esito_domanda": "nessun_risultato",
+    "ok": true
+   },
+   {
+    "id": "q58",
+    "valore": "Sauris",
+    "risolto": "Sauris",
+    "via": "esatto",
+    "esito_domanda": "nessun_risultato",
+    "ok": true
+   },
+   {
+    "id": "q59",
+    "valore": "Cividale del Friuli",
+    "risolto": "Cividale del Friuli",
+    "via": "esatto",
+    "esito_domanda": "nessun_risultato",
+    "ok": true
+   },
+   {
+    "id": "q60",
+    "valore": "Tolmezzo",
+    "risolto": "Tolmezzo",
+    "via": "esatto",
+    "esito_domanda": "nessun_risultato",
+    "ok": true
+   },
+   {
+    "id": "q61",
+    "valore": "San Daniele del Friuli",
+    "risolto": "San Daniele del Friuli",
+    "via": "esatto",
+    "esito_domanda": "nessun_risultato",
+    "ok": true
+   },
+   {
+    "id": "q62",
+    "valore": "Aquileia",
+    "risolto": "Aquileia",
+    "via": "esatto",
+    "esito_domanda": "nessun_risultato",
+    "ok": true
+   },
+   {
+    "id": "q63",
+    "valore": "Sappada",
+    "risolto": "Sappada",
+    "via": "esatto",
+    "esito_domanda": "nessun_risultato",
+    "ok": true
+   },
+   {
+    "id": "q64",
+    "valore": "Gorizia",
+    "risolto": "Gorizia",
+    "via": "esatto",
+    "esito_domanda": "nessun_risultato",
+    "ok": true
+   },
+   {
+    "id": "q65",
+    "valore": "Grado (Italia)",
+    "risolto": "Grado (Italia)",
+    "via": "esatto",
+    "esito_domanda": "nessun_risultato",
+    "ok": true
+   },
+   {
+    "id": "q66",
+    "valore": "Tolmezzo",
+    "risolto": "Tolmezzo",
+    "via": "esatto",
+    "esito_domanda": "nessun_risultato",
+    "ok": true
+   },
+   {
+    "id": "q67",
+    "valore": "Udine",
+    "risolto": "Udine",
+    "via": "esatto",
+    "esito_domanda": "nessun_risultato",
+    "ok": true
+   },
+   {
+    "id": "q68",
+    "valore": "Lignano Pineta",
+    "risolto": "Lignano Pineta",
+    "via": "esatto",
+    "esito_domanda": "nessun_risultato",
     "ok": true
    }
   ],
@@ -836,8 +932,8 @@
   }
  },
  "dedup": {
-  "schede_prima": 2340,
-  "schede_dopo": 2110,
+  "schede_prima": 2330,
+  "schede_dopo": 2099,
   "doppioni_esatti_rimasti": [],
   "quasi_doppioni_nome_simile": [
    {
@@ -872,14 +968,14 @@
    }
   ],
   "stesso_nome_100_500_m": [],
-  "corpi_identici": 158,
+  "corpi_identici": 123,
   "esempi_corpi_identici": [
-   "Farmacia",
    "* Pievi della Carnia — Dieci antiche pievi che furono un tempo, oltre che centri di culto, sedi di potere civile.",
-   "* , a Ronchi dei Legionari * (Catullo)",
+   "* Aeroporto Friuli-Venezia Giulia, a Ronchi dei Legionari * Aeroporto di Venezia-Marco Polo * Aeroporto di Verona (Catul",
    "* Stazione ferroviaria a Carnia sulla linea Pontebbana Udine-Tarvisio.",
-   "* L'azienda SAF gestisce corse extraurbane indirizzate a Tolmezzo e a Udine."
+   "* L'azienda SAF gestisce corse extraurbane indirizzate a Tolmezzo e a Udine.",
+   "* Casello autostradale Carnia-Tolmezzo sull'autostrada A23"
   ]
  },
- "secondi_totali": 312.1
+ "secondi_totali": 124.8
 }

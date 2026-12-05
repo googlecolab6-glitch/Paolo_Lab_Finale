@@ -1,0 +1,28 @@
+# BOZZA 4 (2026-12-04), da approvare. "riscritta" = come la passerebbe l'agente: qui il luogo è nel testo, senza "@".
+- id: e1
+  titolo: "Un giorno ad Aquileia"
+  turni:
+    - {utente: "dove vedo dei mosaici ad Aquileia?", esito: risultati, risposta: "basilica, fondo CAL, musei", attesi: [{localita: Aquileia, contiene: "mosaic"}]}
+    - {utente: "c'è anche un cimitero romano?", riscritta: "cimitero romano ad Aquileia", esito: risultati, risposta: "Sepolcreto", attesi: [{localita: Aquileia, scheda: Sepolcreto}]}
+    - {utente: "e per mangiare pesce?", riscritta: "ristorante di pesce ad Aquileia", esito: risultati, risposta: "Ristorante Corallo", attesi: [{localita: Aquileia, scheda: Ristorante Corallo}]}
+
+- id: e2
+  titolo: "Borgo medievale: Valvasone"
+  turni:
+    - {utente: "come arrivo a Valvasone in treno?", esito: risultati, risposta: "stazione di Casarsa, poi autobus", attesi: [{localita: Valvasone, sezione: Come arrivare, contiene: "Casarsa"}]}
+    - {utente: "il castello com'è?", riscritta: "castello di Valvasone", esito: risultati, risposta: "Castello del Lupo e piazza", attesi: [{localita: Valvasone, scheda: Castello del Lupo e piazza}]}
+    - {utente: "a settembre fanno qualcosa di medievale?", riscritta: "festa medievale a settembre a Valvasone", esito: risultati, risposta: "Rievocazione storica, seconda settimana di settembre", attesi: [{localita: Valvasone, scheda: Rievocazione storica}, {localita: Valvasone, sezione: Eventi e feste, contiene: "Medioevo a Valvasone"}]}
+
+- id: e3
+  titolo: "Prima un posto fuori dalla guida, poi uno dentro"
+  turni:
+    - {utente: "cosa c'è da vedere a Caorle?", esito: localita_non_coperta, risposta: "Caorle non è coperta", attesi: []}
+    - {utente: "allora a Bordano", riscritta: "cosa vedere a Bordano", esito: risultati, risposta: "Casa delle Farfalle", attesi: [{localita: Bordano, scheda: Casa delle Farfalle}]}
+    - {utente: "e a Lubiana?", riscritta: "cosa vedere a Lubiana", esito: localita_non_coperta, risposta: "Lubiana non è coperta", attesi: []}
+
+- id: e4
+  titolo: "Gorizia, con errori di battitura"
+  turni:
+    - {utente: "pinacotteca a gorizia", esito: risultati, risposta: "Palazzo Attems-Petzenstein", attesi: [{localita: Gorizia, scheda: Palazzo Attems-Petzenstein}]}
+    - {utente: "dove magno tanto?", riscritta: "trattoria con porzioni giganti a Gorizia", esito: risultati, risposta: "Trattoria da Gianni", attesi: [{localita: Gorizia, scheda: Trattoria da Gianni}]}
+    - {utente: "parchegio gratis?", riscritta: "parcheggio gratis a Gorizia", esito: risultati, risposta: "via Manzoni", attesi: [{localita: Gorizia, sezione: Come arrivare, contiene: "gratuit"}]}

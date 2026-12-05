@@ -130,7 +130,14 @@ def test_overlap_limitato_con_paragrafo_di_una_frase(corpus_piccolo):
     una_frase = " ".join(f"w{i}" for i in range(199)) + "."  # 200 parole, una sola frase
     blocco = Blocco("Da sapere", None, una_frase + "\n\n" + _frasi_da_20("b", 5), [])
     a, b = chunk_pagina("Cividale del Friuli", [blocco], corpus_piccolo, parole, PAR)
-    assert 0.15 * 250 <= _ripetuto_tra(a, b) <= 0.15 * 250 * 2
+    assert _ripetuto_tra(a, b) == 0 and _corpo(b).startswith("b0_0")  # ripeterla a meta' farebbe iniziare B a meta' frase
+
+
+def test_overlap_solo_frasi_intere(corpus_piccolo):
+    lunga, corta = " ".join(f"w{i}" for i in range(100)) + ".", "Una frase breve."
+    blocco = Blocco("Da sapere", None, f"{_frasi_da_20('a', 5)} {lunga} {corta}\n\n{_frasi_da_20('b', 5)}", [])
+    b = chunk_pagina("Cividale del Friuli", [blocco], corpus_piccolo, parole, PAR)[1]
+    assert _corpo(b).startswith("Una frase breve.")  # la frase lunga non entra nella sovrapposizione: non se ne riprende un pezzo
 
 
 def test_frase_gigante_spezzata_per_parole(corpus_piccolo):

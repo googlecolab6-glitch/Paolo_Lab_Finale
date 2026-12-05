@@ -136,3 +136,107 @@ def test_tipo_quickbar():
     assert tipo_quickbar("{{pagebanner|x.jpg}}\n{{QuickbarRegion | Stato = Italia }}") == "quickbarregion"
     assert tipo_quickbar("{{QuickbarCity}}") == "quickbarcity"
     assert tipo_quickbar("niente") is None
+
+
+def test_pulisci_tiene_il_nome_dei_marker():
+    """`{{marker}}` sta dentro le frasi: senza il nome resta "* , a 120 km" (visto nella prova a mano del 2026-12-02)."""
+    t = "* {{marker|tipo=go |nome=[[Aeroporto di Venezia-Marco Polo]] |lat=45.5 |long=12.3}}, a 120 km"
+    assert pulisci(t) == "* Aeroporto di Venezia-Marco Polo, a 120 km"
+    assert pulisci("{{Marker|nome=[[Stazione di Gorizia Centrale|Gorizia Centrale]]}}, sulla linea") == "Gorizia Centrale, sulla linea"
+    assert pulisci("a {{marker|tipo=go|lat=45.5|long=12.3}} b") == "a b"
+
+
+def test_pulisci_tiene_sigle_iata_e_strade():
+    assert pulisci("Ronchi dei Legionari ({{IATA|TRS}}) a 30 km") == "Ronchi dei Legionari (TRS) a 30 km"
+    assert pulisci("autostrada {{strada|IT|A|4}} Torino-Trieste") == "autostrada A4 Torino-Trieste"
+
+
+def test_marker_resta_nel_testo_della_sezione():
+    b = analizza_pagina("== Come arrivare ==\n* {{marker|tipo=go|nome=[[Stazione di Gorizia]]|lat=45.9|long=13.6}}, sulla Udine-Trieste.")
+    assert b[0].testo == "* Stazione di Gorizia, sulla Udine-Trieste." and b[0].schede == []
+
+
+def test_elenchi_di_luoghi_tenuti_con_la_descrizione():
+    t = (
+        "== Territori e mete turistiche ==\n=== Centri urbani ===\n{{Citylist\n"
+        "| 1={{Città| nome=[[Tolmezzo]] | alt= | lat=46.4 | long=13.0 | descrizione=Capoluogo della [[Carnia]].}}\n"
+        "| 2={{Città| nome=[[Sauris]] | alt=''Zahre'' | descrizione=Noto per il prosciutto.}}\n"
+        "| 3={{Città| nome=[[Ovaro]] | alt= | descrizione=}}\n}}\n"
+    )
+    b = analizza_pagina(t)
+    assert b[0].testo == "* Tolmezzo — Capoluogo della Carnia.\n\n* Sauris (Zahre) — Noto per il prosciutto."
+    d = "{{Destinationlist\n| 1={{Destinazione| nome=[[Zoncolan]] | descrizione=Salita del Giro.}}\n}}"
+    assert pulisci(d) == "* Zoncolan — Salita del Giro."
+
+
+def test_regionlist_tiene_nome_e_descrizione():
+    t = "{{Regionlist\n| regionmap = x.png\n| region1name = [[Carnia]]\n| region1color = #fff\n" \
+        "| region1description = Zona alpina.\n| region2name=[[Collio]]\n| region2description=\n}}"
+    assert pulisci(t) == "* Carnia — Zona alpina."
+
+
+def test_nota_tiene_titolo_e_contenuto():
+    t = "Prima.\n{{Nota|titolo=Capo in B|allineamento=destra|contenuto=Un '''macchiato''' in bicchiere.}}\nDopo."
+    assert pulisci(t) == "Prima.\n\nCapo in B: Un macchiato in bicchiere.\n\nDopo."
+
+
+def test_sentiero_tiene_dati_e_tappe_nell_ordine():
+    t = (
+        "{{Sentiero\n|numero=613\n|titolo=Sentiero del Pellegrino\n|lunghezza=11\n|dislivello=1000\n"
+        "|difficolta=Escursionistico\n|tempo=3 ore\n"
+        "|2={{Tappa sentiero|partenzatappa=Malga Lussari|arrivotappa=[[Monte Lussari]]|dislivellotappa=220 m|tempotappa=|descrizionetappa=}}\n"
+        "|1={{Tappa sentiero|partenzatappa=[[Camporosso]]|arrivotappa=Malga Lussari|dislivellotappa=700|tempotappa=2 h|descrizionetappa=Su mulattiera.}}\n}}"
+    )
+    assert pulisci(t) == (
+        "Sentiero del Pellegrino (n. 613). Lunghezza: 11 km. Dislivello: 1000 m. Difficoltà: Escursionistico. Tempo: 3 ore.\n"
+        "* Tappa 1: Camporosso – Malga Lussari. Dislivello: 700 m. Tempo: 2 h. Su mulattiera.\n"
+        "* Tappa 2: Malga Lussari – Monte Lussari. Dislivello: 220 m."
+    )
+
+
+def test_template_di_servizio_restano_fuori():
+    assert pulisci("a {{Avviso|tipo=contenuto|testo=Articolo privo di immagini}} b {{MappaDinamica|Lat=1}}") == "a b"
+
+
+def test_etichetta_sopra_le_schede_diventa_sottosezione():
+    """Nella prova a mano 34 passaggi erano solo "Farmacia"/"Farmacie"."""
+    t = "== Sicurezza ==\n{{Simbolo|farmacia|dimensione=30px}} '''Farmacie'''\n* {{listing|nome=Al Ponte|indirizzo=Via Roma}}\n"
+    b, = analizza_pagina(t)
+    assert (b.testo, b.sottosezione, [s.nome for s in b.schede]) == ("", "Farmacie", ["Al Ponte"])
+    b, = analizza_pagina("== Dove dormire ==\n=== Prezzi medi ===\n'''Agriturismi'''\n* {{sleep|nome=X}}\n")
+    assert (b.testo, b.sottosezione) == ("", "Prezzi medi")
+
+
+def test_testo_vero_non_diventa_etichetta():
+    b, = analizza_pagina("== Eventi e feste ==\nCantine aperte in maggio.\n* {{listing|nome=X}}\n")
+    assert (b.testo, b.sottosezione) == ("Cantine aperte in maggio.", None)
+    b, = analizza_pagina("== Acquisti ==\n'''Coltelli'''\n")  # nessuna scheda: e' l'unico contenuto
+    assert b.testo == "Coltelli"
+
+
+def test_blocco_di_sola_punteggiatura_scartato():
+    assert analizza_pagina("== Nei dintorni ==\n* ,\n* ()\n.\n") == []
+
+
+def test_scheda_che_contiene_un_titolo_resta_intera():
+    b = analizza_pagina("== Cosa vedere ==\n* {{see\n| nome=Lago | descrizione=Un bacino.\n==== Accesso ====\n:Si sale da sud.\n}}\n== Cosa fare ==\nNuoto.")
+    assert [(x.sezione, x.sottosezione) for x in b] == [("Cosa vedere", None), ("Cosa fare", None)]
+    assert b[0].schede[0].nome == "Lago" and b[0].testo == ""
+    assert b[0].schede[0].campi["descrizione"] == "Un bacino.\nAccesso\n:Si sale da sud."
+
+
+def test_scheda_chiusa_con_una_graffa_sola():
+    b = analizza_pagina("== Cosa fare ==\n* {{do\n| nome=Terme | indirizzo=Via Giardini 21\n| descrizione=\n}\n{{-}}\n\n== Acquisti ==\nMercato.")
+    assert [x.sezione for x in b] == ["Cosa fare", "Acquisti"]
+    assert b[0].schede[0].nome == "Terme" and b[0].testo == ""
+
+
+def test_nome_seguito_da_un_campo_vuoto():
+    s = analizza_pagina("== Eventi e feste ==\n* {{listing\n| nome=La befana alt= | alt= | orari=in gennaio\n}}")[0].schede[0]
+    assert s.nome == "La befana"
+
+
+def test_scheda_dentro_una_frase_lascia_il_nome():
+    b = analizza_pagina("== Come arrivare ==\n* Il territorio è servito dall'* {{listing\n| nome=ATAP | tel=1\n}} di [[Pordenone]]\n* {{listing\n| nome=Altro\n}} testo dopo")[0]
+    assert "servito dall'ATAP di Pordenone" in b.testo and "Altro" not in b.testo
+    assert [s.nome for s in b.schede] == ["ATAP", "Altro"]

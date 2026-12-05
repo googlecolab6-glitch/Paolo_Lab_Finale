@@ -1,0 +1,70 @@
+# 50 domande APPROVATE dall'utente (2026-12-02), non ancora unite al set ufficiale (domande.yaml).
+# "@Localita'" in fondo alla domanda = cerca solo li', anche con piccoli refusi (@Aquilea): stessa sintassi di
+# esplorazione/prova_a_mano.py. Le altre domande restano senza, per confronto.
+# accettabili: passaggi pertinenti ma non indispensabili, come in domande.yaml.
+# attesi: stesso formato di domande.yaml (localita + sezione + scheda | contiene). esito: risultati | nessun_risultato |
+# localita_non_coperta. filtri: quelli che l'agente dovrebbe passare a cerca_luoghi.
+
+# --- A. Fatti precisi
+- {id: b01, gruppo: A, domanda: "Quanto costa la telecabina del Monte Lussari?", filtri: {}, esito: risultati, attesi: [{localita: Sentiero del Pellegrino (Monte Lussari), scheda: Telecabina Monte Lussari}], risposta: "14 € andata e ritorno"}
+- {id: b02, gruppo: A, domanda: "orari museo archeologico @Aquilea", filtri: {localita: Aquileia}, esito: risultati, attesi: [{localita: Aquileia, scheda: Museo archeologico nazionale}], risposta: "mar-dom 8:30-19:30, 6 €"}
+- {id: b03, gruppo: A, domanda: "La Risiera di San Sabba è a pagamento?", filtri: {localita: Trieste}, esito: risultati, attesi: [{localita: Periferia est di Trieste, scheda: Risiera di San Sabba}], risposta: "ingresso gratuito, 9-19"}
+- {id: b04, gruppo: A, domanda: "Quando è aperta la casa di Primo Carnera?", filtri: {}, esito: risultati, attesi: [{localita: Sequals, scheda: Villa Carnera}], risposta: "maggio-ottobre, domenica 15-19, gratis"}
+- {id: b05, gruppo: A, domanda: "quanto si paga per il ponte tibetano in Valcellina?", filtri: {}, esito: risultati, attesi: [{localita: Percorso Vecchia Strada della Valcellina, scheda: Ponte tibetano}], risposta: "3 € a persona"}
+- {id: b06, gruppo: A, domanda: "Il castello è aperto il martedì a fine marzo? @Duino", filtri: {localita: Duino}, esito: risultati, attesi: [{localita: Duino, scheda: Castello}], risposta: "no, nella seconda metà di marzo è chiuso il martedì"}
+- {id: b07, gruppo: A, domanda: "farmacia in centro aperta il sabato mattina @Udne", filtri: {localita: Udine}, esito: risultati, attesi: [{localita: Udine, scheda: La farmacia Beltrame}], risposta: "Beltrame, sab 9-13"}
+- {id: b08, gruppo: A, domanda: "Museo Revoltella biglietto ridotto", filtri: {localita: Trieste}, esito: risultati, attesi: [{localita: Centro di Trieste, scheda: Museo Revoltella}], risposta: "ridotto 6 €, intero 8 €"}
+
+# --- B. Il nome del posto non c'è: si cerca per significato
+- {id: b09, gruppo: B, domanda: "Dove posso vedere farfalle vive?", filtri: {}, esito: risultati, attesi: [{localita: Bordano, scheda: Casa delle Farfalle}], risposta: "Casa delle Farfalle, Bordano"}
+- {id: b10, gruppo: B, domanda: "c'è un museo dei coltelli?", filtri: {}, esito: risultati, attesi: [{localita: Maniago, scheda: "Museo dell'Arte Fabbrile e delle Coltellerie"}], risposta: "Museo dell'Arte Fabbrile e delle Coltellerie, Maniago"}
+- {id: b11, gruppo: B, domanda: "Si può scendere in una vecchia miniera?", filtri: {}, esito: risultati, attesi: [{localita: Ovaro, scheda: Miniera di Cludinico}], risposta: "miniera di Cludinico, Ovaro"}
+- {id: b12, gruppo: B, domanda: "campo di concentramento nazista da visitare", filtri: {}, esito: risultati, attesi: [{localita: Periferia est di Trieste, scheda: Risiera di San Sabba}], risposta: "Risiera di San Sabba, Trieste"}
+- {id: b13, gruppo: B, domanda: "un faro da visitare sul mare", filtri: {}, esito: risultati, attesi: [{localita: Periferia nord di Trieste, scheda: Faro della Vittoria}], risposta: "Faro della Vittoria, Trieste"}
+- {id: b14, gruppo: B, domanda: "In quale villa friulana fu ospite lo scienziato Pasteur?", filtri: {}, esito: risultati, attesi: [{localita: Villa Vicentina, scheda: Villa Ciardi}], risposta: "Villa Ciardi, Villa Vicentina"}
+- {id: b15, gruppo: B, domanda: "la cascata che si forma solo quando piove tanto", filtri: {}, esito: risultati, attesi: [{localita: Villa Santina, scheda: Cascata Radime}], risposta: "cascata Radime, Villa Santina"}
+- {id: b16, gruppo: B, domanda: "murales dedicati ai campioni del ciclismo", filtri: {}, esito: risultati, attesi: [{localita: Bordano, scheda: Murale mitologico dedicato al Ciclismo Italiano}], risposta: "Bordano"}
+- {id: b17, gruppo: B, domanda: "Dove si studia l'arte del mosaico?", filtri: {}, esito: risultati, attesi: [{localita: Spilimbergo, contiene: "Scuola Mosaicisti"}], risposta: "Scuola Mosaicisti del Friuli, Spilimbergo"}
+
+# --- C. Eventi e mesi
+- {id: b18, gruppo: C, domanda: "Festival del cinema asiatico: in che mese? @Udine", filtri: {localita: Udine}, esito: risultati, attesi: [{localita: Udine, scheda: Far East Film Festival}], risposta: "aprile"}
+- {id: b19, gruppo: C, domanda: "cosa c'è il 16 giugno? @Trieste", filtri: {localita: Trieste, mese: 6}, esito: risultati, attesi: [{localita: Trieste, scheda: Bloomsday}], risposta: "Bloomsday, festa per James Joyce"}
+- {id: b20, gruppo: C, domanda: "festa della zucca", filtri: {}, esito: risultati, attesi: [{localita: Venzone, scheda: Festa della zucca}], risposta: "Venzone, ottobre"}
+- {id: b21, gruppo: C, domanda: "Processione di barche in laguna per la Madonna", filtri: {}, esito: risultati, attesi: [{localita: Grado (Italia), scheda: Perdòn de Barbana}], accettabili: [{localita: Marano Lagunare, scheda: Chiesa della Madonna della Salute}, {localita: Marano Lagunare, scheda: Festa di San Vito}], risposta: "Perdòn de Barbana, Grado, luglio"}
+- {id: b22, gruppo: C, domanda: "c'è qualche festival di libri? @Pordenon", filtri: {localita: Pordenone}, esito: risultati, attesi: [{localita: Pordenone, scheda: "Pordenonelegge.it - Festa del libro con gli autori"}], risposta: "Pordenonelegge, settembre"}
+- {id: b23, gruppo: C, domanda: "sagra della castagna a ottobre", filtri: {mese: 10}, esito: risultati, attesi: [{localita: Polcenigo, scheda: Sagra della Castagna}], risposta: "Polcenigo"}
+- {id: b24, gruppo: C, domanda: "dove vedere tanti presepi nel periodo di Natale", filtri: {mese: 12}, esito: risultati, attesi: [{localita: Poffabro, scheda: Poffabro presepe tra i presepi}], risposta: "Poffabro"}
+- {id: b25, gruppo: C, domanda: "A fine settembre vorrei assaggiare cibi di vari paesi a Gorizia, c'è un evento?", filtri: {localita: Gorizia, mese: 9}, esito: risultati, attesi: [{localita: Gorizia, scheda: Gusti di frontiera}], risposta: "Gusti di frontiera"}
+- {id: b26, gruppo: C, domanda: "carnevale con maschere tradizionali @Sapada", filtri: {localita: Sappada, mese: 2}, esito: risultati, attesi: [{localita: Sappada, scheda: Carnevale di Sappada}], risposta: "Carnevale di Sappada"}
+
+# --- D. Mangiare e bere
+- {id: b27, gruppo: D, domanda: "Cosa sono le osmize?", filtri: {}, esito: risultati, attesi: [{localita: Trieste, sezione: Dove mangiare, contiene: "osmica"}, {localita: Carso triestino, sezione: Dove mangiare, contiene: "osmize"}, {localita: Sgonico, scheda: Osmize}], risposta: "case di contadini del Carso che vendono vino e prodotti propri"}
+- {id: b28, gruppo: D, domanda: "Se a Trieste chiedo un capo in b cosa mi portano?", filtri: {localita: Trieste}, esito: risultati, attesi: [{localita: Trieste, contiene: "capo in b"}], risposta: "un cappuccino triestino in bicchiere di vetro"}
+- {id: b29, gruppo: D, domanda: "dolce friulano ripieno di noci e uvetta", filtri: {}, esito: risultati, attesi: [{localita: "Gradisca d'Isonzo", contiene: "gubana"}, {localita: Friuli, contiene: "gubana"}], risposta: "gubana"}
+- {id: b30, gruppo: D, domanda: "Qual è il vino tipico del Carso?", filtri: {}, esito: risultati, attesi: [{localita: Carso triestino, contiene: "Terrano"}], risposta: "Terrano"}
+- {id: b31, gruppo: D, domanda: "piatti tipici @Sappada", filtri: {localita: Sappada}, esito: risultati, attesi: [{localita: Sappada, sezione: Dove mangiare, contiene: "gèrschtesuppe"}], risposta: "gèrschtesuppe, frico, salsicce..."}
+- {id: b32, gruppo: D, domanda: "birra artigianale di montagna", filtri: {}, esito: risultati, attesi: [{localita: Sauris, contiene: "Zahre"}], accettabili: [{localita: Forni di Sopra, contiene: "Birrificio artigianale"}], risposta: "Zahre Beer, Sauris"}
+
+# --- E. Arrivare, muoversi, dormire
+- {id: b33, gruppo: E, domanda: "Che autobus prendo da Trieste per la Val Rosandra?", filtri: {localita: Val Rosandra}, esito: risultati, attesi: [{localita: Val Rosandra, sezione: Come arrivare, contiene: "40 o 41"}], risposta: "40 o 41 da via Ghega"}
+- {id: b34, gruppo: E, domanda: "come ci arrivo in treno? @Lignano", filtri: {localita: Lignano Sabbiadoro}, esito: risultati, attesi: [{localita: Lignano Sabbiadoro, sezione: Come arrivare, contiene: "stazione di Latisana"}], risposta: "treno fino a Latisana, poi autobus"}
+- {id: b35, gruppo: E, domanda: "parcheggio gratis @Gorizia", filtri: {localita: Gorizia}, esito: risultati, attesi: [{localita: Gorizia, scheda: Parcheggio}], risposta: "parcheggio gratuito vicino al centro"}
+- {id: b36, gruppo: E, domanda: "Da Salisburgo vorrei scendere in bici fino al mare: esiste una ciclabile?", filtri: {}, esito: risultati, attesi: [{localita: Udine, contiene: "ciclovia Alpe-Adria"}, {localita: Friuli-Venezia Giulia, contiene: "Ciclovia Alpe-Adria"}, {localita: Grado (Italia), contiene: "Ciclovia Alpe Adria"}], risposta: "ciclovia Alpe Adria, da Salisburgo a Grado"}
+- {id: b37, gruppo: E, domanda: "campeggio a Sistiana", filtri: {}, esito: risultati, attesi: [{localita: Carso triestino, scheda: Campeggio Mare Pineta}, {localita: Carso triestino, scheda: Campeggio alle Rose}], risposta: "Mare Pineta, Alle Rose"}
+- {id: b38, gruppo: E, domanda: "agriturismo con piscina in mezzo alle vigne", filtri: {}, esito: risultati, attesi: [{localita: Pinzano al Tagliamento, scheda: Alloggio agrituristico Bulfon}], risposta: "Bulfon, Pinzano al Tagliamento"}
+
+# --- F. Refusi, altre lingue, domande lunghe
+- {id: b39, gruppo: F, domanda: "castelo @Gorizzia", filtri: {localita: Gorizia}, esito: risultati, attesi: [{localita: Gorizia, scheda: Castello di Gorizia}], risposta: "Castello di Gorizia"}
+- {id: b40, gruppo: F, domanda: "Is there a synagogue? @Trieste", filtri: {localita: Trieste}, esito: risultati, attesi: [{localita: Centro di Trieste, scheda: Sinagoga}], risposta: "sì, tra le maggiori d'Europa"}
+- {id: b41, gruppo: F, domanda: "Wo kann man im Winter langlaufen? @Paluzza", filtri: {localita: Paluzza}, esito: risultati, attesi: [{localita: Paluzza, scheda: Sci}], risposta: "piste di fondo, una illuminata di 3,5 km"}
+- {id: b42, gruppo: F, domanda: "Mio nonno ha combattuto nella Grande Guerra e vorrei portare la famiglia in un luogo della memoria, possibilmente un sacrario dove sono sepolti i soldati italiani, e magari vedere anche il cimitero dei soldati austriaci lì vicino.", filtri: {}, esito: risultati, attesi: [{localita: Fogliano Redipuglia, scheda: Sacrario militare}, {localita: Fogliano Redipuglia, scheda: Cimitero austro-ungarico}], risposta: "Redipuglia"}
+
+# --- G. Senza risposta nel corpus: il sistema deve dirlo
+- {id: b43, gruppo: G, domanda: "escape room @Pordenone", filtri: {localita: Pordenone}, esito: nessun_risultato, attesi: []}
+- {id: b44, gruppo: G, domanda: "A che ora passa la metropolitana a Trieste?", filtri: {localita: Trieste}, esito: nessun_risultato, attesi: []}
+- {id: b45, gruppo: G, domanda: "acquapark con scivoli a Tolmezzo", filtri: {localita: Tolmezzo}, esito: nessun_risultato, attesi: []}
+- {id: b46, gruppo: G, domanda: "ristorante giapponese @Gemona", filtri: {localita: Gemona del Friuli}, esito: nessun_risultato, attesi: []}
+- {id: b47, gruppo: G, domanda: "museo dei dinosauri @Palmanova", filtri: {localita: Palmanova}, esito: nessun_risultato, attesi: []}
+- {id: b48, gruppo: G, domanda: "noleggio moto d'acqua a Barcis", filtri: {localita: Barcis}, esito: nessun_risultato, attesi: []}
+- {id: b49, gruppo: G, domanda: "cosa vedere @Tarcento", filtri: {localita: Tarcento}, esito: localita_non_coperta, attesi: []}
+- {id: b50, gruppo: G, domanda: "hotel @Cortina d'Ampezzo", filtri: {localita: "Cortina d'Ampezzo"}, esito: localita_non_coperta, attesi: []}

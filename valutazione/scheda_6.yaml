@@ -1,0 +1,31 @@
+# SCHEDA 6 (2026-12-05), da approvare: prova veloce su località mai usate nelle prove precedenti (Grado, Cividale, Gemona, Maniago,
+# Sequals, Clauzetto, Zuglio, Fagagna, Pontebba, Malborghetto-Valbruna). Risposte attese scritte leggendo il corpus PRIMA di provare
+# la ricerca. Uso: prova_a_mano.py --scheda 6. Formato come scheda_5.yaml.
+
+# --- Con risposta, località nella frase
+- {domanda: "come si arriva a Grado in treno?", esito: risultati, attesi: [{localita: Grado (Italia), sezione: Come arrivare, contiene: "linea ferroviaria"}], risposta: "non c'è stazione: treno fino a Monfalcone o Cervignano, poi autobus"}
+- {domanda: "processione di barche al santuario nella laguna di Grado", esito: risultati, attesi: [{localita: Grado (Italia), scheda: Perdòn de Barbana}], risposta: "Perdòn de Barbana"}
+- {domanda: "chiesa longobarda patrimonio UNESCO a Cividale", esito: risultati, attesi: [{localita: Cividale del Friuli, scheda: Tempietto longobardo}], risposta: "Tempietto longobardo"}
+- {domanda: "quando c'è stato il terremoto a Gemona?", esito: risultati, attesi: [{localita: Gemona del Friuli, contiene: "6 maggio"}], risposta: "1976, il 6 maggio e il 15 settembre"}
+- {domanda: "festa medievale d'estate a Gemona", esito: risultati, attesi: [{localita: Gemona del Friuli, scheda: Agosto medievale}], risposta: "Agosto medievale"}
+- {domanda: "cosa si compra a Fagagna?", esito: risultati, attesi: [{localita: Fagagna, contiene: "formaggio di Fagagna"}], risposta: "il formaggio di Fagagna, a latte crudo"}
+- {domanda: "sagra dei cjalcions a Pontebba, quando?", esito: risultati, attesi: [{localita: Pontebba, scheda: "Sagra dei “Cjalcions”"}], risposta: "fine maggio, sabato e domenica"}
+
+# --- Con risposta, località NON nella frase (deve trovarla il tool)
+- {domanda: "museo dei coltelli", esito: risultati, attesi: [{localita: Maniago, scheda: Museo dell'Arte Fabbrile e delle Coltellerie}], risposta: "Maniago, Museo dell'Arte Fabbrile e delle Coltellerie"}
+- {domanda: "dove è nato il pugile Primo Carnera?", esito: risultati, attesi: [{localita: Sequals, contiene: "Primo Carnera"}], risposta: "Sequals (c'è anche Villa Carnera, museo)"}
+- {domanda: "la città romana più a nord d'Italia", esito: risultati, attesi: [{localita: Zuglio, contiene: "Iulium Carnicum"}], risposta: "Zuglio, Iulium Carnicum"}
+- {domanda: "corsa degli asini", esito: risultati, attesi: [{localita: Fagagna, contiene: "Corsa degli Asini"}], risposta: "Fagagna, a settembre"}
+
+# --- Con risposta: verbi, refusi e frasi scritte male
+- {domanda: "dove dormo a Gemona se viaggio in bici", esito: risultati, attesi: [{localita: Gemona del Friuli, scheda: B&B Al Ciclista}], risposta: "B&B Al Ciclista (va bene anche un altro alloggio di Gemona)"}
+- {domanda: "grote da vedere a clauzeto", esito: risultati, attesi: [{localita: Clauzetto, scheda: Grotte verdi di Pradis}, {localita: Clauzetto, scheda: Grotta del Rio Secco}, {localita: Clauzetto, scheda: Grotta del Clusantin}], risposta: "una delle tre grotte: Pradis, Rio Secco o Clusantin"}
+- {domanda: "pizza a maniago", esito: risultati, attesi: [{localita: Maniago, scheda: Pizzeria All'Angolo}, {localita: Maniago, scheda: Pizzeria Che posto}], risposta: "Pizzeria All'Angolo o Pizzeria Che posto"}
+- {domanda: "rifugi per camminare a Valbruna", esito: risultati, attesi: [{localita: Malborghetto-Valbruna, sezione: Cosa fare}], risposta: "Rifugio fratelli Grego, Pellarini, Stuparich"}
+
+# --- Senza risposta: il tool deve dirlo
+- {domanda: "cosa vedere a Caporetto", esito: localita_non_coperta, attesi: [], risposta: "Caporetto non è coperta (Slovenia), senza nomi simili"}
+- {domanda: "ristoranti a Villach", esito: localita_non_coperta, attesi: [], risposta: "Villach non è coperta (Austria)"}
+- {domanda: "cosa vedere a Codroipo", esito: localita_non_coperta, attesi: [], risposta: "Codroipo non ha una pagina nella guida"}
+- {domanda: "piscina a Gemona", esito: nessun_risultato, attesi: [], risposta: "nessun risultato"}
+- {domanda: "enoteca a Cividale", esito: nessun_risultato, attesi: [], risposta: "nessun risultato"}

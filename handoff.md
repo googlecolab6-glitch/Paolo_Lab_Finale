@@ -1,6 +1,6 @@
 # Handoff — Progetto finale: assistente di viaggio FVG (parte RAG)
 
-Ultimo aggiornamento: 2026-11-28 (pomeriggio)
+Ultimo aggiornamento: 2026-12-05
 
 Questo file serve a riprendere il lavoro da una sessione all'altra. Contiene lo stato attuale, le decisioni prese
 con i motivi e i passi successivi. Va aggiornato alla fine di ogni sessione.
@@ -24,7 +24,10 @@ con i motivi e i passi successivi. Va aggiornato alla fine di ogni sessione.
   approvato dall'utente prima di eseguirlo.** Il PDF della consegna e `data/` sono esclusi da `.gitignore`.
   `gh` installato (C:\Program Files\GitHub CLI\gh.exe), login fatto.
 
-- **Fase (aggiornata 2026-12-01):** implementazione con subagenti, un task alla volta. Su `feature_rag` (pushati su `gruppo` e `origin`): Task 1–6, misure `76dac75`, correzioni `ddf9d60`. **Task 7 in corso** (spec §12 approvata, implementato, giro di correzione 1 approvato, decisione A+B sul reranking; calcolo veloce del reranker fatto: 20×1024 mediana 7,6 s, p95 19,5 s, contro 35,5/74,5 con FlagReranker; punteggi identici, differenza massima 3,5e-7; 157 test veloci e lenti ok. La revisione mirata l'ha approvato, con 2 correzioni al test lento: domande vere del set e una query lunga per esercitare il troncamento. Più tre ritocchi minori: overflow della sigmoide, `dtype`, lambda. Correzioni in esecuzione dalle 15:27; poi controllo veloce e commit su ok; niente committato): vedi §6a-ter. Set di valutazione ora di **68 domande** (q54–q68 senza risposta). Brainstorming del Task 8 avviato e sospeso fino alla chiusura del Task 7 (scelta dell'utente: un passaggio alla volta).
+- **Fase (aggiornata 2026-12-01):** implementazione con subagenti, un task alla volta. Su `feature_rag` (pushati su `gruppo` e `origin`): Task 1–6, misure `76dac75`, correzioni `ddf9d60`. **Task 7 chiuso e pushato:** `c9ae117` "task 7: embedding bge-m3 e reranker" e `e7d54b7` "task 7 bis: valutazione su 15 domande 'senza risposta'" (vedi §6a-ter). Reranker spento di default (calcolo veloce: 20×1024 mediana 7,6 s, p95 19,5 s), ColBERT da misurare al Task 8. Set di valutazione: **68 domande**. **Prossimo: brainstorming del Task 8**, con le decisioni già prese in §6a-ter.
+- **Stato (2026-12-05):** prove a mano 3, 4 (scheda 5) e 5 (scheda 6) fatte e corrette; scelte di §6a-quinquies **approvate**; schede 5 e 6
+  approvate. Tutto il lavoro dopo e7d54b7 è nel commit **"task 7 tris: prove a mano e correzioni"** su `feature_rag` (**non pushato**).
+  Storia: §6a-quinquies, §6a-sexies, §6a-septies, §6a-octies. **Prossimo: push su conferma, poi brainstorming del Task 8** (Qdrant, ColBERT, DBSF).
 - Dump scaricato in `data/raw/`; script di esplorazione in `esplorazione/` (estrai_pagine, panoramica,
   verifica_domande); risultati intermedi in `data/interim/`.
 - La cartella contiene: PDF della consegna, `handoff.md`, `CLAUDE.md` e `README.md` (bozze), `valutazione/domande.yaml`.
@@ -251,7 +254,7 @@ LM Studio con bge-m3 Q8, gemma-4 E2B/E4B, Qwen3.5-9B. Deploy locale (docker + LM
   anteprima recall densa in memoria approvata. README aggiornato (tabella modelli, ordine dei test; BM25 comune per i
   modelli senza sparso = proposta da decidere al Task 12).
 
-## 6a-ter. Task 7 — embedding e reranker (2026-12-01, IN CORSO, non committato)
+## 6a-ter. Task 7 — embedding e reranker (CHIUSO 2026-12-01, committato e pushato)
 
 - **Fatto dall'implementatore (subagente):** `rag/src/rag_fvg/embedding.py` (`Embedder`, `Vettori`, `BgeM3`,
   `BgeReranker`, finti, `crea_embedder`, download mirato in `RAG_CARTELLA_MODELLI`, cache dei vettori in
@@ -281,8 +284,15 @@ LM Studio con bge-m3 Q8, gemma-4 E2B/E4B, Qwen3.5-9B. Deploy locale (docker + LM
   con batch piccolo: p95 3,0 s (5×256), 10,7 s (20×256), 16,3 s (20×1024), mai sotto 2 s; con rerank a 256 la qualità
   non migliora il solo denso. **Decisione utente (2026-12-01): A = niente reranking di default (ibrida + RRF, soglia sui
   punteggi della ricerca), B = ColBERT di bge-m3 da misurare al Task 8.** Scritta in spec §12.4 e README.
-- **Prossimo:** commit del Task 7 su ok dell'utente (messaggio proposto "task 7: embedding bge-m3 e reranker, con
-  misure"; include CLAUDE.md, handoff, README, spec, piano, .gitignore); intanto ragionamento sulle tecniche del Task 8.
+- **CHIUSO (2026-12-01):** commit `c9ae117` "task 7: embedding bge-m3 e reranker" (codice, test, misure, documenti)
+  e `e7d54b7` "task 7 bis: valutazione su 15 domande 'senza risposta'" (messaggi dell'utente), **pushati su `gruppo` e
+  `origin`**. Il test lento del reranker usa q01–q03 reali e una query lunga: differenza massima 3,1e-6.
+- **Prossimo: riprendere il brainstorming del Task 8** (spec §13). Restano da discutere: ColBERT come riordino finale
+  sui ~50 candidati (senza HNSW, compresso), ricerca esatta, Qdrant incorporato per la griglia e server per il compose,
+  misura del Task 8 per modo con e senza filtri. Poi promemoria top-k.
+- **Regole Git (decisioni utente 2026-12-01):** `CLAUDE.md` entra in **ogni** commit in cui è modificato e non va mai
+  nel `.gitignore`. `handoff.md` per ora resta tracciato e va nei commit (si potrà rivedere). Le modifiche a entrambi
+  fatte dopo il Task 7 vanno nel primo commit del Task 8.
 - **Task 8, decisioni del brainstorming (2026-12-01, da mettere nella spec §13):**
   - soglia = misto coseno denso (decide se c'è qualcosa di pertinente) + fusione DBSF (ordinamento e taglio della coda),
     confrontata con RRF;
@@ -299,6 +309,233 @@ LM Studio con bge-m3 Q8, gemma-4 E2B/E4B, Qwen3.5-9B. Deploy locale (docker + LM
 - **Reranker (decisioni utente 2026-12-01, spec §12.4):** calcolo veloce nel Task 7 prima del commit (in corso); nella
   griglia strada b (reranker per lunghezza con bge-m3 + 3 finalisti); **promemoria: più avanti applicare anche la strada
   a** (tutte le combinazioni, 3–4 h). Lunghezza dei chunk da scegliere più avanti, bilancio velocità/precisione.
+
+## 6a-quater. Prova a mano del RAG e 14 errori trovati (2026-12-02; stato aggiornato in §6a-quinquies)
+
+**Metodo deciso dall'utente:** i temi si trattano **uno alla volta, in ordine**; finito uno ci si ferma e si riferisce.
+
+**PROSSIMA SESSIONE (deciso dall'utente il 2026-12-02; si riprende con la frase "riprendiamo il RAG"):** priorità agli errori
+della prova a mano rispetto al resto del Task 8, con le skill `superpowers:systematic-debugging` (causa prima della
+correzione) e `superpowers:brainstorming` (scelte da fare insieme). Ordine:
+1. chiedere all'utente se recuperare i template a blocco (dettagli sotto, punto 11): **non ha ancora risposto**, non
+   implementare prima del suo ok;
+2. chiudere il punto 11: test lenti, revisione, commit su conferma;
+3. punto 4 (chunk "Farmacia"/"Farmacie");
+4. punto 12 (sentiero della Val Visdende);
+5. gli altri punti della tabella; al 9 (domande scritte male) la tecnica si sceglie insieme.
+
+**Strumenti della prova** (ricerca densa bge-m3 in memoria: niente sparso, niente soglia, niente LLM):
+- `esplorazione/prova_a_mano.py`: interattivo (`cosa vedere @Gorizia` = filtro località; uscita con `esci` o Ctrl+C),
+  `--bozza` (50 domande) e `--conversazioni`.
+- `valutazione/domande_bozza_2.yaml`: 50 domande approvate dall'utente, 18 con `@`, 8 senza risposta. Tenute **separate**
+  dal set ufficiale (mia proposta): scritte partendo dai chunk, sono più facili (recall@5 0,96 contro 0,589).
+- `valutazione/conversazioni.yaml` (7 conversazioni, 30 turni, bozza) e guida `valutazione/prova_a_mano.md`.
+- Report: `valutazione/risultati/prova_bozza_2.md` e `prova_conversazioni.md`.
+
+**Misure:** 50 domande, atteso nei primi 5: 41/42 con i filtri, 38/42 senza. Conversazioni, 22 turni che dipendono dal
+contesto: 8 scritti dall'utente, 21 riscritti in forma autonoma (riscritture fatte a mano: caso migliore). Contando la
+risposta valida che mancava fra gli attesi ("Giornata del Cinema Mutto") i primi sono 9, di cui 7 per fortuna.
+
+**I 14 errori** (trovati sull'output della prova fatta dall'utente; non ha ancora detto se ne ha visti altri):
+
+| # | Errore | Dove si risolve | Stato |
+|---|---|---|---|
+| 1 | Il contesto si perde: "e quanto costa?" cerca a caso | agente (riscrittura della domanda) | da fare |
+| 2 | Mai "nessun risultato" (`escape room @Pordenone` → farmacia) | soglia, Task 8–9 | da fare |
+| 3 | `cosa vedere @Venzone`: solo schede con il nome, niente Duomo né mummie (305 schede su 2.110 hanno solo il nome) | ricerca, Task 8–9 | da fare |
+| 4 | Chunk vuoti in cima: 34 chunk sono solo "Farmacia"/"Farmacie" | chunking, prima dell'indice | **prossimo** |
+| 5 | Sempre 5 risultati, anche se quello buono è uno | soglia, Task 8–9 | da fare |
+| 6 | "gratis" non capito: prima una strada e un museo da 6 € | agente (legge il prezzo) | da fare |
+| 7 | Mesi e stagioni non filtrati senza il parametro `mese` | filtro, Task 8–9 + agente | da fare |
+| 8 | La parola esatta pesa poco ("Campeggio Isola del Paradiso" quinto) | ricerca ibrida, da misurare | da fare |
+| 9 | Refusi nel testo della domanda ("mengia" → Maniago) | vedi sotto | da fare |
+| 10 | Doppioni tra pagina locale e pagina regionale (zucca, folklore, cinema muto; Terrano tre volte) | Task 8–9 | da fare |
+| 11 | Nomi cancellati dalla pulizia ("`* , posta lungo la ferrovia`") | `wikitext.py` | **corretto** |
+| 12 | "Strada delle malghe in Val Visdende" nel corpus (dichiara Veneto e FVG; footer solo Veneto) | selezione, prima dell'indice | da fare |
+| 13 | Località mostrata diversa dalla fonte (`@Bordano` → "Sacile › Aeroporto di Verona"; eventi con URL della pagina regionale) | formato risultato, Task 9 | da fare |
+| 14 | Fonti in contraddizione (Lussari a piedi: 2 h 30 e 3 h) | agente | da fare |
+
+**Ordine proposto:** 11 (fatto) → 4 → 12, perché cambiano i chunk; poi 2, 5, 8, 9, 7, 10, 3, 13 nei Task 8–9; 1, 6 e 14
+sono richieste all'agente (scritte in `cosa_mi_serve(agente_e_tool).md`).
+
+**Punto 11, dettagli.** `pulisci` toglieva ogni template, anche quelli dentro le frasi. Ora `_testo_template` tiene il nome
+di `{{marker}}` (140 nel corpus, 52 pagine), la sigla di `{{IATA}}` (7) e la strada di `{{strada}}` (6). Test prima della
+correzione (3 nuovi), 160 veloci ok; passaggi con nome perso 47 → 1; chunk 3.367 → 3.368 (69 testi nuovi o cambiati);
+recall@5 ufficiale invariata (0,589), MRR 0,532 → 0,533. `misure_pipeline` rigenerato, vettori in cache aggiornati.
+**Manca:** i test lenti (fermati dall'utente), la revisione, il commit. **Da decidere con l'utente:** si perdono ancora i
+template a blocco con testo: `Citylist` (20) e `Destinationlist` (15) con le descrizioni dei luoghi, `Regionlist` (4),
+`Nota` (3), `Sentiero` (5, tempi e tappe), `Avviso`, `Citazione`, `Clima`. Tenerli aggiungerebbe chunk nuovi.
+
+**Punto 9, requisito dell'utente (2026-12-02):** il RAG deve dare il risultato **anche se l'utente scrive male**, es. "csa è
+da vedr a manniago" invece di "cosa c'è da vedere a Maniago". Misura di partenza (solo denso): senza filtro 1 risultato
+su 5 è di Maniago (gli altri sono di Polcenigo, Cansiglio e Vivaro); `@manniago` viene risolto, ma i punteggi scendono
+(primo 0,394, contro 0,514 di "cosa vedere @Maniago"). Quindi refusi e soglia vanno tarati insieme. Tecnica da scegliere
+con l'utente. Anche `@Gardo` (lettere scambiate) non viene risolto, solo suggerito.
+
+**Soglia, novità per il Task 8:** il nome della località nel testo della domanda gonfia il coseno. Le domande senza
+risposta scritte con il nome prendono 0,55–0,64, più di 8 domande buone; con il nome solo nel filtro, le tre provate
+scendono a 0,33–0,45, mentre le buone partono da 0,446. La soglia decisa il 2026-12-01 va quindi verificata togliendo la
+località dalla query; tre casi sono pochi, da rifare sul set ufficiale.
+
+**Gruppo:** il 2026-12-01 è uscito il ramo `gruppo/feature_app` (interfaccia, DB conversazioni, compose, agente finto,
+`docs/contratti.md`). Usa il nostro formato di `cerca_luoghi`, chiede i modelli del risultato in `contratti/` e prevede
+già l'elenco degli strumenti usati. Al merge vanno unificati i due `CLAUDE.md`. Non c'è ancora un ramo dell'agente.
+
+## 6a-quinquies. Correzione degli errori della prova a mano (2026-12-04, non committata)
+
+Richiesta dell'utente: recuperare i template a blocco e correggere **tutti** gli errori, non più uno alla volta.
+
+| Errori | Stato |
+|---|---|
+| 11 nomi cancellati, 4 "Farmacia", 12 Val Visdende, template a blocco | corretti (`wikitext.py`, `corpus.py`): 134 località, 3.353 passaggi |
+| 2 "nessun risultato", 5 sempre 5 risultati | soglia 0,48 e coda 0,20 (`ricerca.py`); restano q64, q65, q66 |
+| 3 `cosa vedere @Venzone`, 8 parola esatta, 10 doppioni, 13 località e fonte | corretti (`ricerca.py`) |
+| 7 mesi e stagioni, 9 domande scritte male | corretti (`domanda.py`, vocabolario `rag/dati/parole_it.txt.gz`) |
+| 6 "gratis" | i gratuiti vanno prima; controllare resta compito dell'agente |
+| 1 contesto, 14 fonti in contraddizione | **agente**, non ancora nel repo |
+
+**Scelte mie, approvate dall'utente il 2026-12-05:**
+1. punteggio = coseno + 0,3 lessicale + 0,2 parole importanti, **al posto di DBSF** deciso il 2026-12-01 (DBSF non misurata);
+2. `cerca_luoghi` ricava dal testo la località se il filtro manca (prima era una variante da provare nella griglia);
+3. indice in memoria: Qdrant resta al Task 8, dietro `IndiceMemoria`. `Motore` copre già gran parte del Task 9;
+4. campo nuovo `fonte` nel risultato, da dire al gruppo;
+5. "Strada delle malghe in Val Visdende" fra le pagine escluse a mano.
+
+**Misure** (`valutazione/risultati/misure_ricerca.md`): soglia e pesi tarati sul set ufficiale; bozza 2 e refusi guardati per
+correggere le regole, quindi **non sono più una verifica indipendente**. Domande nuove: `valutazione/domande_bozza_3.yaml` (60) e
+`conversazioni_3.yaml` (5, 21 turni), da approvare; scheda per l'utente `valutazione/prova_a_mano_2.md`, esito automatico con
+`prova_a_mano.py --bozza3`. **Primo giro, senza ritocchi:** 51/52 con risposta, 7/8 senza, turni riscritti 16/16. I due errori sono
+stati poi corretti su richiesta dell'utente, quindi anche questo gruppo ora non è più indipendente:
+- n43 "dove lascio la macchina": `_PARCHEGGIO` in `domanda.py` lo cerca come "parcheggio";
+- n57 e d4.1 "museo egizio @Udine": `Parametri.soglia_assenti` = 0,04 in `ricerca.py` alza la soglia se la domanda ha parole italiane
+  assenti dalla guida. Le domande straniere sono escluse (`straniera`), altrimenti si perdeva b41 (tedesco).
+
+La soglia va ritarata se cambiano modello o lunghezza dei chunk. Test veloci: 209 ok (dati superati da §6a-sexies).
+**Verifica finale (2026-12-04):** ufficiale 36/43 e 13/16 senza filtri, 35/43 e 14/16 con i filtri; bozza 2 42/42 e 8/8; refusi 204/210 (erano
+206 prima di `soglia_assenti`); conversazioni 28/28 e 2/2; bozza 3 52/52 e 8/8, turni riscritti 16/16. Tempo 0,38 s mediana, 0,75 s p95 con
+il computer occupato (0,20 e 0,35 s nel giro precedente). Giro completo dei test, lenti compresi: 217 passed, 1 xfailed in 1964.72s (0:32:44).
+
+**Prossimi passi (superati, vedi §6a-sexies):** prova a mano dell'utente con `valutazione/prova_a_mano_2.md`; conferma delle scelte qui sopra;
+commit su conferma (proposta: `task 7 ter: ricerca, refusi e correzioni dalla prova a mano`); Task 8.
+
+## 6a-sexies. Seconda prova a mano (2026-12-04) e quattro correzioni approvate
+
+L'utente ha provato le 60 domande e le 5 conversazioni di `prova_a_mano_2.md`. Ha segnalato: senza "@" spesso sbaglia; risposte tagliate a
+metà frase. Ha chiesto se dipende dai chunk o dall'embedding. **No**, verificato sui dati:
+- 74 domande con "@" riscritte con il luogo nel testo ("a Udine"): con risposta 61/61 → 60/61, senza risposta 13/13 → **8/13**. I 5 casi persi
+  sono tutti luoghi fuori dalla guida (Bibione, Lubiana, Cortina, Tarcento due volte): il tool mostrava altre città. Errore nostro;
+- frasi senza alcun luogo ("dove parcheggio?"): 9 turni su 16 falliscono, riscritti 16/16. Spetta all'agente;
+- testo tagliato: lo script di prova stampava 170 caratteri. Nessun passaggio finisce a metà frase, alcuni però **iniziano** a metà
+  (sovrapposizione che riprendeva le ultime parole di una frase lunga, es. `Monfalcone#Da_sapere#7`);
+- residui di codice wiki in 4 pagine (Forni di Sopra, Sequals, Tramonti di Sopra, Lignano Pineta).
+
+**Approvate dall'utente e fatte (non committate).** Lunghezza dei chunk e modello restano alla griglia (Task 12–13), il contesto all'agente.
+1. **Luoghi fuori dalla guida** (`domanda.py`, `ricerca.py`): elenco `rag/dati/luoghi_esterni.txt.gz` (11.397 nomi: pagine geografiche di tutto il
+   dump, redirect, comuni FVG senza pagina; si rigenera con `esplorazione/crea_luoghi.py`). "cosa vedere a Bibione" → `localita_non_coperta`.
+   Se la guida nomina il luogo si cercano solo quei passaggi ("feste a Cormons" → eventi della pagina regionale).
+2. **Inizi a metà frase** (`chunking.py`): la sovrapposizione riprende solo frasi intere, o niente. Ora 0 casi.
+3. **Residui wiki** (`wikitext.py`): scheda che contiene un titolo, scheda chiusa con una sola graffa, "alt=" finito nel nome, scheda dentro una
+   frase ("servito dall'ATAP di Pordenone"). Schede estratte 2330/2330 (erano 2328), residui 0, passaggi 3.351.
+4. **Stampa** (`prova_a_mano.py`): testo intero dei passaggi.
+
+**Trovati misurando, stessa causa "senza @":** "centro" era preso per l'abbreviazione di "Centro di Trieste" ("parcheggio vicino al centro a Udine"
+non trovava nulla), e così "lago", "bosco", "cima", "borgo", "aeroporto": una parola comune non è più un'abbreviazione. "Cortina d'Ampezzo" era
+letta come Ampezzo.
+
+**Misure finali:** luogo nel testo invece che nel filtro 61/61 e 13/13 (gruppo nuovo in `misure_ricerca.py`; prima 60/61 e 8/13); tutti gli altri gruppi
+invariati (ufficiale 36/43 e 13/16, con filtri 35/43 e 14/16; bozza 2 42/42 e 8/8; refusi 204/210; conversazioni 28/28 e 2/2; bozza 3 52/52 e 8/8).
+Tempo 0,20 s mediana, 0,44 s p95. Giro completo dei test, lenti compresi: 250 passed, 1 xfailed in 671.23s (0:11:11).
+
+**Terza prova a mano:** `valutazione/prova_a_mano_3.md` (40 domande e 4 conversazioni nuove, quasi tutte senza "@"; `domande_bozza_4.yaml`,
+`conversazioni_4.yaml`, da approvare; `--bozza4`). Primo giro: 30/30 con risposta, 8/10 senza, riscritte 7/7. Errori: "jesollo" (refuso di un
+luogo assente dalla guida, poi corretto) e "fermata della metropolitana a Udine" → Cattedrale **Metropolitana** (lasciato: limite noto).
+
+**Prossimi passi:** esito della terza prova a mano; conferma delle scelte di §6a-quinquies; commit su conferma; Task 8.
+
+**Attenzione:** non lanciare script dalla cartella TEMP di Windows: contiene file `.py` che oscurano librerie (errore pyarrow).
+
+## 6a-septies. Terza prova a mano (2026-12-05) e sei interventi approvati
+
+**Esito della prova dell'utente** (`valutazione/prova_a_mano_3.md`, quasi tutte senza "@"): domande 39/40 (manca solo n. 38 "metropolitana",
+limite noto). Al **primo posto** 37 su 39: n. 11 (rifugio Flaiban, risposta 2ª dietro la scheda senza tempi) e n. 19 (10 miglia, 3ª).
+Conversazioni: tutte le frasi riscritte ok, "cimitero romano ad Aquileia" con il Sepolcreto 3°; le frasi senza luogo falliscono (compito
+dell'agente). Difetto visto nei risultati: i "Nomi simili" per luoghi fuori dalla guida sono assurdi (Villaco → Lauco, Lubiana → Latisana).
+
+**Osservazioni dell'utente e diagnosi:**
+1. *Caricamento lento (~3,5 min).* Misurato (`esplorazione/tempi_caricamento.py`): corpus 187 s, dump 17 s, modello 10 s, resto ~6 s.
+   Profilo (`esplorazione/profilo_corpus.py`): `_template_chiamato` chiamato 4 volte per ognuna delle 13.891 pagine, e ogni volta divide in
+   campi **tutti** i template della pagina un carattere alla volta (965.000 analisi); `_fine_blocco` avanza un carattere alla volta.
+2. *Le conversazioni non ricordano la domanda prima.* Voluto: `cerca_luoghi` è senza stato (consegna, più utenti via MCP); la cronologia
+   la ha l'agente, che deve riscrivere la domanda o passare `localita`.
+3. *Top-1.* Il 100% al primo posto non è realistico né necessario (l'LLM legge tutti i k passaggi, molte domande ne vogliono più d'uno).
+   Leve, in ordine: riordino (ColBERT, Task 8), modello, lunghezza dei chunk (griglia, Task 12–13). Sul set ufficiale MRR 0,68.
+4. *"magno" preso per un luogo:* **no** (località nessuna, esterna nessuna); fallisce perché è dialetto e "magno" esiste nella guida.
+   Prova su 37 frasi (`esplorazione/verbi_scritti_male.py`): nessun verbo diventa luogo, ma il correttore storpia verbi:
+   "manggio" → "maggio" (un mese!), "bevo" → "devo", "scio" → "sono"; "vado a Cividal" non trova Cividale.
+
+**Approvati dall'utente (2026-12-05), tutti e sei:**
+1. caricamento: (a) `_fine_blocco` con `str.find` e nome del template controllato prima di dividerlo in campi; (b) corpus e chunk salvati in
+   `data/interim/cache_corpus/` (`valutazione/cache_corpus.py`, chiave = dump + codice `rag_fvg` + `rag/dati` + parametri). Verifica:
+   uscita identica a quella salvata prima (`esplorazione/confronta_corpus.py`, `data/interim/uscita_prima.pkl`);
+2. regola delle conversazioni nel documento per il collega (§3), con gli esempi della terza prova;
+3. R@1 (giusta al primo posto) in `misure_ricerca.py`; **top-k = 5** nel tool con la coda che taglia (in media 2–4); miglioramento del
+   primo posto al Task 8 (ColBERT) e con la griglia, non a mano sui singoli casi;
+4. correttore: proteggere le forme dei verbi comuni nei viaggi e non trasformare mai un refuso in un mese; dialetto all'agente;
+5. niente "Nomi simili" quando il luogo esiste fuori dalla guida;
+6. nuova modalità `prova_a_mano.py --scheda` (una riga per domanda, posizione del risultato atteso, ✓/✗, dettaglio a richiesta) e
+   prossima prova in quel formato (15–20 domande + 5–10 libere dell'utente).
+
+**Stato (2026-12-05, fatti tutti e sei, non committati):**
+1. *caricamento:* dump + corpus 233,6 s → 14,9 s, uscita **identica** (località, alias, pagine, 3.351 chunk); con la cache la prova a mano
+   parte in ~15 s (era ~3,5 min); test lenti 11 min → 6,5 min;
+2. *conversazioni:* `cosa_mi_serve(agente_e_tool).md` §3, tabella con i sei turni della terza prova e "il RAG non avrà memoria";
+3. *R@1:* colonna nuova in `misure_ricerca.md`; ufficiale 0,581 senza filtri, 0,628 con i filtri; bozza 2 0,929; refusi 0,862;
+   conversazioni 0,964; luogo nel testo 0,951. Tutte le altre colonne **identiche** a ieri. README: "Quanti risultati (top-k)";
+4. *verbi:* `VERBI` in `domanda.py` (forme protette in COMUNI, nel testo diventano l'infinito), mese solo come ultima scelta a parità di
+   distanza. "manggio" → "mangio", "bevo"/"scio" intatti, "agoto" → "agosto". Primo giro della scheda 5: "dove scio" dava `nessun_risultato`
+   (la parola protetta mancava dalla guida e alzava la soglia) → aggiunto il passaggio all'infinito, ora al primo posto;
+5. *nomi simili:* tolti quando il luogo è in `luoghi_esterni` (`ricerca.py`, `non_coperta`);
+6. *scheda veloce:* `prova_a_mano.py --scheda N` legge `valutazione/scheda_N.yaml`, scrive `risultati/scheda_N.md`, poi dettaglio per numero
+   e domande libere. **Scheda 5** (20 domande, località nuove, da approvare): primo giro **13/15 al primo posto, 14/15 presenti, 4/5 senza
+   risposta**; dopo il punto 4: 14/15, 15/15, 4/5. Restano n. 2 "comune più alto" (2°, dietro Sappada) e n. 17 "Bovec" (non è nell'elenco
+   dei luoghi esterni: in italiano è Plezzo e il dump non ha la pagina). Guida per l'utente: `valutazione/prova_a_mano_5.md`.
+
+Verifiche: test veloci 249 ok; giro completo **257 passed, 1 xfailed in 384 s**; terza prova invariata (28/30 primo posto, 30/30 presenti,
+9/10 senza risposta). Script di diagnosi tenuti in `esplorazione/`: `tempi_caricamento.py`, `profilo_corpus.py`, `verbi_scritti_male.py`,
+`confronta_corpus.py`, `cerca_spunti.py` (spunti per nuove domande), `prova_frasi.py` (poche frasi da riga di comando).
+**Prossimi passi:** prova a mano dell'utente con `prova_a_mano_5.md`; conferma delle scelte di §6a-quinquies; commit su conferma (proposta:
+`task 7 ter: ricerca, refusi, caricamento veloce e correzioni dalle prove a mano`); Task 8.
+
+## 6a-octies. Quarta prova a mano (scheda 5) e scheda 6 (2026-12-05)
+
+Esito dell'utente uguale al giro automatico (14/15, 4/5). Due proposte approvate:
+1. **riga 2** ("comune più alto"): la guida si contraddice. Sappada "supera Sauris di 33 m" (è in FVG dal 2017), la pagina di Sauris dice
+   ancora "il comune più alto". Nella scheda vale Sappada, accettata anche Sauris; la contraddizione la gestisce l'agente (esempio per il collega).
+2. **riga 17** ("ristoranti a Bovec"): lista a mano `rag/dati/luoghi_confine.txt` (24 nomi) aggiunta da `crea_luoghi.py`
+   all'elenco dei luoghi esterni (README, "Luoghi oltre confine"). Diagnosi in `esplorazione/guarda_due_righe.py`, `candidati_dintorni.py`.
+Dopo: scheda 5 **15/15, 5/5**; test veloci 250 ok, lenti 8 passed + 1 xfailed; misure della ricerca identiche (solo il tempo varia).
+
+L'utente ha chiesto le domande della prova già scritte: **scheda 6** (`valutazione/scheda_6.yaml`, guida `prova_a_mano_6.md` con 10 domande
+libere e il risultato atteso). Giro automatico: **13/15 al primo posto, 5/5 senza risposta**. Due errori veri, cause trovate, correzioni DA PROPORRE:
+- n. 6 "cosa si compra a Fagagna?" → nessun risultato: "compra/comprare" non portano alla sezione Acquisti (la somiglianza resta 0,45 < 0,48);
+- n. 13 "grote da vedere a clauzeto" → nessun risultato: "grote" è nel vocabolario (parola olandese scritta in minuscolo nel dump), quindi
+  non diventa "grotte" e la soglia sale per la parola assente. Stesso problema per "museu".
+- visto in diagnosi: "tore" diventa "tra" e non "torre" (parola comune a distanza 2 che pareggia con una rara a distanza 1).
+Diagnosi in `esplorazione/diagnosi_scheda6.py`.
+**Correzioni approvate e fatte** (utente: "correggi i tre errori, poi faccio la prova"): sezione Acquisti in GENERICHE; vocabolario senza le
+parole con la doppia mancante (50 tolte, 12 vere tenute: README "Doppia mancante"); nel correttore la doppia mancante vince su tutto
+("tore" diventava "tre" dopo il primo tentativo, che usava solo la distanza come spareggio). Scheda 6, riga 13: anche la Grotta del Clusantin
+(è una grotta di Clauzetto) è accettata, la mancava la mia risposta attesa. Un primo spareggio sulla distanza faceva diventare "casetlo" "casello" invece di castello: tolto. **Esito finale:** scheda 5 15/15 e 5/5,
+scheda 6 **15/15 e 5/5**; terza prova invariata; misure: refusi R@1 0,862 → 0,871, recall@5 0,946 → 0,951, MRR 0,911 → 0,920 ("feta della
+zuca" ora trovata), tutto il resto identico; test veloci 251 ok, lenti 8 passed + 1 xfailed. Ora tocca all'utente: `prova_a_mano_6.md`.
+
+**Quinta prova a mano dell'utente (2026-12-05):** scheda 6 **15/15 e 5/5**, domande libere L1–L10 tutte come previsto (anche con refusi
+diversi: "festa midievale", "museo di coltelli"). Nota: in "vorrei mangiare a cividal" i posti 3–5 sono Come arrivare e Cenni storici
+(punteggi 0,80, la coda non li taglia): ordine da migliorare al Task 8 e con la griglia. Domanda dell'utente su Codroipo: nel dump non c'è
+nessuna pagina Codroipo (né Passariano né Villa Manin), solo citazioni in 12 pagine d'altri posti, quindi `localita_non_coperta` è giusto.
+**Approvati dall'utente:** `scheda_5.yaml` e `scheda_6.yaml`; le cinque scelte di §6a-quinquies; l'esempio Sappada/Sauris aggiunto in
+`cosa_mi_serve(agente_e_tool).md` (§3, fonti in contraddizione). Guida `prova_a_mano_6.md` allineata a quella data in chat (L9, L10).
+Commit "task 7 tris: prove a mano e correzioni" fatto su richiesta dell'utente, **non pushato**. Prossimo: push su conferma, Task 8.
 
 ## 6b. Promemoria per dopo il RAG
 

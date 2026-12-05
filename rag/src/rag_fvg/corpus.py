@@ -10,7 +10,8 @@ from rag_fvg.geo import dentro_fvg
 from rag_fvg.wikitext import coordinate_quickbar, regioni_dichiarate, stati_dichiarati, tipo_quickbar
 
 PAGINA_REGIONALE = "Friuli-Venezia Giulia"
-ESCLUSE = {"Dolomiti", "Val Visdende"}
+# pagine miste: dichiarano anche il FVG ma descrivono il Veneto (la strada delle malghe ha il footer solo "Veneto")
+ESCLUSE = {"Dolomiti", "Val Visdende", "Strada delle malghe in Val Visdende"}
 URL_BASE = "https://it.wikivoyage.org/wiki/"
 CUTOFF_RISOLVI = 0.85
 CUTOFF_SUGGERISCI = 0.6
@@ -75,6 +76,8 @@ class Corpus:
         if not prefissati and len(senza_testa) == 1:  # "Fusine" -> "Laghi di Fusine", se unico
             return senza_testa.pop()
         vicini = {chiavi[c] for c in difflib.get_close_matches(k, chiavi, n=3, cutoff=CUTOFF_RISOLVI)}
+        if not vicini:  # due lettere vicine scambiate ("Gardo" -> "Grado"): su un nome corto la somiglianza non basta
+            vicini = {chiavi[x] for i in range(len(k) - 1) if (x := k[:i] + k[i + 1] + k[i] + k[i + 2:]) in chiavi}
         return vicini.pop() if len(vicini) == 1 else None
 
     def prefissati(self, nome: str) -> set[str]:
