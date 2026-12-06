@@ -27,7 +27,14 @@ NOTA_CITAZIONE_RIMOSSA = "⚠️ Una citazione non verificabile è stata rimossa
 #   \s*\]                    spazi e parentesi chiusa
 #   (?!\()                    non seguita da "(": così i link Markdown [1](url) restano intatti
 # Date ([2026-12-05]) e intervalli ([12-14]) non combaciano: il token non contiene "-" e ha al massimo 3 cifre.
-_GRUPPO = re.compile(r"([ \t]*)\[\s*([A-Za-z]?\d{1,3}(?:[,\s]+[A-Za-z]?\d{1,3})*)\s*\](?!\()")
+_GRUPPO = r"([ \t]*)\[\s*([A-Za-z]?\d{1,3}(?:[,\s]+[A-Za-z]?\d{1,3})*)\s*\](?!\()"
+# Un'etichetta SENZA parentesi: a volte il modello scrive «**F1**:» invece di «[F1]» (Qwen3, valutazione
+# «discordanti» del 2026-12-06). Prima restava «F1» nel testo e l'elenco delle fonti era vuoto.
+#   ([ \t]*)        gruppo 3: spazi davanti, tolti se l'etichetta è inventata e va rimossa
+#   \b(F\d{1,3})\b  gruppo 4: solo «F» maiuscola + 1-3 cifre, parola a sé («f1», «AF1», «F1x» non combaciano)
+_NUDA = r"([ \t]*)\b(F\d{1,3})\b"
+# Le due forme in un'unica espressione: la numerazione segue l'ordine di comparsa nel testo.
+_CITAZIONE = re.compile(f"{_GRUPPO}|{_NUDA}")
 _TOKEN = re.compile(r"[A-Za-z]?\d{1,3}")
 
 
@@ -52,7 +59,8 @@ class RegistroFonti:
         return copia
 
     def verifica(self, testo: str) -> tuple[str, list[Fonte], list[str]]:
-        """Rinumera le citazioni valide in [1], [2]… (ordine di prima citazione),
+        """Rinumera le citazioni valide in [1], [2]… (ordine di prima citazione; anche le etichette
+        scritte senza parentesi: «F1» → «[1]»),
         toglie quelle ignote (e i marcatori inventati come [M1] o [1]) e, se ne ha tolta qualcuna, aggiunge la nota in fondo.
         Restituisce (testo, fonti, citazioni scartate)."""
         fonti: list[Fonte] = []
@@ -60,7 +68,10 @@ class RegistroFonti:
         scartate: list[str] = []  # in ordine di comparsa, senza ripetizioni
 
         def sostituisci(m: re.Match) -> str:
-            spazi, marcatore = m.group(1), m.group(2)
+            if m.group(4) is not None:  # etichetta senza parentesi: trattata come «[F<n>]»
+                spazi, marcatore = m.group(3), m.group(4)
+            else:
+                spazi, marcatore = m.group(1), m.group(2)
             numeri: list[int] = []
             for token in _TOKEN.findall(marcatore):
                 etichetta = token.upper()  # [f1] vale [F1]; [1] resta "1" e non è registrata
@@ -81,7 +92,7 @@ class RegistroFonti:
                 return ""
             return f"{spazi}[{', '.join(map(str, numeri))}]"
 
-        nuovo = _GRUPPO.sub(sostituisci, testo)
+        nuovo = _CITAZIONE.sub(sostituisci, testo)
         if scartate:
             nuovo += "\n\n" + NOTA_CITAZIONE_RIMOSSA
         return nuovo, fonti, scartate

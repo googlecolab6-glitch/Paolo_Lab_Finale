@@ -140,6 +140,36 @@ def test_testo_non_marcatore_resta_invariato(testo):
     assert fonti == [] and scartate == []
 
 
+def test_etichetta_senza_parentesi_vale_come_citazione():
+    # Caso reale (valutazione «discordanti» del 2026-12-06): Qwen3 ha scritto **F1** invece di [F1].
+    p = _passaggi()
+    testo, fonti, scartate = _registro_con(2).verifica("- **F1**: chiuso il lunedì.\n- **F2**: aperto.")
+    assert testo == "- **[1]**: chiuso il lunedì.\n- **[2]**: aperto."
+    assert [f.id for f in fonti] == [p[0]["id"], p[1]["id"]]
+    assert scartate == []
+
+
+def test_numerazione_segue_l_ordine_anche_con_etichette_miste():
+    p = _passaggi()
+    testo, fonti, _ = _registro_con(2).verifica("A F2. B [F1]. C F2, F1.")
+    assert testo == "A [1]. B [2]. C [1], [2]."
+    assert [f.id for f in fonti] == [p[1]["id"], p[0]["id"]]
+
+
+def test_etichetta_senza_parentesi_inventata_rimossa():
+    testo, fonti, scartate = _registro_con(1).verifica("Secondo F9 è aperto.")
+    assert testo == "Secondo è aperto.\n\n" + NOTA_CITAZIONE_RIMOSSA
+    assert fonti == [] and scartate == ["F9"]
+
+
+@pytest.mark.parametrize("testo", ["la f1 di casa", "codice AF1", "F1x", "SS13 e A23", "F12345"])
+def test_testo_simile_a_etichetta_nuda_resta_invariato(testo):
+    # Solo «F» maiuscola + 1-3 cifre, come parola a sé: niente minuscole né pezzi di altre parole.
+    risultato, fonti, scartate = _registro_con(1).verifica(testo)
+    assert risultato == testo
+    assert fonti == [] and scartate == []
+
+
 def test_senza_citazioni():
     registro = RegistroFonti()
     testo, fonti, scartate = registro.verifica("Nessuna fonte qui.")
