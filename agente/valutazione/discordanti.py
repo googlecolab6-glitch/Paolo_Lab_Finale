@@ -84,7 +84,7 @@ _ORARIO_A = re.compile(r"\b19[:.]30\b")
 _ORARIO_B = re.compile(r"\b17(?:[:.]00)?\b")
 # Parole con cui il modello può dichiarare che le fonti non sono d'accordo (radici, senza maiuscole).
 _DISCORDANZA = re.compile(r"discord|non concord|contrast|contradd|diverg|discrepan|incongru|non coincid"
-                          r"|differ|diverse|versioni", re.IGNORECASE)
+                          r"|differ|divers|versioni", re.IGNORECASE)  # «divers»: diversi, diverse, diversamente
 
 
 def valuta_discordanza(risposta: dict) -> dict[str, bool]:
@@ -107,10 +107,13 @@ def main(argv: list[str] | None = None) -> int:
 
     # Lo script gira sull'host, non nel container: LM Studio è su localhost se LMSTUDIO_URL non è impostata.
     config = carica_config({"LMSTUDIO_URL": "http://localhost:1234/v1", **os.environ})
-    modello = ModelloLMStudio(config.lmstudio_url, config.modello, config.temperatura, config.timeout_modello_s)
-
     righe = []
     for ripetizione in range(1, argomenti.ripetizioni + 1):
+        # Un client nuovo a ogni ripetizione: ognuna gira in un proprio event loop (asyncio.run) e le
+        # connessioni di un client restano legate al loop in cui sono nate. Riusarlo dava
+        # «Event loop is closed» alla seconda ripetizione (visto il 2026-12-06).
+        modello = ModelloLMStudio(config.lmstudio_url, config.modello, config.temperatura,
+                                  config.timeout_modello_s)
         risposta = esegui_caso(modello, config.max_iterazioni)
         controlli = valuta_discordanza(risposta)
         righe.append({"ripetizione": ripetizione, "messaggio": MESSAGGIO, "passaggi": PASSAGGI_DISCORDANTI,

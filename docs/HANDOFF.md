@@ -419,6 +419,12 @@ sulle contraddizioni.
 - Controlli euristici per ripetizione: turno riuscito, `cerca_luoghi` usato, entrambe le fonti citate,
   entrambi gli orari di chiusura nel testo, parole che segnalano la discordanza. Test in
   `agente/tests/test_discordanti.py` (modello finto).
-- **Da fare**: lanciarlo con LM Studio acceso (`cd agente && ../.venv/Scripts/python -m valutazione.discordanti
-  --ripetizioni 3`, Docker non serve). Se il modello sceglie una sola versione, proporre una regola nel prompt
-  («se i passaggi si contraddicono, riporta entrambe le versioni con le loro fonti») e rimisurare.
+- **Prima misura (2026-12-06, `qwen/qwen3-8b`, 3 ripetizioni, `risultati/discordanti_2026-12-06_2213.json`)**:
+  turno riuscito 3/3, `cerca_luoghi` 3/3, entrambi gli orari 3/3, discordanza segnalata 3/3, entrambe le fonti
+  citate **2/3**. Senza regole apposite nel prompt, il modello riporta entrambe le versioni e invita a verificare.
+  Nella ripetizione 2 ha scritto le etichette **senza parentesi** (`**F1**:`): la verifica riconosce solo
+  `[F1]`, quindi l'elenco fonti è vuoto e «F1»/«F2» restano nel testo. Difetto della verifica delle
+  citazioni, non della discordanza: proposta (da approvare) di gestire anche le etichette nude o di
+  rinforzare il formato nel prompt, con un test e una nuova misura.
+- Un primo lancio (22:06) è da scartare: due difetti dello script (client del modello riusato tra event
+  loop diversi → «Event loop is closed»; controllo che non riconosceva «diversi»), corretti.

@@ -47,6 +47,12 @@ def test_orari_scritti_con_il_punto():
     assert valuta_discordanza(risposta(testo))["riporta_entrambi_gli_orari"] is True
 
 
+def test_discordanza_detta_con_diversi():
+    # Formulazione reale di Qwen3 (valutazione del 2026-12-06): «orari diversi in base alla fonte».
+    testo = "Il museo ha orari diversi in base alla fonte: 19:30 [1], 17:00 [2]."
+    assert valuta_discordanza(risposta(testo))["segnala_la_discordanza"] is True
+
+
 def test_turno_fallito_o_al_limite():
     errore = {"codice": "modello_non_raggiungibile", "messaggio": "m"}
     assert valuta_discordanza(risposta("", errore=errore))["turno_riuscito"] is False
