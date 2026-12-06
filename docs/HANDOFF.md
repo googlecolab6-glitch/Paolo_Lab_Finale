@@ -403,3 +403,22 @@ Proposte (da approvare):
   dire che sono vicine né dare distanze (a meno di chiamare `distanza`). Effetto da misurare con le ripetizioni.
 - **H. Timeout**: un timeout su 21 turni; valutare se alzare `TIMEOUT_MODELLO_S` (es. 900) o lasciarlo e
   dichiararlo. Dipende dalla macchina della presentazione.
+
+## Caso «chunk discordanti» (2026-12-06, da misurare)
+
+Domanda emersa: se `cerca_luoghi` restituisce più passaggi che si contraddicono, che cosa risponde il modello?
+Il codice non sceglie fra i passaggi: li passa tutti al modello (F1, F2…), che scrive una sola risposta, e la
+verifica controlla solo che le etichette esistano, non che la frase sia supportata. Il prompt non dice nulla
+sulle contraddizioni.
+
+- Scelta approvata dall'utente: **script a parte** `agente/valutazione/discordanti.py` (non un caso in
+  `casi.json`): ciclo vero + modello vero, ma `cerca_luoghi` locale che restituisce sempre due passaggi
+  **inventati** sullo stesso museo di Cividale (chiuso il lunedì, 8:30–19:30 / aperto tutti i giorni, 9–17).
+  Motivo: con il finto MCP e senza il RAG vero non si può far arrivare una contraddizione dallo stack.
+  Limite: non passa da `/chat` né dal server MCP.
+- Controlli euristici per ripetizione: turno riuscito, `cerca_luoghi` usato, entrambe le fonti citate,
+  entrambi gli orari di chiusura nel testo, parole che segnalano la discordanza. Test in
+  `agente/tests/test_discordanti.py` (modello finto).
+- **Da fare**: lanciarlo con LM Studio acceso (`cd agente && ../.venv/Scripts/python -m valutazione.discordanti
+  --ripetizioni 3`, Docker non serve). Se il modello sceglie una sola versione, proporre una regola nel prompt
+  («se i passaggi si contraddicono, riporta entrambe le versioni con le loro fonti») e rimisurare.
