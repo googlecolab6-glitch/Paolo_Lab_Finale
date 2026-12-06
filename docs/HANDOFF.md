@@ -425,5 +425,9 @@ sulle contraddizioni.
   `[F1]`, quindi l'elenco fonti è vuoto e «F1»/«F2» restano nel testo. Difetto della verifica delle
   citazioni, non della discordanza: proposta (da approvare) di gestire anche le etichette nude o di
   rinforzare il formato nel prompt, con un test e una nuova misura.
+- **Correzione approvata e fatta (commit 19c5025):** la verifica riconosce anche le etichette senza parentesi
+  (`F` maiuscola + 1-3 cifre, parola a sé), con 7 test. **Seconda misura** (`discordanti_2026-12-06_2228.json`,
+  3 ripetizioni): 5/5 controlli superati in 3/3. Le etichette nude non sono ricomparse (erano 1/3), quindi la
+  correzione è coperta dai test, non ancora osservata dal vivo.
 - Un primo lancio (22:06) è da scartare: due difetti dello script (client del modello riusato tra event
   loop diversi → «Event loop is closed»; controllo che non riconosceva «diversi»), corretti.
