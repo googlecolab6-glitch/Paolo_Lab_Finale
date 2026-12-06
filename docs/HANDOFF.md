@@ -186,10 +186,9 @@ Villa Santina (13 281), Carnia (11 547, è una regione, non una località).
 Non esistono: Codroipo, Cormons, Duino Aurisina.
 
 ## Problemi aperti
-- **Push su GitHub rifiutato (403):** git su questo PC è autenticato come `GiacomoCapone`, che non ha
-  permessi di scrittura sul repo di `googlecolab6-glitch`. Soluzioni: aggiungere `GiacomoCapone` come
-  collaboratore del repo, oppure fare il push con le credenziali del proprietario.
-  Finché non è risolto, i commit restano solo in locale.
+- ~~Push su GitHub rifiutato (403)~~ **Risolto il 2026-12-06:** il push di `feature/agente-e-strumenti`
+  su `origin` (`googlecolab6-glitch/Paolo_Lab_Finale`) è riuscito; il ramo ora segue
+  `origin/feature/agente-e-strumenti`. Il push resta comunque solo su richiesta esplicita.
 
 ## Note per chi esegue il piano
 - **Git:** lavorare su `feature/agente-e-strumenti`; a fine blocco (Task 1, 7, 12, 13, 14) merge `--no-ff`
