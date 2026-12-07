@@ -1,6 +1,6 @@
 # Handoff — Progetto finale: assistente di viaggio FVG (parte RAG)
 
-Ultimo aggiornamento: 2026-12-05
+Ultimo aggiornamento: 2026-12-07
 
 Questo file serve a riprendere il lavoro da una sessione all'altra. Contiene lo stato attuale, le decisioni prese
 con i motivi e i passi successivi. Va aggiornato alla fine di ogni sessione.
@@ -26,8 +26,28 @@ con i motivi e i passi successivi. Va aggiornato alla fine di ogni sessione.
 
 - **Fase (aggiornata 2026-12-01):** implementazione con subagenti, un task alla volta. Su `feature_rag` (pushati su `gruppo` e `origin`): Task 1–6, misure `76dac75`, correzioni `ddf9d60`. **Task 7 chiuso e pushato:** `c9ae117` "task 7: embedding bge-m3 e reranker" e `e7d54b7` "task 7 bis: valutazione su 15 domande 'senza risposta'" (vedi §6a-ter). Reranker spento di default (calcolo veloce: 20×1024 mediana 7,6 s, p95 19,5 s), ColBERT da misurare al Task 8. Set di valutazione: **68 domande**. **Prossimo: brainstorming del Task 8**, con le decisioni già prese in §6a-ter.
 - **Stato (2026-12-05):** prove a mano 3, 4 (scheda 5) e 5 (scheda 6) fatte e corrette; scelte di §6a-quinquies **approvate**; schede 5 e 6
-  approvate. Tutto il lavoro dopo e7d54b7 è nel commit **"task 7 tris: prove a mano e correzioni"** su `feature_rag` (**non pushato**).
-  Storia: §6a-quinquies, §6a-sexies, §6a-septies, §6a-octies. **Prossimo: push su conferma, poi brainstorming del Task 8** (Qdrant, ColBERT, DBSF).
+  approvate. Tutto il lavoro dopo e7d54b7 è nel commit **"task 7 tris: prove a mano e correzioni"** su `feature_rag`, `e066b33`, **pushato** su `gruppo` e `origin`.
+  Storia: §6a-quinquies, §6a-sexies, §6a-septies, §6a-octies.
+- **Stato (2026-12-06):** spec del Task 8 (§13) **approvata**; piano del Task 8 **riscritto** in sette sotto-task 8.1–8.7 (vedi
+  §6a-nonies). **Prossimo: l'utente rivede il piano del Task 8, poi si parte dalla 8.1** (etichette `quanti`, da fargli approvare).
+  Niente committato: spec, piano, CLAUDE.md, handoff.md, README.md modificati.
+- **Stato (2026-12-06, seconda parte):** l'utente ha **confermato il piano 8.1–8.7** e chiesto di eseguire **tutte le sotto-task di fila,
+  senza fermarsi, con il resoconto solo alla fine** (stima 4–5 ore). **Niente commit né push finché le task non sono finite.**
+  Al posto dei punti di approvazione: etichette `quanti` scritte da me con la regola §13.2 (dubbi segnalati nel resoconto), regola
+  della coda di 8.6 implementata come proposta reversibile, ColBERT **spento** di default finché l'utente non decide sui numeri.
+  Registro dell'esecuzione: `.superpowers/sdd/2026-11-28-modulo-rag/progress.md` (foto del working tree con `snap.sh` al posto dei commit).
+- **Stato (2026-12-06, fine giornata):** Task 8 (8.1–8.7) **eseguito, non committato**. Decisioni dell'utente: ColBERT spento
+  (prove a mano più avanti), etichette `quanti` approvate, coda 0,1 tenuta (prove a mano poi), proposta "cividal" approvata (task
+  successivo). **Revisione finale fatta** (nessun critico) e **giro di correzioni finale fatto**. Dettagli in **§6a-decies**.
+- **Stato (2026-12-07, "aggiorna"):** giro di correzioni rivisto (solo minori, sistemati). **Task 8.8 "cividal"** implementato con due
+  giri di correzioni; terza revisione: **con correzioni** solo sulla regola degli omonimi esteri ("in Grecia ad Arta"), scelta (a)
+  (Stato accanto al nome): terzo e quarto giro fatti e rivisti; ultima riga chiesta dal revisore fatta da me (Stato dopo il nome con
+  preposizione solo se chiude la frase), **Task 8.8 pronto: 384 test veloci, prove del revisore sul corpus ok**. **Commit unico del
+  Task 8 proposto, in attesa dell'ok dell'utente** (e di sapere se fare anche il push). (b) dopo il commit e prima del Task 9.
+  Niente committato. Dettagli in **§6a-undecies**.
+- **Nuova regola (2026-12-07): "test manuali".** Quando l'utente scrive "test manuali", gli preparo un giro di prove a mano nuovo
+  (diverso dai precedenti): domande, conversazioni e frasi in catena su ogni dettaglio, anche la memoria delle domande precedenti,
+  con l'esito atteso per ognuna; durata 20–30 minuti.
 - Dump scaricato in `data/raw/`; script di esplorazione in `esplorazione/` (estrai_pagine, panoramica,
   verifica_domande); risultati intermedi in `data/interim/`.
 - La cartella contiene: PDF della consegna, `handoff.md`, `CLAUDE.md` e `README.md` (bozze), `valutazione/domande.yaml`.
@@ -80,7 +100,7 @@ con i motivi e i passi successivi. Va aggiornato alla fine di ogni sessione.
 - **Autonomia:** ogni tool funziona da solo; il RAG non dipende da `distanza` né viceversa. I collegamenti si
   aggiungono alla fine come miglioramento.
 - **Parametri:** `query`; facoltativi `localita` (con alias), `sezione` (elenco chiuso), `vicino_a` + `raggio_km`
-  (predefinito 10, coordinate prese dal corpus), `mese` (1–12), `k` (predefinito 5, max 20).
+  (predefinito 10, coordinate prese dal corpus), `mese` (1–12), `k` (automatico, 1 o 3, se non passato; 1–20 se passato: dal Task 8).
 - **Risultato:** `id` stabile (`Località#Sezione#n`), `tipo` (scheda/testo), `nome`, `testo`, `localita`, `sezione`,
   `sottosezione`, `url`, `punteggio`, `lat`/`lon`, `coordinate_approssimative`, `info` (solo campi presenti),
   `citata_in`.
@@ -535,7 +555,109 @@ diversi: "festa midievale", "museo di coltelli"). Nota: in "vorrei mangiare a ci
 nessuna pagina Codroipo (né Passariano né Villa Manin), solo citazioni in 12 pagine d'altri posti, quindi `localita_non_coperta` è giusto.
 **Approvati dall'utente:** `scheda_5.yaml` e `scheda_6.yaml`; le cinque scelte di §6a-quinquies; l'esempio Sappada/Sauris aggiunto in
 `cosa_mi_serve(agente_e_tool).md` (§3, fonti in contraddizione). Guida `prova_a_mano_6.md` allineata a quella data in chat (L9, L10).
-Commit "task 7 tris: prove a mano e correzioni" fatto su richiesta dell'utente, **non pushato**. Prossimo: push su conferma, Task 8.
+Commit "task 7 tris: prove a mano e correzioni" `e066b33`, pushato su `gruppo` e `origin` (feature_rag). Dopo il push l'utente ha scritto "aggiorna": stato salvato, modifiche ai documenti
+non ancora committate. **Prossima sessione: spec del Task 8 (§13).** Da portare nella spec: in "vorrei mangiare a cividal" i posti 3–5
+sono fuori tema con punteggio 0,80 (ordine da migliorare con ColBERT/DBSF e misurarlo con R@1).
+
+## 6a-nonies. Spec e piano del Task 8 (2026-12-06)
+
+**Spec §13 approvata** (`docs/superpowers/specs/2026-11-28-modulo-rag-design.md`, dalla riga ~306), builder check fatto (4 domande:
+2 risolte da me e scritte come mie scelte, 2 decise dall'utente). Decisioni dell'utente:
+- obiettivo = passaggio giusto **al primo posto**: misura principale **R@1** (base: 0,581 ufficiale grezza, 0,628 con filtri, 0,871 refusi);
+- **k automatico deciso dal RAG** (il lavoro del collega non c'è ancora): 1 = cosa precisa e già nominata, 3 = scegliere in una categoria,
+  dubbio = 3 ("vorrei mangiare a cividal" → 3); più avanti potrà passarlo l'agente (k esplicito vince: scelta mia);
+- coda più severa (fuori tema tagliati anche sotto k); soglia di `nessun_risultato` resta permissiva;
+- ordinamento: **somma pesata** attuale; DBSF e RRF rimandati a test successivi;
+- **ColBERT misurato già nel Task 8** (varianti a/b, N 10/20/50), acceso solo se vince e con ok dell'utente;
+- **Task 11:** la descrizione MCP dirà di passare sempre la località e riscrivere la domanda in forma autonoma (memoria = agente);
+- **criteri §13.7:** vince R@1 più alto sulle 43 ufficiali; refusi R@1 ≥ 0,871; respinte mai in aumento; colpite al massimo −1 su 43
+  (k = 5), nessuna in meno su refusi e conversazioni; a parità più veloce e più semplice.
+Mie scelte (da rivedere leggendo): ricerca esatta; Qdrant incorporato (sviluppo, misure) e server (compose); Qdrant = filtri + somiglianze
+di tutti i chunk ammessi, il resto resta in `Motore`; equivalenza con `IndiceMemoria` come criterio; soglia sui punteggi senza ColBERT;
+etichette `quanti` approvate dall'utente; misura "fuori tema mostrati" per sezione; schede lette con k = 5 (non regressione) e k automatico.
+
+**Piano riscritto** (`docs/superpowers/plans/2026-11-28-modulo-rag.md`, Task 8, righe ~348–555): 8.1 etichette `quanti` (approvazione
+utente) → 8.2 vettori ColBERT con cache (float16) → 8.3 `IndiceQdrant` equivalente (filtro per id, stessi risultati sul corpus vero) →
+8.4 k automatico → 8.5 riordino ColBERT → 8.6 diagnosi Cividale e regola della coda (approvazione utente prima di implementare) →
+8.7 misure finali e scelta di ColBERT (decide l'utente). Aggiornati anche i vincoli globali (k automatico, reranker spento) e il Task 11.
+Esecuzione: subagenti come dal 2026-11-28. **L'utente deve ancora confermare il piano.**
+
+## 6a-decies. Task 8 eseguito (8.1–8.7, 2026-12-06): stato e decisioni dell'utente
+
+**Niente committato** (né add, né commit, né push). Tutte le sotto-task fatte e riviste; registro in
+`.superpowers/sdd/2026-11-28-modulo-rag/progress.md`, report per sotto-task in `task-8.N-report.md` (8.7: `task-8.7-report.md`).
+Esiti riassunti nella spec §13.9 e nel README ("Indice Qdrant", "Quanti risultati", "Coda più severa", "Riordino ColBERT").
+- **8.1** etichette `quanti` nei YAML (ufficiale, bozza 2, schede 5–6, conversazioni): **approvate** così come sono (dubbi
+  registrati in `valutazione/etichette_quanti.md`).
+- **8.2** vettori ColBERT: cache `data/rag/colbert_bge-m3.npz` (543 MiB, 29,4 min di codifica: **non cancellarla**).
+- **8.3** `rag/src/rag_fvg/indice.py` (`IndiceQdrant`, `apri_indice`): 0 differenze dall'indice in memoria; p95 0,23 s senza
+  filtri. Prova a mano e misure usano Qdrant incorporato in `data/rag/qdrant/` (un processo alla volta).
+- **8.4** k automatico (`Analisi.quanti`): 132/146 (90,4%), errori tutti 1 → 3 (nomi nudi).
+- **8.5** riordino ColBERT nel `Motore`, spento di default; collezione con ColBERT in `data/rag/qdrant_colbert/` (2,5 GiB,
+  solo per le misure: si può cancellare, si ricostruisce in 46 s).
+- **8.6** coda 0,2 → **0,1** (fuori tema −28%, nessuna colpita persa); `coda_sezione` spenta. Diagnosi in
+  `valutazione/risultati/diagnosi_coda.md`; proposta sulla località con refuso troncato ("cividal") in §6: **approvata**, la
+  implementa un task successivo.
+- **8.7** tabella completa in `misure_indice.md` (sezione Task 8.7); `misure_ricerca.md` e `misure_indice.md` rigenerati con la
+  coda 0,1; `prova_a_mano.py --scheda` stampa due letture (k = 5 e k automatico): schede 5 e 6 → 15/15, 5/5 in entrambe.
+
+**Decisioni dell'utente (2026-12-06 sera):**
+1. **ColBERT resta spento** per ora; più avanti l'utente lo proverà a mano e deciderà con un altro test manuale. Motivo dalle misure
+   (§13.7 alla lettera): la variante b (w 0,3/0,5) **rispetta** i criteri (R@1 ufficiale uguale 0,581/0,628, refusi 0,871 → 0,919/0,924,
+   respinte uguali), ma non alza R@1 ufficiale e perde allo spareggio (più veloce e più semplice vince); inoltre fa uscire dai primi 5
+   alcune risposte giuste (con w = 0,5: q34, q46, b32, b17/3). La variante a peggiora l'ufficiale. Se lo si accende: b, w = 0,5, N = 10, coda 0,15,
+   MaxSim in memoria o Qdrant server (l'incorporato fa ~1,3 s fissi, p95 > 2 s; che il server filtri prima del MaxSim è atteso
+   dall'architettura, non misurato).
+2. **Etichette `quanti` approvate.** Requisito dell'utente: quando arrivano 3 risultati, la risposta all'utente li unisce **in un
+   solo messaggio** (richiesta all'agente, nel README e in `cosa_mi_serve(agente_e_tool).md`).
+3. **Coda 0,1 tenuta**; dopo prove a mano l'utente deciderà se alzarla, abbassarla o tenerla.
+4. **Proposta "cividal" approvata** (`diagnosi_coda.md` §6): la implementa il task successivo.
+5. Commit ancora da proporre (es. `task 8: indice Qdrant, k automatico, coda 0,1, ColBERT misurato e spento`), su `feature_rag`,
+   push su `gruppo` e `origin` solo con l'ok.
+
+**Revisione finale (2026-12-06):** pronto da consegnare, nessun critico. **Giro di correzioni finale fatto** (dettagli in
+`task-8.7-report.md`, sezione "Giro di correzioni finale"): criteri §13.7 per tipo di variante e spareggio in `misure_indice.py`
+(riassunto 8.7 di `misure_indice.md` corretto a mano dagli stessi numeri, senza rilanciare la misura); "server filtra prima" scritto
+come atteso; `k` automatico in spec §7 e handoff §3.6; `apri_indice` chiude il client se fallisce (test nuovo); avviso
+`search_params` zittito solo in locale; numeri nei testi (coda 0,05 perde 7 domande; nella b anche b17/3 esce e b15/2 guadagna);
+nota sui due p95 di Qdrant; riga "b, coda 0,2" nel README.
+- *Restano (deciso dal revisore):* gli altri minori del registro (Task 11: `RAG_QDRANT_URL` in `apri_indice`, percorso assoluto,
+  doppio `qdrant_url`; ColBERT spento: `colbert_n < k`, dedup, test fragili).
+
+**Per riprendere:** `valutazione/misure_indice.py` (tutto, ~90 min; `--finale` solo 8.7 ~60 min; `--coda` solo 8.6),
+`valutazione/misure_ricerca.py` (~5 min), `esplorazione/prova_a_mano.py --scheda 5|6`. Chiudere la prova a mano prima delle misure.
+
+## 6a-undecies. Task 8.8 "cividal" e revisioni (2026-12-07)
+
+**Niente committato.** Registro: `.superpowers/sdd/2026-11-28-modulo-rag/progress.md` (sezione "Sessione 2026-12-07"), report
+`task-8.8-report.md` (primo giro, "Giro di correzioni", "Secondo giro"); foto `foto-8.8-base.txt` (8aeb640) → `foto-8.8-fix2.txt`.
+- **Re-review del giro di correzioni finale del Task 8:** pronto, solo minori. Sistemati da me i testi (7 domande distinte, colpite
+  1–2 fra N, coda 0,05 perde 7, dati w = 0,3/0,5, nota della correzione a mano, commento in `indice.py`, CLAUDE.md). Rimandati al
+  Task 11: ramo `coda=True` morto in `rispetta`, `_incorporato` su attributo privato, `catch_warnings` non thread-safe.
+- **Regola "prima parola con refuso"** (`domanda._prima_parola_con_refuso`): dopo una preposizione, una parola sconosciuta che il
+  correttore porta alla prima parola (non comune né italiana) di un solo nome non area diventa quella località ("cividal" → Cividale
+  del Friuli). Protezioni: non scatta su luoghi esterni né sui loro refusi (regressione Merano → Marano trovata in revisione e
+  corretta), né se un luogo esterno è vicino quanto la correzione ("maiano": Majano, indice per cancellazione); se la correzione è
+  già un nome, vince quello. Misure: tutti i gruppi identici alla foto base; nuovo gruppo **"luogo nel testo con refusi"** (305
+  prove): 0,905 con e senza la regola (guadagno 0: nei set i nomi sono quasi tutti di una parola). Stress
+  (`esplorazione/localita_prima_parola.py --stress 5`, ~5 min): 22 parole, tutte giuste; 0 sui set. Schede 5–6: 15/15, 5/5.
+- **Ritocchi approvati e fatti:** memoria nel `Correttore`, `Corpus.e_nome()`.
+- **Omonimi esteri** ("in Grecia ad Arta"): `crea_luoghi.py` scrive `rag/dati/aree_esterne.txt.gz` (3922 Stati e regioni dal dump,
+  QuickbarCountry/Region; **va nel commit**), regola `_omonimo_estero`. **Revisione: falsi positivi** — basta uno Stato nominato in
+  qualunque punto: "vivo in Austria, vorrei andare ad Arta", "atterro a Ronchi e poi vado in Slovenia", "siamo in Carinzia, vorremmo
+  andare a Moggio" perdono la località. **Da decidere (utente):** (a) Stato accanto al nome ("in Grecia ad Arta", "ad Arta in
+  Grecia", "Arta (Grecia)") — consigliata; (b) lo Stato deve contenere davvero l'omonimo (IsPartOf/breadcrumb dal dump); (a)+(b);
+  oppure togliere la regola da questo commit. Poi test negativi della tabella, schede e stress, re-review.
+  **DECISO (utente, 2026-12-07): (a) ora** (terzo giro fatto: adiacenza, 370 test; re-review: punteggiatura troppo larga, 10 falsi
+  positivi come "siamo in Carinzia, a Moggio cosa vedere?"; quarto giro fatto e rivisto; ultima riga fatta da me con TDD: lo Stato
+  dopo il nome con preposizione conta solo se chiude la frase, 3 test negativi nuovi, 384 test veloci; prezzo: "vorrei andare ad Arta
+  in Grecia quest'estate" → Arta Terme; restano alla (b) "in Veneto ad Arta", "a San Vito in Veneto", "a Ronchi in Slovenia!";
+  foto finale `foto-8.8-finale.txt`); **(b) come controllo in più dopo il commit e prima del Task 9.**
+- Minori aperti: memoria `_corrette` senza tetto; `aree_esterne` contiene parole italiane (brava, corvo, creta…) da citare nei
+  limiti; Pyright su `(km or accanto).start()` = falso positivo preesistente.
+- **Commit proposto (in attesa dell'ok, 2026-12-07):** uno solo su `feature_rag` (43 file, compreso `rag/dati/aree_esterne.txt.gz`),
+  `task 8: indice Qdrant, k automatico, coda 0,1, ColBERT misurato e spento, località con refuso troncato e omonimi esteri`; push su
+  `gruppo` e `origin` solo con l'ok.
 
 ## 6b. Promemoria per dopo il RAG
 
@@ -553,6 +675,14 @@ Commit "task 7 tris: prove a mano e correzioni" fatto su richiesta dell'utente, 
 - **Modelli di embedding** (richiesto dall'utente il 2026-11-30): prima dei test sugli embedding (Task 12–13), elencare
   tutti i modelli candidati con una descrizione e cosa cambia rispetto agli altri (architettura, dimensione dei vettori,
   contesto massimo, lingue, dense/sparse, costo su CPU), così l'utente sa cosa sta testando prima di lanciarlo.
+- **Refusi nei nomi di una parola** (trovato il 2026-12-07): nel gruppo "luogo nel testo con refusi" 40 domande su 305 perdono la
+  località per un refuso in un nome di una parola sola ("Travisio", "Gado", "Ude", "Venzno"): né `risolvi` né la regola 8.8 le
+  recuperano. È il prossimo margine per le domande scritte male.
+- **Filtro `localita` con refuso dall'agente** ("cividal"): oggi `localita_non_coperta` senza suggerimenti; passo separato.
+- **Dimensioni dei chunk** (richiesto dall'utente il 2026-12-07): nei test (Task 12–13) provare non solo i modelli di
+  embedding ma anche lunghezze di chunk diverse (griglia 150/250/350/700/1000 token, con e senza overlap; 1000 solo con
+  modelli a contesto lungo), e confrontare le combinazioni modello × lunghezza (tutte, se i tempi lo permettono). Prima di
+  lanciare, ricordare all'utente cosa cambia fra le lunghezze (precisione, contesto, numero di chunk, tempi).
 
 ## 7. Questioni aperte
 

@@ -6,24 +6,28 @@ Generato da `valutazione/misure_ricerca.py`. R@1 = quota delle domande con rispo
 |---|---|---|---|---|---|---|---|---|
 | ufficiale, domanda grezza | prima (solo denso, domanda grezza) | 0.419 | 0.589 | 0.512 | 29/43 | 0/16 | 0 | 5.0 |
 | ufficiale, domanda grezza | denso + parole esatte | 0.488 | 0.620 | 0.564 | 30/43 | 0/16 | 0 | 5.0 |
-| ufficiale, domanda grezza | finale | 0.581 | 0.702 | 0.684 | 36/43 | 13/16 | 0 | 4.3 |
+| ufficiale, domanda grezza | finale | 0.581 | 0.682 | 0.684 | 36/43 | 13/16 | 0 | 3.3 |
 | ufficiale, con i filtri | prima (solo denso, domanda grezza) | 0.419 | 0.620 | 0.524 | 30/43 | 4/16 | 0 | 4.8 |
 | ufficiale, con i filtri | denso + parole esatte | 0.512 | 0.655 | 0.595 | 31/43 | 4/16 | 0 | 4.8 |
-| ufficiale, con i filtri | finale | 0.628 | 0.690 | 0.707 | 35/43 | 14/16 | 1 | 3.9 |
+| ufficiale, con i filtri | finale | 0.628 | 0.671 | 0.707 | 35/43 | 14/16 | 1 | 3.2 |
 | bozza 2 | prima (solo denso, domanda grezza) | 0.857 | 0.960 | 0.903 | 41/42 | 2/8 | 0 | 5.0 |
 | bozza 2 | denso + parole esatte | 0.976 | 0.984 | 0.988 | 42/42 | 2/8 | 0 | 5.0 |
-| bozza 2 | finale | 0.929 | 0.984 | 0.964 | 42/42 | 8/8 | 0 | 2.6 |
+| bozza 2 | finale | 0.929 | 0.976 | 0.964 | 42/42 | 8/8 | 0 | 1.8 |
 | bozza 2 con refusi | prima (solo denso, domanda grezza) | 0.800 | 0.902 | 0.845 | 195/210 | 0/0 | 0 | 5.0 |
 | bozza 2 con refusi | denso + parole esatte | 0.848 | 0.915 | 0.883 | 197/210 | 0/0 | 0 | 5.0 |
-| bozza 2 con refusi | finale | 0.871 | 0.951 | 0.920 | 205/210 | 0/0 | 3 | 2.6 |
+| bozza 2 con refusi | finale | 0.871 | 0.944 | 0.920 | 205/210 | 0/0 | 3 | 1.9 |
 | conversazioni | prima (solo denso, domanda grezza) | 0.929 | 0.964 | 0.940 | 27/28 | 1/2 | 0 | 5.0 |
 | conversazioni | denso + parole esatte | 0.929 | 0.964 | 0.946 | 27/28 | 1/2 | 0 | 5.0 |
-| conversazioni | finale | 0.964 | 0.970 | 0.982 | 28/28 | 2/2 | 0 | 2.2 |
+| conversazioni | finale | 0.964 | 0.935 | 0.982 | 28/28 | 2/2 | 0 | 1.5 |
 | luogo nel testo invece che nel filtro | prima (solo denso, domanda grezza) | 0.902 | 0.948 | 0.934 | 60/61 | 0/13 | 0 | 5.0 |
 | luogo nel testo invece che nel filtro | denso + parole esatte | 0.885 | 0.967 | 0.922 | 60/61 | 0/13 | 0 | 5.0 |
-| luogo nel testo invece che nel filtro | finale | 0.951 | 0.984 | 0.973 | 61/61 | 13/13 | 0 | 2.1 |
+| luogo nel testo invece che nel filtro | finale | 0.951 | 0.964 | 0.973 | 61/61 | 13/13 | 0 | 1.6 |
+| luogo nel testo con refusi | prima (solo denso, domanda grezza) | 0.738 | 0.875 | 0.811 | 281/305 | 0/0 | 0 | 5.0 |
+| luogo nel testo con refusi | denso + parole esatte | 0.764 | 0.887 | 0.822 | 279/305 | 0/0 | 0 | 5.0 |
+| luogo nel testo con refusi | finale | 0.905 | 0.939 | 0.937 | 298/305 | 0/0 | 5 | 1.6 |
+| luogo nel testo con refusi | finale senza la regola 8.8 (prima parola con refuso) | 0.905 | 0.939 | 0.937 | 298/305 | 0/0 | 5 | 1.6 |
 
-Tempo per ricerca (codifica compresa): mediana 0.17 s, p95 0.43 s.
+Tempo per ricerca (codifica compresa): mediana 0.66 s, p95 1.17 s.
 
 ## Errori rimasti: ufficiale, domanda grezza
 
@@ -67,3 +71,13 @@ Tempo per ricerca (codifica compresa): mediana 0.17 s, p95 0.43 s.
 
 ## Errori rimasti: luogo nel testo invece che nel filtro
 
+
+## Errori rimasti: luogo nel testo con refusi
+
+- b40/2 (atteso assente): Is tere a snyagogue a Trieste → nessun risultato
+- b41/3 (atteso assente): Wo kaann man im Witer lagnlaufen a Paluza → nessun risultato
+- b41/4 (atteso assente): Wo kannn man im Witner langlaufen a Paluzza → nessun risultato
+- c7.1/4 (atteso assente): Ci soon le teme a Grado → nessun risultato
+- b41/5 (atteso assente): Wo kann man im Wniter langlaufen a Paluzza → nessun risultato
+- c5.2/5 (atteso assente): cosa vedere a Venzno → Venzone#Cosa_vedere#4, 0.789
+- d5.5/5 (atteso assente): castello a Dino → Parco_naturale_delle_Prealpi_Giulie#Dove_alloggiare#7, 0.652

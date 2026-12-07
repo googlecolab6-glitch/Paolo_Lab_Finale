@@ -16,7 +16,10 @@ def _env(nome: str, default: str) -> str:
 
 @dataclass(frozen=True)
 class Impostazioni:
-    qdrant_url: str = field(default_factory=lambda: _env("QDRANT_URL", "http://localhost:6333"))
+    qdrant_url: str = field(default_factory=lambda: _env("QDRANT_URL", "http://localhost:6333"))  # del piano iniziale, non usato
+    # Task 8.3: Qdrant incorporato in `qdrant_percorso` se `qdrant_server` e' vuoto, altrimenti il server a quell'indirizzo
+    qdrant_percorso: Path = field(default_factory=lambda: Path(_env("RAG_QDRANT_PERCORSO", "data/rag/qdrant")))
+    qdrant_server: str = field(default_factory=lambda: _env("RAG_QDRANT_URL", ""))
     collezione: str = field(default_factory=lambda: _env("RAG_COLLEZIONE", "fvg"))
     cartella_dati: Path = field(default_factory=lambda: Path(_env("RAG_CARTELLA_DATI", "data/rag")))
     cartella_modelli: Path = field(default_factory=lambda: Path(_env("RAG_CARTELLA_MODELLI", "data/modelli")))

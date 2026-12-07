@@ -2,22 +2,26 @@
 
 Punteggio di un passaggio = coseno denso (bge-m3) + `peso_sparse` * sovrapposizione lessicale, piu' piccole preferenze
 esplicite (`Parametri`). La soglia di "nessun risultato" guarda invece solo denso e lessicale, senza preferenze.
-L'indice e' in memoria (ricerca esatta su ~3.400 passaggi, pochi ms); il Task 8 lo sostituira' con Qdrant dietro la stessa
-interfaccia (`IndiceMemoria.somiglianze`).
+L'indice da' solo le somiglianze (`somiglianze`, `colbert`): `IndiceMemoria` (ricerca esatta in memoria, il riferimento e
+l'indice dei test) o `IndiceQdrant` (indice.py, Task 8.3), con gli stessi numeri; `Motore` gli passa la maschera dei filtri.
 """
 import difflib
 import re
 from collections import defaultdict
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from typing import TYPE_CHECKING
 
 import numpy as np
 
 from rag_fvg.chunking import SEZIONE_EVENTI, Chunk
 from rag_fvg.corpus import Corpus, normalizza
 from rag_fvg.domanda import POCO_INDICATIVE, VUOTE, Analisi, Correttore, analizza_domanda, luoghi_esterni, straniera
-from rag_fvg.embedding import Embedder, Vettori
+from rag_fvg.embedding import Embedder, Vettori, maxsim
 from rag_fvg.geo import distanza_km
+
+if TYPE_CHECKING:
+    from rag_fvg.indice import IndiceQdrant
 
 SEZIONI_ALIAS = {
     "da vedere": "Cosa vedere", "da fare": "Cosa fare", "mangiare": "Dove mangiare", "dormire": "Dove alloggiare",
@@ -51,7 +55,18 @@ class Parametri:
     soglia: float = 0.48             # sotto: nessun risultato
     soglia_assenti: float = 0.04     # la soglia sale fino a tanto se la guida non contiene le parole della domanda
     stesso_tipo: int = 2             # in un elenco generico, al massimo 2 chiese, 2 palazzi, ...
-    coda: float = 0.2                # scarta i risultati che distano piu' di cosi' dal primo
+    # scarta i risultati che distano piu' di cosi' dal primo, anche se poi sono meno di k (spec §13.2: meglio 2 giusti che 3 con
+    # uno sbagliato). Task 8.6: era 0,2; con 0,1 i fuori tema mostrati scendono da 32 a 23 senza perdere domande colpite
+    # (0,05 ne perde: valutazione/risultati/misure_indice.md). Rimettere 0.2 per il comportamento di prima.
+    coda: float = 0.1
+    # Task 8.6, spenta: se la domanda chiede una sezione ("vorrei mangiare", "campeggio") e non e' un elenco, un passaggio di
+    # un'altra sezione resta solo se e' piu' simile alla domanda (somiglianza pura) del migliore della sezione chiesta.
+    # Misurata: fuori tema solo -6% e una colpita persa (q34: "rifugio" indica Dove alloggiare, la scheda e' in Dove mangiare).
+    coda_sezione: bool = False
+    colbert_n: int = 0               # ColBERT riordina i primi N (0 = spento)
+    colbert_peso: float | None = None  # None = variante a (solo MaxSim); numero = variante b (punti + peso * MaxSim)
+    coda_colbert: float = 0.1        # la coda, nella variante a (la scala del MaxSim e' diversa da quella dei punti)
+    colbert_elenchi: bool = False    # True = riordina anche gli elenchi generici
     interpreta: bool = True          # False = solo la domanda grezza (per i confronti)
     doppioni: bool = True
 
@@ -64,7 +79,9 @@ class Risultato:
 
 
 class IndiceMemoria:
-    def __init__(self, chunks: list[Chunk], vettori: list[Vettori]):
+    """Ricerca esatta in memoria: il riferimento per `IndiceQdrant` (indice.py) e l'indice dei test veloci."""
+
+    def __init__(self, chunks: list[Chunk], vettori: list[Vettori], colbert: list[np.ndarray] | None = None):
         self.chunks = chunks
         self._dense = np.array([v.dense for v in vettori])
         voci: dict[int, list[tuple[int, float]]] = defaultdict(list)
@@ -72,15 +89,25 @@ class IndiceMemoria:
             for k, p in (v.sparse or {}).items():
                 voci[k].append((i, p))
         self._sparse = {k: (np.array([i for i, _ in x]), np.array([p for _, p in x])) for k, x in voci.items()}
+        self._colbert = colbert
 
-    def somiglianze(self, v: Vettori) -> tuple[np.ndarray, np.ndarray]:
-        """(coseno denso, prodotto dei pesi lessicali) della domanda con ogni passaggio."""
+    def somiglianze(self, v: Vettori, ammessi: np.ndarray | None = None) -> tuple[np.ndarray, np.ndarray]:
+        """(coseno denso, prodotto dei pesi lessicali) della domanda con ogni passaggio; 0 fuori da `ammessi`."""
         lessicale = np.zeros(len(self.chunks))
         for k, p in (v.sparse or {}).items():
             if k in self._sparse:
                 i, pesi = self._sparse[k]
                 lessicale[i] += p * pesi
-        return self._dense @ np.array(v.dense), lessicale
+        denso = self._dense @ np.array(v.dense)
+        if ammessi is not None:
+            denso, lessicale = np.where(ammessi, denso, 0.0), np.where(ammessi, lessicale, 0.0)
+        return denso, lessicale
+
+    def colbert(self, q: np.ndarray, candidati: list[int]) -> np.ndarray:
+        """MaxSim (embedding.maxsim) della query ColBERT con i `candidati` (posizioni), nello stesso ordine."""
+        if self._colbert is None:
+            raise ValueError("Indice senza vettori ColBERT: passare `colbert` all'indice.")
+        return np.array([maxsim(q, self._colbert[i]) for i in candidati], dtype=float)
 
 
 def corpo(c: Chunk) -> str:
@@ -174,7 +201,7 @@ def stesso_contenuto(a: Chunk, b: Chunk) -> bool:
 
 
 class Motore:
-    def __init__(self, indice: IndiceMemoria, corpus: Corpus, embedder: Embedder, parametri: Parametri = Parametri()):
+    def __init__(self, indice: "IndiceMemoria | IndiceQdrant", corpus: Corpus, embedder: Embedder, parametri: Parametri = Parametri()):
         self.indice, self.corpus, self.embedder, self.parametri = indice, corpus, embedder, parametri
         self.chunks = indice.chunks
         self.correttore = Correttore(c.testo for c in self.chunks)
@@ -235,7 +262,7 @@ class Motore:
         p = self.parametri
         pura = np.full(len(self.chunks), -1.0)
         for testo in dict.fromkeys((a.testo, a.corretto)):
-            denso, lessicale = self.indice.somiglianze(self.embedder.codifica_query(testo))
+            denso, lessicale = self.indice.somiglianze(self.embedder.codifica_query(testo), None if maschera.all() else maschera)
             pura = np.maximum(pura, denso + p.peso_sparse * lessicale + p.peso_parole * self.parole.copertura(testo))
         punti = pura.copy()
         if p.interpreta:
@@ -256,8 +283,36 @@ class Motore:
                 punti += p.pref_al_coperto * np.array([{"sì": 1.0, "no": -1.0}.get(c.al_coperto, 0.0) for c in self.chunks])
         return np.where(maschera, punti, -np.inf), np.where(maschera, pura, -np.inf)
 
+    def _riordina_colbert(self, a: Analisi, punti: np.ndarray, pura: np.ndarray, elenco: bool) -> tuple[np.ndarray, float, float]:
+        """I primi `colbert_n` per `punti` (che superano la soglia) ricevono il MaxSim della domanda corretta; gli altri escono.
+        (nuovi punti, coda da usare, divisore del voto). Variante a: solo MaxSim; variante b: `punti + peso * MaxSim`."""
+        p = self.parametri
+        valido = np.isfinite(punti) & (True if elenco else pura >= p.soglia)
+        candidati = [int(i) for i in np.argsort(-np.where(valido, punti, -np.inf), kind="stable")[:p.colbert_n] if valido[i]]
+        if not candidati:
+            return punti, p.coda, 1.0
+        ms = self.indice.colbert(self.embedder.codifica_colbert_query(a.corretto), candidati)
+        nuovi = np.full(len(punti), -np.inf)
+        if p.colbert_peso is None:
+            nuovi[candidati] = ms
+            return nuovi, p.coda_colbert, 1.0 / (p.pref_descrizione_generica + p.pref_citazioni + 1) if elenco else 1.0
+        nuovi[candidati] = punti[candidati] + p.colbert_peso * ms
+        return nuovi, p.coda, 1.0 + p.colbert_peso
+
+    def _fuori_sezione(self, voluta: str | None, punti: np.ndarray, pura: np.ndarray) -> np.ndarray | None:
+        """Passaggi da togliere con `coda_sezione`: di un'altra sezione e meno simili alla domanda del migliore della sezione
+        chiesta (fra quelli che passano la soglia). None se la domanda non chiede una sezione o la sezione non ha candidati."""
+        if not voluta:
+            return None
+        ammesse = SEZIONI_EQUIVALENTI.get(voluta, {voluta})
+        nella = np.array([c.sezione in ammesse for c in self.chunks])
+        candidati = nella & np.isfinite(punti) & (pura >= self.parametri.soglia)
+        if not candidati.any():
+            return None
+        return ~nella & (pura < pura[candidati].max())
+
     def cerca(self, query: str, localita: str | None = None, sezione: str | None = None, vicino_a: str | None = None,
-              raggio_km: float | None = None, mese: int | None = None, al_coperto: str | None = None, k: int = 5
+              raggio_km: float | None = None, mese: int | None = None, al_coperto: str | None = None, k: int | None = None
               ) -> tuple[list[Risultato], Analisi]:
         """Ricerca con parametri gia' validi e nomi canonici. Lista vuota = nessun risultato."""
         p = self.parametri
@@ -265,6 +320,7 @@ class Motore:
             a = Analisi(query, query)
         else:
             a = analizza_domanda(query, self.corpus, self.correttore, cerca_localita=not (localita or vicino_a))
+        k = k if k is not None else a.quanti  # un k passato dall'agente vince sempre sul k automatico
         luoghi = [localita] if localita else a.localita
         if not vicino_a and a.vicino_a and self.corpus.localita[a.vicino_a].lat is not None:
             vicino_a, raggio_km = a.vicino_a, a.raggio_km or RAGGIO_VICINO_KM
@@ -294,16 +350,22 @@ class Motore:
         assenti = self.parole.quota_assente(a.corretto, self.correttore.italiana) if p.interpreta and not straniera(query) else 0.0
         if not elenco and pura.max() < p.soglia + p.soglia_assenti * assenti:
             return [], a
+        coda, divisore = p.coda, 1.0
+        if p.colbert_n > 0 and (not elenco or p.colbert_elenchi):
+            punti, coda, divisore = self._riordina_colbert(a, punti, pura, elenco)
         risultati: list[Risultato] = []
         tipi: dict[str, int] = defaultdict(int)
         saltati: list[Risultato] = []  # servono solo se l'elenco resta corto
         massimo = punti.max()
+        fuori_sezione = self._fuori_sezione(sezione or a.sezione, punti, pura) if p.coda_sezione and not elenco else None
         # negli elenchi generici il voto riassume descrizione e citazioni, non la somiglianza con la domanda
         scala = p.pref_descrizione_generica + p.pref_citazioni + 1 if elenco else 1.0
-        voto = lambda i: float(punti[i]) / scala
+        voto = lambda i: float(punti[i]) / (scala * divisore)
         for i in np.argsort(-punti, kind="stable"):
-            if not np.isfinite(punti[i]) or (not elenco and (punti[i] < massimo - p.coda or pura[i] < p.soglia)):
+            if not np.isfinite(punti[i]) or (not elenco and (punti[i] < massimo - coda or pura[i] < p.soglia)):
                 break
+            if fuori_sezione is not None and fuori_sezione[i]:
+                continue
             c = self.chunks[i]
             uguale = next((r for r in risultati if stesso_contenuto(r.chunk, c)), None) if p.doppioni else None
             if uguale is not None:
@@ -343,13 +405,13 @@ class Motore:
 
     def cerca_luoghi(self, query: str, localita: str | None = None, sezione: str | None = None, vicino_a: str | None = None,
                      raggio_km: float = RAGGIO_PREDEFINITO_KM, mese: int | None = None, al_coperto: str | None = None,
-                     k: int = 5) -> dict:
+                     k: int | None = None) -> dict:
         def errore(codice: str, messaggio: str, suggerimenti: list[str] | None = None) -> dict:
             return {"errore": codice, "messaggio": messaggio, **({"suggerimenti": suggerimenti} if suggerimenti else {})}
 
         if not query or not query.strip():
             return errore("parametri_non_validi", "Il parametro query è vuoto.")
-        if not 1 <= k <= K_MAX:
+        if k is not None and not 1 <= k <= K_MAX:
             return errore("parametri_non_validi", f"Il parametro k deve essere tra 1 e {K_MAX}.")
         if mese is not None and not 1 <= mese <= 12:
             return errore("parametri_non_validi", "Il parametro mese deve essere tra 1 e 12.")

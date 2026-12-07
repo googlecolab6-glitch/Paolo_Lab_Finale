@@ -1,62 +1,30 @@
-"""`cerca_luoghi` su un piccolo indice in memoria con vettori finti (parole in comune = vicini)."""
+"""`cerca_luoghi` su un piccolo indice (in memoria e in Qdrant `:memory:`) con vettori finti (parole in comune = vicini)."""
+import numpy as np
 import pytest
+from conftest import CHUNKS_FINTI as CHUNKS, COORD, DIM_FINTA, REGIONE, TIPI_INDICE, corpus_finto as _corpus, indice_finto
+from conftest import chunk_finto as _c
 
-from rag_fvg.chunking import Chunk, assegna_id
-from rag_fvg.corpus import costruisci_corpus
-from rag_fvg.dump import Pagina
+from rag_fvg.chunking import assegna_id
 from rag_fvg.embedding import EmbedderFinto
 from rag_fvg.geo import distanza_km
-from rag_fvg.ricerca import IndiceMemoria, Motore, Parametri, ParoleEsatte, stesso_contenuto
-
-COORD = {"Cividale del Friuli": (46.0905, 13.435), "Gorizia": (45.94, 13.62), "Pordenone": (45.96, 12.66),
-         "Venzone": (46.33, 13.14), "Bordano": (46.31, 13.10), "Sacile": (45.95, 12.50), "Trieste": (45.65, 13.77),
-         "Centro di Trieste": (45.65, 13.77), "Grado (Italia)": (45.68, 13.39)}
-REGIONE = "Friuli-Venezia Giulia"
+from rag_fvg.ricerca import Motore, Parametri, ParoleEsatte, stesso_contenuto
 
 
-def _corpus():
-    pagine = []
-    for n, (lat, lon) in COORD.items():
-        intro = "è un distretto di [[Trieste]]." if n == "Centro di Trieste" else "x"
-        pagine.append(Pagina(n, f"{{{{QuickbarCity | Regione = [[{REGIONE}]] | Lat = {lat} | Long = {lon} }}}}\n{intro}", None))
-    pagine.append(Pagina("Trst", "", "Trieste"))
-    return costruisci_corpus(pagine)
-
-
-def _c(loc, sezione, testo, nome=None, mesi=(), al_coperto=None, citata_in=(), fonte=None):
-    lat, lon = COORD[loc]
-    return Chunk(id="", tipo="scheda" if nome else "testo", localita=loc, localita_madre=None, sezione=sezione,
-                 sottosezione=None, url=f"https://x/{fonte or loc}", testo=f"{loc} › {sezione}\n{testo}", nome=nome, lat=lat, lon=lon,
-                 coordinate_approssimative=False, mesi=list(mesi), al_coperto=al_coperto, citata_in=list(citata_in),
-                 fonte_pagina=fonte or loc)
-
-
-CHUNKS = assegna_id([
-    _c("Cividale del Friuli", "Cosa vedere", "Tempietto longobardo\nOratorio di epoca longobarda con stucchi", "Tempietto longobardo", al_coperto="sì"),
-    _c("Cividale del Friuli", "Cosa vedere", "Ponte del Diavolo\nPonte sul fiume Natisone simbolo della cittadina", "Ponte del Diavolo", al_coperto="no"),
-    _c("Venzone", "Cosa vedere", "Porta di Sotto", "Porta di Sotto"),
-    _c("Venzone", "Cosa vedere", "Palazzo Zinutti", "Palazzo Zinutti"),
-    _c("Venzone", "Cosa vedere", "Duomo di Venzone\n" + "Eretto nel 1308 su una chiesa preesistente e ricostruito dopo il terremoto del 1976 per anastilosi", "Duomo di Venzone"),
-    _c("Venzone", "Eventi e feste", "Festa della zucca\nRievocazione storica dentro le mura con prodotti a base di zucca", "Festa della zucca", mesi=[10]),
-    _c("Venzone", "Eventi e feste", "Festa della Zucca - A Venzone (UD) in ottobre.", mesi=[10], fonte=REGIONE),
-    _c("Pordenone", "Eventi e feste", "Pordenone Blues Festival\nconcerti", "Pordenone Blues Festival", mesi=[7]),
-    _c("Pordenone", "Eventi e feste", "Pordenonelegge\nfestival di libri e autori", "Pordenonelegge", mesi=[9]),
-    _c("Sacile", "Come arrivare", "Aeroporto di Verona\nvoli nazionali", "Aeroporto di Verona", citata_in=["Bordano"]),
-    _c("Centro di Trieste", "Cosa vedere", "Museo Revoltella\nmuseo di arte moderna", "Museo Revoltella", al_coperto="sì"),
-    _c("Gorizia", "Come arrivare", "Parcheggio gratuito in via Manzoni", "Parcheggio Manzoni"),
-    _c("Gorizia", "Come arrivare", "Parcheggio centrale 2 € ora", "Parcheggio centrale"),
-])
-
-
-def _motore(**kw):
-    emb = EmbedderFinto(dim=32)
-    return Motore(IndiceMemoria(CHUNKS, emb.codifica_documenti([c.testo for c in CHUNKS])), _corpus(), emb,
+def _motore(tipo="memoria", **kw):
+    emb = EmbedderFinto(dim=DIM_FINTA)
+    return Motore(indice_finto(tipo, CHUNKS, emb.codifica_documenti([c.testo for c in CHUNKS])), _corpus(), emb,
                   Parametri(**({"soglia": -1.0, "coda": 9.0} | kw)))
 
 
+@pytest.fixture(scope="module", params=TIPI_INDICE)
+def tipo_indice(request):
+    """Ogni test della ricerca gira con l'indice in memoria e con Qdrant (Task 8.3: stessi risultati)."""
+    return request.param
+
+
 @pytest.fixture(scope="module")
-def motore():
-    return _motore()
+def motore(tipo_indice):
+    return _motore(tipo_indice)
 
 
 def nomi(r):
@@ -128,8 +96,8 @@ def test_scheda_citata_mostrata_con_la_localita_chiesta(motore):
     assert r["testo"].startswith("Bordano › Come arrivare") and r["url"].endswith("Bordano")
 
 
-def test_gratis_prima_di_quelli_a_pagamento():
-    m = _motore(pref_gratis=0.5)
+def test_gratis_prima_di_quelli_a_pagamento(tipo_indice):
+    m = _motore(tipo_indice, pref_gratis=0.5)
     assert nomi(m.cerca_luoghi("parcheggio gratis", localita="Gorizia"))[0] == "Parcheggio Manzoni"
 
 
@@ -156,10 +124,10 @@ def test_parole_vere_assenti_dal_corpus_alzano_la_soglia():
     assert parole.quota_assente("cosa vedere", vera) == 0
 
 
-def test_soglia_e_coda():
-    assert _motore(soglia=5.0).cerca_luoghi("xyz qwerty")["errore"] == "nessun_risultato"
-    assert len(_motore(coda=0.0).cerca_luoghi("tempietto longobardo")["risultati"]) == 1
-    assert _motore().cerca_luoghi("ristoranti", localita="Pordenone", sezione="Dove mangiare")["errore"] == "sezione_non_valida"
+def test_soglia_e_coda(tipo_indice):
+    assert _motore(tipo_indice, soglia=5.0).cerca_luoghi("xyz qwerty")["errore"] == "nessun_risultato"
+    assert len(_motore(tipo_indice, coda=0.0).cerca_luoghi("tempietto longobardo")["risultati"]) == 1
+    assert _motore(tipo_indice).cerca_luoghi("ristoranti", localita="Pordenone", sezione="Dove mangiare")["errore"] == "sezione_non_valida"
 
 
 @pytest.mark.parametrize("kw,param", [({"query": "  "}, "query"), ({"k": 0}, "k"), ({"k": 21}, "k"), ({"mese": 13}, "mese"),
@@ -176,12 +144,156 @@ def test_luogo_fuori_dalla_guida_scritto_nel_testo(motore):
         assert "suggerimenti" not in r and "simili" not in r["messaggio"]  # esiste altrove: i nomi simili sarebbero rumore
 
 
-def test_luogo_senza_pagina_ma_nominato_nella_guida():
+def test_luogo_senza_pagina_ma_nominato_nella_guida(tipo_indice):
     evento = _c("Gorizia", "Eventi e feste", "Festa dell'uva - A Cormons in settembre.", mesi=[9], fonte=REGIONE)
     evento.luoghi_citati = ["Cormons"]
     chunks = assegna_id([*CHUNKS, evento])
-    emb = EmbedderFinto(dim=32)
-    m = Motore(IndiceMemoria(chunks, emb.codifica_documenti([c.testo for c in chunks])), _corpus(), emb, Parametri(soglia=-1.0, coda=9.0))
+    emb = EmbedderFinto(dim=DIM_FINTA)
+    m = Motore(indice_finto(tipo_indice, chunks, emb.codifica_documenti([c.testo for c in chunks])), _corpus(), emb,
+               Parametri(soglia=-1.0, coda=9.0))
     for domanda in ("feste a Cormons", "festa dell'uva a Cormons"):
         assert ["Cormons" in x["testo"] for x in m.cerca_luoghi(domanda)["risultati"]] == [True]
     assert m.cerca_luoghi("cosa vedere a Cormons")["errore"] == "localita_non_coperta"
+
+
+def test_k_automatico_limita_i_risultati(motore):
+    """Domanda precisa -> un solo passaggio; domanda di categoria -> al massimo 3."""
+    precisa = motore.cerca_luoghi("orari tempietto longobardo")
+    assert len(precisa["risultati"]) == 1
+    generica = motore.cerca_luoghi("cosa vedere a Venzone")
+    assert 1 < len(generica["risultati"]) <= 3
+
+
+def test_k_esplicito_vince(motore):
+    assert len(motore.cerca_luoghi("orari tempietto longobardo", k=5)["risultati"]) > 1
+    assert len(motore.cerca_luoghi("cosa vedere a Venzone", k=1)["risultati"]) == 1
+    assert len(motore.cerca_luoghi("cosa vedere a Venzone", k=3)["risultati"]) == 3
+
+
+def test_k_fuori_intervallo(motore):
+    for k in (0, 21):
+        r = motore.cerca_luoghi("musei", k=k)
+        assert r["errore"] == "parametri_non_validi" and "k" in r["messaggio"]
+    assert "errore" not in motore.cerca_luoghi("cosa vedere a Venzone", k=None)
+
+
+# ---------------------------------------------------------------- Task 8.5: ColBERT come riordino
+
+def _motore_colbert(tipo="memoria", **kw):
+    emb = EmbedderFinto(dim=DIM_FINTA)
+    colbert = emb.codifica_colbert([c.testo for c in CHUNKS])
+    indice = indice_finto(tipo, CHUNKS, emb.codifica_documenti([c.testo for c in CHUNKS]), colbert)
+    return Motore(indice, _corpus(), emb, Parametri(**({"soglia": -1.0, "coda": 9.0, "coda_colbert": 9.0} | kw))), colbert, emb
+
+
+def _ids(risultati):
+    return [(r.chunk.id, round(r.punteggio, 9)) for r in risultati]
+
+
+def test_colbert_spento_risultati_identici(tipo_indice):
+    spento, _, _ = _motore_colbert(tipo_indice)
+    senza, _, _ = _motore_colbert(tipo_indice, colbert_n=0, colbert_peso=0.7)
+    assert Parametri().colbert_n == 0 and Parametri().colbert_peso is None
+    for q in ("tempietto longobardo", "cosa vedere a Venzone", "parcheggio gratis"):
+        assert _ids(spento.cerca(q, k=5)[0]) == _ids(senza.cerca(q, k=5)[0])
+    # e uguale al motore costruito senza vettori ColBERT
+    emb = EmbedderFinto(dim=DIM_FINTA)
+    puro = Motore(indice_finto(tipo_indice, CHUNKS, emb.codifica_documenti([c.testo for c in CHUNKS])), _corpus(), emb,
+                  Parametri(soglia=-1.0, coda=9.0))
+    assert _ids(spento.cerca("tempietto longobardo", k=5)[0]) == _ids(puro.cerca("tempietto longobardo", k=5)[0])
+
+
+def test_colbert_variante_a_ordina_per_maxsim(tipo_indice):
+    from rag_fvg.embedding import maxsim
+    m, colbert, emb = _motore_colbert(tipo_indice, colbert_n=10)
+    base, _, _ = _motore_colbert(tipo_indice)
+    q = "museo di arte moderna"
+    primi10 = [r.chunk.id for r in base.cerca(q, k=20)[0]][:10]
+    qc = emb.codifica_colbert_query(q)
+    attesi = sorted(primi10, key=lambda i: -maxsim(qc, colbert[[c.id for c in CHUNKS].index(i)]))
+    r = m.cerca(q, k=20)[0]
+    assert [x.chunk.id for x in r] == attesi
+    assert [round(x.punteggio, 5) for x in r] == [round(maxsim(qc, colbert[[c.id for c in CHUNKS].index(x.chunk.id)]), 5) for x in r]
+
+
+def test_colbert_variante_b_somma(tipo_indice):
+    from rag_fvg.embedding import maxsim
+    q = "museo di arte moderna"
+    base, colbert, emb = _motore_colbert(tipo_indice)
+    m, _, _ = _motore_colbert(tipo_indice, colbert_n=10, colbert_peso=0.5)
+    punti = {x.chunk.id: x.punteggio for x in base.cerca(q, k=20)[0][:10]}
+    qc = emb.codifica_colbert_query(q)
+    idx = {c.id: i for i, c in enumerate(CHUNKS)}
+    atteso = sorted(punti, key=lambda i: -(punti[i] + 0.5 * maxsim(qc, colbert[idx[i]])))
+    r = m.cerca(q, k=20)[0]
+    assert [x.chunk.id for x in r] == atteso
+    for x in r:  # punteggio restituito: (punti + peso*maxsim) / (1 + peso)
+        assert x.punteggio == pytest.approx((punti[x.chunk.id] + 0.5 * maxsim(qc, colbert[idx[x.chunk.id]])) / 1.5, abs=1e-6)
+
+
+def test_colbert_non_salva_le_respinte(tipo_indice):
+    m, _, _ = _motore_colbert(tipo_indice, colbert_n=10, soglia=5.0)
+    assert m.cerca("xyz qwerty", k=3)[0] == []
+    assert m.cerca_luoghi("xyz qwerty")["errore"] == "nessun_risultato"
+
+
+def test_colbert_non_tocca_gli_elenchi(tipo_indice):
+    spento, _, _ = _motore_colbert(tipo_indice)
+    acceso, _, _ = _motore_colbert(tipo_indice, colbert_n=10)
+    assert _ids(acceso.cerca("cosa vedere", localita="Venzone")[0]) == _ids(spento.cerca("cosa vedere", localita="Venzone")[0])
+
+
+def test_colbert_domanda_senza_parole(tipo_indice):
+    for peso in (None, 0.5):
+        m, _, _ = _motore_colbert(tipo_indice, colbert_n=10, colbert_peso=peso)
+        for q in ("???", "   "):
+            m.cerca(q, k=3)  # nessun crash (matrice della query vuota = punteggio 0)
+        r = m.cerca("???", localita="Venzone", k=3)[0]
+        assert all(np.isfinite(x.punteggio) for x in r)
+
+
+# ---------------------------------------------------------------- Task 8.6: coda piu' severa per i fuori tema
+
+def _motore_sezione(tipo, extra, **kw):
+    chunks = assegna_id([*CHUNKS, *extra])
+    emb = EmbedderFinto(dim=DIM_FINTA)
+    return Motore(indice_finto(tipo, chunks, emb.codifica_documenti([c.testo for c in chunks])), _corpus(), emb,
+                  Parametri(**({"soglia": -1.0, "coda": 9.0} | kw)))
+
+
+_OSTERIE = [
+    _c("Venzone", "Dove mangiare", "Osteria Al Portone\nosteria con frico e vino della casa", "Osteria Al Portone"),
+    _c("Venzone", "Dove mangiare", "Trattoria Alle Mura\ncucina carnica", "Trattoria Alle Mura"),
+    _c("Venzone", "Come arrivare", "Il frico si trova in ogni paese ma Venzone si raggiunge in treno"),
+    _c("Venzone", "Da sapere", "osteria frico"),
+]
+
+
+def test_coda_sezione_toglie_le_altre_sezioni_meno_simili(tipo_indice):
+    """Schema di "vorrei mangiare a cividal": la domanda chiede una sezione (osteria -> Dove mangiare) ma non e' un elenco;
+    i passaggi di altre sezioni, meno simili del migliore della sezione chiesta, escono anche se restano meno di k."""
+    spenta = _motore_sezione(tipo_indice, _OSTERIE)
+    assert {r.chunk.sezione for r in spenta.cerca("osteria frico", "Venzone", k=3)[0]} != {"Dove mangiare"}
+    accesa = _motore_sezione(tipo_indice, _OSTERIE, coda_sezione=True)
+    r = accesa.cerca("osteria frico", "Venzone", k=3)[0]
+    assert r and {x.chunk.sezione for x in r} == {"Dove mangiare"} and r[0].chunk.nome == "Osteria Al Portone"
+
+
+def test_coda_sezione_tiene_un_passaggio_piu_simile_di_tutta_la_sezione(tipo_indice):
+    """Se un passaggio di un'altra sezione e' piu' simile alla domanda del migliore della sezione chiesta, resta (e' la
+    risposta, la parola della domanda aveva solo indicato la sezione sbagliata)."""
+    extra = [_c("Venzone", "Dove mangiare", "Osteria Al Portone\nvino della casa", "Osteria Al Portone"), _OSTERIE[3]]
+    r = _motore_sezione(tipo_indice, extra, coda_sezione=True).cerca("osteria frico", "Venzone", k=3)[0]
+    assert [x.chunk.sezione for x in r][:2] == ["Da sapere", "Dove mangiare"]
+
+
+def test_coda_sezione_non_tocca_elenchi_e_domande_senza_sezione(tipo_indice):
+    for q, loc in (("cosa vedere", "Venzone"), ("zucca dentro le mura", "Venzone"), ("tempietto longobardo", None)):
+        a = _motore_sezione(tipo_indice, _OSTERIE).cerca(q, loc, k=5)[0]
+        b = _motore_sezione(tipo_indice, _OSTERIE, coda_sezione=True).cerca(q, loc, k=5)[0]
+        assert [x.chunk.id for x in a] == [x.chunk.id for x in b]
+
+
+def test_coda_predefinita_task_8_6():
+    """Scelta del Task 8.6 sulle misure: coda 0,1 (prima 0,2) e regola per sezione spenta."""
+    assert Parametri().coda == pytest.approx(0.1) and Parametri().coda_sezione is False

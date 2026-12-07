@@ -19,7 +19,7 @@
 - Su Windows i comandi Python vanno con `PYTHONIOENCODING=utf-8`.
 - Nomi delle sezioni come in Wikivoyage ("Cosa vedere"); "Da vedere" è solo un alias accettato in input.
 - `id` chunk: `<Località>#<Sezione>#<n>` con spazi → `_`, `n` da 1 in ordine di documento per (località, sezione); stabile tra due ingestion dello stesso dump e della stessa configurazione.
-- `cerca_luoghi`: `k` default 5, max 20; `raggio_km` default 10; `mese` 1–12; reranking sui primi 20; tetto latenza **2 s al p95**.
+- `cerca_luoghi`: `k` automatico (1 o 3, spec §13) se non passato, altrimenti 1–20; `raggio_km` default 10; `mese` 1–12; reranker cross-encoder spento di default (spec §12.4); tetto latenza **2 s al p95**.
 - Testo libero: base 250 token, overlap 15%, taglio paragrafo → frase, intestazione `Località › Sezione › Sottosezione`, mai a cavallo di sezioni.
 - Dedup: nome normalizzato uguale **e** distanza ≤ 100 m (senza coordinate proprie: nome uguale **e** stessa località).
 - Errori di `cerca_luoghi` come dizionario `{"errore", "messaggio", "suggerimenti"?}`, mai eccezioni verso l'agente.
@@ -345,37 +345,213 @@ docker-compose.yml                # qdrant + rag-mcp (da fondere col compose del
   bilancio sul tetto di 2 s, anteprima recall@5/10 e MRR solo densa e densa + reranking dei primi 20 (in memoria).
 - [ ] **Step 5: Commit** (con ok): `feat(rag): embedding bge-m3 e reranker`
 
-### Task 8: Indice Qdrant
+### Task 8: Indice Qdrant, ColBERT, quanti risultati (riscritto 2026-12-06 sulla spec §13)
 
-**Files:**
-- Create: `rag/src/rag_fvg/indice.py`
-- Test: `rag/tests/test_indice.py`
+Il vecchio Task 8 (`Indice.cerca(modo=...)` con RRF) è superato: la ricerca vive già in `Motore` (`ricerca.py`) con
+`IndiceMemoria`; Qdrant entra **dietro la stessa interfaccia** e porta i vettori ColBERT. Sette sotto-task, uno alla volta,
+ognuno chiuso da revisione e ok dell'utente. Comandi da `rag/` con il `.venv` del progetto e `PYTHONIOENCODING=utf-8`.
 
-**Interfaces:**
-- Consumes: `Chunk` (Task 5), `Embedder`, `Vettori` (Task 7).
-- Produces: `Filtri(localita: set[str] | None = None, sezione: str | None = None, centro: tuple[float, float] | None = None, raggio_km: float | None = None, mese: int | None = None, al_coperto: str | None = None)`; `Indice(client: QdrantClient, collezione: str)` con `crea(embedder: Embedder, ricrea: bool = False) -> None`, `carica(chunks: list[Chunk], embedder: Embedder, lotto: int = 32) -> None`, `esiste() -> bool`, `conta() -> int`, `cerca(vettori: Vettori, filtri: Filtri, limite: int, modo: Literal["dense", "sparse", "ibrida"]) -> list[tuple[dict, float]]` (payload, punteggio).
+**Interfacce del Task 8 (tutte le sotto-task le usano con questi nomi):**
+- `embedding.py`: nel protocollo `Embedder` si aggiungono `ha_colbert: bool`, `codifica_colbert(testi: list[str]) -> list[np.ndarray]`
+  (una matrice `float32` (n_token, dim) per testo, righe normalizzate), `codifica_colbert_query(testo: str) -> np.ndarray`;
+  `maxsim(q: np.ndarray, d: np.ndarray) -> float` = media sui token della query del massimo prodotto scalare (in [-1, 1]);
+  `colbert_con_cache(embedder, elementi: list[tuple[str, str]], cartella: Path) -> list[np.ndarray]` (file
+  `colbert_<nome>.npz`, stesso criterio di `codifica_con_cache`: id + hash del testo).
+- `indice.py` (nuovo): `IndiceQdrant(client: QdrantClient, collezione: str, chunks: list[Chunk])` con
+  `classmethod costruisci(client, collezione, chunks, vettori: list[Vettori], colbert: list[np.ndarray] | None, ricrea: bool = False) -> IndiceQdrant`,
+  `esiste() -> bool`, `conta() -> int`, `somiglianze(v: Vettori, ammessi: np.ndarray | None = None) -> tuple[np.ndarray, np.ndarray]`,
+  `colbert(q: np.ndarray, candidati: list[int]) -> np.ndarray`; `apri_indice(chunks, vettori, colbert, nome_embedder: str, percorso: Path | None = None, url: str | None = None) -> IndiceQdrant`
+  (collezione `fvg_<nome_embedder>`, ricreata se `conta() != len(chunks)` o se gli id non coincidono).
+- `ricerca.py`: `IndiceMemoria(chunks, vettori, colbert: list[np.ndarray] | None = None)` con le stesse
+  `somiglianze(v, ammessi=None)` e `colbert(q, candidati)`; `Motore.cerca(..., k: int | None = None)` e
+  `Motore.cerca_luoghi(..., k: int | None = None)` (`None` = automatico, un intero 1–20 vince); nuovi `Parametri`:
+  `colbert_n: int = 0` (0 = spento), `colbert_peso: float | None = None` (None = variante a, solo ColBERT; numero = variante b),
+  `coda_colbert: float = 0.1`, `colbert_elenchi: bool = False`.
+- `domanda.py`: `Analisi.quanti: int = 3` (1 o 3).
+- Etichette nei YAML: campo `quanti: 1` o `quanti: 3` su ogni domanda con risposta.
 
-- [ ] **Step 1: Scrivere i test che falliscono** (client `QdrantClient(":memory:")`, `EmbedderFinto`, 6 chunk sintetici).
+**Review Focus del Task 8** (oltre a quello generale; ogni riga ha il suo test nella sotto-task indicata):
+1. **Collezione vecchia** (chunk cambiati dopo una correzione, collezione Qdrant di prima) → `apri_indice` la ricrea, mai risultati
+   da chunk che non esistono più. Test in 8.3.
+2. **Filtri che non ammettono nessun chunk** (maschera tutta `False`) → `nessun_risultato`, nessuna chiamata a Qdrant con un elenco
+   di id vuoto. Test in 8.3.
+3. **Domanda senza parole** ("???", solo spazi dopo la località) → nessun crash in ColBERT (matrice della query vuota = punteggio 0).
+   Test in 8.2 e 8.5.
+4. **Qdrant incorporato già aperto da un altro processo** (prova a mano e misure insieme) → messaggio chiaro che dice di chiudere
+   l'altro, non un traceback di portalocker. Test in 8.3.
+5. **`k` passato dall'agente** (anche 1 per una domanda "generica", 5 per una precisa) → vince sempre sul k automatico; `k=0`/`k=21`
+   ancora `parametri_non_validi`. Test in 8.4.
+
+---
+
+#### Task 8.1: Etichette `quanti` (da approvare dall'utente)
+
+**Files:** Modify: `valutazione/domande.yaml`, `valutazione/domande_bozza_2.yaml`, `valutazione/scheda_5.yaml`,
+`valutazione/scheda_6.yaml`, `valutazione/conversazioni.yaml` (per turno); `esplorazione/verifica_domande.py`.
+
+- [ ] **Step 1:** aggiungere `quanti: 1|3` a ogni domanda (o turno) con risposta, con la regola della spec §13.2: 1 = una cosa precisa
+  e già nominata (orario, prezzo, come arrivare, un luogo per nome); 3 = scegliere in una categoria (dove mangiare, cosa vedere,
+  dormire, eventi, "qualche…", plurali); dubbio = 3. Le domande `nessun_risultato` non hanno etichetta.
+- [ ] **Step 2:** `verifica_domande.py` controlla che ogni domanda con risposta abbia `quanti` in {1, 3}. Eseguire → 0 problemi.
+- [ ] **Step 3:** mostrare all'utente l'elenco a gruppi (una riga: id, domanda, etichetta), prima i casi dubbi; correggere secondo le
+  sue risposte. **Nessuna misura con `quanti` prima della sua approvazione.**
+- [ ] **Step 4: Commit** (con ok): `task 8.1: etichette quanti nei set di domande`
+
+#### Task 8.2: Vettori ColBERT di bge-m3
+
+**Files:** Modify: `rag/src/rag_fvg/embedding.py`; Test: `rag/tests/test_embedding.py`.
+
+- [ ] **Step 1: Test che falliscono.**
   ```python
-  def test_filtro_localita_usa_anche_citata_in(indice_pieno):
-      ris = indice_pieno.cerca(q("aeroporto"), Filtri(localita={"Aquileia"}, sezione="Come arrivare"), 5, "ibrida")
-      assert [p["nome"] for p, _ in ris] == ["Aeroporto Friuli-Venezia Giulia"]
-  def test_filtro_geo(indice_pieno):
-      ris = indice_pieno.cerca(q("cosa vedere"), Filtri(centro=(46.0905, 13.435), raggio_km=5), 10, "dense")
-      assert {p["localita"] for p, _ in ris} == {"Cividale del Friuli"}
-  def test_filtro_mese(indice_pieno):
-      ris = indice_pieno.cerca(q("eventi"), Filtri(localita={"Pordenone"}, mese=7), 10, "dense")
-      assert [p["nome"] for p, _ in ris] == ["Pordenone Blues Festival"]
-  def test_filtro_al_coperto(indice_pieno):
-      ris = indice_pieno.cerca(q("visita"), Filtri(localita={"Cividale del Friuli"}, al_coperto="sì"), 10, "dense")
-      assert "Ponte del Diavolo" not in [p["nome"] for p, _ in ris]
-  def test_ricrea_e_conta(indice_pieno):
-      assert indice_pieno.esiste() and indice_pieno.conta() == 6
+  def test_finto_colbert_una_riga_per_parola():
+      e = EmbedderFinto()
+      m = e.codifica_colbert(["museo del vino"])[0]
+      assert e.ha_colbert and m.shape == (3, 16) and np.allclose(np.linalg.norm(m, axis=1), 1)
+  def test_maxsim_testo_uguale_vale_uno():
+      e = EmbedderFinto()
+      assert maxsim(e.codifica_colbert_query("museo"), e.codifica_colbert(["museo"])[0]) == pytest.approx(1.0)
+  def test_maxsim_query_vuota():
+      assert maxsim(np.zeros((0, 16), np.float32), np.ones((2, 16), np.float32)) == 0.0
+  def test_cache_colbert_identica(tmp_path):
+      e, el = EmbedderFinto(), [("a", "museo"), ("b", "spiaggia di Grado")]
+      prima = colbert_con_cache(e, el, tmp_path)
+      dopo = colbert_con_cache(e, el, tmp_path)
+      assert all(np.array_equal(x, y) for x, y in zip(prima, dopo))
+  @pytest.mark.lento
+  def test_bge_m3_colbert(cartella_modelli):
+      e = crea_embedder("bge-m3", cartella_modelli)
+      q = e.codifica_colbert_query("musei a Trieste")
+      museo, spiaggia = e.codifica_colbert(["Museo Revoltella, galleria d'arte a Trieste", "Spiaggia libera di Grado"])
+      assert q.shape[1] == 1024 and maxsim(q, museo) > maxsim(q, spiaggia)
   ```
-- [ ] **Step 2: Eseguire** → FAIL.
-- [ ] **Step 3: Implementare.** Vettori nominati `dense` (coseno, `dim` dell'embedder) e `sparse` (solo se `ha_sparse`). Payload = `Chunk.payload()` con `localite_filtro = [localita] + citata_in + ([localita_madre] if madre)` e `posizione = {"lat", "lon"}`; indici payload su `localite_filtro`, `sezione`, `mesi`, `al_coperto` (keyword/integer) e `posizione` (geo). Filtri: `MatchAny` su `localite_filtro`, `GeoRadius` in metri, `MatchValue` su `mesi`. `ibrida` = Query API con due `Prefetch` (dense e sparse, `limit = limite`) e `FusionQuery(fusion=Fusion.RRF)`. Point id = UUID5 dell'`id` del chunk.
-- [ ] **Step 4: Eseguire** → PASS.
-- [ ] **Step 5: Commit** (con ok): `feat(rag): indice Qdrant con filtri e ricerca ibrida`
+- [ ] **Step 2:** `pytest tests/test_embedding.py -v` → FAIL (anche `-m lento`).
+- [ ] **Step 3: Implementare.** `BgeM3`: `encode(..., return_colbert_vecs=True)` (solo nelle due funzioni ColBERT, così la codifica
+  densa/sparsa resta identica a oggi); righe già normalizzate da FlagEmbedding, da verificare e normalizzare se non lo sono.
+  `EmbedderFinto`: una riga per parola (il vettore pseudo-casuale della parola, normalizzato). Cache in `float16` sul disco
+  (scelta per lo spazio, §13.4), restituita come `float32`; la differenza va sotto 1e-3 nei punteggi `maxsim` (test lento).
+- [ ] **Step 4:** test veloci e lenti → PASS; misurare e annotare tempo, RAM e dimensione del file della cache ColBERT su tutti i chunk.
+- [ ] **Step 5: Commit** (con ok): `task 8.2: vettori ColBERT di bge-m3 con cache`
+
+#### Task 8.3: `IndiceQdrant` equivalente a `IndiceMemoria`
+
+**Files:** Create: `rag/src/rag_fvg/indice.py`, `rag/tests/test_indice.py`; Modify: `rag/src/rag_fvg/ricerca.py` (`IndiceMemoria`
+con `ammessi` e `colbert`; `Motore` passa la maschera a `somiglianze`), `rag/src/rag_fvg/config.py` (`RAG_QDRANT_PERCORSO`, default
+`data/rag/qdrant`; `RAG_QDRANT_URL`, default vuoto = incorporato).
+
+- [ ] **Step 1: Test che falliscono** (`QdrantClient(":memory:")`, `EmbedderFinto`, i chunk sintetici di `test_ricerca.py`, da
+  spostare in una fixture di `conftest.py`).
+  ```python
+  def test_somiglianze_uguali_alla_memoria(chunks_finti, vettori_finti):
+      q = IndiceQdrant.costruisci(QdrantClient(":memory:"), "t", chunks_finti, vettori_finti, None)
+      m = IndiceMemoria(chunks_finti, vettori_finti)
+      v = EmbedderFinto().codifica_query("museo a Cividale")
+      for a, b in zip(q.somiglianze(v), m.somiglianze(v)):
+          assert np.allclose(a, b, atol=1e-4)
+  def test_ammessi_limita_i_chunk(...):       # fuori dalla maschera il punteggio è 0, dentro uguale alla memoria
+  def test_maschera_vuota_non_chiama_qdrant(...):  # ammessi tutto False -> due array di zeri, nessuna query
+  def test_colbert_uguale_a_maxsim(...):      # q.colbert(mq, [0, 2]) == [maxsim(mq, colbert[0]), maxsim(mq, colbert[2])]
+  def test_apri_indice_ricrea_se_i_chunk_cambiano(tmp_path, ...):  # chunk tolto -> conta() == nuovi, id vecchio assente
+  def test_motore_con_qdrant_stessi_risultati(...):  # i test di test_ricerca.py ripetuti con IndiceQdrant (parametrize)
+  def test_percorso_gia_in_uso(tmp_path, ...):  # secondo apri_indice sullo stesso percorso -> RuntimeError col messaggio "già aperto"
+  ```
+- [ ] **Step 2:** `pytest tests/test_indice.py tests/test_ricerca.py -v` → FAIL.
+- [ ] **Step 3: Implementare.** Vettori nominati `dense` (coseno), `sparse` (`SparseVectorParams`), `colbert` (multivettore
+  `MultiVectorComparator.MAX_SIM`, `hnsw_config=HnswConfigDiff(m=0)`), point id = UUID5 dell'`id` del chunk, payload =
+  `Chunk.payload()` più `n` (posizione nella lista) e indici payload su località (con `citata_in` e madre), sezione, mesi,
+  `al_coperto`, posizione (geo). `somiglianze`: due `query_points` esatti (`SearchParams(exact=True)`), su `dense` e `sparse`,
+  `limit` = numero di chunk ammessi, filtro `HasIdCondition` con gli id ammessi (omesso se la maschera è tutta vera); i punteggi tornano
+  negli array per posizione `n`. Il filtro per id garantisce l'equivalenza con `_maschera` (scelta del piano; i filtri per
+  payload restano disponibili per il Task 11). `colbert`: `query_points` su `colbert` con `HasIdCondition` sui candidati, punteggio
+  diviso per il numero di righe della query (così coincide con `maxsim`). Upsert a lotti di 64.
+- [ ] **Step 4:** test → PASS; tutti i test veloci → PASS.
+- [ ] **Step 5: Equivalenza sul corpus vero.** `valutazione/misure_indice.py` (nuovo, riusa `prove()` e `valuta()` di
+  `misure_ricerca.py`): stessi risultati, stesso ordine, punteggi entro 1e-4 fra `IndiceMemoria` e `IndiceQdrant` (incorporato) su
+  tutti i gruppi e sulle schede 5 e 6, con `Parametri()` attuali e k = 5. Atteso: 0 differenze; ognuna va spiegata prima di
+  andare avanti. Annotare tempo per ricerca (mediana, p95) con e senza filtri: se il p95 senza filtri supera 2 s, fermarsi e
+  riferire (spec §13.3, primi N candidati).
+- [ ] **Step 6:** `prova_a_mano.py` e `misure_ricerca.py` usano `apri_indice` (incorporato); `--scheda 5` e `--scheda 6` → ancora
+  15/15 e 5/5.
+- [ ] **Step 7: Commit** (con ok): `task 8.3: indice Qdrant equivalente all'indice in memoria`
+
+#### Task 8.4: k automatico
+
+**Files:** Modify: `rag/src/rag_fvg/domanda.py`, `rag/src/rag_fvg/ricerca.py`; Test: `rag/tests/test_domanda.py`, `rag/tests/test_ricerca.py`.
+
+- [ ] **Step 1: Test che falliscono.**
+  ```python
+  @pytest.mark.parametrize("domanda,quanti", [
+      ("orari del museo archeologico di Aquileia", 1), ("quanto costa la telecabina del Lussari", 1),
+      ("è a pagamento la Risiera?", 1), ("come arrivo a Valvasone in treno?", 1),
+      ("vorrei mangiare a cividal", 3), ("dimmi qualche ristorante", 3), ("cosa vedere a Maniago", 3),
+      ("eventi a Pordenone a luglio", 3), ("csa è da vedr a manniago", 3), ("Wo kann man im Winter langlaufen?", 3)])
+  def test_quanti(corpus_piccolo, domanda, quanti): ...   # analizza_domanda(...).quanti == quanti
+  def test_k_automatico_limita_i_risultati(motore):        # domanda precisa -> al massimo 1; generica -> al massimo 3
+  def test_k_esplicito_vince(motore):                     # cerca_luoghi(domanda precisa, k=5) puo' dare piu' di 1; k=1 su generica -> 1
+  def test_k_fuori_intervallo(motore):                    # k=0 e k=21 -> parametri_non_validi (k=None valido)
+  ```
+- [ ] **Step 2:** → FAIL.
+- [ ] **Step 3: Implementare** `quanti` in `analizza_domanda` coi segnali che l'analisi ha già (`generica`, `sezione`, `ATTRIBUTI`,
+  plurali, "qualche/alcuni/alcune/dei/delle/degli/quali/consigli", `straniera`): 1 solo con un segnale di cosa precisa e nessun
+  segnale di categoria, altrimenti 3. `Motore.cerca` usa `k if k is not None else a.quanti`. Il `k` di default diventa `None`
+  anche in `cerca_luoghi`; aggiornare la riga di `k` nei vincoli globali e il formato nel README.
+- [ ] **Step 4:** test → PASS; tutti i veloci → PASS.
+- [ ] **Step 5:** in `misure_indice.py` accuratezza di `quanti` sulle etichette approvate in 8.1 (per gruppo, con l'elenco delle
+  domande sbagliate). Le regole si correggono per categorie di errore, mai per una domanda singola.
+- [ ] **Step 6: Commit** (con ok): `task 8.4: quanti risultati deciso dalla domanda`
+
+#### Task 8.5: ColBERT come riordino
+
+**Files:** Modify: `rag/src/rag_fvg/ricerca.py`; Test: `rag/tests/test_ricerca.py`.
+
+- [ ] **Step 1: Test che falliscono** (con `EmbedderFinto` e `IndiceMemoria(..., colbert=...)`).
+  ```python
+  def test_colbert_spento_risultati_identici(...):   # colbert_n=0 -> stessi risultati e punteggi di oggi
+  def test_colbert_variante_a_ordina_per_maxsim(...): # colbert_n=10, colbert_peso=None -> ordine = maxsim decrescente fra i primi 10
+  def test_colbert_variante_b_somma(...):            # colbert_peso=0.5 -> ordine per punti + 0.5*maxsim
+  def test_colbert_non_salva_le_respinte(...):       # domanda sotto soglia -> nessun risultato anche con colbert acceso
+  def test_colbert_non_tocca_gli_elenchi(...):       # colbert_elenchi=False -> elenco generico uguale a colbert spento
+  def test_colbert_domanda_senza_parole(...):        # "???" con colbert acceso -> nessun crash
+  ```
+- [ ] **Step 2:** → FAIL.
+- [ ] **Step 3: Implementare** in `Motore._ordina`/`cerca`: dopo la soglia, i primi `colbert_n` per `punti` ricevono `maxsim` della
+  query **corretta** (`a.corretto`); il resto esce. Ordine e coda sul punteggio che ordina: variante a `maxsim` con coda
+  `coda_colbert`, variante b `punti + colbert_peso * maxsim` con `coda`. La soglia resta su `pura`. `punteggio` restituito: in b diviso
+  per `1 + colbert_peso` (resta in 0–1 come oggi), in a `maxsim`.
+- [ ] **Step 4:** test → PASS; tutti i veloci → PASS.
+- [ ] **Step 5: Commit** (con ok): `task 8.5: riordino ColBERT (spento di default)`
+
+#### Task 8.6: Diagnosi del caso Cividale e coda più severa
+
+**Files:** Create: `esplorazione/diagnosi_coda.py`; Modify: `rag/src/rag_fvg/ricerca.py`; Test: `rag/tests/test_ricerca.py`.
+
+- [ ] **Step 1: Diagnosi** (`diagnosi_coda.py`, corpus vero): per "vorrei mangiare a cividal" e per tutte le domande con
+  `quanti: 3` dei set, stampare analisi (`generica`, `sezione`, `localita`), se si entra in modalità `elenco`, i primi 8 con `punti`,
+  `pura`, sezione, e quali sono "fuori tema" (sezione non fra quelle degli attesi). Domande da rispondere: perché "vorrei mangiare"
+  non diventa un elenco di Dove mangiare; perché la coda di 0,2 non taglia i 0,80; quante altre domande hanno lo stesso schema.
+- [ ] **Step 2: Riferire all'utente** cause e una regola generale proposta (con i numeri attesi), **senza implementare**. Si va avanti
+  solo con il suo ok.
+- [ ] **Step 3:** test che fallisce con un caso sintetico dello stesso schema (non la domanda di Cividale copiata), poi
+  implementare la regola approvata, test → PASS, tutti i veloci → PASS.
+- [ ] **Step 4:** in `misure_indice.py` la colonna **fuori tema mostrati** (domande con k = 3: risultati la cui sezione non è fra
+  quelle degli attesi) e il controllo dei criteri §13.7: colpite ufficiali al massimo −1 su 43 con k = 5, nessuna in meno su refusi e
+  conversazioni, respinte mai in aumento.
+- [ ] **Step 5: Commit** (con ok): `task 8.6: coda piu' severa per i fuori tema`
+
+#### Task 8.7: Misure finali e scelta di ColBERT
+
+**Files:** Modify: `valutazione/misure_indice.py` → `valutazione/risultati/misure_indice.md`; `esplorazione/prova_a_mano.py`;
+`README.md` (Scelte tecniche e motivazioni), spec §13 (esiti), `handoff.md`.
+
+- [ ] **Step 1:** ingestion completa con ColBERT su Qdrant incorporato: tempo, RAM di picco, spazio su disco, con e senza `colbert`.
+- [ ] **Step 2:** tabella §13.6 per ogni gruppo e configurazione: memoria / Qdrant / Qdrant + ColBERT (a; b con w = 0,3 / 0,5 / 1,0;
+  N = 10 / 20 / 50; elenchi con e senza), tutte con k automatico e la coda di 8.6; colonne R@1, MRR, colpite (lette con k = 5),
+  negative, respinte, risultati medi, fuori tema mostrati, accuratezza di `quanti`, tempo mediana e p95. La coda della variante a
+  (`coda_colbert`) si tara sull'ufficiale e si verifica sugli altri gruppi.
+- [ ] **Step 3:** `prova_a_mano.py --scheda` stampa due letture (k = 5 e k automatico). Schede 5 e 6 con k = 5 → ancora 15/15 e 5/5.
+- [ ] **Step 4: Scelta coi criteri §13.7** (R@1 più alto sulle 43 ufficiali; refusi R@1 ≥ 0,871; respinte mai in aumento; a parità,
+  più veloce e più semplice) e tetto 2 s al p95. Presentare all'utente la tabella e la variante che vince; **ColBERT si accende di
+  default solo con il suo ok**. Poi README (scelta, alternative, numeri, limiti), spec §13 (esiti), handoff.
+- [ ] **Step 5: Commit** (con ok): `task 8.7: misure del task 8 e scelta del riordino`
 
 ### Task 9: `cerca_luoghi`
 
@@ -454,7 +630,7 @@ docker-compose.yml                # qdrant + rag-mcp (da fondere col compose del
 
 - [ ] **Step 1: Scrivere il test che fallisce:** con il client MCP in memoria dell'SDK, la lista dei tool contiene `cerca_luoghi` con descrizione in italiano e schema con `query` obbligatorio; una chiamata con `query="musei"` su un motore finto restituisce il dizionario del motore senza modifiche.
 - [ ] **Step 2: Eseguire** → FAIL.
-- [ ] **Step 3: Implementare `server_mcp.py`** con `FastMCP("rag-fvg")`; la descrizione del tool dice cosa cerca, i filtri, e che le fonti vanno citate con `id`. Il motore si costruisce all'avvio; se la collezione manca il server parte lo stesso e il tool risponde `indice_mancante`.
+- [ ] **Step 3: Implementare `server_mcp.py`** con `FastMCP("rag-fvg")`; la descrizione del tool dice cosa cerca, i filtri, e che le fonti vanno citate con `id`; **dice anche (decisione utente 2026-12-06, spec §13.2) di passare sempre in `localita` il luogo di cui si sta parlando, anche se l'utente non lo ripete, e di riscrivere la domanda in forma autonoma** (il tool non ha memoria); il test dello Step 1 controlla che la descrizione contenga "localita" e "autonoma". Il motore usa `IndiceQdrant` sul server Qdrant del compose (`RAG_QDRANT_URL`). Il motore si costruisce all'avvio; se la collezione manca il server parte lo stesso e il tool risponde `indice_mancante`.
 - [ ] **Step 4: Eseguire** → PASS.
 - [ ] **Step 5: Dockerfile e compose.** Immagine `python:3.12-slim`, `HF_HOME=/modelli`, torch CPU. Il compose avvia `qdrant` e `rag-mcp`; l'ingestion si lancia con `docker compose run --rm rag-mcp python -m rag_fvg.ingestion --scarica`. Verifica: `docker compose up -d`, poi uno script di prova (client MCP) chiama `cerca_luoghi("tempietto longobardo")` e ottiene il Tempietto primo; poi `docker compose down && docker compose up -d` e la stessa chiamata funziona ancora (volumi persistenti).
 - [ ] **Step 6: README:** prerequisiti, `.env.example`, comandi di avvio e ingestion, nota che il compose va fuso con quello del gruppo.

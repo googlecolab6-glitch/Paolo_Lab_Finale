@@ -13,5 +13,5 @@ corpus, chunks = corpus_e_chunk()
 emb = crea_embedder("bge-m3", Impostazioni().cartella_modelli)
 m = Motore(IndiceMemoria(chunks, codifica_con_cache(emb, [(c.id, c.testo) for c in chunks], CARTELLA_CACHE)), corpus, emb)
 for q in sys.argv[1:]:
-    r = m.cerca_luoghi(q)
+    r = m.cerca_luoghi(q, k=5)
     print(f"{q:<40} → " + (f"[{r['errore']}] {r['messaggio']}" if "errore" in r else " | ".join(f"{x['punteggio']:.3f} {x['localita']} › {x['nome'] or x['sezione']}" for x in r["risultati"][:3])))

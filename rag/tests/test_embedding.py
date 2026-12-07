@@ -1,10 +1,11 @@
 import math
 from pathlib import Path
 
+import numpy as np
 import pytest
 
 from rag_fvg.embedding import (BgeM3, BgeReranker, EmbedderFinto, RerankerFinto, Vettori, codifica_con_cache,
-                               coseno, crea_embedder)
+                               coseno, colbert_con_cache, crea_embedder, maxsim)
 
 
 def test_finto_deterministico():
@@ -192,3 +193,58 @@ def test_bge_reranker_uguale_a_flagreranker(cartella_modelli):
             diff = max(abs(a - b) for a, b in zip(atteso, mio.punteggi(q, testi)))
             print(f"DIFFMAX ml={max_length} {'query lunga' if q is QUERY_LUNGA else q[:30]!r}: {diff:.2e}")
             assert diff < 1e-4
+
+
+def test_finto_colbert_una_riga_per_parola():
+    e = EmbedderFinto()
+    m = e.codifica_colbert(["museo del vino"])[0]
+    assert e.ha_colbert and m.shape == (3, 16) and np.allclose(np.linalg.norm(m, axis=1), 1)
+
+
+def test_maxsim_testo_uguale_vale_uno():
+    e = EmbedderFinto()
+    assert maxsim(e.codifica_colbert_query("museo"), e.codifica_colbert(["museo"])[0]) == pytest.approx(1.0)
+
+
+def test_maxsim_query_vuota():
+    assert maxsim(np.zeros((0, 16), np.float32), np.ones((2, 16), np.float32)) == 0.0
+
+
+def test_colbert_query_senza_parole():
+    e = EmbedderFinto()
+    q = e.codifica_colbert_query("???")
+    assert q.shape == (0, 16) and maxsim(q, e.codifica_colbert(["museo"])[0]) == 0.0
+
+
+def test_cache_colbert_identica(tmp_path):
+    e, el = EmbedderFinto(), [("a", "museo"), ("b", "spiaggia di Grado")]
+    prima = colbert_con_cache(e, el, tmp_path)
+    dopo = colbert_con_cache(e, el, tmp_path)
+    assert all(np.array_equal(x, y) for x, y in zip(prima, dopo))
+    assert [m.dtype for m in dopo] == [np.float32, np.float32] and dopo[1].shape == (3, 16)
+
+
+def test_cache_colbert_ricodifica_solo_cambiati(tmp_path):
+    class Contatore(EmbedderFinto):
+        def __init__(self):
+            super().__init__()
+            self.viste = []
+
+        def codifica_colbert(self, testi):
+            self.viste += testi
+            return super().codifica_colbert(testi)
+
+    e = Contatore()
+    colbert_con_cache(e, [("a", "museo"), ("b", "spiaggia")], tmp_path)
+    colbert_con_cache(e, [("a", "museo"), ("b", "spiaggia di Grado")], tmp_path)
+    assert e.viste == ["museo", "spiaggia", "spiaggia di Grado"]
+
+
+@pytest.mark.lento
+def test_bge_m3_colbert(cartella_modelli):
+    e = crea_embedder("bge-m3", cartella_modelli)
+    q = e.codifica_colbert_query("musei a Trieste")
+    museo, spiaggia = e.codifica_colbert(["Museo Revoltella, galleria d'arte a Trieste", "Spiaggia libera di Grado"])
+    assert q.shape[1] == 1024 and maxsim(q, museo) > maxsim(q, spiaggia)
+    assert np.allclose(np.linalg.norm(museo, axis=1), 1, atol=1e-4)
+    assert maxsim(e.codifica_colbert_query("???"), museo) <= 1.0  # nessun crash con la query senza parole

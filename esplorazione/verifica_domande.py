@@ -1,11 +1,30 @@
 """Controlla che i passaggi attesi/accettabili di valutazione/domande.yaml esistano nella panoramica del corpus.
 
 Uso: python esplorazione/verifica_domande.py valutazione/domande.yaml data/interim/panoramica.json data/interim/pagine_candidate.jsonl
+     python esplorazione/verifica_domande.py --quanti FILE.yaml [...]   (solo il controllo delle etichette `quanti`)
+
+Controlla anche le etichette `quanti` (Task 8.1, spec §13.2): ogni domanda (o turno) con esito `risultati` ha
+`quanti` 1 o 3; le altre non ce l'hanno.
 """
 import json
 import sys
 
 import yaml
+
+
+def controlla_quanti(voci) -> int:
+    """Conta i problemi sulle etichette `quanti` (anche nei turni delle conversazioni)."""
+    problemi = 0
+    for n, q in enumerate(voci):
+        for t, v in enumerate(q.get("turni") or [q]):
+            nome = q.get("id", f"#{n}") + (f" turno {t}" if "turni" in q else "")
+            if v.get("esito") == "risultati" and v.get("quanti") not in (1, 3):
+                print(f"{nome}: quanti {v.get('quanti')!r} (atteso 1 o 3)")
+                problemi += 1
+            elif v.get("esito") != "risultati" and "quanti" in v:
+                print(f"{nome}: quanti su una domanda senza risultati ({v.get('esito')})")
+                problemi += 1
+    return problemi
 
 
 def main(domande, panoramica, pagine):
@@ -14,8 +33,9 @@ def main(domande, panoramica, pagine):
     for riga in open(pagine, encoding="utf-8"):
         d = json.loads(riga)
         grezzo[d["titolo"]] = d["testo"]
-    problemi = 0
-    for q in yaml.safe_load(open(domande, encoding="utf-8")):
+    voci = yaml.safe_load(open(domande, encoding="utf-8"))
+    problemi = controlla_quanti(voci)
+    for q in voci:
         for tipo in ("attesi", "accettabili"):
             for a in q.get(tipo) or []:
                 if "criterio" in a or "localita" not in a:
@@ -44,4 +64,11 @@ def main(domande, panoramica, pagine):
 
 
 if __name__ == "__main__":
+    if sys.argv[1] == "--quanti":
+        totale = 0
+        for f in sys.argv[2:]:
+            n = controlla_quanti(yaml.safe_load(open(f, encoding="utf-8")))
+            print(f"{f}: problemi quanti {n}")
+            totale += n
+        sys.exit(1 if totale else 0)
     main(*sys.argv[1:4])

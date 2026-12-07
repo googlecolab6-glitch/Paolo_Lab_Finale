@@ -25,9 +25,14 @@ class Embedder(Protocol):
     dim: int
     max_token: int
     ha_sparse: bool
+    ha_colbert: bool
 
     def codifica_documenti(self, testi: list[str]) -> list[Vettori]: ...
     def codifica_query(self, testo: str) -> Vettori: ...
+    def codifica_colbert(self, testi: list[str]) -> list[np.ndarray]:
+        """Una matrice float32 (n_token, dim) per testo, righe normalizzate."""
+        ...
+    def codifica_colbert_query(self, testo: str) -> np.ndarray: ...
     def conta_token(self, testo: str) -> int: ...
 
 
@@ -35,6 +40,20 @@ class Reranker(Protocol):
     def punteggi(self, query: str, testi: list[str]) -> list[float]:
         """Un punteggio in [0, 1] per ogni testo, nello stesso ordine."""
         ...
+
+
+def maxsim(q: np.ndarray, d: np.ndarray) -> float:
+    """ColBERT: media sui token della query del massimo prodotto scalare coi token del documento (in [-1, 1]).
+    Query o documento senza token => 0.0."""
+    if q.shape[0] == 0 or d.shape[0] == 0:
+        return 0.0
+    return float((q @ d.T).max(axis=1).mean())
+
+
+def _normalizza_righe(m: np.ndarray) -> np.ndarray:
+    m = np.asarray(m, dtype=np.float32)
+    n = np.linalg.norm(m, axis=1, keepdims=True)
+    return m / np.where(n > 0, n, 1.0)
 
 
 def coseno(a: list[float], b: list[float]) -> float:
@@ -58,6 +77,7 @@ class EmbedderFinto:
     nome = "finto"
     max_token = 512
     ha_sparse = True
+    ha_colbert = True
 
     def __init__(self, dim: int = 16):
         self.dim = dim
@@ -84,6 +104,22 @@ class EmbedderFinto:
 
     def codifica_query(self, testo: str) -> Vettori:
         return self._vettori(testo)
+
+    def _riga(self, parola: str) -> np.ndarray:
+        d = _h(parola)
+        r = np.array([d[i % len(d)] / 255.0 - 0.5 for i in range(self.dim)], dtype=np.float32)
+        n = np.linalg.norm(r)
+        return r / n if n else r
+
+    def _matrice(self, testo: str) -> np.ndarray:
+        righe = [self._riga(p) for p in _PAROLE.findall(testo)]
+        return np.array(righe, dtype=np.float32).reshape(len(righe), self.dim)
+
+    def codifica_colbert(self, testi: list[str]) -> list[np.ndarray]:
+        return [self._matrice(t) for t in testi]
+
+    def codifica_colbert_query(self, testo: str) -> np.ndarray:
+        return self._matrice(testo)
 
 
 class RerankerFinto:
@@ -121,6 +157,7 @@ class BgeM3:
     dim = 1024
     max_token = 8192
     ha_sparse = True
+    ha_colbert = True
 
     def __init__(self, cartella_modelli: Path, batch: int = 12):
         from FlagEmbedding import BGEM3FlagModel
@@ -146,6 +183,18 @@ class BgeM3:
 
     def codifica_query(self, testo: str) -> Vettori:
         return self._codifica([testo])[0]
+
+    def codifica_colbert(self, testi: list[str]) -> list[np.ndarray]:
+        """Vettori ColBERT (un vettore per token, senza il token di classe): solo qui si chiede `return_colbert_vecs`,
+        cosi' la codifica densa/sparsa resta quella di prima. Le righe si rinormalizzano per sicurezza."""
+        if not testi:
+            return []
+        r = self._modello.encode(testi, batch_size=self.batch, max_length=self.max_token,
+                                 return_dense=False, return_sparse=False, return_colbert_vecs=True)
+        return [_normalizza_righe(np.asarray(m, dtype=np.float32).reshape(-1, self.dim)) for m in r["colbert_vecs"]]
+
+    def codifica_colbert_query(self, testo: str) -> np.ndarray:
+        return self.codifica_colbert([testo])[0]
 
 
 class BgeReranker:
@@ -252,4 +301,44 @@ def codifica_con_cache(embedder: Embedder, elementi: list[tuple[str, str]], cart
             cache[i] = (hash_testo(t), v)
         _scrivi_cache(percorso, cache, embedder.dim)
         cache = _leggi_cache(percorso)
+    return [cache[i][1] for i, _ in elementi]
+
+
+# ---------------------------------------------------------------- cache dei vettori ColBERT
+
+def _leggi_cache_colbert(percorso: Path) -> dict[str, tuple[str, np.ndarray]]:
+    if not percorso.exists():
+        return {}
+    with np.load(percorso, allow_pickle=False) as z:
+        ids, hs, off, righe = z["ids"], z["hash"], z["off"], z["righe"]
+        return {str(i): (str(h), righe[off[n]:off[n + 1]].astype(np.float32))
+                for n, (i, h) in enumerate(zip(ids, hs))}
+
+
+def _scrivi_cache_colbert(percorso: Path, voci: dict[str, tuple[str, np.ndarray]], dim: int) -> None:
+    ids = list(voci)
+    off = np.cumsum([0] + [voci[i][1].shape[0] for i in ids]).astype(np.int64)
+    righe = (np.concatenate([voci[i][1] for i in ids]) if ids else np.zeros((0, dim))).astype(np.float16)
+    percorso.parent.mkdir(parents=True, exist_ok=True)
+    tmp = percorso.with_suffix(".tmp.npz")
+    np.savez(tmp, ids=np.array(ids, dtype=str), hash=np.array([voci[i][0] for i in ids], dtype=str),
+             off=off, righe=righe.reshape(-1, dim))
+    tmp.replace(percorso)
+
+
+def colbert_con_cache(embedder: Embedder, elementi: list[tuple[str, str]], cartella: Path) -> list[np.ndarray]:
+    """Matrici ColBERT di `elementi` = [(id, testo)], nello stesso ordine, ricodificando solo id nuovi o a testo cambiato.
+
+    Cache: `<cartella>/colbert_<nome embedder>.npz`: id, hash del testo (come `codifica_con_cache`), offset e tutte le
+    righe impilate in float16 (per lo spazio, spec §13.4). Restituisce sempre float32, anche alla prima chiamata
+    (le matrici passano dalla cache), cosi' i numeri non dipendono dal fatto che la cache esistesse."""
+    percorso = Path(cartella) / f"colbert_{embedder.nome}.npz"
+    cache = _leggi_cache_colbert(percorso)
+    da_fare = [(i, t) for i, t in elementi if i not in cache or cache[i][0] != hash_testo(t)]
+    if da_fare:
+        nuove = embedder.codifica_colbert([t for _, t in da_fare])
+        for (i, t), m in zip(da_fare, nuove):
+            cache[i] = (hash_testo(t), np.asarray(m, dtype=np.float32))
+        _scrivi_cache_colbert(percorso, cache, embedder.dim)
+        cache = _leggi_cache_colbert(percorso)
     return [cache[i][1] for i, _ in elementi]

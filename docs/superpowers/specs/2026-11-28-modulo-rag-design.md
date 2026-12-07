@@ -147,7 +147,7 @@ payload. Una collezione per ogni configurazione della griglia di test.
 Formato completo nel README (§ Strumenti MCP). In sintesi:
 
 - **Parametri:** `query` (obbligatorio); `localita`, `sezione` (elenco chiuso), `vicino_a`, `raggio_km` (default 10),
-  `mese` (1–12), `k` (default 5, max 20).
+  `mese` (1–12), `k` (automatico, 1 o 3, se non passato; 1–20 se passato: spec §13.2, §13.5).
 - **Risultato:** `{"risultati": [ {id, tipo, nome, testo, localita, sezione, sottosezione, url, punteggio, lat, lon,
   coordinate_approssimative, info, citata_in} ]}`.
 - **Errori** come risposta strutturata `{errore, messaggio, suggerimenti?}`: `localita_non_coperta` (con nomi simili),
@@ -302,3 +302,161 @@ Formato completo nel README (§ Strumenti MCP). In sintesi:
 
 ### 12.5 Fuori dal Task 7
 - Altri modelli (Task 12), indice Qdrant (Task 8), fusione dense/sparse (Task 8–9).
+
+## 13. Task 8: indice Qdrant, ColBERT, quanti risultati (approvata 2026-12-06; esiti in §13.9)
+
+### 13.1 Perché
+Le prove a mano (schede 5 e 6: 15/15) mostrano che la risposta giusta di solito c'è, ma l'ordine non sempre: in
+"vorrei mangiare a cividal" i posti 3–5 sono Come arrivare e Cenni storici con punteggio 0,80 e la coda non li taglia.
+L'utente vuole che **il primo risultato sia sempre quello giusto** e che i fuori tema spariscano. Base di partenza
+(`valutazione/risultati/misure_ricerca.md`, configurazione "finale"): R@1 **0,581** (ufficiale, domanda grezza), **0,628**
+(ufficiale, con i filtri), 0,929 (bozza 2), 0,871 (bozza 2 con refusi), 0,964 (conversazioni); tempo p95 0,43 s.
+
+### 13.2 Decisioni dell'utente (2026-12-06)
+- **Obiettivo:** il passaggio giusto al **primo posto**. La misura principale del Task 8 (e poi della griglia, §8)
+  diventa **R@1**; recall@k e MRR restano come misure secondarie.
+- **Quanti risultati (k automatico):** `cerca_luoghi` restituisce
+  - **1** se la domanda chiede **una cosa precisa e già nominata** (un orario, un prezzo, come arrivare, un luogo
+    per nome: "orari del museo archeologico di Aquileia", "quanto costa la telecabina del Lussari");
+  - **3** se chiede **di scegliere in una categoria** (dove mangiare, cosa vedere, dove dormire, eventi, "qualche…",
+    plurali): "vorrei mangiare a cividal" e "dimmi qualche ristorante" → 3;
+  - nei **casi dubbi 3**.
+  Per ora **lo decide il RAG** leggendo la domanda (il lavoro del collega sull'agente non c'è ancora); più avanti
+  potrà deciderlo l'agente passando `k`. Il k = 5 di default sparisce.
+- **Taglio della coda più severo:** i fuori tema escono anche se restano meno di k risultati (meglio 2 giusti che 3
+  con uno sbagliato). La soglia di `nessun_risultato` **resta permissiva** come deciso il 2026-12-01 (al massimo 1–2
+  domande con risposta respinte).
+- **Ordinamento:** si parte dalla **somma pesata** attuale (coseno + 0,3 lessicale + 0,2 parole importanti + preferenze).
+  DBSF e RRF **non** sono nel Task 8: test successivi, se serviranno.
+- **ColBERT di bge-m3 nel Task 8:** si integra e si misura come riordino (§13.4).
+- **Memoria della conversazione:** resta dell'agente (deciso 2026-12-05, `cosa_mi_serve(agente_e_tool).md` §3).
+  **Al Task 11** la descrizione MCP di `cerca_luoghi` dirà esplicitamente di passare sempre la località di cui si sta
+  parlando, anche se l'utente non la ripete, e di riscrivere la domanda in forma autonoma.
+
+### 13.3 Indice Qdrant
+- `rag/src/rag_fvg/indice.py`: `IndiceQdrant` prende il posto di `IndiceMemoria` dietro **la stessa interfaccia usata da
+  `Motore`**; `IndiceMemoria` resta per i test veloci e come riferimento. **Criterio di accettazione:** con ColBERT spento,
+  `IndiceQdrant` dà **gli stessi risultati** (stesso ordine, punteggi uguali a meno di 1e-4) di `IndiceMemoria` su tutti i
+  gruppi di `misure_ricerca.py` e sulle schede 5 e 6; ogni differenza va spiegata prima di procedere.
+- Collezione con tre vettori nominati: `dense` (1024, coseno), `sparse` (pesi lessicali bge-m3), `colbert`
+  (multivettore, confronto MaxSim). Payload = metadati del chunk; indici payload su località (incluse `citata_in` e
+  località madre), sezione, mesi, `al_coperto`, posizione (geo). Point id = UUID5 dell'`id` del chunk.
+- **Ricerca esatta** (scelta mia): niente indice approssimato (HNSW) o ricerca con `exact=True`; con ~3.400 chunk è
+  veloce comunque e non si perdono risultati per strada. Per `colbert` nessun HNSW (serve solo a riordinare).
+- **Due forme** (scelta mia): **incorporato** (`QdrantClient(path=...)` in `data/rag/qdrant/`) per sviluppo, misure e
+  griglia; **server** nel docker compose al Task 11. Stesso codice, cambia solo l'indirizzo (variabile d'ambiente).
+  Test veloci con `QdrantClient(":memory:")` e `EmbedderFinto`.
+- **Ruolo di Qdrant (scelta mia, dopo il builder check):** Qdrant fa **filtri e somiglianze** (denso, sparso, ColBERT);
+  `Motore` continua a caricare corpus e chunk dai file prodotti dall'ingestion (`cache_corpus`, nel container lo stesso
+  volume dell'indice) e tiene correttore, `ParoleEsatte`, citazioni, ricchezza, preferenze, elenchi, doppioni e tipi
+  ripetuti. Qdrant restituisce i punteggi di **tutti** i chunk che passano i filtri (sono al massimo poche centinaia per
+  località; senza filtri ~3.400, va misurato il tempo), così le preferenze forti (`pref_data` = 3,0) possono ancora
+  promuovere un chunk e l'equivalenza con `IndiceMemoria` regge. Se il tempo senza filtri supera il tetto, si passa ai
+  primi N candidati e si riporta la differenza. Il payload completo resta comunque in Qdrant (consultabile, utile al
+  Task 11). Il tetto è di 2 s al p95 (§8).
+- **Ingestion:** i vettori `dense` e `sparse` si riusano dalla cache del Task 7 (`data/rag/vettori_bge-m3.npz`); i
+  vettori `colbert` si calcolano una volta (bge-m3 con `return_colbert_vecs=True`, `colbert_linear.pt` è già scaricato)
+  e si mettono in una cache a parte, con lo stesso criterio (modello + id + hash del testo).
+
+### 13.4 ColBERT come riordino
+- Si applica ai **primi N candidati** della somma pesata (N da misurare: 10, 20, 50) e mai alle domande respinte dalla
+  soglia: la soglia di `nessun_risultato` resta sui punteggi attuali (scelta mia: non si ritara la soglia due volte).
+- Varianti da misurare: **(a)** ordine solo per punteggio ColBERT tra gli N; **(b)** somma pesata + w × ColBERT
+  (w = 0,3 / 0,5 / 1,0); nessun ColBERT come riferimento. Negli elenchi generici (`elenco`, ordinati per descrizione e
+  citazioni) ColBERT si misura a parte: lì l'ordine oggi non dipende dalla somiglianza.
+- **Costi da misurare:** tempo di calcolo dei multivettori in ingestion, spazio su disco e RAM (stima mia: 0,5–1 GB in
+  fp32 per ~3.400 chunk; se troppo, float16 o quantizzazione di Qdrant), tempo aggiunto per ricerca (mediana, p95).
+- **Punteggio (scelta mia):** coda e campo `punteggio` si calcolano sul punteggio che **ordina** davvero: nella variante
+  (b) la somma con ColBERT, nella (a) il punteggio ColBERT con una sua coda tarata a parte. La soglia di
+  `nessun_risultato` invece resta sulla somma pesata senza ColBERT.
+- Si accende di default solo se migliora R@1 senza peggiorare negative/respinte e restando sotto i 2 s al p95;
+  altrimenti resta nel codice spento, come il cross-encoder. La decisione è dell'utente sui numeri.
+
+### 13.5 Quanti risultati e taglio della coda
+- `analizza_domanda` aggiunge all'`Analisi` il campo `quanti` (1 o 3) secondo §13.2, con le regole costruite sui segnali
+  che l'analisi ha già (`generica`, `sezione`, `ATTRIBUTI`, nomi di schede nella domanda, plurali, "qualche/alcuni/dei").
+  Domande in inglese/tedesco e scritte male: nel dubbio 3.
+- `cerca_luoghi(k=None)`: `None` = automatico; un `k` passato esplicitamente **vince** (scelta mia: così il passaggio
+  all'agente non tocca il RAG). Limiti di `k` invariati (1–20).
+- **Etichette per misurarlo (scelta mia):** ogni domanda dei set (ufficiale, bozza 2, schede 5 e 6, conversazioni)
+  riceve `quanti: 1|3` scritto da me e **approvato dall'utente** prima delle misure, come per i campioni del Task 6.
+  Misura: accuratezza della regola su queste etichette.
+- **Coda:** prima si fa la **diagnosi** di "vorrei mangiare a cividal" (perché non è un elenco della sezione Dove
+  mangiare? perché la coda di 0,2 non taglia?), poi una regola generale. Vietato correggere i singoli casi a mano. Nuova
+  misura **"fuori tema mostrati"**: per le domande con k = 3, risultati mostrati la cui sezione non è fra quelle dei
+  passaggi attesi (scelta mia; i passaggi attesi non sono esaustivi, quindi si guarda la sezione, non il passaggio).
+
+### 13.6 Misure del Task 8 (→ `valutazione/risultati/misure_indice.md`)
+Estensione di `misure_ricerca.py`, stessi gruppi più schede 5 e 6, per ogni configurazione: memoria (attuale) /
+Qdrant / Qdrant + ColBERT (varianti §13.4), con k automatico. Colonne: R@1, MRR, colpite, negative, respinte,
+risultati medi, fuori tema mostrati, accuratezza di `quanti`, tempo mediana e p95. In più: ingestion (tempo, RAM,
+disco) con e senza ColBERT. **Due letture (scelta mia, dopo il builder check):** con **k = 5 fisso** per confrontarsi con
+le misure di oggi (colpite, recall@5: le schede 5 e 6 devono restare 15/15 e 5/5 con `prova_a_mano.py --scheda`, criterio
+di non regressione) e con **k automatico**, che è il comportamento nuovo: lì una riga della scheda è giusta solo se il
+passaggio atteso è fra i risultati mostrati (con k = 1, solo se è primo). Il punteggio delle schede col k automatico
+è l'obiettivo del Task 8, non una condizione per chiuderlo.
+
+### 13.7 Quando una variante vince (decisi dall'utente 2026-12-06, dopo il builder check)
+- **Scelta:** vince la variante (ColBERT, N, peso, taglio della coda) con **R@1 più alto sulle 43 domande ufficiali con
+  risposta**; poi va **confermata sui refusi** (bozza 2 con refusi, requisito "domande scritte male"): lì R@1 **non deve
+  scendere** rispetto a oggi (0,871).
+- **Respinte:** le domande con risposta finite in `nessun_risultato` **non devono aumentare in nessun gruppo**.
+- **Coda più severa:** accettata al massimo **1 domanda colpita in meno su 43** nell'ufficiale (k = 5 fisso) e
+  **nessuna** in meno su refusi e conversazioni; in cambio i fuori tema mostrati devono calare in modo netto.
+- A parità di questi criteri si preferisce la variante più veloce (p95) e più semplice (ColBERT spento batte ColBERT
+  acceso se i numeri sono uguali).
+
+### 13.8 Fuori dal Task 8
+DBSF e RRF (test successivi); cross-encoder (resta spento); altri modelli e lunghezze (Task 12–13); `k` deciso
+dall'agente (dopo, col collega); descrizione MCP (Task 11); streaming e tool visibili in UI (§6b dell'handoff). Il piano
+del Task 8 (`docs/superpowers/plans/2026-11-28-modulo-rag.md`) va riscritto su questa sezione dopo l'approvazione:
+l'interfaccia `Indice.cerca(modo=...)` con RRF lì descritta è superata.
+
+### 13.9 Esiti (2026-12-06)
+Misure in `valutazione/risultati/misure_indice.md` (`valutazione/misure_indice.py`; `--finale` rifà solo la sezione 8.7),
+`misure_ricerca.md`, `misure_colbert_indice.md`, `diagnosi_coda.md`. Niente committato. Decisioni dell'utente del 2026-12-06 in
+fondo.
+- **Qdrant (§13.3):** `IndiceQdrant` dà **0 differenze** da `IndiceMemoria` su 542 ricerche (8 gruppi, scarto dei punteggi
+  ≤ 1,2e-7), anche con la coda 0,1. Ricerca senza filtri, vettori già calcolati: incorporato mediana 0,07 s, p95 0,23 s (memoria
+  0,003 / 0,07 s; misura 8.3 con k = 5; nella tabella 8.7, con k automatico e un altro run, il p95 è 0,205 s). Codifica della
+  domanda: 0,18 s di mediana. Collezione senza ColBERT: 7,7 s, 40 MB.
+- **Ingestion:** denso + sparso 14,4 min (Task 7, 5,9 GB di RAM); ColBERT 29,4 min in più (5,15 GiB), cache 543 MiB in float16;
+  collezione con ColBERT 46 s e 2,5 GiB su disco.
+- **k automatico (§13.5):** accuratezza di `quanti` 132/146 (90,4%). Tutti gli errori sono 1 → 3: nomi nudi di una cosa,
+  "rifugio", "sagra ... quando?", domande straniere.
+- **Coda:** diagnosi del caso Cividale in `diagnosi_coda.md`. `Parametri.coda` passa da 0,2 a **0,1**: fuori tema mostrati 32 → 23,
+  refusi 48 → 33, nessuna colpita persa a k = 5, R@1 invariato. `coda_sezione` provata e lasciata spenta (−6% e perde q34). La coda
+  0,05 perde 7 domande (q34, b32 nella bozza 2 e nelle 5 versioni con refusi). Margine stretto, tarata sugli stessi set.
+- **Refuso nella prima parola (Task 8.8, 2026-12-07):** "a cividal" → Cividale del Friuli (`domanda._prima_parola_con_refuso`): misure
+  e schede invariate, nessuna località nuova nei set, 22 parole giuste e nessuna falsa su 4956 testi con refusi, mai sopra un luogo
+  esterno né vicino a uno ("Merano" resta esterno, "maiano" non è Marano). Nuovo gruppo "luogo nel testo con refusi": R@1 0,905 con e
+  senza la regola (nessun guadagno misurato). Omonimi esteri (`_omonimo_estero`, `rag/dati/aree_esterne.txt.gz` dal dump): "in Grecia
+  ad Arta" → luogo esterno solo se lo Stato o la regione sta accanto al nome (opzione (a) dell'utente: "in Grecia ad Arta", "ad Arta in
+  Grecia", "ad Arta, (in) Grecia" e "ad Arta (Grecia)", sempre con lo Stato in chiusura di frase; `; : -` e la virgola prima del nome non legano);
+  "vivo in Austria, vorrei andare ad Arta" e "siamo in Carinzia, a Moggio cosa vedere?" restano FVG. Casi limite: "in Veneto ad Arta",
+  "a San Vito in Veneto". Previsto
+  dopo il commit e prima del Task 9: opzione (b), lo Stato deve contenere l'omonimo secondo IsPartOf/breadcrumb (`diagnosi_coda.md` §6).
+- **ColBERT (§13.4):**
+  - *Variante a:* R@1 ufficiale 0,581 → 0,512 (grezza) e 0,628 → 0,535 (filtri), quindi peggiora.
+  - *Variante b (w 0,3/0,5):* R@1 ufficiale invariato, refusi 0,871 → 0,919/0,924 (da b24, b36 e b15/2). Fa uscire dai primi 5 alcune
+    risposte giuste (con w = 0,5: q34, q46, b32 e b17/3): sui refusi −6 colpite a k = 5, sull'ufficiale fino a −2. Le colpite sono informative,
+    non un criterio per ColBERT.
+  - *w = 1,0* abbassa l'ufficiale.
+  - *N = 10/20/50:* R@1 identico ovunque e righe della b identiche; nella a le colpite cambiano di 1–2 (refusi 205 / 204 / 203 per N = 10 / 20 / 50).
+  - *Elenchi con ColBERT:* nessun guadagno.
+  - *Tempi:* Qdrant incorporato con ColBERT ~1,3 s fissi (p95 2,0–2,2 s, sopra il tetto), perché il client locale calcola il MaxSim su
+    tutti i punti prima del filtro (misurato). In memoria il costo è di millesimi, più 0,18 s di codifica della query ColBERT. Che il
+    server Qdrant filtri prima del MaxSim è **atteso** dall'architettura, **non misurato**.
+- **Scelta §13.7** (criteri per ColBERT: R@1 ufficiale più alto, R@1 dei refusi che non scende, respinte che non aumentano; a parità,
+  più veloce e poi più semplice): la variante b (w 0,3/0,5) **rispetta** i criteri ma non alza R@1 ufficiale e perde allo spareggio.
+  Vince la configurazione **senza ColBERT** (memoria = Qdrant).
+- **Schede 5 e 6** (`prova_a_mano.py --scheda`, due letture): con k = 5, 15/15 e 15/15 al primo posto, 5/5 e 5/5 senza risposta;
+  con k automatico, 15/15 e 15/15 con l'atteso fra i mostrati.
+
+**Decisioni dell'utente (2026-12-06):**
+- **ColBERT resta spento** (`colbert_n = 0`) per ora; più avanti l'utente lo proverà a mano e deciderà con un altro test manuale
+  (candidata: b, w = 0,5, N = 10, coda 0,15, MaxSim in memoria o con Qdrant server, non incorporato).
+- **Etichette `quanti` approvate** così come sono. Requisito: con più risultati, l'agente li presenta in **un solo messaggio**
+  (`cerca_luoghi` restituisce già un unico elenco).
+- **Coda 0,1 tenuta**; dopo prove a mano l'utente deciderà se alzarla, abbassarla o tenerla.
+- **Proposta "cividal"** (`diagnosi_coda.md` §6) approvata: la implementa un task successivo.

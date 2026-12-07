@@ -25,6 +25,7 @@
   caso: quesito combinato (meteo + documenti)
   filtri: {localita: Cividale del Friuli}
   esito: risultati
+  quanti: 3
   attesi:
     - {localita: Cividale del Friuli, sezione: Da sapere, contiene: "Museo Cristiano"}
     - {localita: Cividale del Friuli, sezione: Cosa vedere, scheda: Tempietto longobardo}
@@ -41,6 +42,7 @@
   caso: quesito sui documenti
   filtri: {localita: Udine}
   esito: risultati
+  quanti: 3
   attesi:
     - {localita: Udine, sezione: Cosa vedere, scheda: Loggia del Lionello}
     - {localita: Udine, sezione: Cosa vedere, scheda: Castello}
@@ -58,6 +60,7 @@
   caso: quesito sui documenti
   filtri: {localita: Pordenone, sezione: Eventi e feste, mese: 7}
   esito: risultati
+  quanti: 3
   attesi:
     - {localita: Pordenone, sezione: Eventi e feste, scheda: Pordenone Blues Festival}
   accettabili: []
@@ -70,6 +73,7 @@
   caso: quesito combinato (meteo + documenti)
   filtri: {localita: Trieste}
   esito: risultati
+  quanti: 3
   attesi:
     - {localita: Centro di Trieste, sezione: Cosa vedere, scheda: Museo Revoltella}
     - {localita: Centro di Trieste, sezione: Cosa vedere, scheda: Civico Museo del Mare}
@@ -88,6 +92,7 @@
   caso: null
   filtri: {localita: Cividale del Friuli}
   esito: risultati
+  quanti: 3
   attesi:
     - {localita: Cividale del Friuli, sezione: Da sapere, contiene: "Museo Cristiano"}
     - {localita: Cividale del Friuli, sezione: Cosa vedere, scheda: Tempietto longobardo}
@@ -102,6 +107,7 @@
   caso: null
   filtri: {localita: Trst}
   esito: risultati
+  quanti: 3
   attesi:
     - {localita: Centro di Trieste, sezione: Cosa vedere, scheda: Castello di San Giusto}
     - {localita: Centro di Trieste, sezione: Cosa vedere, scheda: Palazzo del Municipio}
@@ -117,6 +123,7 @@
   caso: null
   filtri: {localita: Trieste}
   esito: risultati
+  quanti: 3
   attesi:
     - {localita: Centro di Trieste, sezione: Cosa vedere, scheda: Castello di San Giusto}
     - {localita: Centro di Trieste, sezione: Come orientarsi, contiene: "piazza"}
@@ -132,6 +139,7 @@
   caso: quesito sui documenti
   filtri: {}
   esito: risultati
+  quanti: 1
   attesi:
     - {localita: Borgo Grotta Gigante, sezione: Cosa vedere, scheda: Grotta Gigante}
   accettabili:
@@ -146,6 +154,7 @@
   caso: quesito sui documenti
   filtri: {localita: Lignano Sabbiadoro}
   esito: risultati
+  quanti: 1
   attesi:
     - {localita: Lignano Sabbiadoro, sezione: Cosa vedere, scheda: Parco Zoo Punta Verde}
   accettabili: []
@@ -158,6 +167,7 @@
   caso: null
   filtri: {}
   esito: risultati
+  quanti: 3
   attesi:
     - {localita: Lignano Sabbiadoro, sezione: Cosa vedere, scheda: Parco Zoo Punta Verde}
     - {localita: Lignano Sabbiadoro, sezione: Cosa fare, scheda: Gulliverlandia}
@@ -174,6 +184,7 @@
   caso: quesito sui documenti
   filtri: {localita: Aquileia, sezione: Come arrivare}
   esito: risultati
+  quanti: 1
   attesi:
     - {localita: Aquileia, sezione: Come arrivare, sottosezione: In treno, contiene: "Cervignano"}
   accettabili:
@@ -187,6 +198,7 @@
   caso: null
   filtri: {}
   esito: risultati
+  quanti: 3
   attesi:
     - {localita: Aquileia, sezione: Cosa vedere, scheda: "Basilica patriarcale di Santa Maria Assunta"}
   accettabili:
@@ -202,6 +214,7 @@
   caso: null
   filtri: {sezione: Cosa fare}
   esito: risultati
+  quanti: 3
   attesi:
     - {localita: Forni di Sopra, sezione: Cosa fare, scheda: Giro dei laghetti e pineta}
     - {localita: Forni di Sopra, sezione: Cosa fare, scheda: Sentiero dei Bambini}
@@ -218,6 +231,7 @@
   caso: null
   filtri: {}
   esito: risultati
+  quanti: 1
   attesi:
     - {localita: Erto e Casso, sezione: Cosa vedere, scheda: Diga del Vajont}
     - {localita: Erto e Casso, sezione: Cosa vedere, scheda: Centro visite di Erto}
@@ -233,6 +247,7 @@
   caso: null
   filtri: {localita: Trieste, sezione: Dove mangiare}
   esito: risultati
+  quanti: 3
   attesi:
     - {localita: Trieste, sezione: Dove mangiare, contiene: "buffet"}
     - {localita: Centro di Trieste, sezione: Dove mangiare, scheda: Buffet da Pepi}
@@ -247,6 +262,7 @@
   caso: null
   filtri: {localita: Trieste}
   esito: risultati
+  quanti: 3
   attesi:
     - {localita: Trieste, sezione: Dove mangiare, sottosezione: Caffè}
     - {localita: Centro di Trieste, sezione: Dove mangiare, scheda: Caffè San Marco}
@@ -262,6 +278,7 @@
   caso: quesito privo di evidenze nei documenti
   filtri: {localita: Venzone}
   esito: risultati
+  quanti: 1
   attesi:
     - {localita: Venzone, sezione: Cosa vedere, scheda: Mummie di Venzone}
   accettabili: []
@@ -274,6 +291,7 @@
   caso: null
   filtri: {}
   esito: risultati
+  quanti: 3
   attesi:
     - {localita: Tarvisio, sezione: Cosa vedere, scheda: Laghi di Fusine}
   accettabili:
@@ -290,6 +308,7 @@
   caso: null
   filtri: {}
   esito: risultati
+  quanti: 3
   attesi:
     - {localita: Friuli-Venezia Giulia, sezione: Cosa fare, contiene: "sciistich"}
     - {localita: Monte Zoncolan, contiene: "comprensorio sciistico"}
@@ -306,6 +325,7 @@
   caso: null
   filtri: {localita: gorizzia}
   esito: risultati
+  quanti: 3
   attesi:
     - {localita: Gorizia, sezione: Cosa vedere, scheda: Castello di Gorizia}
   accettabili:
@@ -379,6 +399,7 @@
   caso: null
   filtri: {}
   esito: risultati
+  quanti: 1
   attesi:
     - {localita: Duino, sezione: Cosa vedere, scheda: Sentiero Rilke}
   accettabili:
@@ -392,6 +413,7 @@
   caso: quesito sui documenti
   filtri: {sezione: Eventi e feste}
   esito: risultati
+  quanti: 1
   attesi:
     - {localita: Friuli-Venezia Giulia, sezione: Eventi e feste, contiene: "Barcolana"}
   accettabili:
@@ -405,6 +427,7 @@
   caso: null
   filtri: {sezione: Eventi e feste, mese: 12}
   esito: risultati
+  quanti: 3
   attesi:
     - {localita: Tarvisio, sezione: Eventi e feste, scheda: Festa di San Nicolò e dei Krampus}
     - {localita: Sauris, sezione: Eventi e feste, scheda: Mercatini di natale}
@@ -420,6 +443,7 @@
   caso: null
   filtri: {localita: Grado, sezione: Dove alloggiare}
   esito: risultati
+  quanti: 3
   attesi:
     - {localita: Grado (Italia), sezione: Dove alloggiare, sottosezione: Prezzi modici}
   accettabili: []
@@ -432,6 +456,7 @@
   caso: null
   filtri: {vicino_a: Trieste, raggio_km: 25}
   esito: risultati
+  quanti: 3
   attesi:
     - {localita: Carso triestino, sezione: Come divertirsi, scheda: Baia di Sistiana}
     - {localita: Trieste, sezione: Cosa fare, scheda: Mare}
@@ -447,6 +472,7 @@
   caso: null
   filtri: {vicino_a: Maniago, raggio_km: 10, sezione: Cosa vedere}
   esito: risultati
+  quanti: 3
   attesi:
     - {criterio: "qualsiasi chunk della sezione Cosa vedere con coordinate entro 10 km da Maniago"}
   accettabili: []
@@ -459,6 +485,7 @@
   caso: quesito sui documenti
   filtri: {}
   esito: risultati
+  quanti: 3
   attesi:
     - {localita: Aquileia, sezione: Cosa vedere, scheda: Foro Romano}
     - {localita: Cividale del Friuli, sezione: Cosa vedere, scheda: Tempietto longobardo}
@@ -475,6 +502,7 @@
   caso: null
   filtri: {}
   esito: risultati
+  quanti: 3
   attesi:
     - {localita: Sappada, sezione: Cosa vedere, scheda: Piccolo museo della Grande Guerra}
   accettabili:
@@ -490,6 +518,7 @@
   caso: quesito privo di evidenze nei documenti
   filtri: {}
   esito: risultati
+  quanti: 1
   attesi:
     - {localita: Laghi di Fusine, sezione: Dove mangiare, scheda: Rifugio Zacchi}
   accettabili:
@@ -503,6 +532,7 @@
   caso: null
   filtri: {}
   esito: risultati
+  quanti: 1
   attesi:
     - {localita: Sacile, sezione: Eventi e feste, scheda: Sagra dei Osei}
   accettabili:
@@ -516,6 +546,7 @@
   caso: null
   filtri: {sezione: Dove mangiare}
   esito: risultati
+  quanti: 3
   attesi:
     - {localita: Marano Lagunare, sezione: Dove mangiare}
     - {localita: Grado (Italia), sezione: Dove mangiare, scheda: Trattoria Alla Laguna}
@@ -530,6 +561,7 @@
   caso: null
   filtri: {}
   esito: risultati
+  quanti: 1
   attesi:
     - {localita: Cividale del Friuli, sezione: Cosa vedere, scheda: Tempietto longobardo}
   accettabili:
@@ -543,6 +575,7 @@
   caso: null
   filtri: {}
   esito: risultati
+  quanti: 1
   attesi:
     - {localita: Friuli-Venezia Giulia, sezione: A tavola, sottosezione: Piatti tipici, contiene: "Frico"}
   accettabili:
@@ -556,6 +589,7 @@
   caso: quesito sui documenti
   filtri: {localita: Palmanova}
   esito: risultati
+  quanti: 1
   attesi:
     - {localita: Palmanova, sezione: Da sapere, contiene: "stellata"}
   accettabili:
@@ -569,6 +603,7 @@
   caso: null
   filtri: {sezione: Eventi e feste}
   esito: risultati
+  quanti: 3
   attesi:
     - {localita: Gemona del Friuli, sezione: Eventi e feste, scheda: Agosto medievale}
     - {localita: Cividale del Friuli, sezione: Eventi e feste, scheda: Palio di San Donato}
@@ -584,6 +619,7 @@
   caso: null
   filtri: {}
   esito: risultati
+  quanti: 3
   attesi:
     - {localita: Erto e Casso, sezione: Cosa fare, scheda: Arrampicata}
   accettabili:
@@ -598,6 +634,7 @@
   caso: quesito sui dati o sul servizio esterno
   filtri: {}
   esito: risultati
+  quanti: 3
   attesi: []
   accettabili: []
   note: "Solo meteo: l'agente non dovrebbe chiamare cerca_luoghi."
@@ -609,6 +646,7 @@
   caso: quesito combinato
   filtri: {vicino_a: Cividale del Friuli, raggio_km: 20}
   esito: risultati
+  quanti: 3
   attesi:
     - {localita: Cividale del Friuli, sezione: Da sapere, contiene: "Museo Cristiano"}
     - {localita: Udine, sezione: Cosa vedere, sottosezione: Musei}
@@ -648,6 +686,7 @@
   caso: quesito sui documenti
   filtri: {localita: Trieste}
   esito: risultati
+  quanti: 3
   attesi:
     - {localita: Periferia nord di Trieste, contiene: "Castello di Miramare"}
     - {localita: Opicina, sezione: Come arrivare, sottosezione: In tram}
@@ -663,6 +702,7 @@
   caso: null
   filtri: {}
   esito: risultati
+  quanti: 3
   attesi:
     - {localita: Lignano Sabbiadoro, sezione: Cosa vedere, scheda: Parco Zoo Punta Verde}
     - {localita: Centro di Trieste, sezione: Cosa vedere, scheda: Aquario Marino}
@@ -678,6 +718,7 @@
   caso: quesito sui documenti
   filtri: {localita: Friuli-Venezia Giulia}
   esito: risultati
+  quanti: 3
   attesi:
     - {localita: Friuli-Venezia Giulia, sezione: Cosa vedere}
   accettabili:
@@ -692,6 +733,7 @@
   caso: quesito privo di evidenze nei documenti
   filtri: {localita: Trieste, sezione: Dove mangiare}
   esito: risultati
+  quanti: 3
   attesi: []
   accettabili:
     - {localita: Centro di Trieste, sezione: Dove mangiare}
@@ -705,6 +747,7 @@
   caso: null
   filtri: {}
   esito: risultati
+  quanti: 3
   attesi:
     - {localita: Friuli-Venezia Giulia, sezione: A tavola, sottosezione: Bevande, contiene: "Ribolla"}
     - {localita: Friuli-Venezia Giulia, sezione: Eventi e feste, contiene: "Cantine aperte"}
@@ -720,6 +763,7 @@
   caso: quesito sui documenti
   filtri: {localita: sauris, sezione: Eventi e feste, mese: 7}
   esito: risultati
+  quanti: 3
   attesi:
     - {localita: Sauris, sezione: Eventi e feste, scheda: Festa del prosciutto}
   accettabili:
@@ -733,6 +777,7 @@
   caso: null
   filtri: {}
   esito: risultati
+  quanti: 3
   attesi:
     - {localita: Duino, sezione: Cosa vedere, scheda: Sentiero Rilke}
     - {localita: Trieste, sezione: Cosa fare, scheda: Strada Napoleonica}
@@ -748,6 +793,7 @@
   caso: null
   filtri: {}
   esito: risultati
+  quanti: 3
   attesi:
     - {localita: Erto e Casso, sezione: Cosa vedere, scheda: Case a torre}
     - {localita: Sappada, sezione: Cosa vedere, scheda: Schpanglar Haus}

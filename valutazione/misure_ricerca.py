@@ -5,7 +5,10 @@ Scrive `valutazione/risultati/misure_ricerca.md`. Gruppi:
 - ufficiale: valutazione/domande.yaml, come le scrive l'utente e con i filtri che passerebbe l'agente (serve a tarare);
 - bozza 2 e conversazioni (turni in forma autonoma): usate solo come verifica, non per tarare;
 - luogo nel testo: tutte le domande con "@Udine" riscritte con "a Udine", senza filtro;
-- refusi: le domande della bozza 2 con errori di battitura generati a caso (seme fisso, cinque versioni di ognuna).
+- refusi: le domande della bozza 2 con errori di battitura generati a caso (seme fisso, cinque versioni di ognuna);
+- luogo nel testo con refusi (Task 8.8): le domande di "luogo nel testo" con gli stessi errori casuali (altro seme fisso, cinque
+  versioni), che qui possono cadere anche sul nome della localita' ("a Gemoa"). Una riga in piu' rifa' "finale" senza la regola
+  della prima parola con refuso (`domanda._prima_parola_con_refuso`, tolta con un monkeypatch solo qui), per vederne il guadagno.
 """
 import os
 import pickle
@@ -25,6 +28,7 @@ from cache_corpus import corpus_e_chunk  # noqa: E402
 from misure_embedding import CARTELLA_CACHE, domande_incluse  # noqa: E402
 from misure_pipeline import BASE, DOMANDE, DUMP, chunk_corrispondenti, indice_per_localita, parole  # noqa: E402
 
+from rag_fvg import domanda as domanda_mod  # noqa: E402
 from rag_fvg.chunking import ParametriChunk, chunk_corpus  # noqa: E402
 from rag_fvg.config import Impostazioni  # noqa: E402
 from rag_fvg.corpus import costruisci_corpus  # noqa: E402
@@ -32,7 +36,8 @@ from rag_fvg.dedup import deduplica  # noqa: E402
 from rag_fvg.dump import leggi_pagine  # noqa: E402
 from rag_fvg.embedding import codifica_con_cache, crea_embedder  # noqa: E402
 from rag_fvg.geo import carica_comuni  # noqa: E402
-from rag_fvg.ricerca import IndiceMemoria, Motore, Parametri  # noqa: E402
+from rag_fvg.indice import IndiceQdrant, apri_indice  # noqa: E402
+from rag_fvg.ricerca import Motore, Parametri  # noqa: E402
 
 SEME = 20261204
 GIRI_REFUSI = 5  # versioni con errori casuali diversi: una sola dipenderebbe troppo dal caso
@@ -84,7 +89,8 @@ def prove() -> dict[str, list[dict]]:
     ufficiali = yaml.safe_load(DOMANDE.read_text(encoding="utf-8"))
     incluse = domande_incluse(ufficiali)
     negative = [q for q in ufficiali if q["esito"] == "nessun_risultato"]
-    voce = lambda q, f, d=None: {"id": q["id"], "domanda": d or q["domanda"], "filtri": f, "attesi": q.get("attesi") or []}
+    voce = lambda q, f, d=None: {"id": q["id"], "domanda": d or q["domanda"], "filtri": f, "attesi": q.get("attesi") or [],
+                                 "quanti": q.get("quanti")}
     bozza = []
     for q in yaml.safe_load((RADICE / "valutazione/domande_bozza_2.yaml").read_text(encoding="utf-8")):
         d, loc = separa(q["domanda"])
@@ -94,7 +100,8 @@ def prove() -> dict[str, list[dict]]:
     for c in yaml.safe_load((RADICE / "valutazione/conversazioni.yaml").read_text(encoding="utf-8")):
         for n, t in enumerate(c["turni"], 1):
             d, loc = separa(t.get("riscritta") or t["utente"])
-            conv.append({"id": f"{c['id']}.{n}", "domanda": d, "filtri": {"localita": loc} if loc else {}, "attesi": t["attesi"]})
+            conv.append({"id": f"{c['id']}.{n}", "domanda": d, "filtri": {"localita": loc} if loc else {}, "attesi": t["attesi"],
+                         "quanti": t.get("quanti")})
     nel_testo = []  # "parcheggio @Udine" -> "parcheggio a Udine": il luogo c'e', ma chi chiama non usa il filtro
     for nome in ("domande_bozza_2", "domande_bozza_3", "conversazioni", "conversazioni_3"):
         for x in yaml.safe_load((RADICE / f"valutazione/{nome}.yaml").read_text(encoding="utf-8")):
@@ -111,12 +118,16 @@ def prove() -> dict[str, list[dict]]:
                                for n in range(1, GIRI_REFUSI + 1) for q in bozza if q["attesi"]],
         "conversazioni": conv,
         "luogo nel testo invece che nel filtro": nel_testo,
+        # seme a parte: i gruppi di prima restano identici. Qui il refuso puo' cadere anche sul nome della localita' ("a Gemoa")
+        "luogo nel testo con refusi": [{**q, "id": f"{q['id']}/{n}", "domanda": rovina(q["domanda"], rnd_luogo)}
+                                       for rnd_luogo in [random.Random(SEME + 1)] for n in range(1, GIRI_REFUSI + 1)
+                                       for q in nel_testo if q["attesi"]],
     }
 
 
 def valuta(motore: Motore, domande: list[dict]) -> dict:
     indice = indice_per_localita(motore.chunks)
-    r5, rr, r1, negative_ok, perse, n_ris, errori = [], [], [], [], [], [], []
+    r5, rr, r1, negative_ok, perse, n_ris, errori, prime = [], [], [], [], [], [], [], []
     for q in domande:
         f = dict(q["filtri"])
         loc, vic = (motore.corpus.risolvi(f[c]) if f.get(c) else None for c in ("localita", "vicino_a"))
@@ -124,7 +135,7 @@ def valuta(motore: Motore, domande: list[dict]) -> dict:
         if f.get("localita") and loc is None:
             risultati = []
         else:
-            risultati, _ = motore.cerca(q["domanda"], loc, f.get("sezione"), vic, f.get("raggio_km"), f.get("mese"))
+            risultati, _ = motore.cerca(q["domanda"], loc, f.get("sezione"), vic, f.get("raggio_km"), f.get("mese"), k=5)
         if not attesi:
             negative_ok.append(not risultati)
             if risultati:
@@ -138,13 +149,23 @@ def valuta(motore: Motore, domande: list[dict]) -> dict:
         primo = next((n for n, x in enumerate(ids, 1) if x & unione), None)
         rr.append(1 / primo if primo else 0.0)
         r1.append(primo == 1)
+        if primo == 1:
+            prime.append(q["id"])
         if not risultati:
             perse.append(q["id"])
         if primo is None:
             errori.append((q["id"], "atteso assente", q["domanda"], risultati[0] if risultati else None))
     return {"n": len(r5), "recall@5": float(np.mean(r5)), "r@1": float(np.mean(r1)), "mrr": float(np.mean(rr)), "colpite": sum(x > 0 for x in rr),
             "negative": f"{sum(negative_ok)}/{len(negative_ok)}", "respinte": perse,
-            "risultati_medi": float(np.mean(n_ris)), "errori": errori}
+            "risultati_medi": float(np.mean(n_ris)), "errori": errori, "prime": prime}
+
+
+def indice_qdrant(chunks, vettori) -> IndiceQdrant:
+    """Indice Qdrant dei chunk (Task 8.3): incorporato in `data/rag/qdrant/` (o `RAG_QDRANT_PERCORSO`), server se c'e'
+    `RAG_QDRANT_URL`. La collezione si ricostruisce da sola se i chunk sono cambiati. Un solo processo alla volta."""
+    cfg = Impostazioni()
+    percorso = cfg.qdrant_percorso if cfg.qdrant_percorso.is_absolute() else RADICE / cfg.qdrant_percorso
+    return apri_indice(chunks, vettori, None, "bge-m3", percorso=percorso, url=cfg.qdrant_server or None)
 
 
 def prepara():
@@ -163,7 +184,7 @@ CONFIGURAZIONI = {
 
 def main() -> None:
     corpus, chunks, vettori, emb = prepara()
-    indice, gruppi = IndiceMemoria(chunks, vettori), prove()
+    indice, gruppi = indice_qdrant(chunks, vettori), prove()
     out = ["# Misure della ricerca", "",
            "Generato da `valutazione/misure_ricerca.py`. R@1 = quota delle domande con risposta che hanno un passaggio atteso al primo posto. "
            "Colpite = domande con almeno un passaggio atteso fra i 5 mostrati. "
@@ -176,6 +197,15 @@ def main() -> None:
             m = valuta(Motore(indice, corpus, emb, p), domande)
             out.append(f"| {g} | {nome} | {m['r@1']:.3f} | {m['recall@5']:.3f} | {m['mrr']:.3f} | {m['colpite']}/{m['n']} | {m['negative']} | "
                        f"{len(m['respinte'])} | {m['risultati_medi']:.1f} |")
+        if g == "luogo nel testo con refusi":  # guadagno della regola del Task 8.8: "finale" senza di essa, solo in questa misura
+            originale = domanda_mod._prima_parola_con_refuso
+            try:
+                domanda_mod._prima_parola_con_refuso = lambda *a: None
+                s = valuta(Motore(indice, corpus, emb, Parametri()), domande)
+            finally:
+                domanda_mod._prima_parola_con_refuso = originale
+            out.append(f"| {g} | finale senza la regola 8.8 (prima parola con refuso) | {s['r@1']:.3f} | {s['recall@5']:.3f} | {s['mrr']:.3f} | "
+                       f"{s['colpite']}/{s['n']} | {s['negative']} | {len(s['respinte'])} | {s['risultati_medi']:.1f} |")
         dettagli += ["", f"## Errori rimasti: {g}", ""]
         for i, tipo, d, r in m["errori"]:
             dettagli.append(f"- {i} ({tipo}): {d}" + (f" → {r.chunk.id}, {r.punteggio:.3f}" if r else " → nessun risultato"))
@@ -183,7 +213,7 @@ def main() -> None:
     for q in gruppi["bozza 2"]:
         emb.voci.clear()
         t = time.perf_counter()
-        motore.cerca(q["domanda"])
+        motore.cerca(q["domanda"], k=5)
         tempi.append(time.perf_counter() - t)
     out += ["", f"Tempo per ricerca (codifica compresa): mediana {np.median(tempi):.2f} s, p95 {np.percentile(tempi, 95):.2f} s."]
     REPORT.write_text("\n".join(out + dettagli) + "\n", encoding="utf-8")

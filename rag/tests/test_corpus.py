@@ -128,3 +128,16 @@ def test_nome_dopo_testa_geografica():
     assert c.risolvi("Cavazzo") == "Cavazzo Carnico"  # la forma breve iniziale viene prima
     assert c.risolvi("Terme") is None  # "Arta Terme": nessuna testa geografica
     assert c.risolvi("Canale") is None  # "Val Canale" e' un'area
+
+
+def test_prime_parole(corpus_piccolo):
+    """Task 8.8: prime parole dei nomi di piu' parole (aree comprese), per riconoscere "cividal" -> "Cividale del Friuli"."""
+    prime = corpus_piccolo.prime_parole()
+    assert {"cividale", "lignano", "centro", "carso"} <= prime
+    assert "trieste" not in prime  # nome di una parola sola
+
+
+def test_e_nome(corpus_piccolo):
+    """Secondo giro del Task 8.8: nome o alias normalizzato del corpus, senza ricostruire l'insieme a ogni chiamata."""
+    assert corpus_piccolo.e_nome("grado") and corpus_piccolo.e_nome("cividale del friuli") and corpus_piccolo.e_nome("trst")
+    assert not corpus_piccolo.e_nome("cividale") and not corpus_piccolo.e_nome("bled")

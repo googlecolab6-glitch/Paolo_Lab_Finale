@@ -74,3 +74,78 @@ def cartella_modelli():
     """Cartella dei modelli (RAG_CARTELLA_MODELLI): per i test lenti con i modelli veri."""
     from rag_fvg.config import Impostazioni
     return Impostazioni().cartella_modelli
+
+
+# ---------------------------------------------------------------- piccolo corpus sintetico per la ricerca
+# (usato da test_ricerca.py e test_indice.py: `from conftest import ...` per le costanti, le fixture per il resto)
+
+from rag_fvg.chunking import Chunk, assegna_id  # noqa: E402
+from rag_fvg.embedding import EmbedderFinto  # noqa: E402
+
+COORD = {"Cividale del Friuli": (46.0905, 13.435), "Gorizia": (45.94, 13.62), "Pordenone": (45.96, 12.66),
+         "Venzone": (46.33, 13.14), "Bordano": (46.31, 13.10), "Sacile": (45.95, 12.50), "Trieste": (45.65, 13.77),
+         "Centro di Trieste": (45.65, 13.77), "Grado (Italia)": (45.68, 13.39)}
+REGIONE = "Friuli-Venezia Giulia"
+DIM_FINTA = 32
+
+
+def corpus_finto():
+    pagine = []
+    for n, (lat, lon) in COORD.items():
+        intro = "è un distretto di [[Trieste]]." if n == "Centro di Trieste" else "x"
+        pagine.append(Pagina(n, f"{{{{QuickbarCity | Regione = [[{REGIONE}]] | Lat = {lat} | Long = {lon} }}}}\n{intro}", None))
+    pagine.append(Pagina("Trst", "", "Trieste"))
+    return costruisci_corpus(pagine)
+
+
+def chunk_finto(loc, sezione, testo, nome=None, mesi=(), al_coperto=None, citata_in=(), fonte=None):
+    lat, lon = COORD[loc]
+    return Chunk(id="", tipo="scheda" if nome else "testo", localita=loc, localita_madre=None, sezione=sezione,
+                 sottosezione=None, url=f"https://x/{fonte or loc}", testo=f"{loc} › {sezione}\n{testo}", nome=nome, lat=lat, lon=lon,
+                 coordinate_approssimative=False, mesi=list(mesi), al_coperto=al_coperto, citata_in=list(citata_in),
+                 fonte_pagina=fonte or loc)
+
+
+CHUNKS_FINTI = assegna_id([
+    chunk_finto("Cividale del Friuli", "Cosa vedere", "Tempietto longobardo\nOratorio di epoca longobarda con stucchi", "Tempietto longobardo", al_coperto="sì"),
+    chunk_finto("Cividale del Friuli", "Cosa vedere", "Ponte del Diavolo\nPonte sul fiume Natisone simbolo della cittadina", "Ponte del Diavolo", al_coperto="no"),
+    chunk_finto("Venzone", "Cosa vedere", "Porta di Sotto", "Porta di Sotto"),
+    chunk_finto("Venzone", "Cosa vedere", "Palazzo Zinutti", "Palazzo Zinutti"),
+    chunk_finto("Venzone", "Cosa vedere", "Duomo di Venzone\n" + "Eretto nel 1308 su una chiesa preesistente e ricostruito dopo il terremoto del 1976 per anastilosi", "Duomo di Venzone"),
+    chunk_finto("Venzone", "Eventi e feste", "Festa della zucca\nRievocazione storica dentro le mura con prodotti a base di zucca", "Festa della zucca", mesi=[10]),
+    chunk_finto("Venzone", "Eventi e feste", "Festa della Zucca - A Venzone (UD) in ottobre.", mesi=[10], fonte=REGIONE),
+    chunk_finto("Pordenone", "Eventi e feste", "Pordenone Blues Festival\nconcerti", "Pordenone Blues Festival", mesi=[7]),
+    chunk_finto("Pordenone", "Eventi e feste", "Pordenonelegge\nfestival di libri e autori", "Pordenonelegge", mesi=[9]),
+    chunk_finto("Sacile", "Come arrivare", "Aeroporto di Verona\nvoli nazionali", "Aeroporto di Verona", citata_in=["Bordano"]),
+    chunk_finto("Centro di Trieste", "Cosa vedere", "Museo Revoltella\nmuseo di arte moderna", "Museo Revoltella", al_coperto="sì"),
+    chunk_finto("Gorizia", "Come arrivare", "Parcheggio gratuito in via Manzoni", "Parcheggio Manzoni"),
+    chunk_finto("Gorizia", "Come arrivare", "Parcheggio centrale 2 € ora", "Parcheggio centrale"),
+])
+
+
+@pytest.fixture
+def chunks_finti():
+    return CHUNKS_FINTI
+
+
+@pytest.fixture
+def vettori_finti(chunks_finti):
+    return EmbedderFinto(dim=DIM_FINTA).codifica_documenti([c.testo for c in chunks_finti])
+
+
+@pytest.fixture
+def colbert_finti(chunks_finti):
+    return EmbedderFinto(dim=DIM_FINTA).codifica_colbert([c.testo for c in chunks_finti])
+
+
+TIPI_INDICE = ["memoria", "qdrant"]
+
+
+def indice_finto(tipo, chunks, vettori, colbert=None):
+    """Lo stesso indice in due forme: in memoria (riferimento) o in Qdrant `:memory:` (Task 8.3)."""
+    from rag_fvg.ricerca import IndiceMemoria
+    if tipo == "memoria":
+        return IndiceMemoria(chunks, vettori, colbert)
+    from qdrant_client import QdrantClient
+    from rag_fvg.indice import IndiceQdrant
+    return IndiceQdrant.costruisci(QdrantClient(":memory:"), "t", chunks, vettori, colbert)

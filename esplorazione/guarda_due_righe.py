@@ -17,7 +17,7 @@ emb = crea_embedder("bge-m3", Impostazioni().cartella_modelli)
 motore = Motore(IndiceMemoria(chunks, codifica_con_cache(emb, [(c.id, c.testo) for c in chunks], CARTELLA_CACHE)), corpus, emb)
 for q in sys.argv[1:]:
     print("=====", q)
-    r = motore.cerca_luoghi(q)
+    r = motore.cerca_luoghi(q, k=5)
     if isinstance(r, dict) and "risultati" not in r:
         print(r); continue
     for x in (r.get("risultati") if isinstance(r, dict) else r):

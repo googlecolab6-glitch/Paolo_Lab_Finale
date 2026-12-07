@@ -82,7 +82,7 @@ presenti nel corpus e non dipende da altri strumenti.
 | `raggio_km` | numero | no | raggio per `vicino_a`, predefinito 10 |
 | `mese` | intero 1–12 | no | filtro per gli eventi |
 | `al_coperto` | `sì` / `no` | no | `sì` = solo luoghi classificati al coperto (musei, chiese, ristoranti...), `no` = solo all'aperto; assente = nessun filtro |
-| `k` | intero | no | numero di risultati, predefinito 5, massimo 20 |
+| `k` | intero | no | numero di risultati, 1–20; se manca lo decide il RAG dalla domanda (1 o 3, dal Task 8) |
 
 **Risultato** (esempio)
 
@@ -120,6 +120,9 @@ presenti nel corpus e non dipende da altri strumenti.
   `url` sono quelli della pagina chiesta.
 - `fonte` è il titolo della pagina a cui porta `url`: per gli eventi presi dalla pagina regionale è diverso da `localita`.
 - `punteggio` serve solo a ordinare i risultati della stessa ricerca, non a confrontare ricerche diverse.
+- `risultati` è sempre **un unico elenco**, anche quando i passaggi sono più di uno (con il k automatico 1 o 3). **Richiesta
+  all'agente** (requisito dell'utente, 2026-12-06): se arrivano più risultati, presentarli tutti **in un'unica risposta**, non in
+  messaggi separati.
 - `al_coperto` vale `sì`, `no` o `non so` (classificazione dal tipo di scheda e da parole chiave nel nome).
 - I passaggi della sezione `Eventi e feste` hanno anche `mesi` (lista di interi). Gli eventi della pagina regionale
   che riguardano un paese senza pagina restano della pagina regionale, ma hanno le coordinate vere del paese e un
@@ -504,6 +507,103 @@ del progetto).
 piccolo (lavoro e modelli in più, esito incerto; si riconsidera se ColBERT non basta). La soglia si tara dopo il Task 9 sulle domande senza risposta del set e
 poi per ogni configurazione nel Task 13.
 
+### Indice Qdrant: ricerca esatta dietro la stessa interfaccia (Task 8)
+
+**Problema.** Fino al Task 7 l'indice era in memoria (numpy). La consegna chiede un database vettoriale, e i filtri per località,
+sezione, mese e raggio devono stare insieme ai vettori.
+**Tecnica** (`rag/src/rag_fvg/indice.py`). `IndiceQdrant` prende il posto di `IndiceMemoria` dietro la **stessa interfaccia**
+(`somiglianze`, `colbert`), quindi `Motore` non cambia. La collezione `fvg_bge-m3` ha tre vettori nominati:
+- `dense`, 1024 dimensioni, coseno;
+- `sparse`, i pesi lessicali di bge-m3;
+- `colbert`, un multivettore con confronto MaxSim e senza indice HNSW.
+
+Il payload contiene i metadati del chunk, con indici su località, `citata_in`, località madre, sezione, mesi, `al_coperto` e
+posizione geografica. L'id del punto è l'UUID5 dell'`id` del chunk. **Ricerca esatta** (`exact=True`): Qdrant restituisce il punteggio
+di **tutti** i chunk ammessi dai filtri, mentre `Motore` tiene il resto (correttore, parole esatte, preferenze, elenchi, doppioni).
+Ci sono due forme con lo stesso codice: **incorporato** (`QdrantClient(path=...)`, in `data/rag/qdrant/`) per sviluppo e misure, e
+**server** (`RAG_QDRANT_URL`) per il docker compose. `apri_indice` ricrea la collezione se i chunk sono cambiati: confronta numero,
+id, hash del testo e posizione, quindi una correzione del testo con lo stesso id non lascia vettori vecchi.
+**Perché.** Con circa 3.400 chunk la ricerca esatta costa poco e non perde risultati per strada come un indice approssimato.
+Restituire tutti i punteggi permette alle preferenze forti (la data esatta, +3,0) di promuovere ancora un passaggio. Inoltre
+l'equivalenza con l'indice in memoria si può verificare.
+**Alternative scartate.** HNSW (approssimato, inutile a questa scala); spostare in Qdrant anche le preferenze e la soglia (si
+perderebbe l'equivalenza e il codice testato).
+**Risultato** (`valutazione/risultati/misure_indice.md`). Sui 8 gruppi di domande (542 ricerche) ci sono **0 differenze** rispetto
+all'indice in memoria: stessi passaggi, stesso ordine, punteggi entro 1,2·10⁻⁷ (float32 contro float64). Tempo della sola ricerca
+(vettori della domanda già calcolati), senza filtri: mediana 0,07 s e p95 0,23 s con Qdrant incorporato, contro 0,003 s e 0,07 s in
+memoria; con la codifica della domanda (0,18 s di mediana, una o due per ricerca) si resta sotto 0,6 s al p95. La collezione senza
+ColBERT si costruisce in 7,7 s e occupa 40 MB. *Due p95 diversi:* 0,23 s è la misura dell'equivalenza (Task 8.3: k = 5, 149 domande
+senza filtri, tempo della ricerca intera); 0,205 s è la riga Qdrant della tabella finale (Task 8.7: k automatico, stesse 149 domande,
+altro run). Sono misure diverse con k diversi, non una contraddizione.
+**Limiti.** In modo incorporato un solo processo alla volta può aprire la cartella (la prova a mano e le misure si escludono a
+vicenda, con un messaggio chiaro). Su Windows `delete_collection` non cancellava la cartella se il file SQLite era aperto: `costruisci`
+la chiude prima. Gli indici del payload in modo incorporato non hanno effetto (la ricerca locale è sempre a forza bruta).
+
+### Riordino ColBERT di bge-m3: misurato, resta spento (Task 8.7, decisione dell'utente 2026-12-06)
+
+**Problema.** L'obiettivo del Task 8 è il passaggio giusto **al primo posto** (R@1). Il cross-encoder è troppo lento su CPU. ColBERT
+(late interaction) è il riordino "economico" di bge-m3: un vettore per token, calcolato una volta in ingestion. A ogni domanda restano
+solo prodotti scalari: MaxSim, cioè per ogni token della domanda il massimo sui token del passaggio, poi la media.
+**Tecnica** (`ricerca.py`, `Motore._riordina_colbert`; parametri `colbert_n`, `colbert_peso`, `coda_colbert`, `colbert_elenchi`).
+Si riordinano i primi N candidati della somma pesata che superano la soglia. La soglia di `nessun_risultato` resta sui punteggi senza
+ColBERT. Le varianti sono due:
+- **a**: ordine solo per MaxSim, con una coda sua (`coda_colbert`);
+- **b**: somma pesata + w × MaxSim, con la coda normale.
+
+Gli elenchi generici restano intatti, salvo `colbert_elenchi`.
+**Costi misurati.**
+- *Ingestion:* la codifica ColBERT di 3.351 chunk richiede 29,4 min, con un picco di RAM di 5,15 GiB (denso + sparso: 14,4 min,
+  5,9 GB con due modelli). La cache `data/rag/colbert_bge-m3.npz` in float16 pesa 543 MiB (277.353 token, 83 per chunk in media) e
+  in RAM occupa circa 1,1 GB in float32. La collezione Qdrant con ColBERT si costruisce in 46 s e occupa **2,5 GiB** su disco,
+  contro 40 MB senza.
+- *Per domanda:* la query ColBERT richiede una passata in più del modello (mediana 0,18 s, p95 0,27 s). Il MaxSim in memoria costa
+  pochi millesimi: il p95 della ricerca è 0,08–0,16 s, contro 0,07 s senza ColBERT.
+- *Qdrant incorporato con ColBERT:* circa **1,3 s fissi, p95 2,0–2,2 s, sopra il tetto.** La causa è nel client locale di Qdrant
+  (`local_collection.search`): calcola il MaxSim su **tutti** i 3.351 multivettori e applica il filtro per id solo dopo. Rifatto a
+  parte: 1,2 s per una query di 8 token su tutti i punti, contro 0,006 s su 20 candidati. Che il **server** Qdrant filtri prima di
+  calcolare il MaxSim, e quindi non abbia questo costo, è **atteso** dalla documentazione e dall'architettura (indici di payload e
+  filtro applicato nella ricerca): **non è misurato**.
+
+**Risultato** (`valutazione/risultati/misure_indice.md`, sezione Task 8.7). La qualità è misurata con l'indice in memoria, che dà lo
+stesso MaxSim di Qdrant. La riga senza ColBERT gira anche su Qdrant incorporato nello stesso run, con qualità identica e tempi
+misurati lì. Criteri §13.7 per ColBERT: R@1 ufficiale più alto; R@1 dei refusi che non scende; respinte che non aumentano; a parità,
+più veloce e poi più semplice. Le colpite a k = 5 sono solo **informative**: il vincolo sulle colpite vale per la coda più severa.
+
+| configurazione | R@1 ufficiale grezza / filtri | R@1 refusi | §13.7 | colpite k=5 (uff. grezza/filtri · refusi · conv.), informativa | fuori tema |
+|---|---|---|---|---|---|
+| **senza ColBERT (default)** | **0,581 / 0,628** | 0,871 | — | 36/35 · 205/210 · 28/28 | 23/188 |
+| a (solo MaxSim), N 10–50, coda 0,02–0,1 | 0,512 / 0,535 | 0,910 | sì, ma R@1 ufficiale più basso | 30–34/30–34 · 194–205 · 28 | 12–36 |
+| b, w = 0,3 | 0,581 / 0,628 | 0,919 | sì | 35/34 · 199 · 28 | 24/179 |
+| b, w = 0,5 | 0,581 / 0,628 | 0,924 | sì | 34/34 · 199 · 28 | 22/171 |
+| b, w = 1,0 | 0,558 / 0,581 | 0,929 | sì, ma R@1 ufficiale più basso | 33/33 · 200 · 28 | 19/165 |
+| b, w = 0,5, coda 0,2 (controllo: la coda di prima) | 0,581 / 0,628 | 0,924 | sì | 35/35 · 204 · 28 | 32/206 |
+| b, w = 0,5, coda 0,15 (0,1 sulla scala della somma) | 0,581 / 0,628 | 0,924 | sì | 35/35 · 204 · 28 | 27/192 |
+
+- **N:** con N = 10, 20 e 50 R@1 è identico in tutte le varianti, e nella variante b è identica tutta la riga: ColBERT cambia l'ordine
+  solo fra i primi 10. Nella variante a le colpite cambiano di 1–2 fra N = 10, 20 e 50 (refusi 205 / 204 / 203).
+- **La variante a peggiora l'ufficiale.** Il solo MaxSim perde le preferenze (sezione, località citata, descrizione) e le parole
+  esatte, che contano nelle domande lunghe o con più concetti: q05 "Cividale pioggia", q28 Krampus e mercatini, q33 museo della Grande
+  Guerra, q47 posti per bambini.
+- **La variante b (w 0,3/0,5) rispetta i criteri ma non alza R@1 ufficiale:** non cambia nessun primo posto ufficiale. Alza i refusi
+  (0,871 → 0,919 con w = 0,3, 0,924 con w = 0,5) e la bozza 2 (0,929 → 0,976). Il guadagno viene da b24 "presepi a Natale" e b36 "ciclabile da Salisburgo" (ognuna
+  anche nelle 5 versioni con refusi) e da b15/2 "la cascata che si fora solo quando piovve tanto". In cambio (elenco misurato per w = 0,5; con w = 0,3 un'ufficiale grezza in più si salva) fa uscire dai primi 5
+  alcune risposte giuste: q34 (telefono del rifugio Zacchi), q46, b32 "birra artigianale di montagna" (anche nelle 5 versioni) e
+  b17/3. Con la coda riportata sulla scala della somma (0,15) o con quella di prima (0,2) le uscite scendono a una sola sui refusi e una sull'ufficiale grezza, ma
+  con 0,2 i fuori tema tornano a 32.
+- Accendere ColBERT anche negli elenchi generici non cambia nulla nella b e peggiora la a.
+
+**Decisione dell'utente (2026-12-06).** ColBERT **resta spento** (`colbert_n = 0`) per ora; più avanti l'utente lo proverà a mano e
+deciderà con un altro test manuale. Il motivo, secondo §13.7: nessuna variante alza R@1 sulle 43 ufficiali (la b lo lascia uguale,
+la a lo abbassa). A parità vince la configurazione più veloce e più semplice: senza ColBERT, p95 0,07 s contro 0,08–0,13 s più 0,18 s
+di codifica della query ColBERT. Codice, cache e misure restano pronti per le prove a mano e per la griglia (Task 12–13).
+Se lo si accende, la variante candidata è **b, w = 0,5, N = 10, coda 0,15**. Il MaxSim va calcolato **in memoria** (matrici ColBERT
+caricate dalla cache, ~1,1 GB di RAM, p95 della ricerca circa 0,1 s più 0,18 s di codifica) oppure con **Qdrant server** (da
+misurare). **Non** con Qdrant incorporato, che supera i 2 s al p95.
+**Alternative scartate.** Cross-encoder (troppo lento, vedi sopra); quantizzare i multivettori (il problema non è lo spazio ma il
+calcolo su tutti i punti nel modo incorporato).
+**Limiti.** Set piccoli: la differenza fra b e il default si gioca su 7 domande distinte (q34, q46, b15, b17, b24, b32, b36). La coda di b non è stata ritarata a fondo
+(provati 0,1, 0,15 e 0,2).
+
 ### Interpretazione della domanda: regole esplicite prima della ricerca
 
 **Scelta** (2026-12-04, dopo la prova a mano). Prima di cercare, `domanda.py` ricava dal testo, con regole e senza LLM:
@@ -586,7 +686,8 @@ domanda presenti nel passaggio, pesate per rarità, più piccole preferenze (sez
   Refusi e domande in altre lingue sono esclusi: che manchino dalla guida non dice nulla. *Alternativa scartata:* alzare la soglia
   per tutti, perché respingerebbe domande buone. Il valore è il più alto, fra quelli provati (0,03–0,05), che sul set ufficiale non
   respinge altre domande con risposta.
-- **Coda 0,20:** i risultati troppo lontani dal primo non si mostrano (in media 2–4 invece di 5 fissi).
+- **Coda 0,10** (era 0,20 fino al Task 8.6, vedi "Coda più severa"): i risultati più lontani dal primo non si mostrano, anche se
+  restano meno di k.
 - **Domande generiche** ("cosa vedere a Venzone"): il significato non distingue un luogo dall'altro, quindi si elenca la sezione
   ordinando per descrizione e per quante volte il luogo è nominato nella città e nelle pagine d'area, al massimo due chiese,
   due palazzi e così via.
@@ -600,22 +701,214 @@ posto di DBSF (che resta da misurare al Task 8), località ricavata dal testo qu
 Qdrant, campo `fonte` nel risultato, "Strada delle malghe in Val Visdende" fra le pagine escluse. Le prove a mano veloci (schede 5 e 6,
 40 domande scritte senza guardare i risultati) danno 30/30 al primo posto e 10/10 senza risposta riconosciute.
 **Risultato.** `valutazione/risultati/misure_ricerca.md` (tabella in "Valutazione").
-**Limiti.** L'indice è in memoria (numpy, ricerca esatta); Qdrant arriva al Task 8. Pesi e soglia sono tarati sul set ufficiale, che
+**Limiti.** Dal Task 8 l'indice è Qdrant, con gli stessi numeri dell'indice in memoria (vedi "Indice Qdrant"). Pesi e soglia sono tarati sul set ufficiale, che
 quindi non è una verifica indipendente; alcune regole sono nate guardando gli errori della prova a mano.
 
 ### Quanti risultati (top-k) e memoria della conversazione
 
-**Scelta (2026-12-05).** `cerca_luoghi` restituisce al massimo **k = 5** passaggi; la coda (0,20 dal primo) toglie quelli deboli, quindi
-in media ne arrivano 2–4. La qualità dell'ordine si misura anche con **R@1**, la quota di domande con un passaggio atteso al primo posto.
-**Perché non k = 1.** Nessun sistema di ricerca mette sempre al primo posto la risposta giusta, e non serve: l'LLM legge tutti i passaggi
-e sceglie. Molte domande poi ne richiedono più d'uno ("cosa vedere a Bordano"). Un k più alto invece allunga il contesto dell'LLM e
-aumenta il rischio che si confonda. Nella terza prova a mano il passaggio giusto era primo in 37 domande su 39; sul set ufficiale,
-più difficile, l'MRR è 0,68.
-**Come si migliora il primo posto.** Con il riordino dei candidati (ColBERT, Task 8), poi con modello e lunghezza dei chunk (griglia,
-Task 12–13); non con ritocchi a mano sui singoli casi, che farebbero perdere al set il valore di verifica.
+**Scelta (2026-12-06, sostituisce quella del 2026-12-05; implementazione al Task 8, spec §13).** L'obiettivo è il passaggio giusto
+**al primo posto**: la misura principale diventa **R@1** (quota di domande con un passaggio atteso al primo posto; oggi 0,581 sul set
+ufficiale, 0,871 sulle domande con refusi). Il numero di risultati lo decide il RAG leggendo la domanda: **1** se chiede una cosa
+precisa e già nominata (un orario, un prezzo, come arrivare, un luogo per nome), **3** se chiede di scegliere in una categoria (dove
+mangiare, cosa vedere, "qualche…", plurali), **3 nei casi dubbi**. Se l'agente passa `k`, vince il suo (più avanti potrà deciderlo lui).
+La coda diventa più severa: meglio 2 risultati giusti che 3 con uno fuori tema.
+**Perché non sempre k = 1.** Molte domande chiedono più posti ("dimmi qualche ristorante"); per quelle uno solo toglierebbe la scelta.
+**Perché non k = 5.** Più passaggi allungano il contesto dell'LLM e aumentano il rischio che si confonda con quelli fuori tema (in
+"vorrei mangiare a cividal" i posti 3–5 erano Come arrivare e Cenni storici).
+**Come si migliora il primo posto.** Riordino ColBERT di bge-m3 e coda più severa (Task 8), poi modello e lunghezza dei chunk (griglia,
+Task 12–13); non con ritocchi a mano sui singoli casi, che farebbero perdere al set il valore di verifica. Criteri di scelta delle
+varianti (approvati dall'utente): R@1 più alto sulle 43 domande ufficiali, R@1 sui refusi non in calo, respinte mai in aumento, al
+massimo una domanda colpita in meno su 43.
+**Regola del k automatico (Task 8.4, `domanda.py`, campo `Analisi.quanti`).** Lavora per categorie di segnali, non per domande
+singole, in quest'ordine:
+1. subito 3 se la domanda è straniera, generica (una sezione intera), parla di pioggia o tocca più sezioni;
+2. 3 se c'è un segnale di **categoria**: parole di scelta o plurali ("qualche", "alcuni", "consigli", "migliori"), parole generiche di
+   una sezione ("ristorante", "mangiare", "sagra"), parole specifiche di una sezione che non è "Come arrivare" ("campeggio", "osteria");
+3. 1 se c'è un segnale di **cosa precisa**: "Come arrivare" (treno, arrivo), un attributo (orari, prezzo, telefono, indirizzo, quando,
+   quanto) o una domanda su un fatto solo ("perché", "cos'è", "in che anno", "dove è nato");
+4. altrimenti 3, perché nel dubbio vale 3.
+
+La categoria vince sempre sul dato preciso.
+**Risultato.** Su 146 domande etichettate a mano l'accuratezza è **132/146 (90,4%)**: ufficiale 87%, bozza 2 88%, schede 5 e 6 93% e
+87%, conversazioni 100%. Tutti i 14 errori sono nel verso sicuro (1 atteso, 3 dato: più contesto all'LLM, mai meno). Con il k
+automatico le schede 5 e 6 danno 15/15 e 15/15 (passaggio atteso fra i mostrati), e i risultati medi scendono a 1,4–2,3 per domanda.
+**Etichette approvate (2026-12-06).** L'utente ha approvato le etichette `quanti` del Task 8.1 così come sono (dubbi registrati in
+`valutazione/etichette_quanti.md`). Suo requisito: quando arrivano 3 risultati, la risposta all'utente li unisce **in un solo
+messaggio** (vedi il formato di `cerca_luoghi`).
+**Limiti.**
+Il caso principale di errore sono i **nomi nudi** di una cosa ("Vajont", "frico", "Sentiero Rilke"): l'analisi non sa se una frase è
+il nome di una scheda, quindi resta 3. Distinguerli da "museo dei coltelli" (etichettato 3) richiederebbe i nomi delle schede del
+corpus dentro `analizza_domanda`. Gli altri errori: "telefono del rifugio Zacchi" ("rifugio" è una categoria), "sagra dei cjalcions,
+quando?" (la sagra è una categoria) e le domande straniere (3 per scelta).
 **Memoria della conversazione.** `cerca_luoghi` non ricorda le domande precedenti: è chiamato via MCP da più utenti e la cronologia
 ce l'ha l'agente, che riscrive la domanda ("e per mangiare pesce?" → "ristorante di pesce ad Aquileia") o passa `localita`. Nella
-terza prova le frasi riscritte hanno funzionato tutte; quelle senza luogo no.
+terza prova le frasi riscritte hanno funzionato tutte; quelle senza luogo no. Per spingere il modello locale a farlo, la
+descrizione MCP del tool (Task 11) dirà di passare sempre la località di cui si sta parlando e di riscrivere la domanda in forma autonoma.
+
+### Coda più severa: 0,10 invece di 0,20 (Task 8.6)
+
+**Problema.** In "vorrei mangiare a cividal" i posti 3–5 erano Come arrivare e Da sapere (0,80), dietro i due ristoranti (0,95 e
+0,87). Con la coda 0,2 il limite era 0,75 e non li tagliava.
+**Diagnosi** (`valutazione/risultati/diagnosi_coda.md`, `esplorazione/diagnosi_coda.py`). Le cause sono due.
+1. "cividal" non è riconosciuta come località (`corpus.risolvi` accetta i prefissi solo a parola intera), quindi non c'è filtro né
+   elenco della sezione.
+2. Il nome della località resta nel testo da cercare e gonfia allo stesso modo tutti i passaggi di Cividale (0,74–0,79). La sezione
+   giusta ha solo +0,08 di preferenza, molto meno della coda.
+
+Lo stesso schema della causa 2 compare in 22 delle 97 domande con `quanti: 3`: 32 fuori tema su 215 risultati mostrati.
+**Varianti provate** (tutte regole generali, criteri §13.7, k = 5 per colpite e respinte, k automatico per i fuori tema):
+
+| variante | colpite ufficiali | refusi | fuori tema | criteri |
+|---|---|---|---|---|
+| coda 0,20 (prima) | 36/43 · 35/43 | 205/210 | 32/215 | — |
+| `coda_sezione` (un'altra sezione resta solo se più simile della migliore della sezione chiesta) | −1 · −1 (q34) | ±0 | 30 (−6%) | sì, calo non netto |
+| coda 0,15 | ±0 | ±0 | 29 (−9%) | sì, calo non netto |
+| **coda 0,10** | **±0** | **±0** | **23 (−28%)**; refusi 48 → 33 (−31%) | **sì** |
+| coda 0,10 + `coda_sezione` | −1 · −1 | ±0 | 23 | `coda_sezione` non aggiunge nulla |
+| coda 0,05 | −1 · −1 | −5 | 17 (−47%) | **no** |
+
+**Scelta.** `Parametri.coda = 0,1` di default. È un solo parametro: si torna indietro con `coda=0.2`. `coda_sezione` resta nel codice,
+**spenta**: rende poco e perde q34 ("rifugio" indica Dove alloggiare, ma il Rifugio Zacchi sta in Dove mangiare). Ora "vorrei mangiare
+a cividal" mostra solo Al Campanile e Taverna Longobarda. **Decisione dell'utente (2026-12-06):** la coda resta 0,1; dopo le prove a
+mano deciderà se alzarla, abbassarla o tenerla.
+**Risultato.** R@1 non cambia in nessun gruppo (la coda toglie solo dal fondo), e non cambiano nemmeno le colpite a k = 5 o le respinte.
+I risultati medi a k = 5 scendono (ufficiale con la domanda grezza da 4,3 a 3,3; bozza 2 da 2,6 a 1,8). La recall@5 scende un poco
+(ufficiale grezza da 0,702 a 0,682) perché nelle domande con più passaggi attesi il secondo può uscire, pur restando colpita la
+domanda (`misure_ricerca.md`).
+**Limiti.** 0,1 è tarata sugli stessi set su cui si misura, ed è l'ultimo punto senza perdite: il margine è stretto, perché 0,05 perde
+già 7 domande (q34, b32 nella bozza 2 e b32 nelle 5 versioni con refusi). La coda taglia anche passaggi giusti: in "campeggio a Grado" esce il secondo
+campeggio (0,581), mentre resta "Come arrivare", che ha una somiglianza più alta. "Fuori tema" guarda solo la sezione, quindi è un tetto
+e non un conteggio di errori (alcuni "fuori" sono utili). La causa 1 (località con refuso troncato) è trattata a parte: vedi la voce
+seguente (Task 8.8).
+
+### Refuso nella prima parola di un nome: "a cividal" → Cividale del Friuli (Task 8.8)
+
+**Problema.** "vorrei mangiare a cividal" non aveva filtro di località: `corpus.risolvi` confronta la parola con il nome intero
+("cividale del friuli", somiglianza 0,54) e accetta i prefissi solo esatti ("cividale"). Il correttore dei refusi invece la correggeva
+in "cividale" nel testo da cercare. Senza località la domanda non era `generica` e non c'era l'elenco della sezione. Con la coda 0,1
+(Task 8.6) i mostrati erano già i soli due ristoranti, ma solo perché gli altri passaggi di Cividale stavano sotto il limite della coda.
+**Regola** (`domanda._prima_parola_con_refuso`, chiamata da `_localita_nel_testo`). Una parola singola dopo una preposizione di `_PREP`
+("a", "in", ma anche "di", "da", "per", "su", "del", "nel"…, le stesse di prima), di almeno 4 lettere, non comune e assente dal corpus,
+che `risolvi` non riconosce, è una località se:
+1. non è un luogo fuori dal corpus, nemmeno scritta male (`luoghi_esterni`, anche dopo `_nome_esterno`): "Merano" resta un luogo esterno
+   e non diventa Marano Lagunare, "Ronchis" non diventa Ronchi dei Legionari, "Montreal" non diventa Montereale Valcellina;
+2. il correttore la corregge in una parola che non è comune né italiana ("cividal" → "cividale"; "in centr" → "centro" è italiana, quindi
+   non diventa Centro di Trieste);
+3. nessun'altra prima parola di un nome di più parole (aree comprese, `Corpus.prime_parole`) e nessun luogo esterno è altrettanto
+   vicino: "maiano" dista una lettera da "marano" ma anche da "majano" (comune friulano senza pagina), quindi non diventa Marano Lagunare.
+   I luoghi esterni (11 421) sono indicizzati per forme con una lettera in meno: il controllo costa 0,03 ms a parola invece di ~110 ms;
+4. quella parola inizia il nome di una sola località che non sia un'area (`Corpus.prefissati`, come per "Cividale"). Se la parola
+   corretta è già essa stessa un nome ("sappada", anche prima parola di "Sappada Vecchia"), vale quel nome.
+
+**Perché così.** Riusa il correttore (la distanza di Damerau-Levenshtein di `distanza_lettere`), quindi la località e il testo cercato
+dicono la stessa cosa. La regola sta in `domanda.py` e non in `corpus.risolvi`: `risolvi` serve anche all'ingestion (`arricchimento`,
+cioè i metadati dei chunk) e al filtro `localita` passato dall'agente. Cambiarlo avrebbe cambiato chunk e cache. Inoltre il controllo
+"parola comune o italiana" e l'elenco dei luoghi esterni vivono in `domanda.py`.
+**Alternative scartate.** Abbassare il limite di somiglianza di `risolvi` farebbe diventare località molte più parole, anche
+nell'ingestion. Confrontare la parola con le prime parole senza passare dal correttore riconoscerebbe una località anche quando la parola
+è più vicina a una parola comune.
+**Risultato misurato.** `misure_ricerca.py` dà gli stessi numeri prima e dopo in tutti i gruppi (R@1, colpite, respinte, negative):
+le domande dei set scrivono le località intere, e nei refusi generati la località è un filtro ("@"). Non cambiano nemmeno le schede 5
+e 6 (15/15 e 5/5) né i fuori tema (23 su 97 domande).
+Il gruppo nuovo **"luogo nel testo con refusi"** (le 61 domande di "luogo nel testo" con refusi casuali anche sul nome, 5 versioni,
+305 prove) dà, con la regola e senza: R@1 0,905 e 0,905, colpite 298/305 e 298/305, respinte 5 e 5. **Nessun guadagno misurato**: i
+refusi generati colpiscono una lettera interna, e le località a una parola le riconosceva già `risolvi`, per somiglianza col nome intero.
+Il caso della regola (prima parola di un nome lungo, scritta male) qui non capita.
+Con `esplorazione/localita_prima_parola.py`, sugli 856 testi distinti dei set (domande e turni, compresi "luogo nel testo", i refusi e il
+gruppo nuovo) la regola non riconosce **nessuna** parola, quindi nessuna località falsa. Su altri 4956 testi distinti con refusi casuali
+di tutte le domande riconosce 22 parole, tutte giuste, e cambiano 29 analisi:
+- Cividale del Friuli: "Civdiale", "Cividle"…;
+- Gemona del Friuli: "Gemoa", "Gmona"…;
+- Cervignano del Friuli: "Cerviganno", "Crevignano"…;
+- Lignano Sabbiadoro: "Ligannno Sabbiaddoro";
+- Sappada: "Spapadda".
+
+Le 35 analisi del giro precedente danno ancora tutte la località giusta. Il caso: i mostrati sono gli stessi di prima con la coda 0,1
+(Al Campanile e Taverna Longobarda), ma ora tramite filtro di località, `generica` ed elenco di Dove mangiare. Questo regge anche se la
+coda cambia.
+**Limiti.**
+- Vale solo per la prima parola e dopo una preposizione ("cividal cosa vedere" no).
+- Non vale se il correttore sceglie un'altra parola ("civida" → "civica", "cervig" → "cervi"; "gemon" invece → Gemona del Friuli) o se la
+  prima parola è italiana: "a sela" non diventa Sella Nevea, "a vila" non diventa Villa Santina, "a borgoo" non diventa Borgo Grotta Gigante.
+- Non vale quando un'altra prima parola è altrettanto vicina (nei test, "garlino" tra "carlino" e "marlino") o la prima parola inizia più
+  nomi ("lignan" nei test).
+- Non vale se la prima parola è anche un luogo esterno: "arat" → "arta" (Arta in Grecia) non diventa Arta Terme.
+- Al contrario, un refuso di una parola italiana può diventare località, se il correttore lo porta su una prima parola: per esempio
+  "vitt" → Vito d'Asio, "roppo" → Toppo, "ecrto" → Erto e Casso (verificati sul corpus vero). Le prime parole corte sono le più esposte.
+- "ristoranti a maiano" non ha più il filtro Marano Lagunare, ma il correttore scrive ancora "marano" nel testo da cercare, quindi i primi
+  risultati restano ristoranti di Marano. Il correttore non conosce i luoghi esterni: è un limite a parte, non di questa regola.
+- Il filtro `localita` passato dall'agente usa ancora solo `risolvi`: "localita=cividal" dà `localita_non_coperta`, e senza suggerimenti
+  (`suggerisci` confronta col nome intero).
+
+### Omonimi all'estero: "in Grecia ad Arta" non è Arta Terme (Task 8.8)
+
+**Problema.** "vorrei andare in Grecia ad Arta" dava il filtro Arta Terme. "Arta" è la forma breve di Arta Terme, ma è anche una città
+greca, che è fra i luoghi esterni.
+**Diagnosi dei dati.** `rag/dati/luoghi_esterni.txt.gz` (`esplorazione/crea_luoghi.py`) contiene le pagine geografiche di tutto il dump,
+i loro redirect, i comuni FVG senza pagina e `luoghi_confine.txt`. È un elenco piatto, senza il tipo. Il tipo però è nel dump: il template
+della pagina (`QuickbarCountry` per gli Stati, `QuickbarRegion` per le regioni). Basta quindi far scrivere a `crea_luoghi.py` anche
+`rag/dati/aree_esterne.txt.gz`: 3922 Stati e regioni fra i luoghi esterni (Grecia, Austria, Slovenia, Veneto, Carinzia…). È un dato
+ricavato dal dump, non un elenco scritto a mano. `luoghi_esterni.txt.gz` resta identico byte per byte.
+**Regola** (`domanda._omonimo_estero`, terzo giro: opzione (a) scelta dall'utente). Vince il luogo esterno se valgono tutte queste
+condizioni:
+1. la domanda ha una sola località;
+2. il suo nome scritto è anche un luogo esterno ("arta");
+3. uno Stato o una regione esterni gli stanno **accanto**, nello stesso complemento di luogo.
+
+"Accanto" è definito sul testo che separa i due nomi (preposizione di luogo = a, ad, in, nel, nella; espressioni `_ACCANTO_*` e `_CHIUDE`
+in `domanda.py`):
+- **Stato prima del nome:** fra i due solo spazi e una preposizione di luogo, nessuna punteggiatura. Lo Stato deve avere anche lui una
+  preposizione di luogo davanti. Ammesso solo "in Grecia ad Arta".
+- **Stato dopo il nome:**
+  - spazio e preposizione: "ad Arta in Grecia";
+  - virgola, con o senza preposizione: "ad Arta, in Grecia", "ad Arta, Grecia";
+  - parentesi con il solo Stato: "ad Arta (Grecia)".
+- **Con la virgola e con la parentesi lo Stato deve chiudere la frase o la parentesi:** dopo di lui solo fine del testo, punteggiatura o
+  ")".
+- `; : -` non legano mai: uniscono due frasi.
+
+Allora `esterna = "arta"`, nessun filtro, e la ricerca mostra solo i passaggi che nominano Arta (nessuno sopra la soglia), quindi
+`localita_non_coperta`.
+**Negativi verificati** (test, e sul corpus vero):
+- "cosa vedere a Arta" e "terme ad Arta" danno Arta Terme;
+- "da Villach a Tarvisio" e "in Grecia a Tarvisio" danno Tarvisio: il nome è solo nostro;
+- "ciclabile dall'Austria a Grado" dà Grado, e "vengo dall'Austria ad Arta" dà Arta Terme: "dall'" indica la partenza, non dove sta il
+  luogo;
+- "Tarvisio vicino all'Austria" dà Tarvisio citata, come prima;
+- con lo Stato nominato lontano dal nome resta la località FVG: "atterro a Ronchi e poi vado in Slovenia", "vivo in Veneto, come arrivo
+  a Ronchi", "a Moggio si va anche in Austria?", "siamo in Carinzia, vorremmo andare a Moggio", "abito in Austria: cosa vedere a San
+  Vito", "dormo ad Arta e poi vado in Austria", "terme ad Arta o in Slovenia?", "vivo in Austria, vorrei andare ad Arta";
+- con la punteggiatura che unisce due frasi resta la località FVG: "siamo in Carinzia, a Moggio cosa vedere?", "sono in Slovenia, a
+  Ronchi c'è un parcheggio?", "in Austria, a Ronchi no", "ristoranti a Ronchi, in Slovenia costano meno?", "a Moggio, in Austria ci vado
+  dopo", "a Moggio (in Austria si va dopo)", "ad Arta: in Austria no", "dormo ad Arta; in Austria ci vado in giornata", "ad Arta - in
+  Austria si arriva in un'ora?", "cosa vedere ad Arta, in Austria o in Slovenia".
+
+Sulle 856 domande dei set la regola non scatta mai.
+**Alternative scartate.**
+- Un elenco di Stati scritto a mano: sarebbe una regola per un caso.
+- Far vincere qualunque luogo esterno nominato nella domanda: "dormo a Bibione e vado ad Arta" perderebbe Arta Terme.
+- Uno Stato in un punto qualsiasi della frase (secondo giro): faceva perdere la località FVG nelle otto domande qui sopra.
+- Qualunque punteggiatura fra nome e Stato (terzo giro): faceva perdere la località nelle dieci domande "due frasi" qui sopra.
+**Limiti.**
+- I nomi ambigui sono pochi: 23 luoghi esterni coincidono con una forma breve o vicina di una nostra località (Arta, Moggio, Ronchi, San
+  Vito…).
+- Il controllo si basa sulla forma breve: "Arta Terme" scritto intero non è mai ambiguo.
+- Una domanda con due nostre località non passa dalla regola.
+- **Casi limite dichiarati:** "in Veneto ad Arta" dà Arta greca, anche se l'utente intendeva Arta Terme partendo dal Veneto. "a San Vito
+  in Veneto" dà il luogo esterno, mentre l'utente potrebbe intendere San Vito al Tagliamento, che sta al confine col Veneto. L'adiacenza
+  non sa se lo Stato contiene davvero il luogo: li risolverà l'opzione (b), qui sotto.
+- "in Grecia, ad Arta" (Stato prima, con la virgola) non viene più riconosciuto e dà Arta Terme. È un caso raro e innocuo.
+- Lo Stato dopo il nome deve chiudere la frase in tutte le forme (anche "spazio e preposizione"): "a Moggio in Austria ci vado dopo" e
+  "parcheggio a Ronchi in Slovenia costa meno?" danno la località FVG. Il prezzo è un falso negativo raro e innocuo: "vorrei andare ad
+  Arta in Grecia quest'estate" dà Arta Terme ("in Grecia ad Arta" resta riconosciuto). Restano all'opzione (b) "a Ronchi in Slovenia!"
+  (lo Stato chiude la frase, ma Ronchi non è in Slovenia) e la forma rara con due virgole attorno allo Stato ("a Ronchi, in Slovenia,
+  costano meno?"); "ad Arta (in Grecia)" non scatta (falso negativo innocuo).
+- `aree_esterne` contiene anche parole italiane che sono titoli di pagine di regione (brava, corvo, creta, cuba, chin, acre, flores). Il
+  rischio è basso, perché per sbagliare servono insieme un omonimo e l'adiacenza.
+- Il correttore cambia "grecia" in "greca" nel testo da cercare (limite del correttore, senza effetto qui).
+
+**Lavoro previsto** (dopo questo commit, prima del Task 9): l'opzione (b) come controllo in più. Lo Stato o la regione dovrà contenere
+davvero l'omonimo secondo il dump (IsPartOf o breadcrumb della pagina di Arta → Grecia). Così "in Veneto ad Arta" resterà Arta Terme.
 
 ### Valutazione: recall@5 sotto un tetto di latenza
 

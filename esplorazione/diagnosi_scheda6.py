@@ -16,14 +16,14 @@ emb = crea_embedder("bge-m3", Impostazioni().cartella_modelli)
 motore = Motore(IndiceMemoria(chunks, codifica_con_cache(emb, [(c.id, c.testo) for c in chunks], CARTELLA_CACHE)), corpus, emb)
 import dataclasses
 for q in sys.argv[1:]:
-    r, a = motore.cerca(q)
+    r, a = motore.cerca(q, k=5)
     assenti = motore.parole.quota_assente(a.corretto, motore.correttore.italiana)
     print("=====", q, "| corretto:", a.corretto, "| localita:", a.localita, "| esterna:", a.esterna, "| sezione:", a.sezione,
           "| generica:", a.generica, "| quota parole assenti:", round(assenti, 2),
           "| soglia usata:", round(motore.parametri.soglia + motore.parametri.soglia_assenti * assenti, 3), "| risultati:", len(r))
     vero = motore.parametri
     motore.parametri = dataclasses.replace(vero, soglia=0.0, soglia_assenti=0.0, coda=1.0)
-    r0, _ = motore.cerca(q)
+    r0, _ = motore.cerca(q, k=5)
     motore.parametri = vero
     for x in r0[:5]:
         print("   ", x.chunk.localita, "|", x.chunk.testo.split(chr(10))[1][:50] if chr(10) in x.chunk.testo else "", "|", round(x.punteggio, 3))

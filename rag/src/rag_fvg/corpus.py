@@ -88,6 +88,16 @@ class Corpus:
         return {n for c, n in self._chiavi().items()
                 if (c.startswith(k + " ") or c.startswith(k + "-")) and n not in self._aree}
 
+    def e_nome(self, nome: str) -> bool:
+        """Il nome (normalizzato) e' un titolo o un alias del corpus, intero ("grado", "cividale del friuli", non "cividale")."""
+        k = normalizza(nome)
+        return k in self._canonici or k in self.alias
+
+    def prime_parole(self) -> set[str]:
+        """Prime parole dei nomi di piu' parole, aree comprese ("cividale", "lignano", "laguna"): servono a riconoscere un
+        refuso nella prima parola ("cividal") e a capire se e' ambiguo."""
+        return {p[0] for c in self._chiavi() if len(p := re.split(r"[ -]", c, maxsplit=1)) == 2}
+
     def senza_testa_geografica(self, nome: str) -> set[str]:
         """Localita' (non aree) il cui titolo e' "Lago/Monte/Val... (di) <nome>" ("Fusine" -> "Laghi di Fusine").
 

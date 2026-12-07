@@ -1,6 +1,6 @@
 # CLAUDE.md — Progetto finale: assistente di viaggio FVG
 
-> Bozza (aggiornata 2026-12-05: Task 7 chiuso e pushato; prove a mano 3–5 fatte e corrette, schede 5 e 6 15/15 e 5/5, scelte di §6a-quinquies approvate, commit "task 7 tris: prove a mano e correzioni" non pushato; prossimo Task 8: handoff §6a-octies), da aggiornare quando si definiscono struttura del repo, linguaggio e comandi.
+> Bozza (aggiornata 2026-12-06: spec §13 del Task 8 approvata, piano del Task 8 riscritto in 8.1–8.7 e confermato; sotto-task 8.1–8.7 eseguite e riviste, revisione finale ok; decisioni dell'utente 2026-12-06 sera: ColBERT spento (prove a mano più avanti), etichette quanti approvate, coda 0,1 tenuta (prove a mano poi), proposta 'cividal' approvata; giro di correzioni finale fatto e rivisto (2026-12-07, solo minori, sistemati); Task 8.8 'cividal' fatto con due giri di correzioni, regola degli omonimi esteri ristretta con l'opzione (a), Stato accanto al nome (scelta dell'utente): quattro giri di correzioni, Task 8.8 pronto (384 test veloci, ultima riga del revisore fatta, prove sul corpus ok), commit unico del Task 8 proposto e in attesa dell'ok; l'opzione (b), IsPartOf dal dump, come controllo in più dopo il commit e prima del Task 9; niente committato; handoff §6a-undecies. Ultimo commit e066b33 "task 7 tris", pushato), da aggiornare quando si definiscono struttura del repo, linguaggio e comandi.
 
 ## Il progetto
 
@@ -47,6 +47,10 @@ compose) vanno toccate solo se l'utente lo chiede.
 - `esplorazione/confronta_corpus.py` — `salva FILE` / `confronta FILE`: verifica che un'ottimizzazione non cambi corpus e chunk.
 - `rag/dati/luoghi_esterni.txt.gz` — luoghi senza pagina nel corpus ("Bibione"); si rigenera con `esplorazione/crea_luoghi.py`, che aggiunge
   la lista a mano `rag/dati/luoghi_confine.txt` (Bovec/Plezzo, Villach…). Prove veloci: `valutazione/scheda_N.yaml` con guida `prova_a_mano_N.md`.
+- `rag/dati/aree_esterne.txt.gz` — Stati e regioni esterni (dal dump, QuickbarCountry/Region), scritto da `esplorazione/crea_luoghi.py`
+  insieme a `luoghi_esterni.txt.gz`; serve agli omonimi esteri ("in Grecia ad Arta").
+- `esplorazione/localita_prima_parola.py` — conta le località riconosciute dalla regola "prima parola con refuso" (Task 8.8) sui set e,
+  con `--stress N`, su N versioni con refusi casuali (~5 min).
 - `valutazione/misure_ricerca.py` — confronto delle configurazioni della ricerca; rilanciarlo dopo ogni modifica a `domanda.py` o
   `ricerca.py`. `rag/dati/parole_it.txt.gz` (vocabolario dei refusi) si rigenera con `esplorazione/crea_parole.py`.
 - `C:\Users\EliaMezzasalma\modelli_hf` — modelli bge-m3 e bge-reranker-v2-m3 (~4,3 GB), cartella condivisa fuori dal
@@ -74,20 +78,23 @@ compose) vanno toccate solo se l'utente lo chiede.
   `.gitignore` (richiesta dell'utente 2026-12-01).
 - **Scelte nel README:** ogni scelta tecnica approvata va aggiunta subito al `README.md`, sezione "Scelte
   tecniche e motivazioni": problema, tecnica, perché, alternative scartate, risultato misurato, limiti.
+- **Comando "test manuali":** quando l'utente scrive "test manuali", preparare un giro di prove a mano sempre diverso dai precedenti:
+  domande, conversazioni e frasi in catena che coprano ogni dettaglio (anche la memoria delle domande precedenti), con l'esito atteso
+  per ognuna; durata fra 20 e 30 minuti.
 - **Comando "aggiorna":** quando l'utente scrive "aggiorna", aggiornare insieme la memoria di Claude, `CLAUDE.md`,
   `handoff.md`, `README.md` e `cosa_mi_serve(agente_e_tool).md` con stato e decisioni correnti (senza committare).
 - **Prima di ogni task del piano:** definire con l'utente le specifiche del task (nuova sezione della spec) e fargli
-  le domande aperte; implementare solo dopo il suo ok (prossimo: Task 8, brainstorming in corso, decisioni in handoff §6a-ter; spec del Task 8 sarà la §13, ogni
-  task nuovo = nuova sezione della spec).
+  le domande aperte; implementare solo dopo il suo ok (Task 8 = §13, approvata 2026-12-06; ogni task nuovo = nuova sezione della spec, il prossimo §14).
 - **Ritmo:** un task del piano alla volta; finito un task (revisione compresa) ti fermi e riferisci.
 - **Errori della prova a mano:** corretti il 2026-12-04/05 (handoff §6a-quinquies, scelte approvate il 2026-12-05, §6a-sexies–octies); restano all'agente
   il contesto fra i turni e le fonti in contraddizione.
 - **Domande scritte male:** requisito dell'utente; ogni modifica alla ricerca va misurata anche sul gruppo "refusi".
-- **Top-k (deciso 2026-12-05):** k = 5 nel tool, la coda taglia i risultati deboli; R@1 (giusta al primo posto) si misura sempre in
+- **Top-k (aggiornato 2026-12-06, spec §13):** k automatico deciso dal RAG (1 = cosa precisa, 3 = scegliere in una categoria, dubbio 3;
+  un k passato dall'agente vince); misura principale R@1; la coda taglia i fuori tema; R@1 (giusta al primo posto) si misura sempre in
   `misure_ricerca.py`; il primo posto si migliora al Task 8 (ColBERT) e con la griglia, non ritoccando a mano i singoli casi.
 - **Prove a mano dell'utente:** brevi e veloci (modalità `--scheda`: una riga per domanda con la posizione del risultato atteso), più
   5–10 domande libere sue.
-- **Promemoria** (vedi handoff §6a-ter e §6b): top-k scelto (5, vedi sopra); più avanti applicare anche la strada a
+- **Promemoria** (vedi handoff §6a-ter e §6b): top-k scelto (automatico 1/3, vedi sopra); più avanti applicare anche la strada a
   del reranker (su tutte le combinazioni); ColBERT da misurare al Task 8 (deciso); dopo il RAG streaming della risposta
   e strumenti chiamati visibili nell'interfaccia.
 - **Reranker:** spento di default nel sistema (troppo lento su CPU), attivabile; nella griglia strada b.

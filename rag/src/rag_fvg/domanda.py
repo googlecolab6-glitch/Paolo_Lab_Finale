@@ -16,11 +16,13 @@ from rag_fvg.corpus import PAGINA_REGIONALE, Corpus, normalizza
 
 PAROLE_IT = Path(__file__).resolve().parents[2] / "dati" / "parole_it.txt.gz"  # da esplorazione/crea_parole.py
 LUOGHI_ESTERNI = PAROLE_IT.with_name("luoghi_esterni.txt.gz")  # da esplorazione/crea_luoghi.py
+AREE_ESTERNE = PAROLE_IT.with_name("aree_esterne.txt.gz")      # Stati e regioni fra i luoghi esterni, dallo stesso script
 _PAROLE = re.compile(r"[a-z0-9]+")
 MIN_FREQUENZA = 2          # una parola vista una volta sola nel corpus puo' essere essa stessa un refuso
 MIN_FREQUENZA_CORREZIONE = 3
 MIN_LUNGHEZZA_RARA = 7    # una parola lunga e' un bersaglio valido anche se rara ("salisbrgo" -> "salisburgo")
 MAX_PAROLE_LOCALITA = 5
+MAX_MEMORIA_CORRETTORE = 50_000  # parole gia' corrette ricordate dal Correttore (poche decine di byte l'una)
 
 # Parole che compongono la domanda ma non dicono che cosa si cerca.
 VUOTE = set("""
@@ -56,6 +58,14 @@ SPECIFICHE = {
 }
 # Attributi: dicono quale dato si vuole, non di quale posto ("Orari:" e' in centinaia di schede).
 ATTRIBUTI = set("orari orario prezzo prezzi costa costo costano biglietto biglietti ingresso aperto aperta aperti aprono chiuso".split())
+# Quanti risultati (spec §13.2): 1 = una cosa precisa gia' nominata (un dato, un come arrivare), 3 = scegliere in una categoria;
+# nel dubbio 3. Segnali di categoria: plurali e inviti a scegliere, parole di una sezione intera ("ristorante", "campeggio"),
+# domanda generica, lingua straniera. Segnali di cosa precisa: un attributo (orari, prezzo...) o "come arrivare".
+_DATO_PRECISO = ATTRIBUTI | set("pagamento pagare pago quando quanto telefono recapito indirizzo numero".split())
+# Domande su un fatto solo: una spiegazione ("perche'", "cosa sono", "cosa significa"), un momento ("in che mese"), una persona.
+_FATTO = re.compile(r"\b(?:perche|cosa sono|che cosa sono|cos'e'?|che cos'e'?|cosa significa|che significa|in che (?:mese|anno|periodo|giorno)"
+                    r"|a che ora|chi (?:e'?|era|fu)|dove e'? nat[oa])\b")
+_CATEGORIA = set("qualche alcuni alcune dei delle degli quali consigli consiglia consigliate consigliami migliori tutti tutte altri altre".split())
 POCO_INDICATIVE: set[str] = VUOTE | ATTRIBUTI | {p for v in GENERICHE.values() for p in v.split()}
 _GENERICHE = {p: s for s, parole in GENERICHE.items() for p in parole.split()}
 _SPECIFICHE = {p: s for s, parole in SPECIFICHE.items() for p in parole.split()}
@@ -100,6 +110,12 @@ _PREP = r"(?:a|ad|in|di|da|per|verso|presso|tra|fra|su|al|alla|del|della|nel|nel
 _LOCATIVE = {"a", "ad", "in", "nel", "nella", "per", "verso", "presso", "al", "alla"}
 _PARTENZA = {"da", "dal", "dalla"}
 _STATO_IN_LUOGO = {"a", "ad", "in", "nel", "nella"}  # "per" no: "il treno per Lubiana" parte da una nostra localita'
+# Fra un nome e lo Stato che gli sta accanto (vedi `_omonimo_estero`): "in Grecia ad Arta"; dopo il nome ("ad Arta in Grecia",
+# "ad Arta, (in) Grecia", "ad Arta (Grecia)") solo se lo Stato chiude la frase o la parentesi (`_CHIUDE`)
+_ACCANTO_PRIMA = re.compile(r"\s+(?:a|ad|in|nel|nella)\s+")
+_ACCANTO_VIRGOLA = re.compile(r"\s*,\s*(?:(?:a|ad|in|nel|nella)\s+)?")
+_ACCANTO_PARENTESI = re.compile(r"\s*\(\s*")
+_CHIUDE = re.compile(r"\s*(?:$|[^\w\s])")
 _VICINO = re.compile(r"\b(?:vicino(?:\s+(?:a|ad|al|alla))?|vicinanze di|nei dintorni di|dintorni di|intorno a|attorno a|nei pressi di)\s*$")
 _ENTRO_KM = re.compile(r"\b(?:entro|a meno di|nel raggio di)\s+(\d{1,3})\s*(?:km|chilometri)\s+(?:da|di)\s*$")
 
@@ -135,6 +151,7 @@ class Correttore:
         if italiane is None:
             italiane = gzip.decompress(PAROLE_IT.read_bytes()).decode("utf-8").split()
         self._italiane = frozenset(italiane)
+        self._corrette: dict[str, str] = {}  # memoria: la stessa parola sconosciuta passa da qui fino a tre volte per domanda
         self.frequenze = Counter(p for t in testi for p in _PAROLE.findall(normalizza(t)))
         self._per_lunghezza: dict[int, list[str]] = {}
         for p in self.frequenze.keys() | COMUNI:
@@ -149,6 +166,15 @@ class Correttore:
         return parola in COMUNI or parola in self._italiane or self.frequenze[parola] >= MIN_FREQUENZA or any(c.isdigit() for c in parola)
 
     def parola(self, parola: str) -> str:
+        r = self._corrette.get(parola)
+        if r is None:
+            if len(self._corrette) >= MAX_MEMORIA_CORRETTORE:  # tetto: un servizio lungo non accumula parole all'infinito
+                self._corrette.clear()
+            r = self._parola(parola)
+            self._corrette[parola] = r  # non si rilegge dal dizionario: un altro thread puo' averlo svuotato nel frattempo
+        return r
+
+    def _parola(self, parola: str) -> str:
         if len(parola) < 3 or self.nota(parola):
             return parola
         migliori = []
@@ -191,6 +217,32 @@ class Analisi:
     gratis: bool = False
     esterna: str | None = None       # luogo chiesto che non ha una pagina nel corpus ("cosa vedere a Bibione")
     data: str | None = None          # giorno preciso ("16 giugno"): l'evento che lo nomina va per primo
+    quanti: int = 3                  # risultati da dare se l'agente non passa k: 1 (cosa precisa) o 3 (categoria o dubbio)
+
+
+def _prima_parola_con_refuso(parola: str, corpus: Corpus, correttore: Correttore) -> str | None:
+    """Localita' il cui nome inizia con la correzione di `parola`: "cividal" -> "cividale" -> Cividale del Friuli (Task 8.8).
+
+    `risolvi` confronta la parola con il nome intero (troppo diverso) e accetta i prefissi solo esatti. Qui vale solo se il
+    correttore la corregge in una parola che non e' comune ne' italiana ("in centr" non e' Centro di Trieste), se nessun'altra
+    prima parola di un nome e' altrettanto vicina, e se quella parola inizia un solo nome che non sia un'area (`prefissati`).
+    Mai per un luogo fuori dal corpus, anche scritto male: "Merano" non e' Marano Lagunare, "Ronchis" non e' Ronchi dei Legionari.
+    Se la parola corretta e' gia' un nome ("sappada", anche prima parola di "Sappada Vecchia") vale quel nome. Niente se un luogo
+    esterno e' vicino quanto la correzione: "maiano" dista una lettera da "marano" ma anche da "majano" (comune senza pagina)."""
+    if parola in luoghi_esterni() or _nome_esterno(parola, correttore) in luoghi_esterni():
+        return None
+    corretta = correttore.parola(parola)
+    if corretta == parola or corretta in COMUNI or correttore.italiana(corretta):
+        return None
+    d = distanza_lettere(parola, corretta)
+    if {p for p in corpus.prime_parole() if distanza_lettere(parola, p) <= d} != {corretta}:
+        return None
+    if _esterno_vicino(parola, d):
+        return None
+    if corpus.e_nome(corretta):
+        return corpus.risolvi(corretta)
+    nomi = corpus.prefissati(corretta)
+    return nomi.pop() if len(nomi) == 1 else None
 
 
 def _localita_nel_testo(testo: str, corpus: Corpus, correttore: Correttore) -> list[tuple[int, int, str, str]]:
@@ -212,6 +264,8 @@ def _localita_nel_testo(testo: str, corpus: Corpus, correttore: Correttore) -> l
             if loc is None and dopo_preposizione and n == 1 and len(nome) >= 4 and nome not in COMUNI:
                 if not correttore.nota(nome) or (not correttore.italiana(nome) and len(corpus.prefissati(nome)) == 1):
                     loc = corpus.risolvi(nome)
+                if loc is None and not correttore.nota(nome):
+                    loc = _prima_parola_con_refuso(nome, corpus, correttore)
             elif loc is None and dopo_preposizione and n > 1 and not {parole[i][2], parole[i + n - 1][2]} & COMUNI and len(corpus.prefissati(nome)) == 1:
                 loc = corpus.risolvi(nome)
             if loc is not None:
@@ -225,6 +279,46 @@ def _localita_nel_testo(testo: str, corpus: Corpus, correttore: Correttore) -> l
 @lru_cache(maxsize=1)
 def luoghi_esterni() -> frozenset[str]:
     return frozenset(gzip.decompress(LUOGHI_ESTERNI.read_bytes()).decode("utf-8").split("\n"))
+
+
+def _senza_una_lettera(parola: str) -> set[str]:
+    return {parola[:i] + parola[i + 1:] for i in range(len(parola))}
+
+
+@lru_cache(maxsize=1)
+def _esterni_per_lunghezza() -> dict[int, list[str]]:
+    """Luoghi esterni per lunghezza, come `Correttore._per_lunghezza`."""
+    per: dict[int, list[str]] = {}
+    for n in luoghi_esterni():
+        per.setdefault(len(n), []).append(n)
+    return per
+
+
+@lru_cache(maxsize=1)
+def _esterni_per_cancellazione() -> dict[str, list[str]]:
+    """Ogni luogo esterno sotto se stesso e sotto le sue forme con una lettera in meno: due parole a distanza 1 (lettera in piu',
+    in meno, diversa o due scambiate) hanno sempre una di queste forme in comune. Evita di confrontare la parola con tutti."""
+    indice: dict[str, list[str]] = {}
+    for n in luoghi_esterni():
+        for f in _senza_una_lettera(n) | {n}:
+            indice.setdefault(f, []).append(n)
+    return indice
+
+
+def _esterno_vicino(parola: str, d: int) -> bool:
+    """C'e' un luogo esterno a distanza <= d da `parola` (d = 1 con l'indice delle cancellazioni, d = 2 per lunghezza, raro)."""
+    if d <= 1:
+        indice = _esterni_per_cancellazione()
+        candidati = {n for f in _senza_una_lettera(parola) | {parola} for n in indice.get(f, ())}
+    else:
+        candidati = {n for k in range(len(parola) - d, len(parola) + d + 1) for n in _esterni_per_lunghezza().get(k, ())}
+    return any(distanza_lettere(parola, n, d) <= d for n in candidati)
+
+
+@lru_cache(maxsize=1)
+def aree_esterne() -> frozenset[str]:
+    """Stati e regioni fuori dal FVG fra i luoghi esterni ("grecia", "austria", "veneto"), da esplorazione/crea_luoghi.py."""
+    return frozenset(gzip.decompress(AREE_ESTERNE.read_bytes()).decode("utf-8").split("\n"))
 
 
 def _nome_esterno(parola: str, correttore: Correttore) -> str:
@@ -266,6 +360,53 @@ def _luogo_esterno(testo: str, corpus: Corpus, correttore: Correttore) -> tuple[
     return None
 
 
+def _quanti(parole: list[str], sezioni: list[str], pioggia: bool, straniera_: bool, generica: bool, fatto: bool) -> int:
+    """1 solo con un segnale di cosa precisa e nessun segnale di categoria; altrimenti 3."""
+    if straniera_ or generica or pioggia or len(set(sezioni)) > 1:
+        return 3
+    if any(p in _CATEGORIA or p in _GENERICHE for p in parole) or any(s != "Come arrivare" for s in sezioni):
+        return 3
+    return 1 if sezioni or fatto or any(p in _DATO_PRECISO for p in parole) else 3
+
+
+def _omonimo_estero(testo: str, trovate: list[tuple[int, int, str, str]]) -> tuple[int, int, str] | None:
+    """(inizio, fine, nome) della localita' trovata se il suo nome e' anche quello di un luogo esterno ("arta": Arta Terme e Arta in
+    Grecia) e uno Stato o una regione fuori dal FVG le sta accanto, nello stesso complemento di luogo.
+
+    Accanto vuol dire, sulle posizioni nel testo (preposizione di luogo = a, ad, in, nel, nella):
+    - Stato prima del nome: fra i due solo spazi e una preposizione di luogo, nessuna punteggiatura, e lo Stato ha anche lui una
+      preposizione di luogo ("in Grecia ad Arta"; non "dall'Austria ad Arta", partenza, ne' "in Austria, a Ronchi no", due frasi);
+    - Stato dopo il nome: spazio e preposizione ("ad Arta in Grecia"); oppure virgola, con o senza preposizione ("ad Arta, Grecia",
+      "ad Arta, in Grecia"); oppure parentesi con il solo Stato ("ad Arta (Grecia)"). Con virgola e parentesi lo Stato deve chiudere la
+      frase o la parentesi: dopo di lui solo fine del testo, punteggiatura o ")" ("ristoranti a Ronchi, in Slovenia costano meno?" no).
+    `; : -` non legano mai: uniscono due frasi ("ad Arta: in Austria no"). Uno Stato nominato altrove ("vivo in Austria, vorrei andare
+    ad Arta") non dice dove sta la localita'. Stati e regioni vengono dal dump (`aree_esterne`), non da un elenco scritto a mano; un
+    nome solo nostro ("in Austria a Tarvisio") resta sempre nostro."""
+    if len(trovate) != 1:
+        return None
+    inizio, fine, _, precedente = trovate[0]
+    if testo[inizio:fine] not in luoghi_esterni():
+        return None
+    parole = [(m.start(), m.end(), m.group(0)) for m in _PAROLE.finditer(testo)]
+    for j in range(len(parole)):
+        for n in range(min(MAX_PAROLE_LOCALITA, len(parole) - j), 0, -1):
+            a, b = parole[j][0], parole[j + n - 1][1]
+            if testo[a:b] not in aree_esterne():
+                continue
+            if b <= inizio:  # lo Stato prima del nome: "in Grecia ad Arta"
+                accanto = j > 0 and parole[j - 1][2] in _STATO_IN_LUOGO and _ACCANTO_PRIMA.fullmatch(testo[b:inizio])
+            elif a >= fine:  # dopo: "ad Arta in Grecia", "ad Arta, Grecia", "ad Arta (Grecia)"
+                fra, dopo = testo[fine:a], testo[b:]
+                accanto = ((_ACCANTO_PRIMA.fullmatch(fra) and _CHIUDE.match(dopo))
+                           or (_ACCANTO_VIRGOLA.fullmatch(fra) and _CHIUDE.match(dopo))
+                           or (_ACCANTO_PARENTESI.fullmatch(fra) and re.match(r"\s*\)", dopo)))
+            else:
+                accanto = False
+            if accanto:
+                return (inizio - len(precedente) - 1 if re.fullmatch(_PREP, precedente) else inizio), fine, testo[inizio:fine]
+    return None
+
+
 def analizza_domanda(query: str, corpus: Corpus, correttore: Correttore, cerca_localita: bool = True) -> Analisi:
     """`cerca_localita=False` quando chi chiama ha gia' passato `localita` o `vicino_a`."""
     testo = normalizza(query).replace("’", "'")
@@ -274,6 +415,9 @@ def analizza_domanda(query: str, corpus: Corpus, correttore: Correttore, cerca_l
     vicino = raggio = None
     da_togliere: list[tuple[int, int]] = []
     trovate = _localita_nel_testo(testo, corpus, correttore)
+    omonimo = _omonimo_estero(testo, trovate) if cerca_localita else None
+    if omonimo:  # "vorrei andare in Grecia ad Arta": si parla di Arta in Grecia, non di Arta Terme
+        trovate = []
     for inizio, fine, loc, precedente in trovate:
         if loc == PAGINA_REGIONALE or loc in corpus._aree:
             continue
@@ -297,7 +441,7 @@ def analizza_domanda(query: str, corpus: Corpus, correttore: Correttore, cerca_l
         if senza and all(p in VUOTE or p in _GENERICHE or p in _PERIODI or p.isdigit() for p in senza):
             filtro, citate = citate, []
             da_togliere.append((inizio, fine))
-    esterno = _luogo_esterno(testo, corpus, correttore) if cerca_localita else None
+    esterno = omonimo or (_luogo_esterno(testo, corpus, correttore) if cerca_localita else None)
     if trovate and esterno and " " in esterno[2] and all(esterno[0] <= i and f <= esterno[1] for i, f, *_ in trovate):  # "Cortina d'Ampezzo" non e' Ampezzo
         trovate, filtro, citate, vicino, raggio, da_togliere = [], [], [], None, None, []
     elif trovate:
@@ -328,6 +472,8 @@ def analizza_domanda(query: str, corpus: Corpus, correttore: Correttore, cerca_l
         sezione = "Eventi e feste"  # "cosa c'e' il 16 giugno?"
     data = _DATA.search(corretto)
     eventi = sezione == "Eventi e feste"
+    quanti = _quanti(parole, sezioni, bool(_PIOGGIA.search(corretto)), straniera(query), not contenuto and len(set(sezioni)) <= 1,
+                    bool(_FATTO.search(normalizza(corretto))))
     return Analisi(
         testo=resto or testo, corretto=corretto or testo, localita=list(dict.fromkeys(filtro)),
         citate=list(dict.fromkeys(citate)), vicino_a=vicino, raggio_km=raggio, sezione=sezione,
@@ -335,5 +481,5 @@ def analizza_domanda(query: str, corpus: Corpus, correttore: Correttore, cerca_l
         generica=not contenuto and len(set(sezioni)) <= 1,
         pioggia=pioggia, gratis=bool(_GRATIS.search(corretto)),
         data=data.group(0) if data and eventi else None,
-        esterna=esterno[2] if esterno else None,
+        esterna=esterno[2] if esterno else None, quanti=quanti,
     )

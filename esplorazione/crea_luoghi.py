@@ -2,7 +2,8 @@
 
 Sono le pagine geografiche di tutto il dump di Wikivoyage (template Quickbar), i loro redirect, i comuni del FVG senza pagina e i
 luoghi oltre confine di rag/dati/luoghi_confine.txt (senza pagina nel dump: Bovec, Plezzo).
-Servono a rispondere "Bibione non e' coperta" invece di mostrare altre citta'. Si tolgono i nomi di una parola usati soprattutto in
+Servono a rispondere "Bibione non e' coperta" invece di mostrare altre citta'. Scrive anche rag/dati/aree_esterne.txt.gz: quelli fra
+questi nomi che sono Stati o regioni (template QuickbarCountry o QuickbarRegion, e i loro redirect), per "in Grecia ad Arta". Si tolgono i nomi di una parola usati soprattutto in
 minuscolo ("amaro", "mare"): sono parole comuni. Uso: python esplorazione/crea_luoghi.py
 """
 import gzip
@@ -32,6 +33,9 @@ pagine = list(leggi_pagine(RADICE / "data" / "raw" / NOME_DUMP))
 corpus = costruisci_corpus(pagine)
 geografiche = {p.titolo for p in pagine if p.redirect_a is None and (tipo_quickbar(p.testo) or "") not in ("", "quickbaritinerary")}
 titoli = geografiche | {p.titolo for p in pagine if p.redirect_a in geografiche}
+# Stati e regioni (QuickbarCountry, QuickbarRegion) e i loro redirect: "vorrei andare in Grecia ad Arta" non e' Arta Terme
+aree = {p.titolo for p in pagine if p.redirect_a is None and tipo_quickbar(p.testo) in ("quickbarcountry", "quickbarregion")}
+titoli_aree = aree | {p.titolo for p in pagine if p.redirect_a in aree}
 minuscole, maiuscole = Counter(), Counter()
 for p in pagine:
     for w in PAROLA.findall(p.testo) if p.redirect_a is None else ():
@@ -49,6 +53,11 @@ nomi = sorted(n for n in (nomi - comuni - CONTENITORI) | CONFINE if len(n) >= 4 
 uscita = RADICE / "rag" / "dati" / "luoghi_esterni.txt.gz"
 with open(uscita, "wb") as f, gzip.GzipFile(fileobj=f, mode="wb", mtime=0) as z:  # mtime fisso: file identico a ogni giro
     z.write("\n".join(nomi).encode("utf-8"))
+nomi_aree = sorted(set(nomi) & {_PARENTESI_FINALE.sub("", normalizza(t)) for t in titoli_aree})
+uscita_aree = RADICE / "rag" / "dati" / "aree_esterne.txt.gz"
+with open(uscita_aree, "wb") as f, gzip.GzipFile(fileobj=f, mode="wb", mtime=0) as z:
+    z.write("\n".join(nomi_aree).encode("utf-8"))
+print(len(nomi_aree), "Stati e regioni esterni (aree_esterne.txt.gz)")
 print(len(nomi), "luoghi,", uscita.stat().st_size // 1024, "KB; parole comuni tolte:", len(comuni), sorted(comuni)[:80])
 print(len(brevi), "nomi brevi:", sorted(brevi)[:120])
 print({n: n in nomi for n in "bibione|lubiana|tarcento|cormons|cortina|cortina d'ampezzo|venezia|slovenia|veneto|austria|montagna|mare|treno|bici|centro|natale|udine|grado|amaro|friuli|villaco|carinzia|pace|sole".split("|")})

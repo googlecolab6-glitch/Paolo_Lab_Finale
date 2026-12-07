@@ -1,4 +1,4 @@
-"""Prova a mano di `cerca_luoghi` (rag_fvg.ricerca.Motore) con l'indice in memoria: ancora senza Qdrant e senza LLM.
+"""Prova a mano di `cerca_luoghi` (rag_fvg.ricerca.Motore) con l'indice Qdrant incorporato (data/rag/qdrant/), senza LLM.
 
 Uso, dalla cartella del progetto:
     .venv/Scripts/python esplorazione/prova_a_mano.py                  # scrivi tu le domande ("esci" o Ctrl+C per uscire)
@@ -6,10 +6,13 @@ Uso, dalla cartella del progetto:
     .venv/Scripts/python esplorazione/prova_a_mano.py --conversazioni  # prova valutazione/conversazioni.yaml
     .venv/Scripts/python esplorazione/prova_a_mano.py --bozza3         # domande_bozza_3.yaml e conversazioni_3.yaml insieme (o --bozza4)
     .venv/Scripts/python esplorazione/prova_a_mano.py --scheda 5       # prova veloce: valutazione/scheda_5.yaml, una riga per domanda
+                                                                       # (due letture: k = 5 e k automatico)
 
 Per cercare in una sola localita': "cosa vedere @Gorizia". Il filtro comprende i quartieri (Trieste -> Centro...).
+Un solo processo alla volta puo' aprire Qdrant incorporato: chiudere le misure prima della prova (e viceversa).
 Guida alla prova: valutazione/prova_a_mano.md. Ogni domanda e' una ricerca a se': non c'e' memoria dei turni precedenti.
 """
+import atexit
 import os
 import sys
 from pathlib import Path
@@ -24,10 +27,11 @@ import yaml  # noqa: E402
 from misure_embedding import CARTELLA_CACHE  # noqa: E402
 from cache_corpus import corpus_e_chunk  # noqa: E402
 from misure_pipeline import BASE, chunk_corrispondenti, indice_per_localita  # noqa: E402
+from misure_ricerca import indice_qdrant  # noqa: E402
 
 from rag_fvg.config import Impostazioni  # noqa: E402
 from rag_fvg.embedding import codifica_con_cache, crea_embedder  # noqa: E402
-from rag_fvg.ricerca import IndiceMemoria, Motore  # noqa: E402
+from rag_fvg.ricerca import Motore  # noqa: E402
 
 BOZZA = RADICE / "valutazione" / "domande_bozza_2.yaml"
 REPORT = RADICE / "valutazione" / "risultati" / "prova_bozza_2.md"
@@ -47,13 +51,17 @@ Ogni domanda è una ricerca a sé: il RAG non ricorda quelle precedenti (lo far�
 print("Carico corpus, vettori e modello...", file=sys.stderr)
 corpus, chunks = corpus_e_chunk(*BASE)  # dalla cache su disco: il dump si rilegge solo se cambia il codice
 emb = crea_embedder("bge-m3", Impostazioni().cartella_modelli)
-motore = Motore(IndiceMemoria(chunks, codifica_con_cache(emb, [(c.id, c.testo) for c in chunks], CARTELLA_CACHE)), corpus, emb)
+try:
+    motore = Motore(indice_qdrant(chunks, codifica_con_cache(emb, [(c.id, c.testo) for c in chunks], CARTELLA_CACHE)), corpus, emb)
+except RuntimeError as e:  # Qdrant incorporato gia' aperto da un altro processo: il messaggio dice cosa fare
+    sys.exit(str(e))
+atexit.register(motore.indice.chiudi)  # chiuso per tempo: alla fine dell'interprete qdrant_client stampa un errore
 POS = {c.id: n for n, c in enumerate(chunks)}
 
 
 def cerca(domanda: str, filtri: dict) -> list[tuple[int, float]]:
     """(indice del passaggio, punteggio) dei risultati mostrati; i doppioni nascosti seguono quello tenuto."""
-    risultati, _ = motore.cerca(domanda, filtri.get("localita"), filtri.get("sezione"), mese=filtri.get("mese"))
+    risultati, _ = motore.cerca(domanda, filtri.get("localita"), filtri.get("sezione"), mese=filtri.get("mese"), k=5)
     return [(POS[r.chunk.id], r.punteggio) for r in risultati]
 
 
@@ -101,7 +109,7 @@ def prova_bozza() -> None:
                 dettagli.append(f"\n**{nome}** (posizione del passaggio atteso: {fmt(rango)})\n")
                 dettagli += [f"{n}. {riga(i, p)}" for n, (i, p) in enumerate(r[:5], 1)]
         righe.append((q, esiti))
-    out = [f"# Prova di {BOZZA.name} (`Motore` di rag_fvg.ricerca, indice in memoria)", "",
+    out = [f"# Prova di {BOZZA.name} (`Motore` di rag_fvg.ricerca, indice Qdrant)", "",
            "Posizione = rango del primo passaggio atteso fra i risultati mostrati (al massimo 5; \"–\" = assente o nessun risultato).", "",
            "| id | domanda | pos. senza filtri | pos. con filtri | punt. senza | punt. con |", "|---|---|---|---|---|---|"]
     out += [f"| {q['id']} | {q['domanda'][:80]} | {fmt(a[0])} | {fmt(b[0])} | {fmt(a[1])} | {fmt(b[1])} |"
@@ -150,7 +158,7 @@ def prova_conversazioni() -> None:
                 (dipendenti if "riscritta" in t else autonomi).append(ranghi)
             tabella.append(f"| {conv['id']}.{n} | {t['utente']} | {celle[0]} | {t.get('riscritta', '=')} | {celle[1]} |")
     entro5 = lambda v: sum(bool(x and x <= 5) for x in v)
-    out = [f"# Prova di {CONVERSAZIONI.name} (`Motore` di rag_fvg.ricerca, indice in memoria)", "",
+    out = [f"# Prova di {CONVERSAZIONI.name} (`Motore` di rag_fvg.ricerca, indice Qdrant)", "",
            "Posizione = rango del primo passaggio atteso. \"=\": la domanda è già autonoma. \"–\": nessun passaggio atteso.", "",
            "| turno | scritta dall'utente | pos. | riscritta con il contesto | pos. |", "|---|---|---|---|---|", *tabella, "",
            f"Turni autonomi, atteso nei primi 5: {entro5(r[0] for r in autonomi)} su {len(autonomi)}", "",
@@ -178,62 +186,71 @@ def interattivo() -> None:
             if not domanda:
                 print("Scrivi una domanda, oppure esci per uscire.")
                 continue
-            mostra(motore.cerca_luoghi(domanda, localita=loc or None))
+            mostra(motore.cerca_luoghi(domanda, localita=loc or None, k=5))
     except (KeyboardInterrupt, EOFError):
         print()
     print("Ciao!")
 
 
 def scheda(numero: str) -> None:
-    """Prova veloce: ogni domanda passa dal tool vero (`cerca_luoghi`, senza filtri) e diventa una riga sola.
+    """Prova veloce: ogni domanda passa dal tool vero (`cerca_luoghi`, senza filtri) e diventa una riga sola, con due letture
+    (spec §13.6): k = 5 fisso (confronto con le prove di prima) e k automatico (1 o 3, il comportamento nuovo).
 
-    ✓ = la risposta attesa e' al primo posto (o l'errore atteso, per le domande senza risposta); ~ = c'e' ma non e' prima;
-    ✗ = manca. Si guardano solo le righe ~ e ✗; scrivendo il numero si vedono i passaggi interi."""
+    k = 5: ✓ = la risposta attesa e' al primo posto (o l'errore atteso, per le domande senza risposta); ~ = c'e' ma non e'
+    prima; ✗ = manca. k automatico: ✓ = la risposta attesa e' fra i risultati mostrati (con k = 1: e' il primo), ✗ = no.
+    Si guardano solo le righe ~ e ✗; scrivendo il numero si vedono i passaggi interi."""
     file = RADICE / "valutazione" / f"scheda_{numero}.yaml"
     indice = indice_per_localita(chunks)
     voci, righe = yaml.safe_load(file.read_text(encoding="utf-8")), []
-    primo = presente = errori_ok = con_risposta = senza = 0
+    primo = presente = auto_ok = errori_ok = con_risposta = senza = 0
     for n, q in enumerate(voci, 1):
-        r = motore.cerca_luoghi(q["domanda"])
+        r = motore.cerca_luoghi(q["domanda"], k=5)
         if q["esito"] != "risultati":
             senza += 1
             ok = r.get("errore") == q["esito"]
             errori_ok += ok
             visto = f"[{r['errore']}]" if "errore" in r else f"{len(r['risultati'])} risultati: {r['risultati'][0]['nome'] or r['risultati'][0]['sezione']}"
-            righe.append((n, "✓" if ok else "✗", "", q, visto))
+            righe.append((n, "✓" if ok else "✗", "", "", q, visto))
             continue
         con_risposta += 1
         buoni = {c.id for a in q["attesi"] for c in chunk_corrispondenti(indice, a)}
         if not buoni:
             print(f"ATTENZIONE {n}: passaggio atteso inesistente nel corpus", file=sys.stderr)
-        risultati, _ = motore.cerca(q["domanda"])
+        risultati, _ = motore.cerca(q["domanda"], k=5)
         rango = next((k for k, x in enumerate(risultati, 1) if {x.chunk.id, *x.doppioni} & buoni), None)
         primo += rango == 1
         presente += rango is not None
+        mostrati, analisi = motore.cerca(q["domanda"])  # k automatico
+        trovato = any({x.chunk.id, *x.doppioni} & buoni for x in mostrati)
+        auto_ok += trovato
         segno = "✓" if rango == 1 else ("~" if rango else "✗")
+        auto = f"{'✓' if trovato else '✗'} k={analisi.quanti}"
         c = risultati[0].chunk if risultati else None
         visto = f"{c.localita} › {c.nome or c.sezione}" if c else f"[{r.get('errore')}]"
-        righe.append((n, segno, f"{rango}°" if rango else "", q, visto))
+        righe.append((n, segno, f"{rango}°" if rango else "", auto, q, visto))
     out = [f"# Scheda {numero}: esito automatico", "",
-           "✓ = risposta attesa al primo posto (o errore atteso); ~ = presente ma non prima; ✗ = assente.", "",
-           "| # | esito | pos. | domanda | atteso | primo risultato |", "|---|---|---|---|---|---|"]
-    out += [f"| {n} | {segno} | {pos} | {q['domanda']} | {q['risposta']} | {visto} |" for n, segno, pos, q, visto in righe]
-    out += ["", f"Con risposta: **primo posto {primo}/{con_risposta}**, nei risultati {presente}/{con_risposta}. "
-                f"Senza risposta: errore giusto {errori_ok}/{senza}."]
+           "Due letture. **k = 5:** ✓ = risposta attesa al primo posto (o errore atteso); ~ = presente ma non prima; ✗ = assente. "
+           "**k automatico** (1 o 3, deciso dalla domanda): ✓ = risposta attesa fra i risultati mostrati (con k = 1: è il primo).", "",
+           "| # | k=5 | pos. | k automatico | domanda | atteso | primo risultato |", "|---|---|---|---|---|---|---|"]
+    out += [f"| {n} | {segno} | {pos} | {auto} | {q['domanda']} | {q['risposta']} | {visto} |" for n, segno, pos, auto, q, visto in righe]
+    out += ["", f"Con risposta, k = 5: **primo posto {primo}/{con_risposta}**, nei risultati {presente}/{con_risposta}. "
+                f"k automatico: **atteso fra i mostrati {auto_ok}/{con_risposta}**. Senza risposta: errore giusto {errori_ok}/{senza}."]
     (RADICE / "valutazione" / "risultati" / f"scheda_{numero}.md").write_text("\n".join(out) + "\n", encoding="utf-8")
-    print(f"\nScheda {numero} ({len(voci)} domande). ✓ primo posto, ~ presente ma non primo, ✗ assente\n")
-    for n, segno, pos, q, visto in righe:
-        print(f"{n:>3} {segno} {pos:<3} {q['domanda'][:55]:<55} → {visto[:60]}")
-        if segno != "✓":
+    print(f"\nScheda {numero} ({len(voci)} domande). k = 5: ✓ primo posto, ~ presente ma non primo, ✗ assente; "
+          "k automatico: ✓ atteso fra i mostrati\n")
+    for n, segno, pos, auto, q, visto in righe:
+        print(f"{n:>3} {segno} {pos:<3} {auto:<7} {q['domanda'][:55]:<55} → {visto[:60]}")
+        if segno != "✓" or auto.startswith("✗"):
             print(f"          atteso: {q['risposta']}")
-    print(f"\nPrimo posto {primo}/{con_risposta}, nei risultati {presente}/{con_risposta}; senza risposta giuste {errori_ok}/{senza}.")
+    print(f"\nk = 5: primo posto {primo}/{con_risposta}, nei risultati {presente}/{con_risposta}; "
+          f"k automatico: atteso fra i mostrati {auto_ok}/{con_risposta}; senza risposta giuste {errori_ok}/{senza}.")
     print("Report: valutazione/risultati/" + f"scheda_{numero}.md")
     try:
         while (scelta := input("\nNumero per vedere i passaggi, invio per le domande libere> ").strip()):
             if scelta.isdigit() and 1 <= int(scelta) <= len(voci):
                 q = voci[int(scelta) - 1]
                 print(f"\n{q['domanda']}   (atteso: {q['risposta']})")
-                mostra(motore.cerca_luoghi(q["domanda"]))
+                mostra(motore.cerca_luoghi(q["domanda"], k=5))
     except (KeyboardInterrupt, EOFError):
         print()
         return
