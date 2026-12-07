@@ -3,7 +3,7 @@
 Avvio, in PowerShell dalla cartella del progetto (si carica in ~15 s):
 
 ```
-.\.venv\Scripts\python.exe esplorazione\prova_a_mano.py --scheda 6
+.\.venv\Scripts\python.exe esplorazione\sistema_rag.py --scheda 6
 ```
 
 **1. Leggi la scheda (2–3 minuti).** 20 domande su località mai provate (Grado, Cividale, Gemona, Maniago, Sequals, Clauzetto,

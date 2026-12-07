@@ -469,7 +469,7 @@ con `ammessi` e `colbert`; `Motore` passa la maschera a `somiglianze`), `rag/src
   tutti i gruppi e sulle schede 5 e 6, con `Parametri()` attuali e k = 5. Atteso: 0 differenze; ognuna va spiegata prima di
   andare avanti. Annotare tempo per ricerca (mediana, p95) con e senza filtri: se il p95 senza filtri supera 2 s, fermarsi e
   riferire (spec §13.3, primi N candidati).
-- [ ] **Step 6:** `prova_a_mano.py` e `misure_ricerca.py` usano `apri_indice` (incorporato); `--scheda 5` e `--scheda 6` → ancora
+- [ ] **Step 6:** `sistema_rag.py` e `misure_ricerca.py` usano `apri_indice` (incorporato); `--scheda 5` e `--scheda 6` → ancora
   15/15 e 5/5.
 - [ ] **Step 7: Commit** (con ok): `task 8.3: indice Qdrant equivalente all'indice in memoria`
 
@@ -539,7 +539,7 @@ con `ammessi` e `colbert`; `Motore` passa la maschera a `somiglianze`), `rag/src
 
 #### Task 8.7: Misure finali e scelta di ColBERT
 
-**Files:** Modify: `valutazione/misure_indice.py` → `valutazione/risultati/misure_indice.md`; `esplorazione/prova_a_mano.py`;
+**Files:** Modify: `valutazione/misure_indice.py` → `valutazione/risultati/misure_indice.md`; `esplorazione/sistema_rag.py`;
 `README.md` (Scelte tecniche e motivazioni), spec §13 (esiti), `handoff.md`.
 
 - [ ] **Step 1:** ingestion completa con ColBERT su Qdrant incorporato: tempo, RAM di picco, spazio su disco, con e senza `colbert`.
@@ -547,7 +547,7 @@ con `ammessi` e `colbert`; `Motore` passa la maschera a `somiglianze`), `rag/src
   N = 10 / 20 / 50; elenchi con e senza), tutte con k automatico e la coda di 8.6; colonne R@1, MRR, colpite (lette con k = 5),
   negative, respinte, risultati medi, fuori tema mostrati, accuratezza di `quanti`, tempo mediana e p95. La coda della variante a
   (`coda_colbert`) si tara sull'ufficiale e si verifica sugli altri gruppi.
-- [ ] **Step 3:** `prova_a_mano.py --scheda` stampa due letture (k = 5 e k automatico). Schede 5 e 6 con k = 5 → ancora 15/15 e 5/5.
+- [ ] **Step 3:** `sistema_rag.py --scheda` stampa due letture (k = 5 e k automatico). Schede 5 e 6 con k = 5 → ancora 15/15 e 5/5.
 - [ ] **Step 4: Scelta coi criteri §13.7** (R@1 più alto sulle 43 ufficiali; refusi R@1 ≥ 0,871; respinte mai in aumento; a parità,
   più veloce e più semplice) e tetto 2 s al p95. Presentare all'utente la tabella e la variante che vince; **ColBERT si accende di
   default solo con il suo ok**. Poi README (scelta, alternative, numeri, limiti), spec §13 (esiti), handoff.

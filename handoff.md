@@ -1,6 +1,6 @@
 # Handoff — Progetto finale: assistente di viaggio FVG (parte RAG)
 
-Ultimo aggiornamento: 2026-12-07
+Ultimo aggiornamento: 2026-12-08
 
 Questo file serve a riprendere il lavoro da una sessione all'altra. Contiene lo stato attuale, le decisioni prese
 con i motivi e i passi successivi. Va aggiornato alla fine di ogni sessione.
@@ -42,9 +42,33 @@ con i motivi e i passi successivi. Va aggiornato alla fine di ogni sessione.
 - **Stato (2026-12-07, "aggiorna"):** giro di correzioni rivisto (solo minori, sistemati). **Task 8.8 "cividal"** implementato con due
   giri di correzioni; terza revisione: **con correzioni** solo sulla regola degli omonimi esteri ("in Grecia ad Arta"), scelta (a)
   (Stato accanto al nome): terzo e quarto giro fatti e rivisti; ultima riga chiesta dal revisore fatta da me (Stato dopo il nome con
-  preposizione solo se chiude la frase), **Task 8.8 pronto: 384 test veloci, prove del revisore sul corpus ok**. **Commit unico del
-  Task 8 proposto, in attesa dell'ok dell'utente** (e di sapere se fare anche il push). (b) dopo il commit e prima del Task 9.
-  Niente committato. Dettagli in **§6a-undecies**.
+  preposizione solo se chiude la frase), **Task 8.8 pronto: 384 test veloci, prove del revisore sul corpus ok**. **Task 8 committato
+  il 2026-12-07 in `98ea611` su `feature_rag`, "task 8: Qdrant, top-1 o top-3 automatico e filtro località rifiutate" (43 file);
+  **pushato su `gruppo` e `origin` il 2026-12-07.** **Opzione (b) FATTA e rivista, non committata**: il dump italiano non ha
+  IsPartOf né breadcrumb, quindi i contenitori vengono dal riquadro (Stato/Regione/Territorio risaliti) e dalle disambigue →
+  `rag/dati/contenitori_esterni.txt.gz` (nuovo, va nel commit); `_omonimo_estero` accetta lo Stato accanto solo se contiene un
+  omonimo. Revisione: nessun critico; sistemati nomi composti ("San Vito di Cadore" vale anche "San Vito") e redirect ("Aquila").
+  399 test veloci, misure e schede 5–6 identiche. Limiti nel README ("in Trentino a Ronchi", "in Gibuti ad Arta"). Commit proposto
+  "task 8 bis: omonimi esteri, lo Stato deve contenere davvero il luogo (dal dump)", in attesa di ok. Poi l'utente ha chiesto
+  "test manuali": giro in preparazione (località nuove: Palmanova, Sesto al Reghena, Polcenigo, Erto e Casso, Marano Lagunare,
+  Gradisca, Barcis, Paularo, Verzegnis, Monfalcone; catene con memoria, omonimi, refusi, fuori guida). Poi spec §14 del Task 9.
+  **Per mancanza di tempo l'utente ha fatto solo la parte D (omonimi)** (`valutazione/test_manuali_2026-12-07.md`): 7/8 ok; ko
+  "in Austria ad Arta cosa vedere" (Arta Terme giusta ma "in austria" restava nel testo → nessun risultato). **Corretto**:
+  `domanda._stati_accanto`, lo Stato accanto che non contiene il luogo si toglie dal testo; ora dà le chiese di Arta Terme. Richiesta
+  nuova: non confondere "maggio" e "Moggio" → verificato che non si confondono, fissato con test (limiti: "a mogio" non dà la località,
+  "a moggo" → "molto"). Misure dopo questa correzione identiche in tutti i gruppi.
+  **Secondo giro di test manuali solo sulla (b)** (richiesta dell'utente, 2026-12-07): preparando la batteria l'ho provata io sul
+  corpus vero e sbagliavano 4 frasi; l'utente ha chiesto di correggerle e di dargli il test solo quando funziona tutto. **Corrette**
+  (README "Correzioni dopo i test manuali della (b)"): Stato che contiene l'omonimo vale anche se la frase continua ("ad Arta in
+  Grecia cosa vedere"); nome senza preposizione ("Moggio, Lombardia: dove mangiare", `_omonimo_senza_preposizione`); "nelle/nei/negli";
+  lo Stato contenitore e le parentesi vuote tolti dal testo; in `ricerca.py` un omonimo estero non prende passaggi (uscivano Ronchi
+  dei Legionari, Carnia, Chiesa di San Vito di Resia). Due revisioni: corretti "Carinzia"→Carnia per somiglianza (`_nome_nostro`, campo
+  `Analisi.omonimo`), "da Moggio in Lombardia" (partenza), "nell'", "Legnano in Lombardia" di nuovo non coperta, "nelle vicinanze di".
+  442 test veloci; 38 frasi ok sul corpus vero; misure identiche al commit. Batteria data all'utente
+  (`valutazione/test_manuali_2026-12-07_b.md`): **20/20 ok** (2026-12-08). Su richiesta dell'utente `esplorazione/prova_a_mano.py` è
+  diventato `esplorazione/sistema_rag.py`; la modalità interattiva passava k = 5 fisso (l'utente vedeva 5 risultati): ora usa il k
+  automatico. Prossimi test manuali: anche frasi senza senso e fuori tema. Poi: commit "task 8 bis" (messaggio già proposto), poi test finali su modelli di embedding e
+  dimensioni dei chunk (l'utente: poco tempo, saltare i test manuali non indispensabili). Dettagli in **§6a-undecies**.
 - **Nuova regola (2026-12-07): "test manuali".** Quando l'utente scrive "test manuali", gli preparo un giro di prove a mano nuovo
   (diverso dai precedenti): domande, conversazioni e frasi in catena su ogni dettaglio, anche la memoria delle domande precedenti,
   con l'esito atteso per ognuna; durata 20–30 minuti.
@@ -345,7 +369,7 @@ correzione) e `superpowers:brainstorming` (scelte da fare insieme). Ordine:
 5. gli altri punti della tabella; al 9 (domande scritte male) la tecnica si sceglie insieme.
 
 **Strumenti della prova** (ricerca densa bge-m3 in memoria: niente sparso, niente soglia, niente LLM):
-- `esplorazione/prova_a_mano.py`: interattivo (`cosa vedere @Gorizia` = filtro località; uscita con `esci` o Ctrl+C),
+- `esplorazione/sistema_rag.py`: interattivo (`cosa vedere @Gorizia` = filtro località; uscita con `esci` o Ctrl+C),
   `--bozza` (50 domande) e `--conversazioni`.
 - `valutazione/domande_bozza_2.yaml`: 50 domande approvate dall'utente, 18 con `@`, 8 senza risposta. Tenute **separate**
   dal set ufficiale (mia proposta): scritte partendo dai chunk, sono più facili (recall@5 0,96 contro 0,589).
@@ -424,7 +448,7 @@ Richiesta dell'utente: recuperare i template a blocco e correggere **tutti** gli
 **Misure** (`valutazione/risultati/misure_ricerca.md`): soglia e pesi tarati sul set ufficiale; bozza 2 e refusi guardati per
 correggere le regole, quindi **non sono più una verifica indipendente**. Domande nuove: `valutazione/domande_bozza_3.yaml` (60) e
 `conversazioni_3.yaml` (5, 21 turni), da approvare; scheda per l'utente `valutazione/prova_a_mano_2.md`, esito automatico con
-`prova_a_mano.py --bozza3`. **Primo giro, senza ritocchi:** 51/52 con risposta, 7/8 senza, turni riscritti 16/16. I due errori sono
+`sistema_rag.py --bozza3`. **Primo giro, senza ritocchi:** 51/52 con risposta, 7/8 senza, turni riscritti 16/16. I due errori sono
 stati poi corretti su richiesta dell'utente, quindi anche questo gruppo ora non è più indipendente:
 - n43 "dove lascio la macchina": `_PARCHEGGIO` in `domanda.py` lo cerca come "parcheggio";
 - n57 e d4.1 "museo egizio @Udine": `Parametri.soglia_assenti` = 0,04 in `ricerca.py` alza la soglia se la domanda ha parole italiane
@@ -456,7 +480,7 @@ metà frase. Ha chiesto se dipende dai chunk o dall'embedding. **No**, verificat
 2. **Inizi a metà frase** (`chunking.py`): la sovrapposizione riprende solo frasi intere, o niente. Ora 0 casi.
 3. **Residui wiki** (`wikitext.py`): scheda che contiene un titolo, scheda chiusa con una sola graffa, "alt=" finito nel nome, scheda dentro una
    frase ("servito dall'ATAP di Pordenone"). Schede estratte 2330/2330 (erano 2328), residui 0, passaggi 3.351.
-4. **Stampa** (`prova_a_mano.py`): testo intero dei passaggi.
+4. **Stampa** (`sistema_rag.py`): testo intero dei passaggi.
 
 **Trovati misurando, stessa causa "senza @":** "centro" era preso per l'abbreviazione di "Centro di Trieste" ("parcheggio vicino al centro a Udine"
 non trovava nulla), e così "lago", "bosco", "cima", "borgo", "aeroporto": una parola comune non è più un'abbreviazione. "Cortina d'Ampezzo" era
@@ -502,7 +526,7 @@ dell'agente). Difetto visto nei risultati: i "Nomi simili" per luoghi fuori dall
    primo posto al Task 8 (ColBERT) e con la griglia, non a mano sui singoli casi;
 4. correttore: proteggere le forme dei verbi comuni nei viaggi e non trasformare mai un refuso in un mese; dialetto all'agente;
 5. niente "Nomi simili" quando il luogo esiste fuori dalla guida;
-6. nuova modalità `prova_a_mano.py --scheda` (una riga per domanda, posizione del risultato atteso, ✓/✗, dettaglio a richiesta) e
+6. nuova modalità `sistema_rag.py --scheda` (una riga per domanda, posizione del risultato atteso, ✓/✗, dettaglio a richiesta) e
    prossima prova in quel formato (15–20 domande + 5–10 libere dell'utente).
 
 **Stato (2026-12-05, fatti tutti e sei, non committati):**
@@ -515,7 +539,7 @@ dell'agente). Difetto visto nei risultati: i "Nomi simili" per luoghi fuori dall
    distanza. "manggio" → "mangio", "bevo"/"scio" intatti, "agoto" → "agosto". Primo giro della scheda 5: "dove scio" dava `nessun_risultato`
    (la parola protetta mancava dalla guida e alzava la soglia) → aggiunto il passaggio all'infinito, ora al primo posto;
 5. *nomi simili:* tolti quando il luogo è in `luoghi_esterni` (`ricerca.py`, `non_coperta`);
-6. *scheda veloce:* `prova_a_mano.py --scheda N` legge `valutazione/scheda_N.yaml`, scrive `risultati/scheda_N.md`, poi dettaglio per numero
+6. *scheda veloce:* `sistema_rag.py --scheda N` legge `valutazione/scheda_N.yaml`, scrive `risultati/scheda_N.md`, poi dettaglio per numero
    e domande libere. **Scheda 5** (20 domande, località nuove, da approvare): primo giro **13/15 al primo posto, 14/15 presenti, 4/5 senza
    risposta**; dopo il punto 4: 14/15, 15/15, 4/5. Restano n. 2 "comune più alto" (2°, dietro Sappada) e n. 17 "Bovec" (non è nell'elenco
    dei luoghi esterni: in italiano è Plezzo e il dump non ha la pagina). Guida per l'utente: `valutazione/prova_a_mano_5.md`.
@@ -599,7 +623,7 @@ Esiti riassunti nella spec §13.9 e nel README ("Indice Qdrant", "Quanti risulta
   `valutazione/risultati/diagnosi_coda.md`; proposta sulla località con refuso troncato ("cividal") in §6: **approvata**, la
   implementa un task successivo.
 - **8.7** tabella completa in `misure_indice.md` (sezione Task 8.7); `misure_ricerca.md` e `misure_indice.md` rigenerati con la
-  coda 0,1; `prova_a_mano.py --scheda` stampa due letture (k = 5 e k automatico): schede 5 e 6 → 15/15, 5/5 in entrambe.
+  coda 0,1; `sistema_rag.py --scheda` stampa due letture (k = 5 e k automatico): schede 5 e 6 → 15/15, 5/5 in entrambe.
 
 **Decisioni dell'utente (2026-12-06 sera):**
 1. **ColBERT resta spento** per ora; più avanti l'utente lo proverà a mano e deciderà con un altro test manuale. Motivo dalle misure
@@ -625,7 +649,7 @@ nota sui due p95 di Qdrant; riga "b, coda 0,2" nel README.
   doppio `qdrant_url`; ColBERT spento: `colbert_n < k`, dedup, test fragili).
 
 **Per riprendere:** `valutazione/misure_indice.py` (tutto, ~90 min; `--finale` solo 8.7 ~60 min; `--coda` solo 8.6),
-`valutazione/misure_ricerca.py` (~5 min), `esplorazione/prova_a_mano.py --scheda 5|6`. Chiudere la prova a mano prima delle misure.
+`valutazione/misure_ricerca.py` (~5 min), `esplorazione/sistema_rag.py --scheda 5|6`. Chiudere la prova a mano prima delle misure.
 
 ## 6a-undecies. Task 8.8 "cividal" e revisioni (2026-12-07)
 
@@ -655,7 +679,7 @@ nota sui due p95 di Qdrant; riga "b, coda 0,2" nel README.
   foto finale `foto-8.8-finale.txt`); **(b) come controllo in più dopo il commit e prima del Task 9.**
 - Minori aperti: memoria `_corrette` senza tetto; `aree_esterne` contiene parole italiane (brava, corvo, creta…) da citare nei
   limiti; Pyright su `(km or accanto).start()` = falso positivo preesistente.
-- **Commit proposto (in attesa dell'ok, 2026-12-07):** uno solo su `feature_rag` (43 file, compreso `rag/dati/aree_esterne.txt.gz`),
+- **Commit FATTO (`98ea611`, messaggio scelto dall'utente; pushato su gruppo e origin) — proposta originale:** uno solo su `feature_rag` (43 file, compreso `rag/dati/aree_esterne.txt.gz`),
   `task 8: indice Qdrant, k automatico, coda 0,1, ColBERT misurato e spento, località con refuso troncato e omonimi esteri`; push su
   `gruppo` e `origin` solo con l'ok.
 

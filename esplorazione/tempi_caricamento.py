@@ -1,4 +1,4 @@
-"""Misura le fasi del caricamento di prova_a_mano.py e mostra come viene letta una domanda (diagnosi, 2026-12-05)."""
+"""Misura le fasi del caricamento di sistema_rag.py e mostra come viene letta una domanda (diagnosi, 2026-12-05)."""
 import os, sys, time
 from pathlib import Path
 os.environ.setdefault("RAG_CARTELLA_MODELLI", r"C:\Users\EliaMezzasalma\modelli_hf")

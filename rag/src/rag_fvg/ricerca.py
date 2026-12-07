@@ -327,6 +327,8 @@ class Motore:
         mesi = [mese] if mese else a.mesi
         maschera = self._maschera(luoghi, sezione, vicino_a, raggio_km or RAGGIO_PREDEFINITO_KM, mesi, al_coperto)
         if a.esterna:  # luogo senza pagina: valgono solo i passaggi che lo nominano (o, per "feste a Cormons", i suoi eventi)
+            if a.omonimo:  # omonimo estero ("musei a Ronchi in Veneto", "chiese a San Vito in Sicilia"): i passaggi che nominano
+                return [], a  # "Ronchi" o "San Vito" parlano dei nostri (Ronchi dei Legionari, Resia), non di lui
             if a.generica:
                 if a.sezione != SEZIONE_EVENTI:
                     return [], a

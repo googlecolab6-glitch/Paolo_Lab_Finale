@@ -288,7 +288,7 @@ def test_correttore_ricorda_le_parole_gia_corrette(monkeypatch):
 
 @pytest.mark.parametrize("domanda, localita, esterna", [
     ("vorrei andare in Grecia ad Arta", [], "arta"),   # "Arta" e' anche una citta' greca: con "in Grecia" vince il luogo esterno
-    ("in Austria ad Arta cosa vedere", [], "arta"),
+    ("in Albania ad Arta cosa vedere", [], "arta"),   # opzione (b): l'Albania contiene un'Arta (dump), l'Austria no
     ("cosa vedere a Arta", ["Arta Terme"], None),       # senza uno Stato o una regione straniera resta la localita' del FVG
     ("terme ad Arta", ["Arta Terme"], None),
     ("da Villach a Tarvisio", ["Tarvisio"], None),       # Tarvisio non e' anche un luogo esterno
@@ -376,3 +376,150 @@ def test_memoria_del_correttore_ha_un_tetto(monkeypatch):
 def test_omonimo_estero_punteggiatura_fra_due_frasi(corpus_giro_3, correttore_giro_2, domanda, localita):
     a = analizza_domanda(domanda, corpus_giro_3, correttore_giro_2)
     assert localita in a.localita + a.citate and a.esterna is None, (domanda, a)
+
+
+# Opzione (b) (2026-12-07): lo Stato o la regione accanto al nome deve contenere davvero un omonimo, secondo il dump (riquadro della
+# pagina: Stato, Regione, Territorio; pagine di disambiguazione)
+def test_contenitori_esterni_dal_dump():
+    from rag_fvg.domanda import aree_esterne, contenitori_esterni
+    c = contenitori_esterni()
+    assert {"grecia", "epiro", "albania"} <= c["arta"] and "austria" not in c["arta"]
+    assert {"veneto", "toscana"} <= c["ronchi"] and "slovenia" not in c["ronchi"]
+    assert {"lombardia", "etiopia"} <= c["moggio"] and "austria" not in c["moggio"]
+    assert {"cadore", "sicilia", "calabria"} <= c["san vito"]  # San Vito di Cadore, Lo Capo, sullo Ionio: anche "San Vito"
+    assert {"abruzzo"} <= c["aquila"]                          # redirect verso L'Aquila
+    assert all(v <= aree_esterne() for v in c.values())
+
+
+@pytest.mark.parametrize("domanda, esterna", [
+    ("ad Arta in Albania", "arta"), ("in Epiro ad Arta", "arta"), ("cosa vedere a Moggio in Etiopia", "moggio"),
+    ("a Ronchi in Toscana", "ronchi"), ("in Sardegna a San Vito", "san vito"),
+    ("a San Vito in Veneto", "san vito"),
+    ("a San Vito in Cadore", "san vito"), ("in Sicilia a San Vito", "san vito"),  # nomi composti: San Vito di Cadore, Lo Capo  # nel Veneto ci sono davvero dei San Vito (Altivole, Brendola, Vigonza, Arsie')
+])
+def test_omonimo_estero_stato_che_lo_contiene(corpus_giro_3, correttore_giro_2, domanda, esterna):
+    a = analizza_domanda(domanda, corpus_giro_3, correttore_giro_2)
+    assert (a.localita, a.esterna) == ([], esterna), (domanda, a)
+
+
+@pytest.mark.parametrize("domanda, localita", [
+    ("in Veneto ad Arta", "Arta Terme"),             # nel Veneto non c'e' nessuna Arta: si parte dal Veneto
+    ("in Austria ad Arta cosa vedere", "Arta Terme"),
+    ("a Ronchi in Slovenia!", "Ronchi dei Legionari"),
+    ("cosa vedere ad Arta, in Austria", "Arta Terme"),
+    ("a Moggio (Austria)", "Moggio Udinese"),
+    ("in Carinzia a Moggio", "Moggio Udinese"),
+])
+def test_omonimo_estero_stato_che_non_lo_contiene(corpus_giro_3, correttore_giro_2, domanda, localita):
+    a = analizza_domanda(domanda, corpus_giro_3, correttore_giro_2)
+    assert localita in a.localita + a.citate and a.esterna is None, (domanda, a)
+
+
+# Prova a mano dell'utente (2026-12-07): "in Austria ad Arta cosa vedere" trovava Arta Terme ma cercava "in austria cosa vedere" e non
+# trovava nulla. Lo Stato accanto al nome che non lo contiene fa parte del complemento di luogo: si toglie dal testo insieme al nome.
+@pytest.mark.parametrize("domanda, localita, testo", [
+    ("in Austria ad Arta cosa vedere", "Arta Terme", "cosa vedere"),
+    ("come arrivo a Moggio in Austria?", "Moggio Udinese", "come arrivo"),
+    ("a Ronchi in Slovenia!", "Ronchi dei Legionari", ""),
+    ("vivo in Austria, vorrei andare ad Arta", "Arta Terme", "vivo in austria, vorrei andare"),  # Stato lontano: resta
+])
+def test_stato_accanto_che_non_contiene_si_toglie_dal_testo(corpus_giro_3, correttore_giro_2, domanda, localita, testo):
+    a = analizza_domanda(domanda, corpus_giro_3, correttore_giro_2)
+    assert a.localita == [localita] and (testo == "" or a.testo == testo), (domanda, a)
+
+
+# Richiesta dell'utente (2026-12-07): non confondere parole simili come "maggio" (mese) e "Moggio" (localita')
+@pytest.mark.parametrize("domanda, localita, mesi", [
+    ("eventi a maggio", [], [5]), ("sagre a magio", [], [5]), ("a Maggio cosa vedere", [], None),
+    ("eventi a moggio", ["Moggio Udinese"], []), ("a moggio cosa vedere", ["Moggio Udinese"], None),
+    ("a Moggio a maggio cosa c'è?", ["Moggio Udinese"], None),
+])
+def test_maggio_non_e_moggio(corpus_giro_3, domanda, localita, mesi):
+    k = Correttore(["eventi sagre maggio giugno moggio cosa vedere"] * 5)
+    a = analizza_domanda(domanda, corpus_giro_3, k)
+    assert a.localita == localita and (mesi is None or a.mesi == mesi), (domanda, a)
+
+
+# Test manuali dell'opzione (b) (2026-12-07). Uno Stato che contiene davvero un omonimo vale anche se la frase continua dopo di lui
+# ("ad Arta in Grecia cosa vedere"); il vincolo "lo Stato chiude la frase" resta per gli Stati che non lo contengono, che non
+# cambiano la localita' e non si tolgono dal testo ("a Moggio in Austria ci vado dopo"). Vale anche senza preposizione prima del
+# nome ("Moggio, Lombardia: dove mangiare") e con "nelle/nei/negli" ("Arta nelle Baleari").
+@pytest.mark.parametrize("domanda, esterna", [
+    ("a Ronchi in Piemonte cosa vedere", "ronchi"), ("ad arta in grecia cosa vedere", "arta"),
+    ("ad Arta in Grecia dove dormire?", "arta"), ("a San Vito in Sicilia ci sono spiagge?", "san vito"),
+    ("Moggio, Lombardia: dove mangiare", "moggio"), ("Moggio in Etiopia", "moggio"), ("Arta (Grecia) cosa vedere", "arta"),
+    ("Arta nelle Baleari cosa vedere", "arta"), ("ad Arta nelle Baleari", "arta"),
+])
+def test_omonimo_estero_frase_che_continua_o_senza_preposizione(corpus_giro_3, correttore_giro_2, domanda, esterna):
+    a = analizza_domanda(domanda, corpus_giro_3, correttore_giro_2)
+    assert a.localita == [] and a.esterna == esterna, (domanda, a)
+
+
+@pytest.mark.parametrize("domanda, localita, testo", [
+    ("a Moggio in Austria ci vado dopo", "Moggio Udinese", "in austria ci vado dopo"),  # Stato che non lo contiene: resta
+    ("ad Arta in Austria si arriva in un'ora?", "Arta Terme", None),
+    ("cosa vedere ad Arta nei Paesi Bassi", "Arta Terme", None),  # nei Paesi Bassi nessuna Arta
+])
+def test_omonimo_estero_stato_che_non_lo_contiene_frase_che_continua(corpus_giro_3, correttore_giro_2, domanda, localita, testo):
+    a = analizza_domanda(domanda, corpus_giro_3, correttore_giro_2)
+    assert a.esterna is None and (localita is None or a.localita == [localita]) and (testo is None or a.testo == testo), (domanda, a)
+
+
+@pytest.mark.parametrize("domanda, testo", [
+    ("Arta nelle Baleari cosa vedere", "cosa vedere"), ("ad Arta in Grecia dove dormire?", "dove dormire"),
+    ("Moggio, Lombardia: dove mangiare", "dove mangiare"), ("Arta (Grecia) cosa vedere", "cosa vedere"),
+])
+def test_omonimo_estero_lo_stato_si_toglie_dal_testo(corpus_giro_3, correttore_giro_2, domanda, testo):
+    """Prova sul corpus vero: con "nelle baleari" rimasto nel testo la domanda non era generica e passava "Udine, Nei dintorni"."""
+    a = analizza_domanda(domanda, corpus_giro_3, correttore_giro_2)
+    assert a.esterna and a.testo == testo, (domanda, a)
+
+
+# Revisione delle correzioni dopo i test manuali della (b): l'omonimo deve essere un nome nostro esatto o l'inizio di un solo nome
+# ("moggio"), non un nome simile per lettere ("carinzia" non e' Carnia, "latina" non e' Latisana); "da" e' una partenza
+_NOMI_GIRO_4 = (*_NOMI_GIRO_3, "Carnia", "Latisana", "Lignano Sabbiadoro")
+
+
+@pytest.fixture(scope="module")
+def corpus_giro_4():
+    return costruisci_corpus([Pagina(n, "{{QuickbarCity | Regione = [[Friuli-Venezia Giulia]] }}\ntesto", None) for n in _NOMI_GIRO_4])
+
+
+@pytest.mark.parametrize("domanda", ["sciare in Carinzia, Austria", "Carinzia, Austria: come arrivare", "cosa vedere in Carinzia (Austria)",
+                                     "Latina, Lazio: cosa vedere", "Legnano, Lombardia"])
+def test_nome_simile_non_e_un_omonimo(corpus_giro_4, correttore_giro_2, domanda):
+    a = analizza_domanda(domanda, corpus_giro_4, correttore_giro_2)
+    assert not a.omonimo, (domanda, a)
+
+
+@pytest.mark.parametrize("domanda", ["treno da Moggio in Lombardia quanto ci mette", "da San Vito in Veneto in auto",
+                                     "come arrivo da Ronchi in Toscana"])
+def test_omonimo_non_dopo_da(corpus_giro_4, correttore_giro_2, domanda):
+    a = analizza_domanda(domanda, corpus_giro_4, correttore_giro_2)
+    assert not a.omonimo and a.esterna is None, (domanda, a)
+
+
+@pytest.mark.parametrize("domanda, testo", [
+    ("musei ad Arta nell'Epiro", "musei"), ("Moggio in Etiopia", ""), ("ad Arta in Grecia cosa vedere", "cosa vedere"),
+])
+def test_omonimo_flag_e_nell(corpus_giro_4, correttore_giro_2, domanda, testo):
+    a = analizza_domanda(domanda, corpus_giro_4, correttore_giro_2)
+    assert a.omonimo and a.localita == [] and (testo == "" or a.testo == testo), (domanda, a)
+
+
+def test_omonimo_senza_preposizione_toglie_anche_la_preposizione(corpus_giro_4, correttore_giro_2):
+    a = analizza_domanda("cosa vedere nel Moggio (Lombardia)", corpus_giro_4, correttore_giro_2)
+    assert a.omonimo and a.testo == "cosa vedere", a
+
+
+# Seconda revisione: un nome trovato per somiglianza ("legnano" -> Lignano) con accanto uno Stato che contiene un luogo con quel nome
+# resta un luogo esterno, come prima (risposta "non coperta"); solo il campo `omonimo`, che toglie tutti i passaggi, vuole il nome esatto
+@pytest.mark.parametrize("domanda", ["cosa vedere a Legnano in Lombardia", "cosa vedere a Legnano, Lombardia"])
+def test_nome_simile_con_lo_stato_resta_esterno(corpus_giro_4, correttore_giro_2, domanda):
+    a = analizza_domanda(domanda, corpus_giro_4, correttore_giro_2)
+    assert a.localita == [] and a.esterna == "legnano" and not a.omonimo, (domanda, a)
+
+
+def test_nelle_vicinanze_di(corpus_giro_4, correttore_giro_2):
+    a = analizza_domanda("musei nelle vicinanze di Moggio Udinese", corpus_giro_4, correttore_giro_2)
+    assert a.vicino_a == "Moggio Udinese" and a.testo == "musei", a

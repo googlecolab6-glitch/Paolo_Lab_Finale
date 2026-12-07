@@ -391,7 +391,7 @@ Estensione di `misure_ricerca.py`, stessi gruppi più schede 5 e 6, per ogni con
 Qdrant / Qdrant + ColBERT (varianti §13.4), con k automatico. Colonne: R@1, MRR, colpite, negative, respinte,
 risultati medi, fuori tema mostrati, accuratezza di `quanti`, tempo mediana e p95. In più: ingestion (tempo, RAM,
 disco) con e senza ColBERT. **Due letture (scelta mia, dopo il builder check):** con **k = 5 fisso** per confrontarsi con
-le misure di oggi (colpite, recall@5: le schede 5 e 6 devono restare 15/15 e 5/5 con `prova_a_mano.py --scheda`, criterio
+le misure di oggi (colpite, recall@5: le schede 5 e 6 devono restare 15/15 e 5/5 con `sistema_rag.py --scheda`, criterio
 di non regressione) e con **k automatico**, che è il comportamento nuovo: lì una riga della scheda è giusta solo se il
 passaggio atteso è fra i risultati mostrati (con k = 1, solo se è primo). Il punteggio delle schede col k automatico
 è l'obiettivo del Task 8, non una condizione per chiuderlo.
@@ -433,9 +433,14 @@ fondo.
   senza la regola (nessun guadagno misurato). Omonimi esteri (`_omonimo_estero`, `rag/dati/aree_esterne.txt.gz` dal dump): "in Grecia
   ad Arta" → luogo esterno solo se lo Stato o la regione sta accanto al nome (opzione (a) dell'utente: "in Grecia ad Arta", "ad Arta in
   Grecia", "ad Arta, (in) Grecia" e "ad Arta (Grecia)", sempre con lo Stato in chiusura di frase; `; : -` e la virgola prima del nome non legano);
-  "vivo in Austria, vorrei andare ad Arta" e "siamo in Carinzia, a Moggio cosa vedere?" restano FVG. Casi limite: "in Veneto ad Arta",
-  "a San Vito in Veneto". Previsto
-  dopo il commit e prima del Task 9: opzione (b), lo Stato deve contenere l'omonimo secondo IsPartOf/breadcrumb (`diagnosi_coda.md` §6).
+  "vivo in Austria, vorrei andare ad Arta" e "siamo in Carinzia, a Moggio cosa vedere?" restano FVG. Opzione (b) (dopo il commit
+  98ea611, prima del Task 9): lo Stato o la regione accanto al nome deve anche contenere un omonimo secondo il dump
+  (`rag/dati/contenitori_esterni.txt.gz`: campi Stato/Regione/Territorio del riquadro risaliti fino in cima e righe delle
+  disambigue; il dump di it.wikivoyage non ha IsPartOf né breadcrumb). "in Veneto ad Arta", "in Austria ad Arta" e "a Ronchi in
+  Slovenia!" restano FVG; "a San Vito in Veneto" resta esterno, perché nel Veneto ci sono davvero dei San Vito. Dopo i test manuali
+  della (b): uno Stato che contiene l'omonimo vale anche se la frase continua ("ad Arta in Grecia cosa vedere") e anche senza
+  preposizione prima del nome ("Moggio, Lombardia"); "nelle/nei/negli" sono preposizioni di luogo; per un omonimo estero la ricerca
+  non restituisce passaggi (quelli che lo nominano parlano della località FVG) e risponde "località non coperta".
 - **ColBERT (§13.4):**
   - *Variante a:* R@1 ufficiale 0,581 → 0,512 (grezza) e 0,628 → 0,535 (filtri), quindi peggiora.
   - *Variante b (w 0,3/0,5):* R@1 ufficiale invariato, refusi 0,871 → 0,919/0,924 (da b24, b36 e b15/2). Fa uscire dai primi 5 alcune
@@ -450,7 +455,7 @@ fondo.
 - **Scelta §13.7** (criteri per ColBERT: R@1 ufficiale più alto, R@1 dei refusi che non scende, respinte che non aumentano; a parità,
   più veloce e poi più semplice): la variante b (w 0,3/0,5) **rispetta** i criteri ma non alza R@1 ufficiale e perde allo spareggio.
   Vince la configurazione **senza ColBERT** (memoria = Qdrant).
-- **Schede 5 e 6** (`prova_a_mano.py --scheda`, due letture): con k = 5, 15/15 e 15/15 al primo posto, 5/5 e 5/5 senza risposta;
+- **Schede 5 e 6** (`sistema_rag.py --scheda`, due letture): con k = 5, 15/15 e 15/15 al primo posto, 5/5 e 5/5 senza risposta;
   con k automatico, 15/15 e 15/15 con l'atteso fra i mostrati.
 
 **Decisioni dell'utente (2026-12-06):**

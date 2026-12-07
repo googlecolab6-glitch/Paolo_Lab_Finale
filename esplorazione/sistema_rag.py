@@ -1,11 +1,11 @@
 """Prova a mano di `cerca_luoghi` (rag_fvg.ricerca.Motore) con l'indice Qdrant incorporato (data/rag/qdrant/), senza LLM.
 
 Uso, dalla cartella del progetto:
-    .venv/Scripts/python esplorazione/prova_a_mano.py                  # scrivi tu le domande ("esci" o Ctrl+C per uscire)
-    .venv/Scripts/python esplorazione/prova_a_mano.py --bozza          # prova valutazione/domande_bozza_2.yaml
-    .venv/Scripts/python esplorazione/prova_a_mano.py --conversazioni  # prova valutazione/conversazioni.yaml
-    .venv/Scripts/python esplorazione/prova_a_mano.py --bozza3         # domande_bozza_3.yaml e conversazioni_3.yaml insieme (o --bozza4)
-    .venv/Scripts/python esplorazione/prova_a_mano.py --scheda 5       # prova veloce: valutazione/scheda_5.yaml, una riga per domanda
+    .venv/Scripts/python esplorazione/sistema_rag.py                  # scrivi tu le domande ("esci" o Ctrl+C per uscire)
+    .venv/Scripts/python esplorazione/sistema_rag.py --bozza          # prova valutazione/domande_bozza_2.yaml
+    .venv/Scripts/python esplorazione/sistema_rag.py --conversazioni  # prova valutazione/conversazioni.yaml
+    .venv/Scripts/python esplorazione/sistema_rag.py --bozza3         # domande_bozza_3.yaml e conversazioni_3.yaml insieme (o --bozza4)
+    .venv/Scripts/python esplorazione/sistema_rag.py --scheda 5       # prova veloce: valutazione/scheda_5.yaml, una riga per domanda
                                                                        # (due letture: k = 5 e k automatico)
 
 Per cercare in una sola localita': "cosa vedere @Gorizia". Il filtro comprende i quartieri (Trieste -> Centro...).
@@ -186,7 +186,7 @@ def interattivo() -> None:
             if not domanda:
                 print("Scrivi una domanda, oppure esci per uscire.")
                 continue
-            mostra(motore.cerca_luoghi(domanda, localita=loc or None, k=5))
+            mostra(motore.cerca_luoghi(domanda, localita=loc or None))  # k automatico (1 o 3), come per l'agente
     except (KeyboardInterrupt, EOFError):
         print()
     print("Ciao!")

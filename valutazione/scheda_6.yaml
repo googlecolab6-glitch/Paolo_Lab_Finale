@@ -1,6 +1,6 @@
 # SCHEDA 6 (2026-12-05), da approvare: prova veloce su località mai usate nelle prove precedenti (Grado, Cividale, Gemona, Maniago,
 # Sequals, Clauzetto, Zuglio, Fagagna, Pontebba, Malborghetto-Valbruna). Risposte attese scritte leggendo il corpus PRIMA di provare
-# la ricerca. Uso: prova_a_mano.py --scheda 6. Formato come scheda_5.yaml.
+# la ricerca. Uso: sistema_rag.py --scheda 6. Formato come scheda_5.yaml.
 
 # --- Con risposta, località nella frase
 - {domanda: "come si arriva a Grado in treno?", esito: risultati, quanti: 1, attesi: [{localita: Grado (Italia), sezione: Come arrivare, contiene: "linea ferroviaria"}], risposta: "non c'è stazione: treno fino a Monfalcone o Cervignano, poi autobus"}

@@ -1,6 +1,6 @@
 # 50 domande APPROVATE dall'utente (2026-12-02), non ancora unite al set ufficiale (domande.yaml).
 # "@Localita'" in fondo alla domanda = cerca solo li', anche con piccoli refusi (@Aquilea): stessa sintassi di
-# esplorazione/prova_a_mano.py. Le altre domande restano senza, per confronto.
+# esplorazione/sistema_rag.py. Le altre domande restano senza, per confronto.
 # accettabili: passaggi pertinenti ma non indispensabili, come in domande.yaml.
 # attesi: stesso formato di domande.yaml (localita + sezione + scheda | contiene). esito: risultati | nessun_risultato |
 # localita_non_coperta. filtri: quelli che l'agente dovrebbe passare a cerca_luoghi.

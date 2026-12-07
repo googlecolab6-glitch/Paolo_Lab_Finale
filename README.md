@@ -894,21 +894,98 @@ Sulle 856 domande dei set la regola non scatta mai.
   Vito…).
 - Il controllo si basa sulla forma breve: "Arta Terme" scritto intero non è mai ambiguo.
 - Una domanda con due nostre località non passa dalla regola.
-- **Casi limite dichiarati:** "in Veneto ad Arta" dà Arta greca, anche se l'utente intendeva Arta Terme partendo dal Veneto. "a San Vito
-  in Veneto" dà il luogo esterno, mentre l'utente potrebbe intendere San Vito al Tagliamento, che sta al confine col Veneto. L'adiacenza
-  non sa se lo Stato contiene davvero il luogo: li risolverà l'opzione (b), qui sotto.
+- "a San Vito in Veneto" dà il luogo esterno anche con l'opzione (b), perché nel Veneto ci sono davvero dei San Vito (Altivole,
+  Brendola, Vigonza, Arsiè): l'utente potrebbe intendere San Vito al Tagliamento, che sta al confine col Veneto, ma il dato non basta a
+  deciderlo. Lo stesso vale per "a Ronchi in Veneto" (Ronchi di Piombino Dese).
 - "in Grecia, ad Arta" (Stato prima, con la virgola) non viene più riconosciuto e dà Arta Terme. È un caso raro e innocuo.
 - Lo Stato dopo il nome deve chiudere la frase in tutte le forme (anche "spazio e preposizione"): "a Moggio in Austria ci vado dopo" e
   "parcheggio a Ronchi in Slovenia costa meno?" danno la località FVG. Il prezzo è un falso negativo raro e innocuo: "vorrei andare ad
-  Arta in Grecia quest'estate" dà Arta Terme ("in Grecia ad Arta" resta riconosciuto). Restano all'opzione (b) "a Ronchi in Slovenia!"
-  (lo Stato chiude la frase, ma Ronchi non è in Slovenia) e la forma rara con due virgole attorno allo Stato ("a Ronchi, in Slovenia,
-  costano meno?"); "ad Arta (in Grecia)" non scatta (falso negativo innocuo).
+  Arta in Grecia quest'estate" dà Arta Terme ("in Grecia ad Arta" resta riconosciuto). "a Ronchi in Slovenia!" (lo Stato chiude la
+  frase, ma Ronchi non è in Slovenia) e la forma con due virgole ("a Ronchi, in Slovenia, costano meno?") sono risolti dall'opzione (b),
+  qui sotto; "ad Arta (in Grecia)" non scatta (falso negativo innocuo).
 - `aree_esterne` contiene anche parole italiane che sono titoli di pagine di regione (brava, corvo, creta, cuba, chin, acre, flores). Il
   rischio è basso, perché per sbagliare servono insieme un omonimo e l'adiacenza.
 - Il correttore cambia "grecia" in "greca" nel testo da cercare (limite del correttore, senza effetto qui).
 
-**Lavoro previsto** (dopo questo commit, prima del Task 9): l'opzione (b) come controllo in più. Lo Stato o la regione dovrà contenere
-davvero l'omonimo secondo il dump (IsPartOf o breadcrumb della pagina di Arta → Grecia). Così "in Veneto ad Arta" resterà Arta Terme.
+**Opzione (b): lo Stato deve contenere davvero l'omonimo** (2026-12-07, dopo il commit 98ea611 e prima del Task 9; scelta
+dell'utente come controllo in più sopra l'adiacenza).
+- **Problema.** L'adiacenza non sa se lo Stato contiene davvero il luogo: "in Veneto ad Arta" (si parte dal Veneto per Arta Terme)
+  dava Arta greca, "in Austria ad Arta" e "a Ronchi in Slovenia!" davano il luogo esterno, ma in Austria non c'è nessuna Arta e in
+  Slovenia nessuna Ronchi.
+- **Diagnosi dei dati.** Il dump di it.wikivoyage non ha i template IsPartOf né breadcrumb (zero pagine). La gerarchia però c'è nel
+  riquadro di ogni pagina: "Arta (Grecia)" ha `Stato = [[Grecia]]`, `Regione = [[Epiro]]`, `Territorio = [[Arta (unità periferica)]]`, e
+  la pagina dell'Epiro porta a sua volta alla Grecia. Le pagine di disambiguazione aggiungono gli omonimi senza pagina propria ("Moggio,
+  città dell'[[Etiopia]]"; "Arta, nome greco di [[Narta]] … nel comune di [[Valona]]" → Albania).
+- **Dato.** `crea_luoghi.py` scrive `rag/dati/contenitori_esterni.txt.gz` (141 KB): per 10.909 luoghi esterni, gli Stati e le regioni
+  esterni (`aree_esterne`) che contengono un luogo con quel nome. I campi Stato, Stato federato, Regione e Territorio vengono risaliti fino
+  in cima, seguendo i redirect. Un luogo vale anche per il nome breve con cui comincia: "San Vito di Cadore" e "San Vito Lo Capo" si
+  chiamano anche "San Vito", "Ronchi Valsugana" anche "Ronchi" (aggiunto dopo la revisione: senza, "a San Vito in Cadore" dava San Vito
+  al Tagliamento). Un redirect vale quanto la pagina a cui porta ("Aquila" → L'Aquila, Abruzzo). Esempi: arta → Grecia, Epiro, Albania,
+  Baleari, Spagna; ronchi → Veneto, Toscana, Piemonte, Lombardia, Trentino-Alto Adige; moggio → Lombardia, Etiopia; san vito → Cadore,
+  Sicilia, Calabria, Sardegna, Veneto e altre. `luoghi_esterni.txt.gz` e `aree_esterne.txt.gz` restano identici byte per byte.
+- **Regola.** In `_omonimo_estero` lo Stato o la regione accanto al nome conta solo se compare fra i contenitori di quel nome. Il resto
+  (adiacenza, punteggiatura) non cambia.
+- **Verificato** (test e corpus vero): danno il luogo esterno "in Grecia ad Arta", "ad Arta in Albania", "in Epiro ad Arta", "ad Arta
+  (Spagna)", "a Moggio in Etiopia", "in Lombardia a Moggio", "a Ronchi in Toscana", "in Sardegna a San Vito", "a San Vito in Cadore",
+  "in Sicilia a San Vito"; restano FVG "in Veneto ad
+  Arta", "in Austria ad Arta cosa vedere" (prima dava il luogo esterno), "a Ronchi in Slovenia!", "a Moggio (Austria)", "in Carinzia a
+  Moggio", "in Slovenia a San Vito". Tutti i negativi dei giri precedenti restano FVG.
+- **Alternative scartate.** IsPartOf o breadcrumb: assenti nel dump italiano. Un elenco scritto a mano di omonimi e Stati: sarebbe una
+  regola per un caso. Le coordinate (lo Stato contiene il punto?): servirebbero i confini di tutti gli Stati, mentre il riquadro dice
+  già dove sta il luogo.
+- **Lo Stato scartato si toglie dal testo** (prova a mano dell'utente, 2026-12-07). "in Austria ad Arta cosa vedere" trovava Arta Terme,
+  ma cercava "in austria cosa vedere" dentro Arta Terme e non trovava nulla sopra la soglia. Lo Stato accanto al nome fa parte del
+  complemento di luogo anche quando non contiene il luogo: ora si toglie dal testo da cercare insieme al nome (`_stati_accanto`), come
+  già si faceva per la località. Uno Stato lontano dal nome ("vivo in Austria, vorrei andare ad Arta") resta nel testo.
+- **Maggio non è Moggio** (richiesta dell'utente, 2026-12-07). Verificato che il mese e la località non si confondono: "eventi a
+  maggio" e "sagre a magio" danno il mese, "eventi a moggio" dà Moggio Udinese, "a Moggio a maggio" dà tutti e due. Fissato con dei
+  test. Restano due limiti senza danno: "a mogio" corregge il testo in "moggio" ma non dà la località (Moggio è anche in Lombardia, e
+  la regola dei refusi non scatta vicino a un luogo esterno); "a moggo" diventa "molto" nel testo.
+- **Correzioni dopo i test manuali della (b)** (2026-12-07, prima del commit). Provando la batteria a mano sul corpus vero sono uscite
+  quattro frasi sbagliate e due varianti; corrette con regole generali, ognuna con il suo test:
+  - *La frase continua dopo lo Stato* ("ad Arta in Grecia cosa vedere", "a Ronchi in Piemonte cosa vedere" davano Arta Terme e
+    Ronchi dei Legionari). Lo Stato dopo il nome doveva chiudere la frase (`_CHIUDE`), per non leggere "parcheggio a Ronchi in Slovenia
+    costa meno?" come una Ronchi slovena. Con la (b) quel caso lo esclude già il dump (nessuna Ronchi in Slovenia): ora uno Stato **che
+    contiene davvero l'omonimo**, legato da "in/nel/nella", vale anche se la frase continua. Per gli Stati che non lo contengono il
+    vincolo resta, e restano nel testo ("a Moggio in Austria ci vado dopo").
+  - *Nome senza preposizione* ("Moggio, Lombardia: dove mangiare", "Moggio in Etiopia", "Arta (Grecia) cosa vedere"). Un nome abbreviato
+    senza preposizione non è una località trovata (scelta del Task 8, contro i falsi positivi), quindi la regola degli omonimi non
+    partiva e la ricerca semantica pescava Moggio Udinese. Ora, se nella frase non c'è nessuna località nostra, si cerca un nome che sia
+    insieme abbreviazione di una nostra località e luogo esterno con accanto uno Stato che lo contiene (`_omonimo_senza_preposizione`).
+  - *"nelle/nei/negli"* ("Arta nelle Baleari") non erano preposizioni di luogo: aggiunte.
+  - *Lo Stato che contiene l'omonimo si toglie dal testo*: con "nelle baleari" rimasto la domanda non era più generica e passava
+    "Udine › Nei dintorni", che nomina Arta. Si tolgono anche le parentesi rimaste vuote ("arta ( ) cosa vedere").
+  - *Nessun passaggio per un omonimo estero* (`ricerca.py`). Per un luogo esterno non generico valgono i passaggi che lo nominano; ma
+    per un omonimo ("musei a Ronchi in Veneto", "musei ad Arta in Grecia", "chiese a San Vito in Sicilia") quei passaggi parlano dei
+    nostri: uscivano Ronchi dei Legionari, Carnia (che nomina Arta Terme) e la Chiesa di San Vito di Resia. Ora se il nome esterno è
+    anche una nostra località la risposta è "località non coperta".
+  - *Revisione.* (1) "Nostra località" deve voler dire nome esatto o inizio di un solo nome ("moggio" → Moggio Udinese), non la
+    somiglianza per lettere di `risolvi`: con quella "Carinzia" valeva Carnia, "Latina" Latisana, "Legnano" Lignano, e "sciare in
+    Carinzia, Austria" rispondeva "non coperta" (regressione: 12 passaggi parlano della Carinzia vera). Ora c'è `_nome_nostro`, e
+    l'analisi passa alla ricerca un campo `omonimo` invece di far ricontrollare il nome. (2) Dopo "da" il nome è una partenza:
+    "treno da Moggio in Lombardia" resta Moggio Udinese. (3) Aggiunto "nell'" ("ad Arta nell'Epiro") e le nuove preposizioni anche
+    fra quelle che si tolgono dal testo. (4) Seconda revisione: il nome esatto serve solo al campo `omonimo` (nessun passaggio); un
+    nome trovato per somiglianza con accanto uno Stato che contiene un luogo con quel nome resta un luogo esterno come prima ("cosa
+    vedere a Legnano in Lombardia" → "Legnano non è nel corpus", non Lignano). Aggiunto anche "nelle vicinanze di". Limite già presente
+    prima, non toccato per non cambiare la correzione dei refusi: "cosa vedere a Legnano" senza Stato dà Lignano Sabbiadoro.
+
+  Verificato sul corpus vero con 33 frasi (le 17 della batteria, le 8 della parte D, varianti e controlli come "terme ad Arta",
+  "Moggio cosa vedere", "feste a Cormons", "cosa vedere a Bibione"): tutte come atteso. Limite noto, non della (b): se il nome
+  senza preposizione sta accanto a uno Stato che **non** lo contiene ("Moggio, Austria: dove mangiare", "Arta nei Paesi Bassi") è lo
+  Stato a essere preso per il luogo chiesto e la risposta è "'Austria' non è nel corpus": non inventa, ma non risponde su Moggio
+  Udinese. Lo stesso per "in Grecia, Arta" (con la virgola lo Stato prima del nome non vale).
+- **Misure:** (anche dopo le correzioni dei test manuali e delle due revisioni, 442 test veloci) `misure_ricerca.py` identico al commit in tutti i gruppi (ufficiale, bozza 2, refusi, conversazioni, respinte, luogo nel
+  testo con e senza refusi); schede 5 e 6 invariate (15/15, 5/5). Sulle domande dei set la regola non scattava già prima.
+- **Limiti.** Se un omonimo ha il riquadro vuoto e non sta in una disambigua, la regola non scatta più e resta la località FVG (il
+  rischio è un falso negativo, non una località persa). Così, rispetto alla sola adiacenza, si perdono:
+  - le aree che il dump non mette sopra il paese: "in Trentino a Ronchi" (il riquadro di Ronchi Valsugana dice Trentino-Alto Adige) e
+    "in Emilia a Solignano" (Emilia-Romagna) danno la località FVG;
+  - le righe di disambigua senza link, dove lo Stato è solo nella bandiera del titolo di sezione (`=={{DJI}}==`): "in Gibuti ad Arta"
+    e "ad Arta in Azerbaigian" danno Arta Terme;
+  - le forme corrette dei refusi: "in Argentina a Cordova" dà Cordovado (nessuna Cordova argentina nel dump).
+  Nelle disambigue si prendono tutti i link della riga dopo il nome, anche quelli che non sono contenitori ("al confine tra…", "da non
+  confondere con…"): raro, e nei nomi ambigui con il corpus non ne è stato trovato nessuno. "a San Vito in Veneto" e "a Ronchi in Veneto" danno il luogo esterno, perché quei
+  luoghi esistono davvero nel Veneto. Il dato vale quanto il dump: un riquadro sbagliato dà un contenitore sbagliato.
 
 ### Valutazione: recall@5 sotto un tetto di latenza
 

@@ -1,5 +1,5 @@
 # SCHEDA 5 (2026-12-05), da approvare: prova veloce dopo i sei interventi del 2026-12-05. Località mai usate nelle prove precedenti.
-# Risposte attese scritte leggendo il corpus prima di provare la ricerca. Uso: prova_a_mano.py --scheda 5
+# Risposte attese scritte leggendo il corpus prima di provare la ricerca. Uso: sistema_rag.py --scheda 5
 # Formato: domanda, esito (risultati | localita_non_coperta | nessun_risultato), attesi (come domande.yaml), risposta (per l'utente).
 
 # --- Con risposta, senza "@"

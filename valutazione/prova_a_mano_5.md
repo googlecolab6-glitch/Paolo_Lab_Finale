@@ -3,7 +3,7 @@
 Avvio, in PowerShell dalla cartella del progetto (si carica in ~15 s):
 
 ```
-.\.venv\Scripts\python.exe esplorazione\prova_a_mano.py --scheda 5
+.\.venv\Scripts\python.exe esplorazione\sistema_rag.py --scheda 5
 ```
 
 **1. Leggi la scheda (2–3 minuti).** Le 20 domande girano da sole, una riga ciascuna:

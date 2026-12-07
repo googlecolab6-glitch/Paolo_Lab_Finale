@@ -1,6 +1,6 @@
 # Seconda prova a mano: 60 domande e 5 conversazioni nuove
 
-Avvio: `python esplorazione\prova_a_mano.py`, dal terminale nella cartella del progetto. Attendi `Domanda>`; per uscire scrivi `esci`.
+Avvio: `python esplorazione\sistema_rag.py`, dal terminale nella cartella del progetto. Attendi `Domanda>`; per uscire scrivi `esci`.
 
 Copia la domanda così com'è, compresi gli errori e la chiocciola. Segna **sì** se la risposta attesa è tra i passaggi mostrati, **no** se manca.
 Le risposte attese sono state scritte leggendo il corpus, prima di provare la ricerca. L'esito automatico è in

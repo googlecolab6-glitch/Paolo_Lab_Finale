@@ -1,6 +1,6 @@
 # CLAUDE.md — Progetto finale: assistente di viaggio FVG
 
-> Bozza (aggiornata 2026-12-06: spec §13 del Task 8 approvata, piano del Task 8 riscritto in 8.1–8.7 e confermato; sotto-task 8.1–8.7 eseguite e riviste, revisione finale ok; decisioni dell'utente 2026-12-06 sera: ColBERT spento (prove a mano più avanti), etichette quanti approvate, coda 0,1 tenuta (prove a mano poi), proposta 'cividal' approvata; giro di correzioni finale fatto e rivisto (2026-12-07, solo minori, sistemati); Task 8.8 'cividal' fatto con due giri di correzioni, regola degli omonimi esteri ristretta con l'opzione (a), Stato accanto al nome (scelta dell'utente): quattro giri di correzioni, Task 8.8 pronto (384 test veloci, ultima riga del revisore fatta, prove sul corpus ok), commit unico del Task 8 proposto e in attesa dell'ok; l'opzione (b), IsPartOf dal dump, come controllo in più dopo il commit e prima del Task 9; niente committato; handoff §6a-undecies. Ultimo commit e066b33 "task 7 tris", pushato), da aggiornare quando si definiscono struttura del repo, linguaggio e comandi.
+> Bozza (aggiornata 2026-12-06: spec §13 del Task 8 approvata, piano del Task 8 riscritto in 8.1–8.7 e confermato; sotto-task 8.1–8.7 eseguite e riviste, revisione finale ok; decisioni dell'utente 2026-12-06 sera: ColBERT spento (prove a mano più avanti), etichette quanti approvate, coda 0,1 tenuta (prove a mano poi), proposta 'cividal' approvata; giro di correzioni finale fatto e rivisto (2026-12-07, solo minori, sistemati); Task 8.8 'cividal' fatto con due giri di correzioni, regola degli omonimi esteri ristretta con l'opzione (a), Stato accanto al nome (scelta dell'utente): quattro giri di correzioni, Task 8.8 pronto (384 test veloci, ultima riga del revisore fatta, prove sul corpus ok), Task 8 committato in 98ea611 su feature_rag e pushato su gruppo e origin; opzione (b) fatta e rivista (contenitori dal riquadro e dalle disambigue del dump: IsPartOf nel dump italiano non esiste), non committata, commit "task 8 bis" proposto; test manuali solo parte D (ko corretto: Stato scartato tolto dal testo); secondo giro solo sulla (b): 4 frasi sbagliate trovate da me sul corpus e corrette (frase che continua, nome senza preposizione, nelle/nei/negli, nessun passaggio per un omonimo estero), due revisioni ok, 442 test, misure identiche, batteria fatta dall'utente il 2026-12-08: 20/20 ok; prova_a_mano.py rinominato esplorazione/sistema_rag.py (modalità interattiva ora con k automatico, prima k=5 fisso); poi test finali embedding × chunk; handoff §6a-undecies. Ultimo commit 98ea611 "task 8", pushato), da aggiornare quando si definiscono struttura del repo, linguaggio e comandi.
 
 ## Il progetto
 
@@ -27,7 +27,7 @@ compose) vanno toccate solo se l'utente lo chiede.
   q54–q68 sono "senza risposta nel corpus", verificate con `esplorazione/verifica_negative.py` sulle candidate in
   `valutazione/candidate_negative.yaml`. Il primo giro salva i chunk in `data/interim/chunk_base.pkl`. Nei YAML le
   regex vanno tra apici singoli: tra virgolette doppie `\b` diventa un carattere di controllo.
-- `esplorazione/prova_a_mano.py` — prova di `cerca_luoghi` con l'indice in memoria (interattiva, `--bozza`, `--conversazioni`); guida
+- `esplorazione/sistema_rag.py` — prova di `cerca_luoghi` con l'indice in memoria (interattiva, `--bozza`, `--conversazioni`); guida
   in `valutazione/prova_a_mano.md`, dati in `valutazione/domande_bozza_2.yaml` (50 domande approvate, separate dal set
   ufficiale perché più facili) e `valutazione/conversazioni.yaml` (bozza, 7 conversazioni).
 - `valutazione/misure_pipeline.py` — misure di qualità dei passaggi della pipeline (Task 1–6) sul dump vero; report in
@@ -39,14 +39,16 @@ compose) vanno toccate solo se l'utente lo chiede.
   `arricchimento`, `chunking`, `dedup` (Task 1–6), `embedding` (Task 7: bge-m3 denso + sparso, reranker con calcolo veloce, cache dei vettori),
   `domanda` (refusi, località, mesi e sezione ricavati dal testo) e `ricerca` (`Motore.cerca_luoghi`, indice in memoria).
 - `valutazione/prova_a_mano_2.md` — scheda della seconda prova a mano (60 domande, 5 conversazioni), da `domande_bozza_3.yaml` e
-  `conversazioni_3.yaml`, ancora da approvare; esito automatico con `prova_a_mano.py --bozza3`.
+  `conversazioni_3.yaml`, ancora da approvare; esito automatico con `sistema_rag.py --bozza3`.
 - `valutazione/prova_a_mano_3.md` — terza prova a mano (40 domande, 4 conversazioni, quasi tutte senza "@"), da `domande_bozza_4.yaml` e
-  `conversazioni_4.yaml`, da approvare; esito automatico con `prova_a_mano.py --bozza4`.
+  `conversazioni_4.yaml`, da approvare; esito automatico con `sistema_rag.py --bozza4`.
 - `valutazione/cache_corpus.py` — `corpus_e_chunk()`: corpus e chunk salvati in `data/interim/cache_corpus/`, ricostruiti solo se
   cambiano dump, codice di `rag_fvg`, `rag/dati/` o parametri. Usarlo negli script di prova e misura invece di rileggere il dump.
 - `esplorazione/confronta_corpus.py` — `salva FILE` / `confronta FILE`: verifica che un'ottimizzazione non cambi corpus e chunk.
 - `rag/dati/luoghi_esterni.txt.gz` — luoghi senza pagina nel corpus ("Bibione"); si rigenera con `esplorazione/crea_luoghi.py`, che aggiunge
   la lista a mano `rag/dati/luoghi_confine.txt` (Bovec/Plezzo, Villach…). Prove veloci: `valutazione/scheda_N.yaml` con guida `prova_a_mano_N.md`.
+- `rag/dati/contenitori_esterni.txt.gz` — per ogni luogo esterno gli Stati e le regioni che lo contengono (dal dump), scritto da
+  `esplorazione/crea_luoghi.py`; serve all'opzione (b) degli omonimi esteri ("in Veneto ad Arta" resta Arta Terme)
 - `rag/dati/aree_esterne.txt.gz` — Stati e regioni esterni (dal dump, QuickbarCountry/Region), scritto da `esplorazione/crea_luoghi.py`
   insieme a `luoghi_esterni.txt.gz`; serve agli omonimi esteri ("in Grecia ad Arta").
 - `esplorazione/localita_prima_parola.py` — conta le località riconosciute dalla regola "prima parola con refuso" (Task 8.8) sui set e,
@@ -80,7 +82,8 @@ compose) vanno toccate solo se l'utente lo chiede.
   tecniche e motivazioni": problema, tecnica, perché, alternative scartate, risultato misurato, limiti.
 - **Comando "test manuali":** quando l'utente scrive "test manuali", preparare un giro di prove a mano sempre diverso dai precedenti:
   domande, conversazioni e frasi in catena che coprano ogni dettaglio (anche la memoria delle domande precedenti), con l'esito atteso
-  per ognuna; durata fra 20 e 30 minuti.
+  per ognuna; durata fra 20 e 30 minuti; dal giro della prossima task anche frasi senza senso ("dkuawhduadka") e domande fuori tema
+  ("quanto fa 2+2", "continua la canzone: ..."), e ricontrollo dei casi delle task precedenti (omonimi esteri del Task 8 bis: nemmeno un errore).
 - **Comando "aggiorna":** quando l'utente scrive "aggiorna", aggiornare insieme la memoria di Claude, `CLAUDE.md`,
   `handoff.md`, `README.md` e `cosa_mi_serve(agente_e_tool).md` con stato e decisioni correnti (senza committare).
 - **Prima di ogni task del piano:** definire con l'utente le specifiche del task (nuova sezione della spec) e fargli
@@ -152,8 +155,8 @@ PYTHONIOENCODING=utf-8 RAG_CARTELLA_MODELLI="C:\Users\EliaMezzasalma\modelli_hf"
 Prova a mano della ricerca (caricamento ~15 s grazie a `valutazione/cache_corpus.py`; si esce con `esci` o Ctrl+C):
 
 ```bash
-.venv/Scripts/python esplorazione/prova_a_mano.py                  # oppure --bozza, --conversazioni
-.venv/Scripts/python esplorazione/prova_a_mano.py --scheda 5       # prova veloce: una riga per domanda (valutazione/scheda_5.yaml)
+.venv/Scripts/python esplorazione/sistema_rag.py                  # oppure --bozza, --conversazioni
+.venv/Scripts/python esplorazione/sistema_rag.py --scheda 5       # prova veloce: una riga per domanda (valutazione/scheda_5.yaml)
 ```
 
 Verifica delle regole di arricchimento sui dati veri: `python -I esplorazione/verifica_arricchimento.py` (~4 min).

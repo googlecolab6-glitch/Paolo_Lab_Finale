@@ -2,7 +2,7 @@
 # Il RAG non ha memoria: ogni domanda e' una ricerca a se'. Per questo ogni turno ha due testi:
 #   utente    cio' che scrive la persona, anche incompleto ("e quanto costa?")
 #   riscritta la stessa domanda resa autonoma, come dovra' passarla l'agente a cerca_luoghi (manca se e' gia' autonoma)
-# "@Localita'" in fondo = filtro sulla localita', come in esplorazione/prova_a_mano.py.
+# "@Localita'" in fondo = filtro sulla localita', come in esplorazione/sistema_rag.py.
 # attesi / esito: come in domande.yaml. Per un turno basta che esca uno dei passaggi attesi.
 
 - id: c1

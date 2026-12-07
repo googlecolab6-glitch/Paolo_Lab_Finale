@@ -46,7 +46,7 @@ REPORT = RADICE / "valutazione" / "risultati" / "misure_indice.md"
 
 
 def schede() -> dict[str, list[dict]]:
-    """Schede 5 e 6 come le usa `prova_a_mano.py --scheda`: domanda senza filtri."""
+    """Schede 5 e 6 come le usa `sistema_rag.py --scheda`: domanda senza filtri."""
     out = {}
     for n in ("5", "6"):
         voci = yaml.safe_load((RADICE / "valutazione" / f"scheda_{n}.yaml").read_text(encoding="utf-8"))

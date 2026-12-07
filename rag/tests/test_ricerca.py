@@ -297,3 +297,26 @@ def test_coda_sezione_non_tocca_elenchi_e_domande_senza_sezione(tipo_indice):
 def test_coda_predefinita_task_8_6():
     """Scelta del Task 8.6 sulle misure: coda 0,1 (prima 0,2) e regola per sezione spenta."""
     assert Parametri().coda == pytest.approx(0.1) and Parametri().coda_sezione is False
+
+
+def test_omonimo_estero_non_prende_i_passaggi_della_nostra_localita(tipo_indice):
+    """Test manuali dell'opzione (b) (2026-12-07): "musei a Ronchi in Veneto" e' un Ronchi veneto, ma i passaggi che contengono la
+    parola "ronchi" comprendevano quelli di Ronchi dei Legionari, che uscivano come risposta; e "chiese a San Vito in Sicilia" dava
+    la Chiesa di San Vito di Resia. Nella guida un passaggio che nomina Arta parla sempre di Arta Terme."""
+    from rag_fvg.chunking import Chunk
+    from rag_fvg.corpus import costruisci_corpus
+    from rag_fvg.dump import Pagina
+    corpus = costruisci_corpus([Pagina("Arta Terme", f"{{{{QuickbarCity | Regione = [[{REGIONE}]] | Lat = 46.48 | Long = 13.02 }}}}\nx",
+                                       None)])
+
+    def chunk(sezione, testo, madre=None):
+        return Chunk(id="", tipo="testo", localita="Arta Terme", localita_madre=madre, sezione=sezione, sottosezione=None,
+                     url="https://x/Arta_Terme", testo=f"Arta Terme › {sezione}\n{testo}", nome=None, lat=46.48, lon=13.02,
+                     coordinate_approssimative=False, mesi=[], al_coperto=None, citata_in=[], fonte_pagina="Arta Terme")
+    chunks = assegna_id([chunk("Cosa vedere", "Museo della pieve ad Arta, aperto d'estate."), chunk("Da sapere", "Arta e le sue terme."),
+                         chunk("Nei dintorni", "Musei della Carnia: a Tolmezzo e ad Arta.", madre="Carnia")])  # nomina Arta Terme
+    emb = EmbedderFinto(dim=DIM_FINTA)
+    m = Motore(indice_finto(tipo_indice, chunks, emb.codifica_documenti([c.testo for c in chunks])), corpus, emb,
+               Parametri(soglia=-1.0, coda=9.0))
+    assert m.cerca_luoghi("musei ad Arta in Grecia")["errore"] == "localita_non_coperta"
+    assert m.cerca_luoghi("musei ad Arta")["risultati"][0]["localita"] == "Arta Terme"

@@ -7,13 +7,14 @@ Cosa si prova: `cerca_luoghi` (`rag_fvg.ricerca`), con l'indice in memoria. Non 
 Dal terminale di VS Code, nella cartella del progetto e con il `.venv` attivo:
 
 ```powershell
-python esplorazione\prova_a_mano.py
+python esplorazione\sistema_rag.py
 ```
 
 - Il caricamento dura circa 1–2 minuti: è pronto quando compare `Domanda>`.
 - **Una sola località:** scrivila nella frase (`cosa vedere a Maniago`) o in fondo con la chiocciola (`parcheggio gratis
   @Gorizia`). Accetta piccoli refusi, come `@Aquilea` o `@Gardo`.
-- **Meno di 5 risultati, o `[nessun_risultato]`,** sono normali: la ricerca non mostra più i passaggi poco pertinenti.
+- **1 o 3 risultati** (k automatico, come per l'agente: 1 per una cosa precisa, 3 per scegliere in una categoria; dal 2026-12-08
+  la modalità interattiva non passa più k = 5). Meno risultati, o `[nessun_risultato]`, sono normali: la ricerca non mostra i passaggi poco pertinenti.
 - **Per uscire:** scrivi `esci` oppure premi `Ctrl+C`. Invio a vuoto non chiude più il programma.
 
 ## Come fare la prova
@@ -21,14 +22,14 @@ python esplorazione\prova_a_mano.py
 Il RAG **non ricorda** le domande precedenti: ogni riga è una ricerca a sé. Ricordare il contesto sarà compito
 dell'agente, che riscriverà la domanda prima di chiamare `cerca_luoghi`. Per vedere la differenza, a ogni turno:
 
-1. digita la frase **scritta dall'utente** e guarda se la risposta attesa è nei primi 5 passaggi;
+1. digita la frase **scritta dall'utente** e guarda se la risposta attesa è fra i passaggi mostrati (con k = 1: è il primo);
 2. se c'è, digita anche la frase **riscritta** e confronta;
 3. segna l'esito: sì / no.
 
 Poi continua la conversazione con domande tue, senza guardare il corpus: è il test più onesto.
 
 Le posizioni misurate sono in `risultati/prova_conversazioni.md`: guardale dopo. Si rigenerano con
-`python esplorazione\prova_a_mano.py --conversazioni`; le 50 domande singole con `--bozza`.
+`python esplorazione\sistema_rag.py --conversazioni`; le 50 domande singole con `--bozza`.
 
 ## Conversazioni
 

@@ -1,6 +1,6 @@
 # Terza prova a mano: 40 domande e 4 conversazioni nuove
 
-Avvio, in PowerShell dalla cartella del progetto: `.\.venv\Scripts\python.exe esplorazione\prova_a_mano.py`. Attendi `Domanda>`; per uscire scrivi `esci`.
+Avvio, in PowerShell dalla cartella del progetto: `.\.venv\Scripts\python.exe esplorazione\sistema_rag.py`. Attendi `Domanda>`; per uscire scrivi `esci`.
 
 Copia la domanda com'è, errori compresi. Segna **sì** se la risposta attesa è fra i passaggi mostrati, **no** se manca. Quasi tutte sono senza "@":
 è il punto da verificare. Ora si vede il testo intero dei passaggi. Le risposte attese sono state scritte leggendo il corpus, prima di provare la ricerca.

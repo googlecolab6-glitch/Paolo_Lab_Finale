@@ -17,6 +17,7 @@ from rag_fvg.corpus import PAGINA_REGIONALE, Corpus, normalizza
 PAROLE_IT = Path(__file__).resolve().parents[2] / "dati" / "parole_it.txt.gz"  # da esplorazione/crea_parole.py
 LUOGHI_ESTERNI = PAROLE_IT.with_name("luoghi_esterni.txt.gz")  # da esplorazione/crea_luoghi.py
 AREE_ESTERNE = PAROLE_IT.with_name("aree_esterne.txt.gz")      # Stati e regioni fra i luoghi esterni, dallo stesso script
+CONTENITORI_ESTERNI = PAROLE_IT.with_name("contenitori_esterni.txt.gz")  # Stati e regioni che contengono ogni luogo esterno, idem
 _PAROLE = re.compile(r"[a-z0-9]+")
 MIN_FREQUENZA = 2          # una parola vista una volta sola nel corpus puo' essere essa stessa un refuso
 MIN_FREQUENZA_CORREZIONE = 3
@@ -106,17 +107,19 @@ _FORMA_VERBO = {f: inf for inf, forme in VERBI.items() for f in forme.split()}
 COMUNI |= set(VERBI) | set(_FORMA_VERBO)
 MESI = set("gennaio febbraio marzo aprile maggio giugno luglio agosto settembre ottobre novembre dicembre".split())
 
-_PREP = r"(?:a|ad|in|di|da|per|verso|presso|tra|fra|su|al|alla|del|della|nel|nella)"
+_PREP = r"(?:a|ad|in|di|da|per|verso|presso|tra|fra|su|al|alla|del|della|nel|nella|nelle|nei|negli|nell)"
 _LOCATIVE = {"a", "ad", "in", "nel", "nella", "per", "verso", "presso", "al", "alla"}
 _PARTENZA = {"da", "dal", "dalla"}
-_STATO_IN_LUOGO = {"a", "ad", "in", "nel", "nella"}  # "per" no: "il treno per Lubiana" parte da una nostra localita'
+# "per" no: "il treno per Lubiana" parte da una nostra localita'. "nelle/nei/negli": "Arta nelle Baleari"
+_STATO_IN_LUOGO = {"a", "ad", "in", "nel", "nella", "nelle", "nei", "negli", "nell"}  # "nell": "nell'Epiro"
 # Fra un nome e lo Stato che gli sta accanto (vedi `_omonimo_estero`): "in Grecia ad Arta"; dopo il nome ("ad Arta in Grecia",
-# "ad Arta, (in) Grecia", "ad Arta (Grecia)") solo se lo Stato chiude la frase o la parentesi (`_CHIUDE`)
-_ACCANTO_PRIMA = re.compile(r"\s+(?:a|ad|in|nel|nella)\s+")
-_ACCANTO_VIRGOLA = re.compile(r"\s*,\s*(?:(?:a|ad|in|nel|nella)\s+)?")
+# "ad Arta, (in) Grecia", "ad Arta (Grecia)") solo se lo Stato chiude la frase o la parentesi (`_CHIUDE`), tranne "in" + uno Stato
+# che contiene davvero un omonimo ("ad Arta in Grecia cosa vedere")
+_ACCANTO_PRIMA = re.compile(r"\s+(?:(?:a|ad|in|nel|nella|nelle|nei|negli)\s+|nell'\s*)")
+_ACCANTO_VIRGOLA = re.compile(r"\s*,\s*(?:(?:a|ad|in|nel|nella|nelle|nei|negli)\s+|nell'\s*)?")
 _ACCANTO_PARENTESI = re.compile(r"\s*\(\s*")
 _CHIUDE = re.compile(r"\s*(?:$|[^\w\s])")
-_VICINO = re.compile(r"\b(?:vicino(?:\s+(?:a|ad|al|alla))?|vicinanze di|nei dintorni di|dintorni di|intorno a|attorno a|nei pressi di)\s*$")
+_VICINO = re.compile(r"\b(?:vicino(?:\s+(?:a|ad|al|alla))?|vicinanze di|nei dintorni di|dintorni di|intorno a|attorno a|nei pressi di|nelle vicinanze di)\s*$")
 _ENTRO_KM = re.compile(r"\b(?:entro|a meno di|nel raggio di)\s+(\d{1,3})\s*(?:km|chilometri)\s+(?:da|di)\s*$")
 
 
@@ -216,6 +219,7 @@ class Analisi:
     pioggia: bool = False
     gratis: bool = False
     esterna: str | None = None       # luogo chiesto che non ha una pagina nel corpus ("cosa vedere a Bibione")
+    omonimo: bool = False            # `esterna` ha lo stesso nome di una nostra localita' ("ad Arta in Grecia"): nessun passaggio
     data: str | None = None          # giorno preciso ("16 giugno"): l'evento che lo nomina va per primo
     quanti: int = 3                  # risultati da dare se l'agente non passa k: 1 (cosa precisa) o 3 (categoria o dubbio)
 
@@ -321,6 +325,14 @@ def aree_esterne() -> frozenset[str]:
     return frozenset(gzip.decompress(AREE_ESTERNE.read_bytes()).decode("utf-8").split("\n"))
 
 
+@lru_cache(maxsize=1)
+def contenitori_esterni() -> dict[str, frozenset[str]]:
+    """Per ogni luogo esterno, gli Stati e le regioni esterni che contengono un luogo con quel nome ("arta": grecia, epiro, albania,
+    spagna...), dal riquadro e dalle disambigue del dump (esplorazione/crea_luoghi.py)."""
+    righe = gzip.decompress(CONTENITORI_ESTERNI.read_bytes()).decode("utf-8").split("\n")
+    return {n: frozenset(c.split("|")) for n, c in (r.split("\t") for r in righe if r)}
+
+
 def _nome_esterno(parola: str, correttore: Correttore) -> str:
     """Refuso di un luogo esterno: prima fra le parole della guida ("bibbione"), poi fra i luoghi, se uno solo dista una lettera
     ("jesollo": Jesolo nella guida non compare)."""
@@ -369,7 +381,7 @@ def _quanti(parole: list[str], sezioni: list[str], pioggia: bool, straniera_: bo
     return 1 if sezioni or fatto or any(p in _DATO_PRECISO for p in parole) else 3
 
 
-def _omonimo_estero(testo: str, trovate: list[tuple[int, int, str, str]]) -> tuple[int, int, str] | None:
+def _omonimo_estero(testo: str, trovate: list[tuple[int, int, str, str]], corpus: Corpus) -> tuple[int, int, str] | None:
     """(inizio, fine, nome) della localita' trovata se il suo nome e' anche quello di un luogo esterno ("arta": Arta Terme e Arta in
     Grecia) e uno Stato o una regione fuori dal FVG le sta accanto, nello stesso complemento di luogo.
 
@@ -381,30 +393,79 @@ def _omonimo_estero(testo: str, trovate: list[tuple[int, int, str, str]]) -> tup
       frase o la parentesi: dopo di lui solo fine del testo, punteggiatura o ")" ("ristoranti a Ronchi, in Slovenia costano meno?" no).
     `; : -` non legano mai: uniscono due frasi ("ad Arta: in Austria no"). Uno Stato nominato altrove ("vivo in Austria, vorrei andare
     ad Arta") non dice dove sta la localita'. Stati e regioni vengono dal dump (`aree_esterne`), non da un elenco scritto a mano; un
-    nome solo nostro ("in Austria a Tarvisio") resta sempre nostro."""
+    nome solo nostro ("in Austria a Tarvisio") resta sempre nostro.
+    In piu' lo Stato o la regione deve contenere davvero un luogo con quel nome, secondo il dump (`contenitori_esterni`): "in Grecia
+    ad Arta" si', "in Veneto ad Arta" e "a Ronchi in Slovenia!" no (nessuna Arta in Veneto, nessuna Ronchi in Slovenia).
+    Con uno Stato che lo contiene davvero, "in Grecia" vale anche se la frase continua ("ad Arta in Grecia cosa vedere"): il caso
+    "a Ronchi in Slovenia costano meno?" che il vincolo `_CHIUDE` voleva evitare lo esclude gia' il dump (nessuna Ronchi in
+    Slovenia). E vale anche senza preposizione prima del nome ("Moggio, Lombardia: dove mangiare", "Arta nelle Baleari"), quando
+    nella frase non c'e' nessuna nostra localita' (un nome abbreviato senza preposizione non e' una localita' trovata)."""
+    if not trovate:
+        return _omonimo_senza_preposizione(testo, corpus)
     if len(trovate) != 1:
         return None
     inizio, fine, _, precedente = trovate[0]
-    if testo[inizio:fine] not in luoghi_esterni():
+    if testo[inizio:fine] not in luoghi_esterni() or precedente in _PARTENZA:  # "treno da Moggio in Lombardia": si parte da Moggio
         return None
+    if _contiene_stato_accanto(testo, inizio, fine):
+        return (inizio - len(precedente) - 1 if re.fullmatch(_PREP, precedente) else inizio), fine, testo[inizio:fine]
+    return None
+
+
+def _contiene_stato_accanto(testo: str, inizio: int, fine: int) -> bool:
+    """Accanto al nome in testo[inizio:fine] c'e' uno Stato o una regione che contiene davvero un luogo con quel nome."""
+    contenitori = contenitori_esterni().get(testo[inizio:fine], frozenset())
+    return any(stato in contenitori for _, _, stato in _stati_accanto(testo, inizio, fine, contenitori))
+
+
+def _omonimo_senza_preposizione(testo: str, corpus: Corpus) -> tuple[int, int, str] | None:
+    """(inizio, fine, nome) di un nome abbreviato di una nostra localita', scritto senza preposizione, che e' anche un luogo esterno
+    con accanto uno Stato che lo contiene ("Moggio, Lombardia"). I nomi solo esterni li trova gia' `_luogo_esterno`. Nostro vuol dire
+    nome esatto o inizio di un solo nome (`_nome_nostro`), non simile per lettere: "Carinzia, Austria" non e' Carnia."""
     parole = [(m.start(), m.end(), m.group(0)) for m in _PAROLE.finditer(testo)]
+    for i in range(len(parole)):
+        precedente = parole[i - 1][2] if i else ""
+        if precedente in _PARTENZA:
+            continue
+        for n in range(min(MAX_PAROLE_LOCALITA, len(parole) - i), 0, -1):
+            inizio, fine = parole[i][0], parole[i + n - 1][1]
+            nome = testo[inizio:fine]
+            if nome in contenitori_esterni() and _nome_nostro(nome, corpus) and _contiene_stato_accanto(testo, inizio, fine):
+                return (parole[i - 1][0] if re.fullmatch(_PREP, precedente) else inizio), fine, nome
+    return None
+
+
+def _nome_nostro(nome: str, corpus: Corpus) -> bool:
+    """Il nome e' quello di una nostra localita', intero o abbreviato in modo univoco ("moggio": Moggio Udinese). Non vale la
+    somiglianza di `Corpus.risolvi`: "carinzia" non e' Carnia, "latina" non e' Latisana, "legnano" non e' Lignano."""
+    return corpus.e_nome(nome) or len(corpus.prefissati(nome)) == 1
+
+
+def _stati_accanto(testo: str, inizio: int, fine: int, contenitori: frozenset[str] = frozenset()) -> list[tuple[int, int, str]]:
+    """(inizio, fine, nome) degli Stati e delle regioni esterni accanto al nome in testo[inizio:fine], nello stesso complemento di
+    luogo (regole in `_omonimo_estero`); l'inizio comprende la preposizione dello Stato ("in austria"). Uno Stato fra i
+    `contenitori` dopo il nome con "in" non deve chiudere la frase ("ad Arta in Grecia cosa vedere")."""
+    parole = [(m.start(), m.end(), m.group(0)) for m in _PAROLE.finditer(testo)]
+    stati = []
     for j in range(len(parole)):
         for n in range(min(MAX_PAROLE_LOCALITA, len(parole) - j), 0, -1):
             a, b = parole[j][0], parole[j + n - 1][1]
             if testo[a:b] not in aree_esterne():
                 continue
+            prep = j > 0 and parole[j - 1][2] in _STATO_IN_LUOGO and bool(re.fullmatch(r"\s+|'\s*", testo[parole[j - 1][1]:a]))
             if b <= inizio:  # lo Stato prima del nome: "in Grecia ad Arta"
-                accanto = j > 0 and parole[j - 1][2] in _STATO_IN_LUOGO and _ACCANTO_PRIMA.fullmatch(testo[b:inizio])
+                accanto = prep and _ACCANTO_PRIMA.fullmatch(testo[b:inizio])
             elif a >= fine:  # dopo: "ad Arta in Grecia", "ad Arta, Grecia", "ad Arta (Grecia)"
                 fra, dopo = testo[fine:a], testo[b:]
-                accanto = ((_ACCANTO_PRIMA.fullmatch(fra) and _CHIUDE.match(dopo))
+                accanto = ((_ACCANTO_PRIMA.fullmatch(fra) and (testo[a:b] in contenitori or _CHIUDE.match(dopo)))
                            or (_ACCANTO_VIRGOLA.fullmatch(fra) and _CHIUDE.match(dopo))
                            or (_ACCANTO_PARENTESI.fullmatch(fra) and re.match(r"\s*\)", dopo)))
             else:
                 accanto = False
             if accanto:
-                return (inizio - len(precedente) - 1 if re.fullmatch(_PREP, precedente) else inizio), fine, testo[inizio:fine]
-    return None
+                stati.append((parole[j - 1][0] if prep else a, b, testo[a:b]))
+                break
+    return stati
 
 
 def analizza_domanda(query: str, corpus: Corpus, correttore: Correttore, cerca_localita: bool = True) -> Analisi:
@@ -415,7 +476,7 @@ def analizza_domanda(query: str, corpus: Corpus, correttore: Correttore, cerca_l
     vicino = raggio = None
     da_togliere: list[tuple[int, int]] = []
     trovate = _localita_nel_testo(testo, corpus, correttore)
-    omonimo = _omonimo_estero(testo, trovate) if cerca_localita else None
+    omonimo = _omonimo_estero(testo, trovate, corpus) if cerca_localita else None
     if omonimo:  # "vorrei andare in Grecia ad Arta": si parla di Arta in Grecia, non di Arta Terme
         trovate = []
     for inizio, fine, loc, precedente in trovate:
@@ -434,6 +495,10 @@ def analizza_domanda(query: str, corpus: Corpus, correttore: Correttore, cerca_l
             continue  # "da Trieste per la Val Rosandra": Trieste e' la partenza
         else:
             citate.append(loc)
+    if len(trovate) == 1 and (filtro or vicino):
+        # "in Austria ad Arta cosa vedere": lo Stato accanto che non contiene il luogo fa parte del complemento di luogo, e lasciato
+        # nel testo da cercare ("in austria cosa vedere") porta la ricerca fuori tema
+        da_togliere += [(a, b) for a, b, _ in _stati_accanto(testo, trovate[0][0], trovate[0][1])]
     if cerca_localita and not filtro and not vicino and len(citate) == 1:
         # "Trst cosa vedere", "eventi pordenone 10 luglio": tolto il nome resta una domanda generica, quindi e' un filtro
         inizio, fine = next((i, f) for i, f, l, _ in trovate if l == citate[0])
@@ -448,6 +513,10 @@ def analizza_domanda(query: str, corpus: Corpus, correttore: Correttore, cerca_l
         esterno = None
     if esterno:
         da_togliere.append(esterno[:2])
+    if omonimo:  # "Arta nelle Baleari cosa vedere": lo Stato fa parte del luogo e lasciato nel testo la domanda non e' piu' generica
+        inizio = omonimo[1] - len(omonimo[2])  # senza la preposizione
+        contenitori = contenitori_esterni().get(omonimo[2], frozenset())
+        da_togliere += [(a, b) for a, b, _ in _stati_accanto(testo, inizio, omonimo[1], contenitori)]
     resto = testo
     if cerca_localita:
         for a, b in sorted(da_togliere, reverse=True):
@@ -457,7 +526,9 @@ def analizza_domanda(query: str, corpus: Corpus, correttore: Correttore, cerca_l
             a = inizio - len(precedente) - 1 if re.fullmatch(_PREP, precedente) else inizio
             resto = resto[:a] + " " + resto[fine:]
         filtro, citate = [], []
-    resto = re.sub(r"\s+", " ", resto).strip(" ?!.,;:")
+    resto = re.sub(r"\s+", " ", re.sub(r"\(\s*\)", " ", resto)).strip(" ?!.,;:")  # "Arta (Grecia) cosa vedere": "( )" tolto
+    if not re.search(r"\w", resto):  # "a Moggio (Austria)": restano solo "( )"
+        resto = ""
     corretto = correttore.correggi(resto)
     if _PARCHEGGIO.search(corretto) and "parchegg" not in corretto:
         corretto = _PARCHEGGIO.sub("parcheggio", corretto)
@@ -481,5 +552,5 @@ def analizza_domanda(query: str, corpus: Corpus, correttore: Correttore, cerca_l
         generica=not contenuto and len(set(sezioni)) <= 1,
         pioggia=pioggia, gratis=bool(_GRATIS.search(corretto)),
         data=data.group(0) if data and eventi else None,
-        esterna=esterno[2] if esterno else None, quanti=quanti,
+        esterna=esterno[2] if esterno else None, omonimo=bool(omonimo) and esterno is omonimo and _nome_nostro(omonimo[2], corpus), quanti=quanti,
     )
