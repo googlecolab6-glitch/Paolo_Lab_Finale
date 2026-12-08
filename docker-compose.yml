@@ -8,6 +8,11 @@
 #   docker compose run --rm ingestion                       # scarica il dump se manca e scrive in data/rag/ (locale, ignorato da Git)
 #   docker compose run --rm ingestion python -m rag_fvg.ingestion --scarica --pubblica
 #       # come sopra ma sovrascrive rag/indice/ = l'indice del prodotto (poi si committano i file nuovi)
+# ATTENZIONE dopo l'ingestion:
+#   - `docker compose restart mcp` dopo OGNI esecuzione: il motore in funzione tiene in memoria la vecchia collezione
+#     e all'avvio ricarica in Qdrant l'indice da rag/indice.
+#   - un'ingestion SENZA --pubblica sostituisce la collezione in Qdrant con quella locale (data/rag/); resta
+#     così finché `mcp` non si riavvia e ricarica rag/indice (l'indice del prodotto).
 # Agente finto per sviluppare il sito senza LM Studio: `docker compose --profile finto up` con AGENTE_URL=http://agente_finto:8001.
 name: assistente-fvg
 
