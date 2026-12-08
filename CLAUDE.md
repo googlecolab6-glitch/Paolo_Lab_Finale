@@ -15,6 +15,9 @@ compose) vanno toccate solo se l'utente lo chiede.
 
 ## Dove trovare cosa
 
+- `docs/claude/` — i `CLAUDE.md` dei colleghi (Agente e strumenti, Applicazione), spostati qui nell'unione dei rami (Task 10.1):
+  valgono per le loro cartelle (`agente/`, `strumenti/`, `contratti/`, `app/`).
+
 - `handoff.md` — stato del lavoro, decisioni prese con i motivi, prossimi passi. **Leggilo a inizio sessione e
   aggiornalo a fine sessione.**
 - `README.md` — documento di consegna: prerequisiti, configurazione, ingestion, avvio, formato concordato tra i

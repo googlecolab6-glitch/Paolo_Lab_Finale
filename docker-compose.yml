@@ -1,0 +1,23 @@
+# Compose provvisorio (ruolo 1): verrà sostituito dal compose completo del ruolo 3.
+# Contiene solo i servizi `agente` e `mcp`; il contesto di build è la radice perché serve anche contratti/.
+services:
+  agente:
+    build:
+      context: .
+      dockerfile: agente/Dockerfile
+    ports:
+      - "8001:8001"
+    env_file: .env
+    # Permette di raggiungere LM Studio, in esecuzione sull'host, come host.docker.internal (anche su Linux).
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      - mcp
+
+  mcp:
+    build:
+      context: .
+      dockerfile: strumenti/Dockerfile
+    ports:
+      - "8002:8002"
+    env_file: .env

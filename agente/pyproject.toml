@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "agente_fvg"
+version = "0.1.0"
+description = "Agente dell'assistente di viaggio FVG (FastAPI + ciclo agentico scritto a mano)"
+requires-python = ">=3.11"
+# mcp<2: il codice usa l'API v1 di mcp.
+# tzdata: su Windows e nell'immagine slim non c'è il database dei fusi, serve a ZoneInfo("Europe/Rome").
+# fastapi==0.165.0: stessa versione fissata dal ruolo 3 in contratti_fvg.
+# opentelemetry-api==1.45.2: con la 1.46.0 (usata da fastapi) ogni richiesta risponde 500
+# (TypeError in get_logger, visto il 2026-12-04); la 1.45.2 è quella con cui girano i test.
+dependencies = ["contratti_fvg", "fastapi==0.165.0", "opentelemetry-api==1.45.2", "uvicorn", "openai", "mcp<2", "httpx", "tzdata"]
+
+[project.scripts]
+agente-fvg = "agente_fvg.app:main"
+
+[tool.setuptools]
+packages = ["agente_fvg"]
+
+[tool.pytest.ini_options]
+# Come per `strumenti`: dalla radice del repo mette davanti il pacchetto vero.
+pythonpath = ["agente"]

@@ -1,0 +1,8 @@
+{
+  "id_conversazione": "3f2c9a1e-7b4d-4c1a-9e0f-2a6b8c4d5e10",
+  "messaggio": "E se piove sabato?",
+  "cronologia": [
+    { "ruolo": "utente", "testo": "Cosa vedere a Cividale del Friuli?" },
+    { "ruolo": "assistente", "testo": "A Cividale puoi visitare il Tempietto longobardo [1]..." }
+  ]
+}

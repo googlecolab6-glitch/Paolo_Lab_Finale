@@ -19,3 +19,19 @@ data/modelli/
 
 # Documenti interni al gruppo, non da versionare
 cosa_mi_serve(agente_e_tool).md
+
+# Dal ramo feature/agente-e-strumenti
+agente/valutazione/risultati/
+build/
+CLAUDE.local.md
+CLAUDE.collega-ruolo2.md
+.claude/settings.local.json
+cosa_mi_serve*.md
+data/
+.coverage
+htmlcov/
+*.log
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db

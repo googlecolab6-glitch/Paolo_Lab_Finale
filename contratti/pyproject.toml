@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "contratti_fvg"
+version = "0.1.0"
+description = "Contratti condivisi tra interfaccia e agente (modelli ed esempi)"
+requires-python = ">=3.12"
+dependencies = ["pydantic==2.14.4"]
+
+[project.optional-dependencies]
+finto = ["fastapi==0.165.0", "uvicorn==0.55.0"]
+test = ["pytest==9.2.0", "httpx==0.29.0"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+contratti_fvg = ["esempi/*.json"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# httpx2 (consigliato da starlette) non è tra le dipendenze ammesse: ignoriamo solo questo avviso
+filterwarnings = ['ignore:Using `httpx` with `starlette.testclient` is deprecated']
