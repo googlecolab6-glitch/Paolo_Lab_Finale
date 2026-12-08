@@ -16,7 +16,8 @@ import numpy as np
 
 from rag_fvg.chunking import SEZIONE_EVENTI, Chunk
 from rag_fvg.corpus import Corpus, normalizza
-from rag_fvg.domanda import POCO_INDICATIVE, VUOTE, Analisi, Correttore, analizza_domanda, luoghi_esterni, straniera
+from rag_fvg.domanda import (POCO_INDICATIVE, VUOTE, Analisi, Correttore, analizza_domanda, localita_scritta_male, luoghi_esterni,
+                              straniera)
 from rag_fvg.embedding import Embedder, Vettori, maxsim
 from rag_fvg.geo import distanza_km
 
@@ -427,12 +428,27 @@ class Motore:
             return errore("localita_non_coperta", f"La località '{nome}' non è nel corpus."
                           + (f" Nomi simili: {', '.join(simili)}." if simili else ""), simili)
 
+        # Filtri scritti male (Task 9.4, spec §14.4): nome esatto, alias o forma breve (`risolvi_esatto`), altrimenti la regola unica
+        # dei refusi. Correzione sicura -> si cerca e la risposta dice quale localita' si e' intesa; incerta -> "non coperta" con i
+        # candidati come suggerimenti; niente -> come prima (nomi simili, nessuno per un luogo esterno come Villaco)
         risolte: dict[str, str | None] = {"localita": None, "vicino_a": None}
-        for campo, nome in (("localita", localita), ("vicino_a", vicino_a)):
-            if nome:
-                risolte[campo] = self.corpus.risolvi(nome)
-                if risolte[campo] is None:
+        intese: dict[str, str] = {}
+        for campo, chiave, nome in (("localita", "localita_intesa", localita), ("vicino_a", "vicino_a_inteso", vicino_a)):
+            if not nome:
+                continue
+            canonico = self.corpus.risolvi_esatto(nome)
+            if canonico is None:
+                correzione = localita_scritta_male(nome, self.corpus, self.correttore, nel_filtro=True)
+                if correzione.candidati:
+                    return errore("localita_non_coperta", f"La località '{nome}' non è nel corpus. Forse: {', '.join(correzione.candidati)}.",
+                                  correzione.candidati)
+                if correzione.localita is None:
                     return non_coperta(nome)
+                canonico = correzione.localita
+            risolte[campo] = canonico
+            passato = normalizza(nome)
+            if normalizza(canonico) != passato and passato not in self.corpus.alias:  # "Cividale", "cividal" si'; "Trst" no
+                intese[chiave] = canonico
         if risolte["vicino_a"] and self.corpus.localita[risolte["vicino_a"]].lat is None:
             return errore("parametri_non_validi", f"Per vicino_a = '{vicino_a}' non ci sono coordinate.")
         canonica = None
@@ -447,5 +463,6 @@ class Motore:
             return non_coperta(_MAIUSCOLE.sub(lambda m: m.group(0).upper(), a.esterna))
         if not risultati:
             dove = f" per {luogo}" if luogo else ""
-            return errore("nessun_risultato", f"Nessun passaggio pertinente{dove}: la guida non contiene questa informazione.")
-        return {"risultati": [self._voce(r, luogo) for r in risultati]}
+            # la localita' e' stata capita, manca l'informazione: chi chiama vede comunque quale localita' si e' cercata
+            return errore("nessun_risultato", f"Nessun passaggio pertinente{dove}: la guida non contiene questa informazione.") | intese
+        return {"risultati": [self._voce(r, luogo) for r in risultati]} | intese

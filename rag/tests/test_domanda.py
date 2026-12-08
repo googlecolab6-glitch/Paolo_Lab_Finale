@@ -523,3 +523,248 @@ def test_nome_simile_con_lo_stato_resta_esterno(corpus_giro_4, correttore_giro_2
 def test_nelle_vicinanze_di(corpus_giro_4, correttore_giro_2):
     a = analizza_domanda("musei nelle vicinanze di Moggio Udinese", corpus_giro_4, correttore_giro_2)
     assert a.vicino_a == "Moggio Udinese" and a.testo == "musei", a
+
+
+# Task 9.3 (2026-12-08, spec §14.4 e §14.8): una sola regola per le localita' scritte male, anche nei nomi di una parola ("gado",
+# "travisio", "venzno"), nel testo dopo una preposizione di luogo e nel filtro. Corpus del secondo giro con "Grado" come titolo.
+from rag_fvg.domanda import Correzione, localita_scritta_male  # noqa: E402
+
+_NOMI_REFUSI = (*(n for n in _NOMI_GIRO_2 if n != "Grado (Italia)"), "Grado", "Sappada", "Sappada Vecchia")
+
+
+@pytest.fixture(scope="module")
+def corpus_refusi():
+    return costruisci_corpus([Pagina(n, "{{QuickbarCity | Regione = [[Friuli-Venezia Giulia]] }}\ntesto", None) for n in _NOMI_REFUSI])
+
+
+@pytest.fixture(scope="module")
+def correttore_refusi():
+    return Correttore(["cividale marano gemona cervignano sappada ristorante terme"] * 5)
+
+
+@pytest.mark.parametrize("domanda,attesa", [
+    # "gado" non e' piu' in parole_it (2026-12-08, esplorazione/crea_parole.py: veniva solo dal piatto "gado-gado"): "vado a gado"
+    # -> Grado come chiede la §14.8
+    # Regola dei nomi di una parola spenta nel testo (2026-12-08): "travisio" -> Tarvisio con la correzione di prima del Task 9
+    # (`Corpus.risolvi`), "venzno" (due lettere) no: lo recupera solo la regola nuova, da ritarare (test dell'interruttore sotto)
+    ("cosa vedere a gado", "Grado"), ("musei a travisio", "Tarvisio"), ("cosa fare a venzno", None),
+    ("vorrei mangiare a cividal", "Cividale del Friuli"),           # regola 8.8 invariata
+    ("gado a udine", "Udine"),                                      # §14.8: "gado" senza preposizione non e' Grado; "udine" intatto
+    ("vado a gado", "Grado"), ("vado a udine", "Udine"),            # "vado" resta verbo
+    ("andiamo a maiano", None), ("andiamo a merano", None)])        # incerta / luogo esterno
+def test_localita_scritte_male_nel_testo(domanda, attesa, corpus_refusi, correttore_refusi):
+    a = analizza_domanda(domanda, corpus_refusi, correttore_refusi)
+    assert (a.localita[0] if a.localita else None) == attesa
+
+
+def test_correzione_nel_filtro(corpus_refusi, correttore_refusi):
+    f = lambda n: localita_scritta_male(n, corpus_refusi, correttore_refusi, nel_filtro=True)
+    assert f("cividal").localita == "Cividale del Friuli" and f("gado").localita == "Grado"
+    assert f("cividale del friul").localita == "Cividale del Friuli"
+    assert f("maiano") == Correzione(None, ["Marano Lagunare"])      # incerta: c'e' anche Majano (esterno) -> candidati solo FVG
+    assert f("villacco") == Correzione(None, []) and f("lubbiana") == Correzione(None, [])   # Review Focus 2
+
+
+@pytest.mark.parametrize("domanda,attesa", [
+    ("cosa vedere a gardo", "Grado"), ("musei a gorizzia", "Gorizia"), ("eventi a pordenoe", "Pordenone"),
+    ("dove sciare a sapada", "Sappada")])
+def test_refusi_coperti_prima_da_risolvi_restano(domanda, attesa, corpus_refusi, correttore_refusi):
+    """Casi che oggi passano da `Corpus.risolvi` (difflib, lettere scambiate): il trasloco nella regola unica non li perde."""
+    a = analizza_domanda(domanda, corpus_refusi, correttore_refusi)
+    assert a.localita == [attesa], (domanda, a)
+
+
+def test_luogo_esterno_lontano_non_rende_incerta_la_correzione(corpus_refusi, correttore_refusi):
+    """"gado" dista una lettera anche da Godo e "gardo" da Garda (luoghi esterni lontani dal FVG): la correzione resta sicura.
+    Majano invece e' un comune del FVG senza pagina: "maiano" resta incerta (test sopra)."""
+    f = lambda n: localita_scritta_male(n, corpus_refusi, correttore_refusi, nel_filtro=True)
+    assert {"godo", "garda", "majano"} <= luoghi_esterni()
+    assert f("gado") == Correzione("Grado", []) and f("gardo") == Correzione("Grado", [])
+
+
+# Task 9.5 (taratura, spec §14.8 (A) = 0): nel testo nessuna parola giusta diventa una localita'. Regole generali misurate in
+# valutazione/misure_prodotto.py --refusi, valide con la regola dei nomi di una parola accesa (fixture `regola_accesa`); il filtro ha
+# la sua protezione leggera (`test_filtro_...`).
+@pytest.fixture(scope="module")
+def correttore_guida():
+    """Come `correttore_refusi`, piu' parole che la guida usa una volta sola: un nome di trattoria e un nome di persona."""
+    return Correttore(["cividale marano gemona cervignano sappada ristorante terme"] * 5 + ["trattoria da oreste", "il pittore grada"])
+
+
+@pytest.fixture
+def regola_accesa(monkeypatch):
+    """Regola dei nomi di una parola accesa nel testo (spenta dal 2026-12-08, da ritarare): alcune protezioni del 9.5 valgono solo
+    con lei; a regola spenta il testo segue la correzione di prima del Task 9 (`test_spento_nel_testo_...`)."""
+    from rag_fvg import domanda
+    monkeypatch.setattr(domanda, "NOMI_DI_UNA_PAROLA_NEL_TESTO", True)
+
+
+@pytest.mark.usefixtures("regola_accesa")
+@pytest.mark.parametrize("domanda", ["cena da gardo", "treno per gardo", "la sagra di gardo", "tra gardo e udine"])
+def test_refuso_corretto_solo_dopo_una_preposizione_di_luogo(domanda, corpus_refusi, correttore_refusi):
+    """"da", "per", "di", "tra": dopo queste preposizioni viene piu' spesso un nome di persona o di locale ("cena da Oreste")."""
+    a = analizza_domanda(domanda, corpus_refusi, correttore_refusi)
+    assert "Grado" not in a.localita + a.citate, (domanda, a)
+
+
+def test_refuso_dopo_preposizione_di_luogo_resta(corpus_refusi, correttore_refusi):
+    for domanda in ("cena a gardo", "hotel in gardo", "spiagge verso gardo", "nel gardo"):
+        assert "Grado" in analizza_domanda(domanda, corpus_refusi, correttore_refusi).localita, domanda
+    assert analizza_domanda("treno da Grado", corpus_refusi, correttore_refusi).citate == ["Grado"]  # il nome esatto vale ovunque
+
+
+@pytest.mark.usefixtures("regola_accesa")
+@pytest.mark.parametrize("domanda", ["cena a oreste", "mostra a grada"])
+def test_parola_della_guida_non_diventa_localita(domanda, corpus_refusi, correttore_guida):
+    """Regola accesa: una parola che la guida stessa usa, anche una volta sola, e' una parola vera ("Oreste", vicino a Trieste;
+    "grada", vicino a Grado) e nel testo non si corregge. Nel filtro resta incerta, con la localita' fra i suggerimenti."""
+    a = analizza_domanda(domanda, corpus_refusi, correttore_guida)
+    assert a.localita == [] and a.citate == [], (domanda, a)
+    # nel filtro "grada" e' una parola italiana: protezione leggera del filtro, incerta con Grado fra i suggerimenti
+    assert localita_scritta_male("grada", corpus_refusi, correttore_guida, nel_filtro=True) == Correzione(None, ["Grado"])
+
+
+@pytest.mark.parametrize("parola", ["goriziani", "udinesi", "venzonese", "pordenonesi", "triestina"])
+def test_nomi_degli_abitanti_non_diventano_localita(parola, corpus_refusi, correttore_refusi):
+    assert localita_scritta_male(parola, corpus_refusi, correttore_refusi, nel_filtro=False) == Correzione(None, [])
+    assert analizza_domanda(f"cena a {parola}", corpus_refusi, correttore_refusi).localita == []
+
+
+def test_refuso_nella_prima_parola_di_un_nome_lungo_prende_il_nome_intero(corpus_refusi, correttore_refusi):
+    """"a Sapada Vecchia": la prima parola corretta ("sappada") e le parole dopo formano un nome esatto -> Sappada Vecchia, non
+    Sappada (Task 9.5: "a Lignaon Pineta" dava Lignano Sabbiadoro)."""
+    assert analizza_domanda("cosa vedere a Sapada Vecchia", corpus_refusi, correttore_refusi).localita == ["Sappada Vecchia"]
+    assert analizza_domanda("cosa vedere a Sapada", corpus_refusi, correttore_refusi).localita == ["Sappada"]
+
+
+@pytest.mark.usefixtures("regola_accesa")
+def test_altra_forma_di_una_parola_italiana_non_diventa_localita(corpus_refusi):
+    """"barci" non e' nel vocabolario, ma e' "barca" con un'altra vocale finale, come un plurale o un femminile: e' una parola
+    vera, non Barcis scritto male. Nel filtro invece si corregge. "gardo" resta Grado: "garde" e' nel vocabolario, ma o/e non e' una
+    coppia di forme della stessa parola italiana."""
+    correttore = Correttore(["cividale marano gemona cervignano sappada ristorante terme barca"] * 5)
+    assert correttore.italiana("barca") and not correttore.italiana("barci") and correttore.italiana("garde")
+    assert analizza_domanda("vado a barci", corpus_refusi, correttore).localita == []
+    assert localita_scritta_male("barci", corpus_refusi, correttore, nel_filtro=True).localita == "Barcis"
+    assert analizza_domanda("vado a gardo", corpus_refusi, correttore).localita == ["Grado"]
+
+
+def test_parola_piu_vicina_della_localita_vince(corpus_refusi):
+    """"gradne" dista una lettera da "grande" (parola della guida) e due da Grado: e' "grande" scritto male."""
+    correttore = Correttore(["cividale marano gemona cervignano sappada ristorante terme grande"] * 5)
+    assert analizza_domanda("cena a gradne", corpus_refusi, correttore).localita == []
+    assert analizza_domanda("cena a gardo", corpus_refusi, correttore).localita == ["Grado"]
+
+
+def test_refuso_verso_una_parola_italiana_non_e_un_luogo_esterno():
+    """"aquilae": il correttore la porta su "aquila", che e' anche L'Aquila (luogo esterno) ma qui e' la parola italiana (l'uccello,
+    nella guida "aquila bicefala"). Un refuso che finisce su una parola italiana non dice che si parla di un luogo esterno: nel
+    testo nessun luogo esterno (niente 'non coperta': la ricerca senza filtro trova il museo di Aquileia)."""
+    corpus = costruisci_corpus([Pagina(n, "{{QuickbarCity | Regione = [[Friuli-Venezia Giulia]] }}\ntesto", None)
+                                for n in ("Aquileia", "Grado")])
+    correttore = Correttore(["aquila bicefala aquileia museo"] * 5)
+    assert "aquila" in luoghi_esterni() and correttore.italiana("aquila") and correttore.parola("aquilae") == "aquila"
+    assert analizza_domanda("museo archeologico a aquilae", corpus, correttore).esterna is None
+    assert analizza_domanda("cosa vedere a Lubbiana", corpus, correttore).esterna is not None  # refuso di un luogo esterno vero
+
+
+def test_luogo_esterno_che_e_anche_parola_italiana_vicina_a_una_localita_resta_ambiguo():
+    """"a Aquila": L'Aquila (luogo esterno), l'uccello o Aquileia scritta male (due lettere). Non diventa Aquileia (regola (A): una
+    parola giusta non diventa una localita') ma nemmeno un luogo esterno: niente filtro, la ricerca decide (come prima del Task 9).
+    Vale solo se la guida scrive la parola anche minuscola, come nome comune ("aquila bicefala"): "a Merano", "a Brescia" restano
+    luoghi esterni."""
+    corpus = costruisci_corpus([Pagina(n, "{{QuickbarCity | Regione = [[Friuli-Venezia Giulia]] }}\ntesto", None)
+                                for n in ("Aquileia", "Marano Lagunare")])
+    correttore = Correttore(["aquila bicefala aquileia museo marano Brescia"] * 5)
+    a = analizza_domanda("orari museo archeologico a Aquila", corpus, correttore)
+    assert a.localita == [] and a.esterna is None, a
+    assert analizza_domanda("andiamo a merano", corpus, correttore).esterna == "merano"
+    assert correttore.italiana("brescia") and correttore.minuscole["brescia"] == 0
+    assert analizza_domanda("cosa vedere a Brescia", corpus, correttore).esterna == "brescia"
+
+
+def test_interruttore_dei_nomi_di_una_parola_nel_testo(monkeypatch, corpus_refusi, correttore_refusi):
+    """Spento (default dal 2026-12-08): nel testo vale la correzione di prima del Task 9 (`Corpus.risolvi` + regola 8.8), che non
+    corregge "venzno" (due lettere); il filtro non cambia."""
+    from rag_fvg import domanda
+    monkeypatch.setattr(domanda, "NOMI_DI_UNA_PAROLA_NEL_TESTO", False)
+    assert analizza_domanda("cosa fare a venzno", corpus_refusi, correttore_refusi).localita == []
+    assert analizza_domanda("vorrei mangiare a cividal", corpus_refusi, correttore_refusi).localita == ["Cividale del Friuli"]
+    assert localita_scritta_male("venzno", corpus_refusi, correttore_refusi, nel_filtro=True).localita == "Venzone"
+
+
+def test_interruttore_acceso_corregge_i_nomi_di_una_parola_nel_testo(monkeypatch, corpus_refusi, correttore_refusi):
+    """La regola resta nel codice per la ritaratura (dopo i Task 10-11): accesa, "venzno" -> Venzone anche nel testo."""
+    from rag_fvg import domanda
+    monkeypatch.setattr(domanda, "NOMI_DI_UNA_PAROLA_NEL_TESTO", True)
+    assert analizza_domanda("cosa fare a venzno", corpus_refusi, correttore_refusi).localita == ["Venzone"]
+
+
+def test_spento_nel_testo_torna_la_correzione_di_prima_del_task_9(corpus_refusi, correttore_refusi):
+    """Spento (default dal 2026-12-08): nel testo si corregge come prima del Task 9 ("gardo", "gorizzia", anche dopo "da"), con due
+    protezioni del 9.5 che non tolgono refusi veri: gli abitanti ("goriziani") e il nome intero dopo la prima parola corretta."""
+    f = lambda d: analizza_domanda(d, corpus_refusi, correttore_refusi).localita
+    assert f("cosa vedere a gardo") == ["Grado"] and f("musei a gorizzia") == ["Gorizia"] and f("cena da gardo") == ["Grado"]
+    assert f("cena a goriziani") == [] and f("cosa vedere a Sapada Vecchia") == ["Sappada Vecchia"]
+
+
+def test_spento_nel_testo_corregge_i_refusi_che_la_guida_stessa_contiene():
+    """Richiesta dell'utente 2026-12-08: "a Sapada", "a Goriza" si correggono anche se la guida stessa scrive quelle forme (una
+    volta), e "a Duno" anche se "duna" e' una parola italiana: il RAG riconosce la localita' e risponde con il nome giusto."""
+    correttore = Correttore(["cividale marano gemona cervignano sappada ristorante terme duna"] * 5 + ["a Sapada e a Goriza"])
+    corpus = costruisci_corpus([Pagina(n, "{{QuickbarCity | Regione = [[Friuli-Venezia Giulia]] }}\ntesto", None)
+                                for n in ("Sappada", "Gorizia", "Duino", "Grado")])
+    f = lambda d: analizza_domanda(d, corpus, correttore).localita
+    assert f("cosa vedere a Sapada") == ["Sappada"] and f("musei a Goriza") == ["Gorizia"] and f("castello a Duno") == ["Duino"]
+
+
+@pytest.mark.parametrize("parola,attesa", [("triste", "Trieste"), ("amare", "Amaro"), ("grada", "Grado")])
+def test_filtro_parola_italiana_resta_incerta(parola, attesa):
+    """Protezione leggera del filtro (2026-12-08, revisione 9.5 I3: "officina" -> Opicina, "lasagna" -> Fagagna): una parola
+    italiana o comune passata come localita' non si corregge in silenzio; resta incerta con la localita' fra i suggerimenti.
+    Un refuso che non e' una parola ("cividal", "gado", "gardo") resta una correzione sicura."""
+    corpus = costruisci_corpus([Pagina(n, "{{QuickbarCity | Regione = [[Friuli-Venezia Giulia]] }}\ntesto", None)
+                                for n in ("Trieste", "Amaro", "Grado", "Cividale del Friuli")])
+    correttore = Correttore(["cividale marano gemona ristorante terme"] * 5)
+    assert correttore.italiana(parola)
+    f = lambda n: localita_scritta_male(n, corpus, correttore, nel_filtro=True)
+    assert f(parola) == Correzione(None, [attesa])
+    assert f("cividal").localita == "Cividale del Friuli" and f("gado").localita == "Grado" and f("gardo").localita == "Grado"
+
+
+def test_filtro_parola_della_guida_o_abitanti_resta_incerta():
+    """Errori rimasti nel filtro (2026-12-08): una parola che la guida usa anche una volta (un nome di persona o di locale: "oreste")
+    o il nome degli abitanti ("udinesi") non si corregge in silenzio; resta incerta con la localita' fra i suggerimenti."""
+    corpus = costruisci_corpus([Pagina(n, "{{QuickbarCity | Regione = [[Friuli-Venezia Giulia]] }}\ntesto", None)
+                                for n in ("Trieste", "Udine", "Cividale del Friuli")])
+    correttore = Correttore(["cividale marano gemona ristorante terme"] * 5 + ["trattoria da oreste"])
+    f = lambda n: localita_scritta_male(n, corpus, correttore, nel_filtro=True)
+    assert f("oreste") == Correzione(None, ["Trieste"]) and f("udinesi") == Correzione(None, ["Udine"])
+    assert f("trieste") == Correzione("Trieste", []) and f("triestr").localita == "Trieste" and f("cividal").localita == "Cividale del Friuli"
+
+
+def test_filtro_alias_di_tre_lettere_da_solo_correzioni_incerte():
+    """Revisione finale: "tris" dista una lettera dall'alias "trs" dell'aeroporto; da un alias cosi' corto la correzione non e' mai
+    sicura, ma il nome resta fra i suggerimenti (escluderlo del tutto perdeva "tsr", "tts" e portava "trsv" su Trieste)."""
+    corpus = costruisci_corpus([Pagina("Aeroporto di Trieste", "{{QuickbarAirport | Regione = [[Friuli-Venezia Giulia]] }}\ntesto",
+                                       None)])
+    corpus.alias["trs"] = "Aeroporto di Trieste"
+    correttore = Correttore(["aeroporto ristorante terme"] * 5)
+    assert localita_scritta_male("trs", corpus, correttore, nel_filtro=True).localita == "Aeroporto di Trieste"
+    assert localita_scritta_male("tris", corpus, correttore, nel_filtro=True) == Correzione(None, ["Aeroporto di Trieste"])
+    assert localita_scritta_male("tsr", corpus, correttore, nel_filtro=True) == Correzione(None, ["Aeroporto di Trieste"])
+
+
+def test_spento_nel_testo_luoghi_esterni_dichiarati():
+    """Con la regola spenta i refusi nel testo si correggono come prima del Task 9 (anche "a Legnano" -> Lignano, come prima: la
+    richiesta dell'utente e' correggere i nomi scritti male), ma il riconoscimento dei luoghi esterni senza preposizione usa
+    `risolvi_esatto` (Task 9.3-9.5, dichiarato): "Legnano cosa vedere" e' un luogo esterno, e la ricerca lo dichiara non coperto.
+    Il codice del 7bc2821 lo scambiava per Lignano (`risolvi` per somiglianza) e cercava in tutta la guida."""
+    corpus = costruisci_corpus([Pagina(n, "{{QuickbarCity | Regione = [[Friuli-Venezia Giulia]] }}\ntesto", None)
+                                for n in ("Lignano Sabbiadoro", "Gorizia", "Udine")])
+    corpus.alias["lignano"] = "Lignano Sabbiadoro"
+    correttore = Correttore(["ristorante terme udine gorizia"] * 5)
+    assert "legnano" in luoghi_esterni() and corpus.risolvi("legnano") == "Lignano Sabbiadoro"  # la somiglianza li confonde
+    assert analizza_domanda("Legnano cosa vedere", corpus, correttore).esterna == "legnano"
+    assert analizza_domanda("cosa vedere a Legnano", corpus, correttore).localita == ["Lignano Sabbiadoro"]  # come prima
+    assert analizza_domanda("musei a gorizzia", corpus, correttore).localita == ["Gorizia"]

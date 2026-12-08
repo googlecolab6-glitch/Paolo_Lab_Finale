@@ -129,6 +129,21 @@ class IndiceQdrant:
                 break
         return trovate == attese and (not serve_colbert or self.ha_colbert())
 
+    @classmethod
+    def apri(cls, client: QdrantClient, collezione: str, chunks: list[Chunk]) -> "IndiceQdrant":
+        """Solo apertura di una collezione esistente (mai `costruisci`): `ValueError` col motivo se manca o se non contiene
+        questi chunk.
+
+        Controllo = `valida()` completo (stessi id, testi e posizioni di tutti i chunk): misurato sul corpus vero (3.351 chunk,
+        Qdrant incorporato) costa 0,03-0,07 s, molto meno del limite di 1 s fissato in 9.2, quindi non serve il controllo
+        a campione (conteggio + id di 50 chunk)."""
+        indice = cls(client, collezione, chunks)
+        if not indice.esiste():
+            raise ValueError(f"La collezione {collezione} non esiste in Qdrant.")
+        if not indice.valida():
+            raise ValueError(f"La collezione {collezione} non contiene i chunk dei file di dati (numero, id o testi diversi).")
+        return indice
+
     def chiudi(self) -> None:
         self.client.close()
 
@@ -182,6 +197,25 @@ class IndiceQdrant:
         return np.array([trovati.get(i, 0.0) / q.shape[0] for i in candidati], dtype=float)
 
 
+def apri_client(percorso: Path | None = None, url: str | None = None) -> QdrantClient:
+    """Client Qdrant: server se c'e' `url`, altrimenti incorporato in `percorso` (default `RAG_QDRANT_PERCORSO`).
+
+    `RuntimeError` con il messaggio "chiudi l'altro programma" se la cartella e' gia' aperta da un altro processo."""
+    if url:
+        return QdrantClient(url=url)
+    if percorso is None:
+        from rag_fvg.config import Impostazioni
+        percorso = Impostazioni().qdrant_percorso
+    try:
+        return QdrantClient(path=str(percorso))
+    except RuntimeError as e:
+        if "already accessed" not in str(e):
+            raise
+        raise RuntimeError(
+            f"Qdrant incorporato in {percorso} è già aperto da un altro processo (per esempio la prova a mano o le "
+            "misure): chiudi l'altro programma e riprova, oppure usa un server Qdrant (RAG_QDRANT_URL).") from None
+
+
 def apri_indice(chunks: list[Chunk], vettori: list[Vettori],
                 colbert: list[np.ndarray] | Callable[[], list[np.ndarray]] | None, nome_embedder: str,
                 percorso: Path | None = None, url: str | None = None) -> IndiceQdrant:
@@ -189,20 +223,7 @@ def apri_indice(chunks: list[Chunk], vettori: list[Vettori],
 
     Server se c'e' `url`, altrimenti incorporato in `percorso` (default `RAG_QDRANT_PERCORSO`). `colbert` puo' essere una
     funzione: si chiama solo se la collezione va ricreata (i vettori ColBERT del corpus vero occupano ~1 GB in memoria)."""
-    if url:
-        client = QdrantClient(url=url)
-    else:
-        if percorso is None:
-            from rag_fvg.config import Impostazioni
-            percorso = Impostazioni().qdrant_percorso
-        try:
-            client = QdrantClient(path=str(percorso))
-        except RuntimeError as e:
-            if "already accessed" not in str(e):
-                raise
-            raise RuntimeError(
-                f"Qdrant incorporato in {percorso} è già aperto da un altro processo (per esempio la prova a mano o le "
-                "misure): chiudi l'altro programma e riprova, oppure usa un server Qdrant (RAG_QDRANT_URL).") from None
+    client = apri_client(percorso, url)
     try:
         indice = IndiceQdrant(client, f"fvg_{nome_embedder}", chunks)
         if not indice.valida(serve_colbert=colbert is not None):

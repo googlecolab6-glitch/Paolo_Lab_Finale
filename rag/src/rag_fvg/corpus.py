@@ -1,9 +1,11 @@
 """Selezione delle pagine del corpus FVG, alias dei nomi e localita' madre dei quartieri."""
 import difflib
+import json
 import re
 import unicodedata
 from collections.abc import Iterable
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
+from pathlib import Path
 
 from rag_fvg.dump import Pagina
 from rag_fvg.geo import dentro_fvg
@@ -60,11 +62,52 @@ class Corpus:
         # aree e pagina regionale: raggiungibili per nome intero o alias, mai per prefisso ("Venezia" -> "Venezia Giulia")
         self._aree = {n for n, p in self.pagine.items() if n == PAGINA_REGIONALE or _e_area(p)}
 
+    def salva(self, percorso: Path) -> None:
+        """Scrive su file (JSON, UTF-8) quanto serve a ricostruire il corpus senza le pagine del dump."""
+        dati = {
+            "localita": [asdict(loc) for loc in self.localita.values()],  # nell'ordine del corpus
+            "alias": self.alias,
+            "aree": sorted(self._aree),
+        }
+        percorso = Path(percorso)
+        tmp = percorso.with_name(percorso.name + ".tmp")
+        tmp.write_text(json.dumps(dati, ensure_ascii=False, indent=1), encoding="utf-8")
+        tmp.replace(percorso)
+
+    @classmethod
+    def da_file(cls, percorso: Path) -> "Corpus":
+        """Corpus ricostruito da `salva`: `pagine` resta vuoto (il prodotto non rilegge il dump)."""
+        dati = json.loads(Path(percorso).read_text(encoding="utf-8"))
+        corpus = cls.__new__(cls)  # costruttore alternativo: niente pagine finte
+        corpus.pagine = {}
+        corpus.localita = {d["nome"]: Localita(**d) for d in dati["localita"]}
+        corpus.alias = dict(dati["alias"])
+        corpus._canonici = {normalizza(n): n for n in corpus.localita}
+        corpus._aree = set(dati["aree"])
+        return corpus
+
     def _chiavi(self) -> dict[str, str]:
         return {**self.alias, **self._canonici}  # il titolo esatto vince sull'alias
 
-    def risolvi(self, nome: str) -> str | None:
-        """Nome canonico della localita' (esatto, alias, o variante ortografica non ambigua), o None."""
+    def chiavi_localita(self) -> dict[str, str]:
+        """Titoli e alias normalizzati -> nome canonico, senza aree ne' pagina regionale: i bersagli di una correzione."""
+        return {c: n for c, n in self._chiavi().items() if n not in self._aree}
+
+    def chiavi_per_lunghezza(self) -> dict[int, list[tuple[str, str]]]:
+        """`chiavi_localita` raggruppate per lunghezza, calcolate una volta sola: una correzione confronta il nome scritto solo
+        con le chiavi di lunghezza vicina (Task 9.5: prima si ricostruiva e si scorreva tutto a ogni parola)."""
+        per = self.__dict__.get("_per_lunghezza")
+        if per is None:
+            per = {}
+            for c, n in self.chiavi_localita().items():
+                per.setdefault(len(c), []).append((c, n))
+            self.__dict__["_per_lunghezza"] = per
+        return per
+
+    def risolvi_esatto(self, nome: str) -> str | None:
+        """Nome canonico senza correzioni: nome esatto, alias, prefisso unico ("Cividale"), testa geografica ("Fusine"), o None.
+
+        Lo usano domande e filtri (Task 9.3): i refusi li corregge solo `domanda.localita_scritta_male`, con le sue protezioni."""
         chiavi = self._chiavi()
         k = normalizza(nome)
         if k in chiavi:
@@ -75,6 +118,19 @@ class Corpus:
         senza_testa = self.senza_testa_geografica(k)
         if not prefissati and len(senza_testa) == 1:  # "Fusine" -> "Laghi di Fusine", se unico
             return senza_testa.pop()
+        return None
+
+    def risolvi(self, nome: str) -> str | None:
+        """Nome canonico della localita' (esatto, alias, o variante ortografica non ambigua), o None.
+
+        Per l'arricchimento in ingestion (chunk e `id` restano quelli di prima) e, con la regola dei nomi di una parola spenta nel
+        testo (`domanda.NOMI_DI_UNA_PAROLA_NEL_TESTO`, 2026-12-08), per il testo della domanda come prima del Task 9; i filtri usano
+        `risolvi_esatto` e `domanda.localita_scritta_male`."""
+        esatto = self.risolvi_esatto(nome)
+        if esatto is not None:
+            return esatto
+        chiavi = self._chiavi()
+        k = normalizza(nome)
         vicini = {chiavi[c] for c in difflib.get_close_matches(k, chiavi, n=3, cutoff=CUTOFF_RISOLVI)}
         if not vicini:  # due lettere vicine scambiate ("Gardo" -> "Grado"): su un nome corto la somiglianza non basta
             vicini = {chiavi[x] for i in range(len(k) - 1) if (x := k[:i] + k[i + 1] + k[i] + k[i + 2:]) in chiavi}
@@ -123,8 +179,9 @@ class Corpus:
         return risultato[:n]
 
     def figlie(self, nome: str) -> set[str]:
-        """Localita' discendenti di `nome` tramite la madre (Trieste -> Periferia est -> Opicina)."""
-        madre = self.risolvi(nome)
+        """Localita' discendenti di `nome` tramite la madre (Trieste -> Periferia est -> Opicina). Nessuna correzione dei refusi:
+        chi chiama passa un nome gia' risolto."""
+        madre = self.risolvi_esatto(nome)
         trovate: set[str] = set()
         da_visitare = [madre] if madre is not None else []
         while da_visitare:

@@ -5,10 +5,12 @@ chunk della pagina regionale attribuiti a una localita' vengono messi in coda a 
 della pagina regionale. `assegna_id` numera da 1 in ordine di lista per (localita', sezione): gli eventi
 regionali di una localita' seguono quindi i chunk "Eventi e feste" della sua pagina.
 """
+import json
 import re
 from collections import defaultdict
 from collections.abc import Callable
 from dataclasses import asdict, dataclass, field, replace
+from pathlib import Path
 from typing import Literal
 
 from rag_fvg.arricchimento import classifica_al_coperto, dividi_eventi_regionali, estrai_mesi
@@ -49,6 +51,22 @@ class Chunk:
 
     def payload(self) -> dict:
         return asdict(self)
+
+
+def salva_chunk(chunks: list[Chunk], percorso: Path) -> None:
+    """JSON Lines UTF-8, un `Chunk.payload()` per riga, nell'ordine della lista."""
+    percorso = Path(percorso)
+    tmp = percorso.with_name(percorso.name + ".tmp")
+    with tmp.open("w", encoding="utf-8", newline="\n") as f:
+        for c in chunks:
+            f.write(json.dumps(c.payload(), ensure_ascii=False) + "\n")
+    tmp.replace(percorso)
+
+
+def carica_chunk(percorso: Path) -> list[Chunk]:
+    """Inverso di `salva_chunk`."""
+    with Path(percorso).open(encoding="utf-8") as f:
+        return [Chunk(**json.loads(riga)) for riga in f if riga.strip()]
 
 
 @dataclass(frozen=True)

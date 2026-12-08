@@ -48,14 +48,14 @@ def test_scarica_dump_file_con_checksum_sbagliato_viene_riscaricato(tmp_path, du
 def test_impostazioni_default(monkeypatch):
     from rag_fvg.config import Impostazioni
     for nome in ("QDRANT_URL", "RAG_COLLEZIONE", "RAG_CARTELLA_DATI", "RAG_CARTELLA_MODELLI",
-                 "RAG_MODELLO_EMBEDDING", "RAG_MODELLO_RERANKER", "RAG_SOGLIA"):
+                 "RAG_MODELLO_EMBEDDING", "RAG_MODELLO_RERANKER", "RAG_SOGLIA", "RAG_TOKEN", "RAG_OVERLAP"):
         monkeypatch.delenv(nome, raising=False)
     i = Impostazioni()
     assert i.qdrant_url == "http://localhost:6333"
     assert i.collezione == "fvg"
     assert i.cartella_dati == Path("data/rag")
     assert i.cartella_modelli == Path("data/modelli")
-    assert i.modello_embedding == "BAAI/bge-m3"
+    assert i.modello_embedding == "bge-m3" and (i.token, i.overlap) == (250, 0.15)
     assert i.modello_reranker == "BAAI/bge-reranker-v2-m3"
     assert isinstance(i.soglia, float) and i.soglia == 0.0
 
@@ -67,3 +67,9 @@ def test_impostazioni_da_env(monkeypatch):
     monkeypatch.setenv("RAG_SOGLIA", "0.25")
     i = Impostazioni()
     assert (i.qdrant_url, i.collezione, i.soglia) == ("http://altro:6333", "prova", 0.25)
+
+
+def test_impostazioni_nuove(monkeypatch):
+    from rag_fvg.config import Impostazioni
+    monkeypatch.setenv("RAG_TOKEN", "350"); monkeypatch.setenv("RAG_OVERLAP", "0")
+    i = Impostazioni(); assert (i.token, i.overlap, i.modello_embedding) == (350, 0.0, "bge-m3")

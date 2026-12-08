@@ -230,3 +230,10 @@ def test_mesi_del_testo_eventi_riga_per_riga(corpus_piccolo):
              "* Invito di Primavera - in marzo.")
     c = chunk_pagina("Cividale del Friuli", [Blocco("Eventi e feste", None, testo, [])], corpus_piccolo, parole, PAR)
     assert c[0].mesi == [3, 6, 7, 8, 12]
+
+
+def test_chunk_andata_e_ritorno(chunks_finti, tmp_path):
+    from rag_fvg.chunking import carica_chunk, salva_chunk
+    salva_chunk(chunks_finti, tmp_path / "chunks.jsonl")
+    assert carica_chunk(tmp_path / "chunks.jsonl") == chunks_finti   # dataclass uguali campo per campo, accenti compresi
+    assert len((tmp_path / "chunks.jsonl").read_text(encoding="utf-8").splitlines()) == len(chunks_finti)

@@ -553,53 +553,223 @@ con `ammessi` e `colbert`; `Motore` passa la maschera a `somiglianze`), `rag/src
   default solo con il suo ok**. Poi README (scelta, alternative, numeri, limiti), spec §13 (esiti), handoff.
 - [ ] **Step 5: Commit** (con ok): `task 8.7: misure del task 8 e scelta del riordino`
 
-### Task 9: `cerca_luoghi`
+### Task 9: `cerca_luoghi` come prodotto e località scritte male (riscritto 2026-12-08 sulla spec §14)
 
-**Files:**
-- Create: `rag/src/rag_fvg/ricerca.py`
-- Test: `rag/tests/test_ricerca.py`
+Il vecchio Task 9 è in gran parte superato: `Motore.cerca_luoghi` esiste già (`ricerca.py`, Task 7–8) con validazione, filtri,
+k automatico, soglia, coda ed errori. Restano: motore che parte da **dati salvati** (spec §14.3), errore `indice_mancante`, e le
+**località scritte male** nel filtro e nei nomi di una parola sola (§14.4), con le misure §14.5 e le soglie §14.8. Cinque sotto-task,
+in ordine; comandi da `rag/` con il `.venv` del progetto e `PYTHONIOENCODING=utf-8`. **Niente commit né push senza l'ok
+dell'utente** (alla fine si propone un commit unico o per sotto-task: decide lui).
 
-**Interfaces:**
-- Consumes: `Corpus.risolvi/suggerisci/figlie` (Task 3), `Indice`, `Filtri` (Task 8), `Embedder`, `Reranker` (Task 7).
-- Produces: `Motore(indice: Indice, corpus: Corpus, embedder: Embedder, reranker: Reranker | None, soglia: float, modo: str = "ibrida", candidati: int = 20)` con `cerca_luoghi(query: str, localita: str | None = None, sezione: str | None = None, vicino_a: str | None = None, raggio_km: float = 10, mese: int | None = None, al_coperto: str | None = None, k: int = 5) -> dict`; `SEZIONI: dict[str, str]` (nome normalizzato o alias → nome canonico, include `"da vedere" → "Cosa vedere"`). Il `Corpus` serve solo i dati delle località, salvati dall'ingestion in `localita.json` e ricaricati con `Corpus.da_file(percorso: Path) -> Corpus` (aggiungere qui `Corpus.salva(percorso)` / `da_file`).
+**Interfacce del Task 9 (tutte le sotto-task le usano con questi nomi):**
+- `corpus.py`: `Corpus.salva(percorso: Path) -> None`, `classmethod Corpus.da_file(percorso: Path) -> Corpus`;
+  `Corpus.risolvi_esatto(nome: str) -> str | None` = `risolvi` senza la parte di correzione (`difflib` e lettere scambiate): nome
+  esatto, alias, prefisso unico, testa geografica. `risolvi` resta com'è e lo usa **solo l'arricchimento** (ingestion: i chunk e gli
+  `id` non cambiano); domanda, filtri e `figlie` passano a `risolvi_esatto` + regola dei refusi.
+- `chunking.py`: `salva_chunk(chunks: list[Chunk], percorso: Path) -> None`, `carica_chunk(percorso: Path) -> list[Chunk]` (JSON
+  Lines, un `Chunk.payload()` per riga, UTF-8).
+- `prodotto.py` (nuovo): `Manifesto(modello: str, token: int, overlap: float, collezione: str, dump: str, chunk: int)` (dataclass,
+  file `manifesto.json` accanto agli altri); `scrivi_dati(cartella: Path, corpus: Corpus, chunks: list[Chunk], manifesto: Manifesto) -> None`;
+  `crea_motore(impostazioni: Impostazioni | None = None, embedder: Embedder | None = None) -> Motore | MotoreMancante`;
+  `MotoreMancante(messaggio: str)` con `cerca_luoghi(**kw) -> dict` che restituisce sempre
+  `{"errore": "indice_mancante", "messaggio": messaggio}`; `COMANDO_INGESTION = "python -m rag_fvg.ingestion --scarica --ricrea"`.
+- `indice.py`: `IndiceQdrant.apri(client: QdrantClient, collezione: str, chunks: list[Chunk]) -> IndiceQdrant` (solo apertura;
+  `ValueError` con il motivo se la collezione manca o non contiene quei chunk; **mai** `costruisci`).
+- `config.py`: `Impostazioni.modello_embedding` default `"bge-m3"` (nome breve di `crea_embedder`), nuovi `token: int` (`RAG_TOKEN`,
+  250) e `overlap: float` (`RAG_OVERLAP`, 0.15); `collezione` resta il prefisso (`"fvg"`), la collezione è `f"{collezione}_{modello}"`.
+- `domanda.py`: `Correzione(localita: str | None, candidati: list[str])` (frozen dataclass; `localita` valorizzata = correzione
+  sicura; `None` con candidati = incerta; `None` senza candidati = niente); `localita_scritta_male(nome: str, corpus: Corpus,
+  correttore: Correttore, nel_filtro: bool) -> Correzione` — **l'unica** funzione che corregge un nome di località.
+- `ricerca.py`: risposta di `cerca_luoghi` con chiavi facoltative `localita_intesa` e `vicino_a_inteso` (solo se il canonico usato,
+  normalizzato, è diverso dal nome passato normalizzato e il nome passato non è un alias).
 
-- [ ] **Step 1: Scrivere i test che falliscono** (motore con `EmbedderFinto`, `RerankerFinto`, indice in memoria con i chunk sintetici del Task 8 + Trieste/Centro di Trieste).
+**Review Focus del Task 9** (ogni riga ha il suo test nella sotto-task indicata):
+1. **Nome esatto con maiuscole, accenti o spazi diversi** (`localita="udine"`, `"  CIVIDALE DEL FRIULI "`) → nessuna correzione e nessun
+   `localita_intesa`. Test in 9.4.
+2. **Luogo esterno scritto male nel filtro** (`localita="Villacco"`, `"Lubbiana"`) → mai corretto in una località FVG;
+   `localita_non_coperta` senza suggerimenti FVG. Test in 9.3.
+3. **File di dati vuoti, troncati o di un'altra versione** (`chunks.jsonl` vuoto, `localita.json` non JSON, `manifesto.json` assente) →
+   `indice_mancante` con il motivo, mai un traceback all'avvio. Test in 9.2.
+4. **Qdrant incorporato già aperto da un altro processo** all'avvio del motore → `MotoreMancante` con il messaggio "chiudi l'altro
+   programma" di `apri_indice`, il server non cade. Test in 9.2.
+5. **Due filtri scritti male insieme** (`localita="cividal"`, `vicino_a="udin"`) → entrambi corretti, `localita_intesa` e
+   `vicino_a_inteso` tutti e due presenti. Test in 9.4.
+
+---
+
+#### Task 9.1: Dati salvati (corpus, chunk, manifesto)
+
+**Files:** Modify: `rag/src/rag_fvg/corpus.py`, `rag/src/rag_fvg/chunking.py`; Create: `rag/src/rag_fvg/prodotto.py` (solo
+`Manifesto` e `scrivi_dati`), `esplorazione/scrivi_dati_prodotto.py`; Test: `rag/tests/test_corpus.py`, `rag/tests/test_chunking.py`,
+`rag/tests/test_prodotto.py`.
+
+- [ ] **Step 1: Test che falliscono.**
   ```python
-  def test_risultato_ha_tutti_i_campi(motore):
-      r = motore.cerca_luoghi("tempietto longobardo", localita="Cividale")["risultati"][0]
-      assert set(r) == {"id", "tipo", "nome", "testo", "localita", "sezione", "sottosezione", "url", "punteggio", "lat", "lon", "coordinate_approssimative", "info", "citata_in"}
-  def test_localita_non_coperta_con_suggerimenti(motore):
-      assert motore.cerca_luoghi("cosa vedere", localita="gorizzia")["risultati"][0]["localita"] == "Gorizia"
-      r = motore.cerca_luoghi("musei", localita="Venezia")
-      assert r["errore"] == "localita_non_coperta" and "Venezia" in r["messaggio"]
-      assert "Gorizia" in motore.cerca_luoghi("x", localita="Goriza a")["suggerimenti"]
-  def test_filtri_validi_senza_risultati_e_nessun_risultato(motore):
-      assert motore.cerca_luoghi("ristoranti", localita="Pordenone", sezione="Dove mangiare")["errore"] == "nessun_risultato"
-  def test_sezione_alias_e_sezione_sconosciuta(motore):
-      assert "risultati" in motore.cerca_luoghi("chiese", sezione="Da vedere")
-      r = motore.cerca_luoghi("x", sezione="Spiagge")
-      assert r["errore"] == "sezione_non_valida" and "Cosa vedere" in r["messaggio"]
-  @pytest.mark.parametrize("kw,param", [({"query": "  "}, "query"), ({"k": 0}, "k"), ({"k": 21}, "k"), ({"mese": 13}, "mese"), ({"raggio_km": 0, "vicino_a": "Udine"}, "raggio_km"), ({"al_coperto": "forse"}, "al_coperto")])
-  def test_parametri_non_validi(motore, kw, param):
-      r = motore.cerca_luoghi(**({"query": "musei"} | kw))
-      assert r["errore"] == "parametri_non_validi" and param in r["messaggio"]
-  def test_trieste_include_i_quartieri(motore):
-      ris = motore.cerca_luoghi("musei", localita="Trst", k=10)["risultati"]
-      assert any(x["localita"] == "Centro di Trieste" for x in ris)
-  def test_vicino_a_usa_coordinate_del_corpus(motore):
-      ris = motore.cerca_luoghi("cosa vedere", vicino_a="Cividale del Friuli", raggio_km=5, k=20)["risultati"]
-      assert ris and all(distanza_km((x["lat"], x["lon"]), (46.0905, 13.435)) <= 5 for x in ris)
-  def test_soglia(motore_soglia_alta):
-      assert motore_soglia_alta.cerca_luoghi("xyz qwerty")["errore"] == "nessun_risultato"
-  def test_indice_mancante(motore_senza_indice):
-      r = motore_senza_indice.cerca_luoghi("musei")
-      assert r["errore"] == "indice_mancante" and "ingestion" in r["messaggio"]
+  def test_corpus_andata_e_ritorno(corpus_piccolo, tmp_path):
+      corpus_piccolo.salva(tmp_path / "localita.json")
+      c = Corpus.da_file(tmp_path / "localita.json")
+      for nome in ("Cividale", "Trst", "gorizzia", "Fusine", "Venezia"):
+          assert c.risolvi(nome) == corpus_piccolo.risolvi(nome) and c.suggerisci(nome) == corpus_piccolo.suggerisci(nome)
+      assert c.figlie("Trieste") == corpus_piccolo.figlie("Trieste") and c._aree == corpus_piccolo._aree
+  def test_chunk_andata_e_ritorno(chunks_finti, tmp_path):
+      salva_chunk(chunks_finti, tmp_path / "chunks.jsonl")
+      assert carica_chunk(tmp_path / "chunks.jsonl") == chunks_finti   # dataclass uguali campo per campo, accenti compresi
+  def test_scrivi_dati_tre_file(corpus_finto, chunks_finti, tmp_path):
+      scrivi_dati(tmp_path, corpus_finto, chunks_finti, Manifesto("bge-m3", 250, 0.15, "fvg_bge-m3", "itwikivoyage-20261101", len(chunks_finti)))
+      assert {p.name for p in tmp_path.iterdir()} == {"localita.json", "chunks.jsonl", "manifesto.json"}
   ```
-- [ ] **Step 2: Eseguire** → FAIL.
-- [ ] **Step 3: Implementare.** Ordine: validazione → risoluzione di `localita` (canonico + `figlie`) e `vicino_a` (coordinate dal corpus; se la località non ha coordinate, quelle della madre; se non ci sono → `parametri_non_validi`) → `Filtri` → `indice.cerca(..., limite=candidati)` → reranker sui candidati (punteggio = reranker; senza reranker = punteggio di ricerca) → scarto sotto `soglia` → primi `k`. Messaggi in italiano, rivolti all'agente (es. "La località 'Venezia' non è nel corpus. Località simili: …"). `indice_mancante` si aggiunge ai quattro errori della spec per il caso "ingestion non eseguita" (§8b).
-- [ ] **Step 4: Eseguire** → PASS.
-- [ ] **Step 5: Aggiornare il README** (§ Strumenti MCP): parametro `al_coperto`, errore `indice_mancante`.
-- [ ] **Step 6: Commit** (con ok): `feat(rag): cerca_luoghi con filtri, rerank, soglia ed errori`
+- [ ] **Step 2:** eseguire → FAIL.
+- [ ] **Step 3: Implementare.** `Corpus.salva` scrive tutto ciò che serve a ricostruire l'oggetto senza le pagine del dump
+  (località con coordinate, madre, url, tipo/area, alias; eventuali tabelle derivate si ricalcolano in `da_file`); se il costruttore
+  di `Corpus` richiede le pagine, `da_file` usa un costruttore alternativo, non pagine finte. `scrivi_dati` scrive i tre file in modo
+  atomico (file `.tmp` poi `replace`).
+- [ ] **Step 4:** eseguire → PASS; tutti i test veloci → PASS.
+- [ ] **Step 5:** `esplorazione/scrivi_dati_prodotto.py`: da `corpus_e_chunk(*BASE)` scrive i tre file in `data/rag/` con il manifesto
+  della configurazione attuale (bge-m3, 250, 0,15, `fvg_bge-m3`). Eseguirlo; annotare dimensioni dei file.
+
+#### Task 9.2: `crea_motore`, `indice_mancante`, configurazione
+
+**Files:** Modify: `rag/src/rag_fvg/prodotto.py`, `rag/src/rag_fvg/indice.py`, `rag/src/rag_fvg/config.py`, `README.md` (§ Strumenti MCP,
+§ Configurazione); Create: `valutazione/misure_prodotto.py` → `valutazione/risultati/misure_prodotto.md`; Test: `rag/tests/test_prodotto.py`,
+`rag/tests/test_indice.py`.
+
+- [ ] **Step 1: Test che falliscono** (Qdrant incorporato in `tmp_path`, `EmbedderFinto`, chunk finti).
+  ```python
+  def test_crea_motore_da_file(dati_e_qdrant):          # file scritti + collezione costruita con gli stessi chunk
+      m = crea_motore(dati_e_qdrant.impostazioni, EmbedderFinto(dim=DIM_FINTA))
+      assert isinstance(m, Motore) and m.cerca_luoghi("tempietto longobardo", localita="Cividale")["risultati"]
+  @pytest.mark.parametrize("guasto", ["senza_file", "chunks_vuoto", "localita_non_json", "senza_manifesto", "senza_collezione",
+                                      "collezione_diversa", "modello_diverso", "token_diversi"])
+  def test_indice_mancante(dati_e_qdrant, guasto):
+      m = crea_motore(dati_e_qdrant.guasta(guasto), EmbedderFinto(dim=DIM_FINTA))
+      r = m.cerca_luoghi("musei")
+      assert r["errore"] == "indice_mancante" and COMANDO_INGESTION in r["messaggio"]
+  def test_modello_diverso_dice_cosa_non_torna(dati_e_qdrant):
+      r = crea_motore(dati_e_qdrant.guasta("modello_diverso"), EmbedderFinto(dim=DIM_FINTA)).cerca_luoghi("musei")
+      assert "bge-m3" in r["messaggio"]
+  def test_qdrant_gia_aperto(dati_e_qdrant):          # Review Focus 4: un altro client tiene aperta la cartella
+      r = crea_motore(dati_e_qdrant.impostazioni_con_qdrant_occupato(), EmbedderFinto(dim=DIM_FINTA)).cerca_luoghi("musei")
+      assert r["errore"] == "indice_mancante" and "altro" in r["messaggio"]
+  def test_apri_non_ricrea_mai(qdrant_tmp, chunks_finti):
+      with pytest.raises(ValueError):
+          IndiceQdrant.apri(qdrant_tmp, "fvg_inesistente", chunks_finti)
+      assert not qdrant_tmp.collection_exists("fvg_inesistente")
+  def test_impostazioni_nuove(monkeypatch):
+      monkeypatch.setenv("RAG_TOKEN", "350"); monkeypatch.setenv("RAG_OVERLAP", "0")
+      i = Impostazioni(); assert (i.token, i.overlap, i.modello_embedding) == (350, 0.0, "bge-m3")
+  ```
+- [ ] **Step 2:** eseguire → FAIL.
+- [ ] **Step 3: Implementare.** `crea_motore`: legge manifesto, località, chunk (ogni errore di lettura → `MotoreMancante` col motivo);
+  confronta manifesto e `Impostazioni` (modello, token, overlap: messaggio "indice fatto con X, la configurazione chiede Y");
+  apre Qdrant come `apri_indice` (server se `qdrant_server`, altrimenti incorporato) e `IndiceQdrant.apri`; se l'apertura fallisce
+  (cartella occupata compresa) → `MotoreMancante` col messaggio; solo alla fine carica l'embedder (`crea_embedder(modello,
+  cartella_modelli)` se non passato). `IndiceQdrant.apri` usa `valida()` se costa meno di 1 s sul corpus vero, altrimenti
+  `conta() == len(chunks)` più gli id di 50 chunk a passo fisso: misurarlo nello Step 5 e scrivere la scelta nel docstring.
+  Ogni messaggio finisce con "Esegui l'ingestion: " + `COMANDO_INGESTION`.
+- [ ] **Step 4:** eseguire → PASS; tutti i veloci → PASS.
+- [ ] **Step 5: Misure 1 e 2** (`misure_prodotto.py`, sezione "Motore da file"): con i file del 9.1 e la collezione `fvg_bge-m3`
+  esistente, confrontare `crea_motore()` con il motore di `sistema_rag.py` (cache + `apri_indice`) sulle stesse ricerche di
+  `misure_indice.py` (542): id, ordine e punteggi entro 1e-6 → **atteso 0 differenze**; tempo di `crea_motore` (file, Qdrant, modello
+  separati) e di `cerca_luoghi` (mediana, p95 ≤ 2 s). Se ci sono differenze: fermarsi e riferire, non andare al 9.3.
+- [ ] **Step 6: README**: errore `indice_mancante` con le cause, variabili `RAG_MODELLO_EMBEDDING`, `RAG_TOKEN`, `RAG_OVERLAP`,
+  `RAG_COLLEZIONE` (prefisso), `RAG_CARTELLA_DATI`; i tre file di dati.
+
+#### Task 9.3: Una sola regola per le località scritte male (anche nomi di una parola)
+
+**Files:** Modify: `rag/src/rag_fvg/domanda.py`, `rag/src/rag_fvg/corpus.py`; Test: `rag/tests/test_domanda.py`, `rag/tests/test_corpus.py`.
+
+- [ ] **Step 1: Test che falliscono** (corpus finto arricchito con Grado, Tarvisio, Venzone, Udine, Marano Lagunare, Cividale del
+  Friuli, Sappada, Sappada Vecchia; luoghi esterni "majano", "villaco", "lubiana", "merano" già nei file di `rag/dati/`).
+  ```python
+  @pytest.mark.parametrize("domanda,attesa", [
+      ("cosa vedere a gado", "Grado"), ("musei a travisio", "Tarvisio"), ("cosa fare a venzno", "Venzone"),
+      ("vorrei mangiare a cividal", "Cividale del Friuli"),           # regola 8.8 invariata
+      ("gado a udine", "Udine"),                                      # §14.8: "gado" senza preposizione non e' Grado; "udine" intatto
+      ("vado a gado", "Grado"), ("vado a udine", "Udine"),            # "vado" resta verbo
+      ("andiamo a maiano", None), ("andiamo a merano", None)])        # incerta / luogo esterno
+  def test_localita_scritte_male_nel_testo(domanda, attesa, corpus, correttore):
+      a = analizza_domanda(domanda, corpus, correttore)
+      assert (a.localita[0] if a.localita else None) == attesa
+  def test_correzione_nel_filtro(corpus, correttore):
+      f = lambda n: localita_scritta_male(n, corpus, correttore, nel_filtro=True)
+      assert f("cividal").localita == "Cividale del Friuli" and f("gado").localita == "Grado"
+      assert f("cividale del friul").localita == "Cividale del Friuli"
+      assert f("maiano") == Correzione(None, ["Marano Lagunare"])      # incerta: c'e' anche Majano (esterno) -> candidati solo FVG
+      assert f("villacco") == Correzione(None, []) and f("lubbiana") == Correzione(None, [])   # Review Focus 2
+  def test_risolvi_esatto_non_corregge(corpus):
+      assert corpus.risolvi_esatto("Gardo") is None and corpus.risolvi("Gardo") == "Grado"   # risolvi: solo ingestion
+      assert corpus.risolvi_esatto("Cividale") == "Cividale del Friuli" and corpus.risolvi_esatto("Trst") == "Trieste"
+  ```
+  Aggiungere anche un test che passa già oggi per ogni caso coperto da `risolvi` con `difflib` nelle domande (lettere scambiate
+  "gardo" dopo preposizione → Grado), perché il trasloco non lo perda.
+- [ ] **Step 2:** eseguire → FAIL.
+- [ ] **Step 3: Implementare `localita_scritta_male`.** Ordine: (1) `risolvi_esatto` → se trovato non è un refuso (`Correzione(loc, [])`
+  ma il chiamante lo tratta come esatto); (2) luogo esterno o nome esterno con refuso (`_nome_esterno`) → niente; (3) candidati =
+  località (titoli e alias, aree escluse come oggi) a distanza `distanza_lettere` minima dal nome, contando lettera tolta, aggiunta,
+  cambiata e due vicine scambiate; per i nomi di più parole anche la regola 8.8 sulla prima parola e il confronto del nome intero;
+  (4) distanza massima: 1 per nomi fino a 7 lettere, 2 oltre (valore di partenza, da tarare nel 9.5); (5) **protezioni** §14.4:
+  nel testo la parola non è nota al correttore come parola italiana o comune (`Correttore.italiana`, `COMUNI`), nel filtro questa
+  protezione si salta (§14.4: "nel filtro la parola è per definizione una località"); `_esterno_vicino(parola, d)` oppure più di un
+  candidato alla distanza minima → incerta, con i soli candidati FVG (max 3): nel testo nessuna località, nel filtro suggerimenti. `_localita_nel_testo` chiama `localita_scritta_male(...,
+  nel_filtro=False)` **solo dopo una preposizione di luogo** e **mai** su una parola che è già un nome esatto; `_prima_parola_con_refuso`
+  diventa un passo interno della funzione unica (stesso comportamento). Le chiamate a `risolvi` di `domanda.py` (righe ~247, 270, 274,
+  358, 360) e `Corpus.figlie` passano a `risolvi_esatto` + `localita_scritta_male` dove serve la correzione.
+- [ ] **Step 4:** eseguire → PASS; tutti i veloci (oggi 442) → PASS, **nessun test esistente modificato** senza dirlo nel resoconto.
+
+#### Task 9.4: Il filtro usa la regola, `localita_intesa`
+
+**Files:** Modify: `rag/src/rag_fvg/ricerca.py`, `README.md` (§ Strumenti MCP: campi nuovi e regola); Test: `rag/tests/test_ricerca.py`.
+
+- [ ] **Step 1: Test che falliscono** (motore finto con le località del 9.3).
+  ```python
+  def test_filtro_con_refuso_sicuro(motore):
+      r = motore.cerca_luoghi("tempietto longobardo", localita="cividal")
+      assert r["risultati"] and r["localita_intesa"] == "Cividale del Friuli"
+  def test_filtro_abbreviato_ha_localita_intesa(motore):
+      assert motore.cerca_luoghi("tempietto longobardo", localita="Cividale")["localita_intesa"] == "Cividale del Friuli"
+  @pytest.mark.parametrize("nome", ["Cividale del Friuli", "  CIVIDALE DEL FRIULI ", "Trst"])   # Review Focus 1 + alias
+  def test_nessuna_localita_intesa_se_esatto_o_alias(motore, nome):
+      assert "localita_intesa" not in motore.cerca_luoghi("musei", localita=nome)
+  def test_filtro_incerto_con_suggerimenti(motore):
+      r = motore.cerca_luoghi("musei", localita="maiano")
+      assert r["errore"] == "localita_non_coperta" and r["suggerimenti"] == ["Marano Lagunare"] and "Forse: Marano Lagunare" in r["messaggio"]
+  def test_due_filtri_scritti_male(motore):                       # Review Focus 5
+      r = motore.cerca_luoghi("cosa vedere", localita="cividal", vicino_a="udin", raggio_km=30)
+      assert r.get("localita_intesa") == "Cividale del Friuli" and r.get("vicino_a_inteso") == "Udine"
+  def test_luogo_esterno_nel_filtro_resta_senza_suggerimenti(motore):
+      assert "suggerimenti" not in motore.cerca_luoghi("musei", localita="Villaco")
+  ```
+  Il campo resta anche quando la risposta è `nessun_risultato` (la località è stata capita, manca l'informazione).
+- [ ] **Step 2:** eseguire → FAIL.
+- [ ] **Step 3: Implementare** in `cerca_luoghi`: `risolvi_esatto` → altrimenti `localita_scritta_male(nome, ..., nel_filtro=True)`;
+  sicura → si cerca e si aggiunge il campo; incerta → `localita_non_coperta` con `suggerimenti` = candidati e messaggio
+  "La località 'X' non è nel corpus. Forse: A, B."; niente → come oggi (`suggerisci`, vuoto per i luoghi esterni).
+- [ ] **Step 4:** eseguire → PASS; tutti i veloci → PASS.
+
+#### Task 9.5: Misure dei refusi, soglie dell'utente, chiusura
+
+**Files:** Modify: `valutazione/misure_prodotto.py` → `valutazione/risultati/misure_prodotto.md`, `valutazione/misure_ricerca.py`
+(rilancio), `README.md` (Scelte tecniche e motivazioni, Limiti), spec §14 (esiti), `handoff.md`.
+
+- [ ] **Step 1: Misura 3** (testo): gruppo "luogo nel testo con refusi" (305, stesso seme di `misure_ricerca.py`): località trovata
+  giusta / sbagliata / nessuna, **prima** (codice del 9.2) e **dopo**; R@1 del gruppo prima e dopo; elenco delle 40 perse oggi con
+  l'esito nuovo.
+- [ ] **Step 2: Misura 4** (filtro): per ogni titolo e alias del corpus, quattro varianti con seme fisso 20261208 (lettera tolta,
+  aggiunta, cambiata con una vicina sulla tastiera, due vicine scambiate; posizione casuale, mai la prima lettera per la "tolta"
+  se il nome ha 4 lettere): corrette giuste / sbagliate / incerte / perse, per lunghezza del nome (≤ 5, 6–7, ≥ 8).
+- [ ] **Step 3: Misura 5** (correzioni false, tipo (A)): (a) i 4956 testi della prova di stress del Task 8.8 senza refusi; (b) ogni
+  parola che il `Correttore` considera italiana o comune e che dista una lettera da un nome di località di una parola, in sei frasi
+  ("vado a {parola}", "{parola} a Udine", "cosa vedere {parola}", "{parola} e poi Trieste",
+  "a {parola} di sera", "con {parola} a Grado"); (c) i gruppi ufficiale, bozza 2, conversazioni, luogo nel testo. Conta le località
+  apparse che non c'erano prima. **Criterio §14.8: (A) = 0.**
+- [ ] **Step 4: Taratura.** Se (A) > 0 o (B) ≥ 1% (sbagliate / corrette, misure 3 e 4 insieme): restringere (distanza massima,
+  lunghezza minima, protezioni) e rifare 1–3. Mai regole su un caso singolo: una regola generale, motivata, con il suo test.
+- [ ] **Step 5: Non regressione:** `misure_ricerca.py` (R@1 dei gruppi esistenti non scende), `sistema_rag.py --scheda 5` e `--scheda 6`
+  (15/15 e 5/5), tutti i test veloci e i lenti.
+- [ ] **Step 6: Riferire all'utente prima di accendere la regola** (§14.5/§14.8): tabella delle misure 3–5, tutti i casi (B) e
+  l'eventuale (A) non eliminabile. La regola dei nomi di una parola resta accesa solo col suo ok.
+- [ ] **Step 7:** README (scelta, alternative, numeri, limiti: "Ude" → Udine non coperto se la distanza resta 1, ecc.), spec §14
+  (esiti), handoff; proporre il commit (unico "task 9: ..." o per sotto-task) e attendere l'ok.
 
 ### Task 10: Ingestion da riga di comando
 

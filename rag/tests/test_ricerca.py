@@ -320,3 +320,39 @@ def test_omonimo_estero_non_prende_i_passaggi_della_nostra_localita(tipo_indice)
                Parametri(soglia=-1.0, coda=9.0))
     assert m.cerca_luoghi("musei ad Arta in Grecia")["errore"] == "localita_non_coperta"
     assert m.cerca_luoghi("musei ad Arta")["risultati"][0]["localita"] == "Arta Terme"
+
+
+# Task 9.4 (2026-12-08, spec §14.4): i filtri `localita` e `vicino_a` usano la regola unica `localita_scritta_male`; la risposta dice
+# quale localita' si e' intesa quando il nome passato non era gia' un nome esatto o un alias
+def test_filtro_con_refuso_sicuro(motore):
+    r = motore.cerca_luoghi("tempietto longobardo", localita="cividal")
+    assert r["risultati"] and r["localita_intesa"] == "Cividale del Friuli"
+
+
+def test_filtro_abbreviato_ha_localita_intesa(motore):
+    assert motore.cerca_luoghi("tempietto longobardo", localita="Cividale")["localita_intesa"] == "Cividale del Friuli"
+
+
+@pytest.mark.parametrize("nome", ["Cividale del Friuli", "  CIVIDALE DEL FRIULI ", "Trst"])   # Review Focus 1 + alias
+def test_nessuna_localita_intesa_se_esatto_o_alias(motore, nome):
+    assert "localita_intesa" not in motore.cerca_luoghi("musei", localita=nome)
+
+
+def test_filtro_incerto_con_suggerimenti(motore):
+    r = motore.cerca_luoghi("musei", localita="maiano")
+    assert r["errore"] == "localita_non_coperta" and r["suggerimenti"] == ["Marano Lagunare"] and "Forse: Marano Lagunare" in r["messaggio"]
+
+
+def test_due_filtri_scritti_male(motore):                       # Review Focus 5
+    r = motore.cerca_luoghi("cosa vedere", localita="cividal", vicino_a="udin", raggio_km=30)
+    assert r.get("localita_intesa") == "Cividale del Friuli" and r.get("vicino_a_inteso") == "Udine"
+
+
+def test_luogo_esterno_nel_filtro_resta_senza_suggerimenti(motore):
+    assert "suggerimenti" not in motore.cerca_luoghi("musei", localita="Villaco")
+
+
+def test_localita_intesa_anche_senza_risultati(motore):
+    """La localita' e' stata capita, manca l'informazione: il campo resta anche con `nessun_risultato`."""
+    r = motore.cerca_luoghi("feste a gennaio", localita="pordenoe")
+    assert r["errore"] == "nessun_risultato" and r["localita_intesa"] == "Pordenone"

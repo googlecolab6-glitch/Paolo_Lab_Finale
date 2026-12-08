@@ -33,7 +33,10 @@ RARA, VOLTE = 20, 50
 VERE = set("capello fata tuta contato steso stesa stese stesi vene vile legenda baso".split())
 doppia = {p for p, n in unite.items() if n < RARA and len(p) >= 4 and p not in VERE
           and any(unite[p[:i] + p[i] + p[i:]] >= VOLTE * n for i in range(len(p)))}
-parole = sorted(p for p, n in unite.items() if n >= MIN and p not in doppia)
+# Parole che il dump contiene solo dentro un nome straniero composto, non come parole italiane (2026-12-08, proposta (d) della
+# spec §14): "gado" viene solo dal piatto indonesiano "gado-gado" e nella guida del FVG e' Grado scritto male (§14.8).
+NON_ITALIANE = {"gado"}
+parole = sorted(p for p, n in unite.items() if n >= MIN and p not in doppia and p not in NON_ITALIANE)
 uscita = RADICE / "rag" / "dati" / "parole_it.txt.gz"
 with open(uscita, "wb") as f, gzip.GzipFile(fileobj=f, mode="wb", mtime=0) as z:  # mtime fisso: file identico a ogni giro
     z.write("\n".join(parole).encode("utf-8"))

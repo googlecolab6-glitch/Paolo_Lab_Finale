@@ -202,3 +202,21 @@ def test_impostazioni_qdrant(monkeypatch):
     monkeypatch.setenv("RAG_QDRANT_PERCORSO", "altrove")
     monkeypatch.setenv("RAG_QDRANT_URL", "http://qdrant:6333")
     assert (Impostazioni().qdrant_percorso, Impostazioni().qdrant_server) == (Path("altrove"), "http://qdrant:6333")
+
+
+def test_apri_non_ricrea_mai(chunks_finti):
+    qdrant_tmp = QdrantClient(":memory:")
+    with pytest.raises(ValueError):
+        IndiceQdrant.apri(qdrant_tmp, "fvg_inesistente", chunks_finti)
+    assert not qdrant_tmp.collection_exists("fvg_inesistente")
+
+
+def test_apri_collezione_con_altri_chunk(chunks_finti, vettori_finti):
+    client = QdrantClient(":memory:")
+    IndiceQdrant.costruisci(client, "t", chunks_finti, vettori_finti, None)
+    assert IndiceQdrant.apri(client, "t", chunks_finti).conta() == len(chunks_finti)
+    with pytest.raises(ValueError, match="chunk"):
+        IndiceQdrant.apri(client, "t", chunks_finti[:-1])
+    altri = [dataclasses.replace(c, testo=c.testo + " x") if n == 3 else c for n, c in enumerate(chunks_finti)]
+    with pytest.raises(ValueError):  # stesso numero di chunk, un testo diverso: `valida()` completo lo vede
+        IndiceQdrant.apri(client, "t", altri)

@@ -18,6 +18,49 @@ con i motivi e i passi successivi. Va aggiornato alla fine di ogni sessione.
 
 ## 2. Stato attuale
 
+- **TASK 9 IN CORSO (2026-12-08, §6a-duodecies):** spec §14 approvata, piano 9.1–9.5 confermato; l'utente ha chiesto tutte e cinque
+  le sotto-task di fila con risultati e recap alla fine. Stop solo se la 9.2 dà differenze ≠ 0 o prima di accendere la regola dei
+  refusi (9.5). Registro: `.superpowers/sdd/2026-11-28-modulo-rag/progress.md`, sezione "Sessione 2026-12-08". Alla ripresa: ripartire
+  dalla prima sotto-task senza riga "complete" nel registro. Niente committato.
+  Al 2026-12-08 ore 12: 9.1–9.4 complete e approvate; 9.5 in corso (implementatore opus, foto base 1342287); poi revisione 9.5,
+  revisione finale del Task 9 (foto 65f2657 → finale), recap all'utente con proposta di commit.
+  Ore 12:35: la 9.5 ha finito la taratura e rifatto le misure di controllo (`misure_ricerca.md`, `misure_prodotto.md`); sta chiudendo
+  test, README e spec §14.9 (resoconto `task-9.5-report.md` non ancora scritto).
+  Ore 13: regressione in corso (misure_ricerca.md rifatto 12:46, schede 5 e 6 rifatte 12:47–48, poi test completi).
+  **9.5 FATTA (resoconto `task-9.5-report.md`, foto 6cd3246):** A = 0, B = 0/615, 7 refusi recuperati, 9 persi (grafie usate dalla guida:
+  Sapada, Goriza, Lgnano, Ligano; "Duno"), R@1 invariato, schede 15/15 e 5/5, p95 807 ms, 513 test veloci. Interruttore
+  `NOMI_DI_UNA_PAROLA_NEL_TESTO` acceso. Revisione della 9.5 in corso; poi revisione finale.
+  **REVISIONE 9.5: ❌ (esito `.superpowers/sdd/2026-11-28-modulo-rag/review-9.5-esito.md`).** C1: (A) > 0 nel testo con frasi nuove
+  (Ravel→Raveo, Rigoletto→Rigolato, Muggio→Muggia, Undine→Udine, Basile→Sacile, Quino→Duino, ovaio→Ovaro, tryst→Trieste); C2: misura 5
+  circolare (set costruiti con le liste delle protezioni); I1: la protezione "parola della guida" protegge anche i refusi della guida
+  (Sapada, Goriza, Lgnano: 7 dei 9 persi) e il "370 prima" è gonfiato; I2: interruttore spento ≠ comportamento 8.8; I3: filtro senza
+  protezione, (A) nel filtro non misurato (officina→Opicina, lasagna→Fagagna); 6 minori. Numeri riprodotti dal revisore (18 min).
+  **DECISIONI DELL'UTENTE (2026-12-08 pomeriggio, spec §14.10):** regola dei nomi di una parola SPENTA nel testo, che torna come prima
+  del Task 9 (anche i refusi scritti nella guida: "a Sapada", "a Goriza", "a Duno" si correggono, richiesta esplicita); correzione nel
+  filtro tenuta con protezione leggera (parola italiana o comune → incerta con suggerimenti); "gado" tolto da parole_it. **Ritaratura
+  della regola nel testo con casi di prova separati da quelli di misura: dopo i Task 10–11, PRIMA dei Task 12–13.** Esiti: misura 3
+  246/305 = prima; misura 4 504 giuste, 11 incerte, 0 sbagliate, 0 perse; misura 5 (A), (B), (C) ≤ prima ovunque; misura 6 (nuova, (A) nel filtro,
+  59 275 parole) 0 (prima 101). Test veloci 519 verdi, lenti verdi, misure_ricerca identico a 7bc2821, schede 15/15 e 5/5. **Sera (richiesta utente):** errori rimasti nel filtro CORRETTI: parola vera = italiana/comune, usata dalla guida almeno una volta ("oreste", "terst", anche "triest"/"udin") o abitanti ("udinesi") → incerta con suggerimenti (sonda: parole rare + nomi corretti in silenzio 80 → 0; misura 4: 4 refusi resi incerti, "dino" compreso); test 520 verdi; misura 6 allargata a parole rare e nomi. Misure complete fatte (ricerca identica al 7bc2821, schede 15/15 e 5/5, lenti verdi). Revisione finale indipendente: ❌ 3 importanti (luoghi esterni nel testo non dichiarati; documenti con numeri vecchi; misura 6 circolare e "tris" → aeroporto) e 6 minori: tutti sistemati (limiti e numeri riscritti, spec §14.10). Seconda verifica: ❌ solo documenti (numeri della misura 4 superati) + 2 minori;
+  poi: alias di 3 lettere ("trs") solo correzioni incerte nel filtro (escluderli perdeva tsr/tts/ts e portava trsv su Trieste),
+  test dei luoghi esterni che fallisce col 7bc2821 ("Legnano cosa vedere"). Terza verifica ✅ con 3 minori: il controllo "luogo esterno
+  → niente correzione" che avevo aggiunto nel testo toglieva refusi veri ("a Saris", "a Vivario", "a Sonico") → TOLTO (testo come prima,
+  richiesta utente). Misure finali: misura 3 246 = prima, misura 4 504/11/0/0, misura 5 (A)/(B)/(C) ≤ prima, misura 6 0/639, ricerca
+  identica al 7bc2821 (anche nei tempi), schede 15/15 e 5/5, 531 test verdi (ultimo giro ~20:40, tutto confermato). Resoconto dato; in attesa dell'ok al commit. Regola utente "controlla tutto": niente risultato finché tutto non è verificato.
+  Ancora aperti: batteria "test manuali" sulle località nuove (Valvasone, Pinzano, Cimolais, Fogliano Redipuglia, Duino, Ovaro, Forni
+  Avoltri, Comeglians, Sgonico, Artegna, Andreis, Poffabro, Amaro, Trasaghis); `esplorazione/sistema_rag.py` va esteso per mostrare
+  `localita_intesa` e accettare `vicino_a`.
+- **(storico) RIPRESA (2026-12-08, fine sessione): si riparte dal Task 9** (spec §14, domande aperte, ok dell'utente prima di implementare).
+  **Al primo messaggio ricordare all'utente di scrivere "partiamo con le spec del task 9"** (sua richiesta): si parte da lì.
+  **Decisione dell'utente (2026-12-08):** i test fra modelli di embedding e lunghezze dei chunk si fanno **per ultimi, dopo tutte le
+  altre task** (Task 12–13): prima un prodotto di base funzionante (Task 9 `cerca_luoghi`, 10 ingestion, 11 MCP e Docker) con bge-m3 e
+  i chunk attuali, poi i miglioramenti. Modello e lunghezza dei chunk restano parametri di configurazione (nessuna scelta fissata nel
+  codice), così la scelta finale richiede solo di rifare l'ingestion. L'elenco dei modelli e delle lunghezze con le differenze
+  (§6b) va dato all'utente **prima del Task 12**, non a inizio sessione.
+  Ultimo commit: **`7bc2821` "task 8 bis"**, pushato **solo su `gruppo/feature_rag`** (nuova regola "fai il push": solo
+  `git push gruppo feature_rag`, niente `origin`, mai `main`; `origin/feature_rag` è fermo a 98ea611). Non committati: `CLAUDE.md`,
+  `handoff.md` (regola push, stato). Prossimi test manuali: anche frasi senza senso e fuori tema, e ricontrollo di tutti i casi del
+  Task 8 bis (nemmeno un errore). Script delle prove: `esplorazione/sistema_rag.py` (ex prova_a_mano.py, k automatico).
+
 - **Git (2026-11-28):** repo locale nella cartella del progetto; remoto privato temporaneo
   `https://github.com/eliafilippomezzasalma/rag_agente_gruppo_6` (la repo definitiva del gruppo non esiste ancora).
   `main` = commit iniziale 9916718; tutto il lavoro sul ramo **`feature_rag`**. **Ogni commit, push e init va
@@ -683,6 +726,41 @@ nota sui due p95 di Qdrant; riga "b, coda 0,2" nel README.
   `task 8: indice Qdrant, k automatico, coda 0,1, ColBERT misurato e spento, località con refuso troncato e omonimi esteri`; push su
   `gruppo` e `origin` solo con l'ok.
 
+## 6a-duodecies. Task 9: `cerca_luoghi` come prodotto e località scritte male (2026-12-08)
+
+Spec §14 (approvata), piano Task 9 riscritto in 9.1–9.5 nel piano principale. **Decisioni dell'utente:**
+- il Task 9 comprende la chiusura di prodotto (dati salvati `localita.json` / `chunks.jsonl` / `manifesto.json`, `crea_motore`,
+  `indice_mancante`), il **refuso nel filtro `localita`** passato dall'agente ("cividal") e i **refusi nei nomi di una parola**
+  ("Gado", "Travisio", "Venzno": 40/305 perse oggi) — importanti per l'utente;
+- **correzione sicura → si cerca subito** e la risposta porta `localita_intesa` (e `vicino_a_inteso`); correzione incerta →
+  `localita_non_coperta` con suggerimenti;
+- soglie: **(A) parola giusta trasformata in località = 0**; **(B) refuso corretto nella località sbagliata < 1%**; "gado a udine" → Udine
+  (un nome esatto non si corregge mai, "gado" senza preposizione non è Grado), "vado a gado" → Grado.
+**Scelte mie** (spec §14.7): `risolvi` resta per l'ingestion (chunk e id invariati), domande e filtri usano `risolvi_esatto` + una
+sola funzione `localita_scritta_male`; `localita_intesa` anche per le forme brevi ("Cividale"), non per gli alias; set delle
+correzioni false generato in automatico; `RAG_MODELLO_EMBEDDING=bge-m3`, nuove `RAG_TOKEN`/`RAG_OVERLAP`; misura "0 differenze"
+del motore da file prima di toccare i refusi. Se A = 0 e B < 1% la regola resta accesa come proposta reversibile, da confermare.
+**Stato (2026-12-08 ore 12):** 9.1–9.4 complete e approvate (foto iniziale 65f2657, dopo la 9.4 1342287); 9.5 in corso.
+- **9.1** dati salvati (`data/rag/chunks.jsonl` 2,7 MB, `localita.json` 23 KB, `manifesto.json`), `Corpus.salva/da_file`, `risolvi_esatto`.
+- **9.2** `crea_motore` da file: **0 differenze su 827 ricerche**; avvio 3,18 s (file 0,04, Qdrant 0,65, valida 0,04, modello 2,21);
+  `cerca_luoghi` mediana 573 ms, p95 731 ms. Cartella del modello mancante → eccezione (rimandato al Task 11).
+- **9.3** `localita_scritta_male` (477 test): 1 lettera fino a 5 lettere, 2 da 6 ("venzno"→Venzone); "travisio" incerta (Tarvisio,
+  Travesio); esterni solo di zona per la distanza diretta (Majano sì, Godo/Garda no); "gado" è in parole_it (gado-gado): nel testo
+  "a gado" → niente, nel filtro "gado" → Grado. **Revisione: soglia A non rispettata** (75 parole rare su 2539 diventano luoghi:
+  "cena da oreste"→Trieste, "pranzo da tullio"→Zuglio, luigia→Muggia, pecile→Sacile; B: topolo→Toppo, conconello→Contovello) → da
+  tarare nella 9.5.
+- **9.4** filtro dell'agente (495 test): cividal/Cividale → Cividale del Friuli con `localita_intesa`; gado → Grado; maiano →
+  non coperta "Forse: Marano Lagunare"; Villaco senza suggerimenti; `vicino_a` udin → Udine con `vicino_a_inteso`.
+- **9.5** in corso: script `valutazione/misure_refusi.py`, taratura della regola per A = 0 e B < 1% (se impossibile: regola spenta
+  e casi all'utente). Poi revisione finale e recap.
+**Opzione (d) fatta (2026-12-08):** "gado" tolto da `parole_it` (`crea_parole.py`, `NON_ITALIANE`; differenza col file di prima: solo "gado").
+**Dopo la revisione del 9.5 (2026-12-08, spec §14.10):** revisione ❌ (A > 0 nel testo con frasi nuove, misura circolare). L'utente ha
+deciso: regola dei nomi di una parola spenta nel testo (`NOMI_DI_UNA_PAROLA_NEL_TESTO = False`), testo come prima del Task 9 con
+`_parola_scritta_male_come_prima` (risolvi + 8.8, protezioni abitanti e "gradne", nome intero dopo la prima parola corretta), anche i
+refusi scritti nella guida corretti; filtro con protezione leggera (parola italiana o comune → incerta); ritaratura con casi separati
+dopo i Task 10–11 e prima dei 12–13. Misure in §14.10 della spec e in `misure_prodotto.md` (nuova misura 6).
+Dopo il Task 9: Task 10 (ingestion), 11 (MCP e Docker), poi 12–13 (modelli × chunk).
+
 ## 6b. Promemoria per dopo il RAG
 
 - **ColBERT per il reranking** (richiesto dall'utente il 2026-12-01): quando si sceglie il rimedio al reranking lento
@@ -699,10 +777,10 @@ nota sui due p95 di Qdrant; riga "b, coda 0,2" nel README.
 - **Modelli di embedding** (richiesto dall'utente il 2026-11-30): prima dei test sugli embedding (Task 12–13), elencare
   tutti i modelli candidati con una descrizione e cosa cambia rispetto agli altri (architettura, dimensione dei vettori,
   contesto massimo, lingue, dense/sparse, costo su CPU), così l'utente sa cosa sta testando prima di lanciarlo.
-- **Refusi nei nomi di una parola** (trovato il 2026-12-07): nel gruppo "luogo nel testo con refusi" 40 domande su 305 perdono la
+- **Refusi nei nomi di una parola** (trovato il 2026-12-07; ora DENTRO il Task 9, §6a-duodecies): nel gruppo "luogo nel testo con refusi" 40 domande su 305 perdono la
   località per un refuso in un nome di una parola sola ("Travisio", "Gado", "Ude", "Venzno"): né `risolvi` né la regola 8.8 le
   recuperano. È il prossimo margine per le domande scritte male.
-- **Filtro `localita` con refuso dall'agente** ("cividal"): oggi `localita_non_coperta` senza suggerimenti; passo separato.
+- **Filtro `localita` con refuso dall'agente** ("cividal"): ora DENTRO il Task 9 (§6a-duodecies).
 - **Dimensioni dei chunk** (richiesto dall'utente il 2026-12-07): nei test (Task 12–13) provare non solo i modelli di
   embedding ma anche lunghezze di chunk diverse (griglia 150/250/350/700/1000 token, con e senza overlap; 1000 solo con
   modelli a contesto lungo), e confrontare le combinazioni modello × lunghezza (tutte, se i tempi lo permettono). Prima di

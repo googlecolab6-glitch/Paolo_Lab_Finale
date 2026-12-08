@@ -13,17 +13,41 @@ from pathlib import Path
 
 from rag_fvg.arricchimento import estrai_mesi
 from rag_fvg.corpus import PAGINA_REGIONALE, Corpus, normalizza
+from rag_fvg.geo import carica_comuni
 
 PAROLE_IT = Path(__file__).resolve().parents[2] / "dati" / "parole_it.txt.gz"  # da esplorazione/crea_parole.py
 LUOGHI_ESTERNI = PAROLE_IT.with_name("luoghi_esterni.txt.gz")  # da esplorazione/crea_luoghi.py
 AREE_ESTERNE = PAROLE_IT.with_name("aree_esterne.txt.gz")      # Stati e regioni fra i luoghi esterni, dallo stesso script
 CONTENITORI_ESTERNI = PAROLE_IT.with_name("contenitori_esterni.txt.gz")  # Stati e regioni che contengono ogni luogo esterno, idem
+LUOGHI_CONFINE = PAROLE_IT.with_name("luoghi_confine.txt")  # luoghi oltre confine vicini al FVG, lista scritta a mano
 _PAROLE = re.compile(r"[a-z0-9]+")
 MIN_FREQUENZA = 2          # una parola vista una volta sola nel corpus puo' essere essa stessa un refuso
 MIN_FREQUENZA_CORREZIONE = 3
 MIN_LUNGHEZZA_RARA = 7    # una parola lunga e' un bersaglio valido anche se rara ("salisbrgo" -> "salisburgo")
 MAX_PAROLE_LOCALITA = 5
 MAX_MEMORIA_CORRETTORE = 50_000  # parole gia' corrette ricordate dal Correttore (poche decine di byte l'una)
+# Localita' scritte male (Task 9.3, spec §14.4; tarate nel 9.5 con valutazione/misure_prodotto.py --refusi, spec §14.9): distanza
+# massima in lettere fra il nome scritto e il nome della localita'. Sui nomi corti una lettera e' gia' molto ("ude" -> "udine" sono
+# due lettere su tre). Corti fino a 5 lettere: "venzno" dista due lettere da "venzone" (caso chiesto dall'utente). Nel 9.5 e' stata
+# misurata anche la distanza 2 solo da 8 lettere: toglieva le stesse correzioni false delle protezioni sotto, ma recuperava 1 sola
+# delle domande perse invece di 7.
+LUNGHEZZA_NOME_CORTO = 5
+DISTANZA_MAX_NOME_CORTO = 1
+DISTANZA_MAX_NOME_LUNGO = 2
+MAX_CANDIDATI = 3
+LUNGHEZZA_MAX_ALIAS_CORTO = 3  # una chiave fino a 3 lettere ("trs") da' solo correzioni incerte, mai sicure
+# Protezioni del testo della domanda (Task 9.5, spec §14.8 (A) = 0: nessuna parola giusta diventa una localita'), usate con la regola
+# dei nomi di una parola accesa. Il filtro ha una protezione sua, piu' leggera (`parola_vera` in `localita_scritta_male`).
+# Dopo "da", "di", "per", "tra", "su", "del"... viene spesso un nome di persona o di locale ("cena da Oreste", "pranzo da Tullio"):
+# li' solo i nomi esatti. "per" no: "treno per X" e' una destinazione, ma "per amare" e "per resa" sono parole.
+PREPOSIZIONI_REFUSI = frozenset("a ad in nel nella verso presso al alla".split())
+SUFFISSI_ABITANTI = ("ano", "ani", "ana", "ane", "ese", "esi", "ino", "ini", "ina", "ine")  # "goriziani", "venzonese"
+# Interruttore della regola sui nomi di una parola nel testo (§14.5: resta accesa solo con l'ok dell'utente). Spenta, nel testo vale la
+# correzione di prima del Task 9 (`Corpus.risolvi` + regola 8.8, `_parola_scritta_male_come_prima`); il filtro non cambia.
+# SPENTA (decisione dell'utente 2026-12-08): la revisione del 9.5 ha trovato parole giuste trasformate in localita' con frasi nuove
+# (Ravel -> Raveo, Muggio -> Muggia, Undine -> Udine: soglia (A) = 0 non rispettata) e la taratura era stata fatta sugli stessi casi
+# della misura. Si ritara con casi di prova separati da quelli di misura dopo i Task 10-11, prima dei Task 12-13.
+NOMI_DI_UNA_PAROLA_NEL_TESTO = False
 
 # Parole che compongono la domanda ma non dicono che cosa si cerca.
 VUOTE = set("""
@@ -155,7 +179,10 @@ class Correttore:
             italiane = gzip.decompress(PAROLE_IT.read_bytes()).decode("utf-8").split()
         self._italiane = frozenset(italiane)
         self._corrette: dict[str, str] = {}  # memoria: la stessa parola sconosciuta passa da qui fino a tre volte per domanda
+        testi = list(testi)
         self.frequenze = Counter(p for t in testi for p in _PAROLE.findall(normalizza(t)))
+        # parole che la guida scrive anche con l'iniziale minuscola, cioe' come nomi comuni ("aquila bicefala"; "Brescia" mai)
+        self.minuscole = Counter(normalizza(p) for t in testi for p in re.findall(r"\w+", t) if p[0].islower())
         self._per_lunghezza: dict[int, list[str]] = {}
         for p in self.frequenze.keys() | COMUNI:
             if not p.isdigit() and (p in COMUNI or self.frequenze[p] >= MIN_FREQUENZA_CORREZIONE
@@ -224,37 +251,172 @@ class Analisi:
     quanti: int = 3                  # risultati da dare se l'agente non passa k: 1 (cosa precisa) o 3 (categoria o dubbio)
 
 
-def _prima_parola_con_refuso(parola: str, corpus: Corpus, correttore: Correttore) -> str | None:
-    """Localita' il cui nome inizia con la correzione di `parola`: "cividal" -> "cividale" -> Cividale del Friuli (Task 8.8).
+@dataclass(frozen=True)
+class Correzione:
+    """Esito di `localita_scritta_male`: `localita` valorizzata = correzione sicura (o nome esatto); `None` con `candidati` =
+    incerta (al massimo 3 localita' del corpus, da proporre come suggerimenti); `None` senza candidati = niente."""
+    localita: str | None
+    candidati: list[str] = field(default_factory=list)
 
-    `risolvi` confronta la parola con il nome intero (troppo diverso) e accetta i prefissi solo esatti. Qui vale solo se il
+
+NIENTE = Correzione(None, [])
+
+
+def localita_scritta_male(nome: str, corpus: Corpus, correttore: Correttore, nel_filtro: bool) -> Correzione:
+    """L'unica regola che corregge il nome di una localita' scritto male, per il testo della domanda e per i filtri (spec §14.4).
+
+    Ordine:
+    1. nome esatto, alias, prefisso unico o testa geografica (`Corpus.risolvi_esatto`): non e' un refuso;
+    2. nel testo, una parola comune o italiana non si corregge mai (regola dell'utente §14.8 (A): nessuna parola giusta diventa
+       una localita'); nel filtro non si esclude, ma la correzione resta incerta (`parola_vera`, sotto: "Forse: Opicina");
+    3. un luogo esterno, anche scritto male ("villacco", "lubbiana", `_nome_esterno`), non e' mai una nostra localita': niente;
+    4. nome intero: le localita' (titoli e alias, non le aree) alla distanza in lettere minima (`distanza_lettere`: lettera tolta,
+       aggiunta, cambiata o due vicine scambiate), entro `DISTANZA_MAX_NOME_CORTO` per i nomi fino a `LUNGHEZZA_NOME_CORTO` lettere
+       e `DISTANZA_MAX_NOME_LUNGO` oltre ("gado" -> Grado, "cividale del friul" -> Cividale del Friuli). Un solo candidato e nessun
+       luogo esterno della zona altrettanto vicino (`_esterno_della_zona_vicino`) -> sicura; altrimenti incerta;
+    5. nome di una parola: anche la prima parola di un nome piu' lungo (regola 8.8, `_prima_parola_con_refuso`: "cividal" ->
+       Cividale del Friuli), con la distanza della sua correzione. Vince la distanza minima fra i punti 4 e 5 ("maiano" dista una
+       lettera da "marano", la prima parola di Marano Lagunare, e due da Maniago); alla stessa distanza i candidati si sommano.
+    Nel testo (Task 9.5, misurate con valutazione/misure_prodotto.py --refusi) valgono anche quattro protezioni che il filtro non ha:
+    la parola compare nella guida, anche una volta sola (una parola vera: "Oreste", "Conconello", "Andreas"; la guida scrive anche
+    varianti friulane come "Udin", che nel testo quindi non si correggono) o e' un'altra forma di una parola italiana ("barci");
+    il nome degli abitanti (`_abitanti`); una parola italiana o comune piu' vicina della localita' ("gradne" e' "grande").
+    Chi chiama la usa solo dopo una preposizione di `PREPOSIZIONI_REFUSI` e mai su una parola che e' gia' un nome esatto."""
+    k = normalizza(nome).replace("’", "'")
+    esatto = corpus.risolvi_esatto(k)
+    if esatto is not None:
+        return Correzione(esatto, [])
+    if not k or (not nel_filtro and (k in COMUNI or correttore.italiana(k))):
+        return NIENTE
+    if not nel_filtro and (correttore.frequenze[k] > 0 or _flessione_italiana(k, correttore)):
+        return NIENTE  # la guida stessa la usa ("oreste", "conconello", "andreas"), o e' "barca" al plurale ("barci")
+    if k in luoghi_esterni() or _nome_esterno(k, correttore) in luoghi_esterni():
+        return NIENTE
+    massima = DISTANZA_MAX_NOME_CORTO if len(k) <= LUNGHEZZA_NOME_CORTO else DISTANZA_MAX_NOME_LUNGO
+    distanze: dict[str, int] = {}
+    per_lunghezza = corpus.chiavi_per_lunghezza() if nel_filtro or NOMI_DI_UNA_PAROLA_NEL_TESTO else {}
+    abitanti = False
+    solo_corta: dict[str, bool] = {}  # localita' raggiunta alla sua distanza minima solo da un alias corto ("trs")
+    for chiave, loc in (x for n in range(len(k) - massima, len(k) + massima + 1) for x in per_lunghezza.get(n, ())):
+        if _abitanti(k, chiave):
+            abitanti = True
+            if not nel_filtro:
+                continue  # "goriziani", "venzonese": gli abitanti, non la localita'
+        d = distanza_lettere(k, chiave, massima)
+        corta = len(chiave) <= LUNGHEZZA_MAX_ALIAS_CORTO
+        if d <= massima and d < distanze.get(loc, massima + 1):
+            distanze[loc], solo_corta[loc] = d, corta
+        elif d <= massima and d == distanze.get(loc) and not corta:
+            solo_corta[loc] = False
+    prima, d_prima = _prima_parola_con_refuso(k, corpus, correttore) if " " not in k and "-" not in k else (NIENTE, None)
+    minima = min(distanze.values(), default=None)
+    # Protezione leggera del filtro (2026-12-08, revisione 9.5 I3; misure 4 e 6 di valutazione/misure_refusi.py): una parola vera
+    # passata come localita' non si corregge in silenzio; resta incerta, con la localita' fra i suggerimenti ("Forse: Opicina").
+    # Parola vera = italiana o comune ("officina", "triste"), usata dalla guida anche una volta (un nome di persona o di locale:
+    # "oreste", "conconello"; "terst" e' Trieste in sloveno) o il nome degli abitanti ("udinesi"). L'agente richiama con il nome giusto.
+    parola_vera = nel_filtro and (k in COMUNI or correttore.italiana(k) or correttore.frequenze[k] > 0 or abitanti)
+    if d_prima is not None and (minima is None or d_prima < minima):
+        if parola_vera and prima.localita is not None:
+            return Correzione(None, [prima.localita])
+        return prima  # "cividal": la prima parola di un nome e' piu' vicina di ogni nome intero ("maiano": Marano prima di Maniago)
+    if minima is None:
+        return NIENTE
+    if not nel_filtro:  # "gradne": "grande" (una lettera) e' piu' vicina di Grado (due)
+        corretta = correttore.parola(k)
+        if (corretta in COMUNI or correttore.italiana(corretta)) and distanza_lettere(k, corretta) < minima:
+            return NIENTE
+    migliori = sorted(loc for loc, d in distanze.items() if d == minima)
+    incerta_prima = False
+    if d_prima == minima:  # alla stessa distanza contano anche i nomi della prima parola (e la sua incertezza)
+        migliori = sorted((set(migliori) | {prima.localita} | set(prima.candidati)) - {None})
+        incerta_prima = prima.localita is None
+    # un alias di 3 lettere ("trs") non basta per una correzione sicura: "tris" -> "Forse: Aeroporto..." (revisione finale)
+    if (len(migliori) == 1 and not _esterno_della_zona_vicino(k, minima) and not incerta_prima and not parola_vera
+            and not solo_corta.get(migliori[0], False)):
+        return Correzione(migliori[0], [])
+    return Correzione(None, migliori[:MAX_CANDIDATI])
+
+
+def _flessione_italiana(parola: str, correttore: Correttore) -> bool:
+    """`parola` e' un'altra forma di una parola italiana: cambia solo la vocale finale, come fra maschile, femminile, singolare e
+    plurale ("barci" da "barca", "amavo" da "amava", "agonie" da "agonia"). Coppie di vocali ammesse: o/a, o/i, a/e, e/i, a/i;
+    non o/e, che in italiano non distingue due forme della stessa parola: "gardo" resta un refuso di Grado anche se il vocabolario
+    ha "garde"."""
+    if len(parola) < 4 or parola[-1] not in "aeio":
+        return False
+    return any(correttore.italiana(parola[:-1] + v) for v in _VOCALI_FLESSIONE[parola[-1]])
+
+
+_VOCALI_FLESSIONE = {"o": "ai", "a": "oei", "e": "ai", "i": "oea"}
+
+
+def _abitanti(parola: str, chiave: str) -> bool:
+    """`parola` e' il nome degli abitanti (o un aggettivo) di `chiave`: radice del nome senza l'ultima vocale + suffisso
+    ("goriziani", "venzonese", "sacilesi", "resiani")."""
+    radice = chiave[:-1] if chiave[-1] in "aeiou" else chiave
+    return parola.startswith(radice) and parola[len(radice):] in SUFFISSI_ABITANTI
+
+
+def _parola_scritta_male_come_prima(nome: str, corpus: Corpus, correttore: Correttore) -> str | None:
+    """Localita' di una parola dopo una preposizione, con la regola dei nomi di una parola spenta nel testo (decisione dell'utente
+    2026-12-08): la logica del commit 7bc2821, prima del Task 9. Prima `Corpus.risolvi` (nome esatto, alias, prefisso, somiglianza
+    difflib e due lettere scambiate: "manniago", "gorizzia", "gardo", e i refusi che la guida stessa contiene: "Sapada", "Goriza"),
+    poi la regola 8.8 sulla prima parola di un nome lungo ("cividal"). Due protezioni del 9.5 che non tolgono refusi veri: il nome
+    degli abitanti ("goriziani" non e' Gorizia) e una parola italiana piu' vicina della localita' ("gradne" e' "grande")."""
+    nota = correttore.nota(nome)
+    loc = None
+    if not nota or (not correttore.italiana(nome) and len(corpus.prefissati(nome)) == 1):
+        loc = corpus.risolvi(nome)
+        if loc is not None and corpus.risolvi_esatto(nome) is None:
+            chiavi = [c for c, n in corpus._chiavi().items() if n == loc]  # "grado", non il titolo "grado (italia)"
+            d_loc = min(distanza_lettere(nome, c, len(nome) + len(c)) for c in chiavi)
+            corretta = correttore.parola(nome)
+            if any(_abitanti(nome, c) for c in chiavi) or ((corretta in COMUNI or correttore.italiana(corretta))
+                                                          and distanza_lettere(nome, corretta) < d_loc):
+                loc = None
+    if loc is None and not nota and nome not in luoghi_esterni() and _nome_esterno(nome, correttore) not in luoghi_esterni():
+        loc = _prima_parola_con_refuso(nome, corpus, correttore)[0].localita
+    return loc
+
+
+def _prima_parola_con_refuso(parola: str, corpus: Corpus, correttore: Correttore) -> tuple[Correzione, int | None]:
+    """Localita' il cui nome inizia con la correzione di `parola`: "cividal" -> "cividale" -> Cividale del Friuli (Task 8.8).
+    Passo interno di `localita_scritta_male`, che ha gia' escluso i luoghi esterni anche scritti male ("Merano" non e' Marano
+    Lagunare, "Ronchis" non e' Ronchi dei Legionari).
+
+    Il confronto con il nome intero e' troppo diverso e i prefissi di `risolvi_esatto` valgono solo esatti. Qui vale solo se il
     correttore la corregge in una parola che non e' comune ne' italiana ("in centr" non e' Centro di Trieste), se nessun'altra
     prima parola di un nome e' altrettanto vicina, e se quella parola inizia un solo nome che non sia un'area (`prefissati`).
-    Mai per un luogo fuori dal corpus, anche scritto male: "Merano" non e' Marano Lagunare, "Ronchis" non e' Ronchi dei Legionari.
-    Se la parola corretta e' gia' un nome ("sappada", anche prima parola di "Sappada Vecchia") vale quel nome. Niente se un luogo
-    esterno e' vicino quanto la correzione: "maiano" dista una lettera da "marano" ma anche da "majano" (comune senza pagina)."""
-    if parola in luoghi_esterni() or _nome_esterno(parola, correttore) in luoghi_esterni():
-        return None
+    Se la parola corretta e' gia' un nome ("sappada", anche prima parola di "Sappada Vecchia") vale quel nome. Incerta se un luogo
+    esterno qualsiasi (non solo della zona: comportamento del Task 8.8) e' vicino quanto la correzione: "maiano" dista una lettera
+    da "marano" ma anche da "majano" (comune senza pagina). Restituisce anche la distanza fra `parola` e la sua correzione (None
+    se non c'e' nessuna localita')."""
     corretta = correttore.parola(parola)
     if corretta == parola or corretta in COMUNI or correttore.italiana(corretta):
-        return None
+        return NIENTE, None
     d = distanza_lettere(parola, corretta)
     if {p for p in corpus.prime_parole() if distanza_lettere(parola, p) <= d} != {corretta}:
-        return None
-    if _esterno_vicino(parola, d):
-        return None
-    if corpus.e_nome(corretta):
-        return corpus.risolvi(corretta)
-    nomi = corpus.prefissati(corretta)
-    return nomi.pop() if len(nomi) == 1 else None
+        return NIENTE, None
+    nomi = {corpus.risolvi_esatto(corretta)} if corpus.e_nome(corretta) else corpus.prefissati(corretta)
+    if len(nomi) == 1 and not _esterno_vicino(parola, d):
+        return Correzione(nomi.pop(), []), d
+    if nomi and _esterno_vicino(parola, d):
+        return Correzione(None, sorted(nomi)[:MAX_CANDIDATI]), d
+    return NIENTE, None
+
+
+def _risolvi_nel_testo(nome: str, corpus: Corpus) -> str | None:
+    """Nome di piu' parole dopo una preposizione. Con la regola dei nomi di una parola accesa, solo `risolvi_esatto`; spenta
+    (2026-12-08), la correzione di prima del Task 9, `Corpus.risolvi` (le parole singole passano da `localita_scritta_male`)."""
+    return corpus.risolvi_esatto(nome) if NOMI_DI_UNA_PAROLA_NEL_TESTO else corpus.risolvi(nome)
 
 
 def _localita_nel_testo(testo: str, corpus: Corpus, correttore: Correttore) -> list[tuple[int, int, str, str]]:
     """(inizio, fine, localita', parola precedente) dei nomi trovati, dal piu' lungo, senza sovrapposizioni.
 
-    Nomi esatti ovunque; abbreviati ("Cividale") o con refusi ("manniago") solo dopo una preposizione, e con refusi solo
-    se la parola non esiste nel corpus. Una parola comune non e' un'abbreviazione: "vicino al centro", "in cima", "al lago" non sono
-    Centro di Trieste, Cima Sappada e Lago di Cavazzo."""
+    Nomi esatti ovunque; abbreviati ("Cividale") o con refusi ("manniago", con `localita_scritta_male`) solo dopo una
+    preposizione, e con refusi solo se la parola non e' nota (corpus, parole comuni o italiane). Una parola comune non e'
+    un'abbreviazione: "vicino al centro", "in cima", "al lago" non sono Centro di Trieste, Cima Sappada e Lago di Cavazzo."""
     esatti = {**corpus.alias, **{normalizza(n): n for n in corpus.localita}}
     parole = [(m.start(), m.end(), m.group(0)) for m in re.finditer(r"[a-z0-9]+", testo)]
     trovate, i = [], 0
@@ -266,12 +428,25 @@ def _localita_nel_testo(testo: str, corpus: Corpus, correttore: Correttore) -> l
             nome = testo[inizio:fine]
             loc = esatti.get(nome)
             if loc is None and dopo_preposizione and n == 1 and len(nome) >= 4 and nome not in COMUNI:
-                if not correttore.nota(nome) or (not correttore.italiana(nome) and len(corpus.prefissati(nome)) == 1):
-                    loc = corpus.risolvi(nome)
-                if loc is None and not correttore.nota(nome):
-                    loc = _prima_parola_con_refuso(nome, corpus, correttore)
+                corretta = False
+                if not NOMI_DI_UNA_PAROLA_NEL_TESTO:  # spenta (2026-12-08): come prima del Task 9
+                    loc = _parola_scritta_male_come_prima(nome, corpus, correttore)
+                    corretta = loc is not None and corpus.risolvi_esatto(nome) is None
+                else:
+                    if not correttore.nota(nome) or (not correttore.italiana(nome) and len(corpus.prefissati(nome)) == 1):
+                        loc = corpus.risolvi_esatto(nome)
+                    if loc is None and not correttore.nota(nome) and precedente in PREPOSIZIONI_REFUSI:  # mai su una parola nota
+                        loc = localita_scritta_male(nome, corpus, correttore, nel_filtro=False).localita
+                        corretta = loc is not None
+                if corretta and loc is not None:  # "a Lignaon Pineta", "a Sapada Vecchia": la prima parola corretta e le seguenti formano un nome esatto
+                    prima = re.split(r"[ -]", normalizza(loc), maxsplit=1)[0]
+                    for m in range(min(MAX_PAROLE_LOCALITA, len(parole) - i), 1, -1):
+                        esteso = esatti.get(prima + testo[parole[i][1]:parole[i + m - 1][1]])
+                        if esteso is not None:
+                            loc, n, fine = esteso, m, parole[i + m - 1][1]
+                            break
             elif loc is None and dopo_preposizione and n > 1 and not {parole[i][2], parole[i + n - 1][2]} & COMUNI and len(corpus.prefissati(nome)) == 1:
-                loc = corpus.risolvi(nome)
+                loc = _risolvi_nel_testo(nome, corpus)
             if loc is not None:
                 trovate.append((inizio, fine, loc, precedente))
                 i += n - 1
@@ -333,13 +508,43 @@ def contenitori_esterni() -> dict[str, frozenset[str]]:
     return {n: frozenset(c.split("|")) for n, c in (r.split("\t") for r in righe if r)}
 
 
+@lru_cache(maxsize=1)
+def luoghi_della_zona() -> frozenset[str]:
+    """Luoghi esterni che un viaggiatore in FVG puo' davvero voler dire: i comuni del FVG senza pagina (Majano) e i luoghi oltre
+    confine della lista scritta a mano (Bovec, Villach). Solo questi rendono incerta la correzione di un nome per distanza: "maiano"
+    dista una lettera da Marano e da Majano (comune vicino a Udine), quindi e' incerta; "gado" dista una lettera da Grado e da Godo,
+    "gardo" da Grado e da Garda, ma Godo (Romagna) e Garda (Veneto) sono lontani e chi scrive in una guida del FVG intende Grado.
+    Il nome esatto di un luogo esterno lontano, o un suo refuso con un solo luogo vicino ("merano", "lubbiana"), resta comunque
+    esterno (`_nome_esterno`)."""
+    confine = {normalizza(r.strip()) for r in LUOGHI_CONFINE.read_text(encoding="utf-8").splitlines()
+               if r.strip() and not r.startswith("#")}
+    return frozenset((set(carica_comuni()) | confine) & luoghi_esterni())
+
+
+def _esterno_della_zona_vicino(parola: str, d: int) -> bool:
+    """C'e' un luogo esterno della zona (`luoghi_della_zona`) a distanza <= d da `parola`."""
+    return any(abs(len(n) - len(parola)) <= d and distanza_lettere(parola, n, d) <= d for n in luoghi_della_zona())
+
+
+def _vicino_a_una_localita(parola: str, corpus: Corpus) -> bool:
+    """Una localita' (titolo o alias) entro la distanza ammessa da `localita_scritta_male` per una parola di questa lunghezza."""
+    massima = DISTANZA_MAX_NOME_CORTO if len(parola) <= LUNGHEZZA_NOME_CORTO else DISTANZA_MAX_NOME_LUNGO
+    per = corpus.chiavi_per_lunghezza()
+    return any(distanza_lettere(parola, c, massima) <= massima
+               for n in range(len(parola) - massima, len(parola) + massima + 1) for c, _ in per.get(n, ()))
+
+
 def _nome_esterno(parola: str, correttore: Correttore) -> str:
     """Refuso di un luogo esterno: prima fra le parole della guida ("bibbione"), poi fra i luoghi, se uno solo dista una lettera
     ("jesollo": Jesolo nella guida non compare)."""
     corretta = correttore.parola(parola)
+    if corretta != parola and (corretta in COMUNI or correttore.italiana(corretta)):
+        return parola  # Task 9.5: "aquilae" -> "aquila" e' l'uccello, non L'Aquila; un refuso di una parola non e' un luogo esterno
     if corretta != parola or correttore.nota(parola) or len(parola) < MIN_LUNGHEZZA_RARA - 1:
         return corretta
-    vicini = [n for n in luoghi_esterni() if abs(len(n) - len(parola)) <= 1 and distanza_lettere(parola, n, 1) == 1]
+    indice = _esterni_per_cancellazione()
+    vicini = {n for f in _senza_una_lettera(parola) | {parola} for n in indice.get(f, ()) if n != parola}
+    vicini = [n for n in vicini if distanza_lettere(parola, n, 1) == 1]
     return vicini[0] if len(vicini) == 1 else parola
 
 
@@ -355,10 +560,14 @@ def _luogo_esterno(testo: str, corpus: Corpus, correttore: Correttore) -> tuple[
         for n in range(min(MAX_PAROLE_LOCALITA, len(parole) - i), 0, -1):
             fine = parole[i + n - 1][1]
             nome = testo[inizio:fine]
-            if n == 1 and nome not in luoghi_esterni() and corpus.risolvi(nome) is None:
-                nome = _nome_esterno(nome, correttore)
-            if nome not in luoghi_esterni() or corpus.risolvi(nome) is not None:
+            if (n == 1 and nome not in luoghi_esterni()
+                    and (corpus.risolvi(nome) is None if not NOMI_DI_UNA_PAROLA_NEL_TESTO  # come prima del Task 9 (7bc2821)
+                         else localita_scritta_male(nome, corpus, correttore, nel_filtro=False).localita is None)):
+                nome = _nome_esterno(nome, correttore)  # una nostra localita' scritta male non e' un luogo esterno scritto male
+            if nome not in luoghi_esterni() or corpus.risolvi_esatto(nome) is not None:
                 continue
+            if n == 1 and correttore.minuscole[nome] > 0 and _vicino_a_una_localita(nome, corpus):
+                continue  # "a Aquila": L'Aquila, l'uccello o Aquileia scritta male; ne' nostra ne' esterna (Task 9.5)
             a = parole[i - 1][0] if re.fullmatch(_PREP, precedente) else inizio
             if precedente not in _STATO_IN_LUOGO:
                 if re.match(r"(?:san|santo|santa|sant)\b", nome):  # "sagra di San Martino" e' un santo

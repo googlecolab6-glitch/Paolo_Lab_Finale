@@ -27,7 +27,7 @@ Generato da `valutazione/misure_ricerca.py`. R@1 = quota delle domande con rispo
 | luogo nel testo con refusi | finale | 0.905 | 0.939 | 0.937 | 298/305 | 0/0 | 5 | 1.6 |
 | luogo nel testo con refusi | finale senza la regola 8.8 (prima parola con refuso) | 0.905 | 0.939 | 0.937 | 298/305 | 0/0 | 5 | 1.6 |
 
-Tempo per ricerca (codifica compresa): mediana 0.31 s, p95 0.57 s.
+Tempo per ricerca (codifica compresa): mediana 0.32 s, p95 0.55 s.
 
 ## Errori rimasti: ufficiale, domanda grezza
 

@@ -141,3 +141,31 @@ def test_e_nome(corpus_piccolo):
     """Secondo giro del Task 8.8: nome o alias normalizzato del corpus, senza ricostruire l'insieme a ogni chiamata."""
     assert corpus_piccolo.e_nome("grado") and corpus_piccolo.e_nome("cividale del friuli") and corpus_piccolo.e_nome("trst")
     assert not corpus_piccolo.e_nome("cividale") and not corpus_piccolo.e_nome("bled")
+
+
+def test_corpus_andata_e_ritorno(corpus_piccolo, tmp_path):
+    corpus_piccolo.salva(tmp_path / "localita.json")
+    c = Corpus.da_file(tmp_path / "localita.json")
+    for nome in ("Cividale", "Trst", "gorizzia", "Fusine", "Venezia"):
+        assert c.risolvi(nome) == corpus_piccolo.risolvi(nome) and c.suggerisci(nome) == corpus_piccolo.suggerisci(nome)
+    assert c.figlie("Trieste") == corpus_piccolo.figlie("Trieste") and c._aree == corpus_piccolo._aree
+
+
+def test_corpus_andata_e_ritorno_completo(corpus_piccolo, tmp_path):
+    corpus_piccolo.salva(tmp_path / "l.json")
+    c = Corpus.da_file(tmp_path / "l.json")
+    assert c.localita == corpus_piccolo.localita and c.alias == corpus_piccolo.alias
+    assert list(c.localita) == list(corpus_piccolo.localita) and c.pagine == {}
+    for nome in ("Cividale", "Fusine", "grado", "Cividale del Friuli"):
+        assert c.prefissati(nome) == corpus_piccolo.prefissati(nome)
+        assert c.senza_testa_geografica(nome) == corpus_piccolo.senza_testa_geografica(nome)
+        assert c.e_nome(nome) == corpus_piccolo.e_nome(nome)
+    assert c.prime_parole() == corpus_piccolo.prime_parole()
+    assert not list(tmp_path.glob("*.tmp"))
+
+
+def test_risolvi_esatto_non_corregge(corpus_piccolo):
+    """Task 9.3: `risolvi_esatto` per domande e filtri (nessuna correzione), `risolvi` solo per l'ingestion."""
+    corpus = corpus_piccolo  # qui il titolo e' "Grado (Italia)", "Grado" e' un redirect
+    assert corpus.risolvi_esatto("Gardo") is None and corpus.risolvi("Gardo") == "Grado (Italia)"
+    assert corpus.risolvi_esatto("Cividale") == "Cividale del Friuli" and corpus.risolvi_esatto("Trst") == "Trieste"

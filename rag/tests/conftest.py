@@ -84,7 +84,9 @@ from rag_fvg.embedding import EmbedderFinto  # noqa: E402
 
 COORD = {"Cividale del Friuli": (46.0905, 13.435), "Gorizia": (45.94, 13.62), "Pordenone": (45.96, 12.66),
          "Venzone": (46.33, 13.14), "Bordano": (46.31, 13.10), "Sacile": (45.95, 12.50), "Trieste": (45.65, 13.77),
-         "Centro di Trieste": (45.65, 13.77), "Grado (Italia)": (45.68, 13.39)}
+         "Centro di Trieste": (45.65, 13.77), "Grado (Italia)": (45.68, 13.39),
+         # Task 9.4: filtri scritti male ("udin" per vicino_a, "maiano" incerta fra Marano Lagunare e Majano, esterno della zona)
+         "Udine": (46.06, 13.24), "Marano Lagunare": (45.76, 13.17)}
 REGIONE = "Friuli-Venezia Giulia"
 DIM_FINTA = 32
 
@@ -120,6 +122,8 @@ CHUNKS_FINTI = assegna_id([
     chunk_finto("Centro di Trieste", "Cosa vedere", "Museo Revoltella\nmuseo di arte moderna", "Museo Revoltella", al_coperto="sì"),
     chunk_finto("Gorizia", "Come arrivare", "Parcheggio gratuito in via Manzoni", "Parcheggio Manzoni"),
     chunk_finto("Gorizia", "Come arrivare", "Parcheggio centrale 2 € ora", "Parcheggio centrale"),
+    # Task 9.4: in fondo, per non cambiare gli id e l'ordine dei precedenti; "marano" ripetuto perche' il correttore la conosca
+    chunk_finto("Marano Lagunare", "Cosa vedere", "Laguna di Marano\nil porto di Marano e la laguna di Marano", "Laguna di Marano"),
 ])
 
 

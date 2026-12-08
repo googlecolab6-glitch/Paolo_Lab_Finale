@@ -465,3 +465,172 @@ fondo.
   (`cerca_luoghi` restituisce già un unico elenco).
 - **Coda 0,1 tenuta**; dopo prove a mano l'utente deciderà se alzarla, abbassarla o tenerla.
 - **Proposta "cividal"** (`diagnosi_coda.md` §6) approvata: la implementa un task successivo.
+
+## 14. Task 9: `cerca_luoghi` come prodotto e località scritte male (da approvare, 2026-12-08)
+
+### 14.1 Perché
+`cerca_luoghi` esiste già (`rag/src/rag_fvg/ricerca.py`, Task 7–8): validazione, filtri, k automatico, soglia, coda, errori.
+Però il `Motore` nasce solo dagli script di misura (`valutazione/cache_corpus.py`), che ricostruiscono corpus e chunk dal dump,
+e `apri_indice` ricrea la collezione se non corrisponde. Il server MCP (Task 11) e l'ingestion (Task 10) hanno bisogno di un motore
+che parta da **dati salvati**, senza dump e senza ricostruire nulla. Inoltre il sistema deve reggere le **località scritte male**
+(requisito dell'utente del 2026-12-02), che oggi si perdono in due casi:
+- **filtro dell'agente con refuso:** `localita="cividal"` → `localita_non_coperta` **senza suggerimenti** (`risolvi` e `suggerisci`
+  confrontano "cividal" con il nome intero "cividale del friuli"); la regola 8.8 vale solo per il testo della domanda;
+- **nomi di una parola sola con refuso** ("Travisio", "Gado", "Ude", "Venzno"): nel gruppo "luogo nel testo con refusi" 40 domande
+  su 305 perdono la località (handoff §6b). `difflib` è troppo severo sui nomi corti, la regola delle lettere scambiate copre
+  "Gardo" ma non una lettera mancante o in più, la regola 8.8 guarda solo la prima parola dei nomi di più parole.
+
+### 14.2 Decisioni dell'utente (2026-12-08)
+- Il Task 9 comprende la **chiusura di prodotto** (dati salvati, costruzione del motore, `indice_mancante`, README), il **refuso nel
+  filtro** e i **refusi nei nomi di una parola sola**.
+- **Correzione sicura → si cerca subito** nella località corretta e la risposta lo segnala all'agente (campo `localita_intesa`), così
+  l'agente può dire "ho inteso Cividale del Friuli". **Correzione incerta → `localita_non_coperta` con suggerimenti** utili.
+- I refusi di una parola sono **importanti** per l'utente; le correzioni **false** sono il rischio principale: meglio recuperarne meno
+  che correggere un nome giusto in un altro posto.
+- Restano dopo: comando di ingestion (Task 10), server MCP con descrizione e Docker (Task 11), modelli × lunghezze dei chunk (Task
+  12–13, per ultimi). Modello di embedding e parametri dei chunk restano **parametri di configurazione**.
+
+### 14.3 Dati salvati e costruzione del motore
+- `Corpus.salva(percorso)` / `Corpus.da_file(percorso)` → `localita.json`; `salva_chunk(chunks, percorso)` / `carica_chunk(percorso)`
+  → `chunks.jsonl` (un chunk per riga, tutti i campi di `Chunk`), in `Impostazioni.cartella_dati`. Ida e ritorno senza perdite:
+  `da_file(salva(c))` risolve, suggerisce e trova le figlie come `c`; i chunk riletti sono uguali campo per campo.
+- In `localita.json` (o in un file accanto) vanno anche i **parametri con cui è stato fatto l'indice**: modello di embedding, token,
+  overlap, nome della collezione, data del dump. Il motore li confronta con la configurazione: se non coincidono → `indice_mancante`
+  con un messaggio che dice cosa non torna (es. "indice fatto con bge-m3 / 250 token, configurazione chiede ...").
+- `crea_motore(impostazioni) -> Motore`: legge i file, apre Qdrant (server se `RAG_QDRANT_URL`, altrimenti incorporato in
+  `RAG_QDRANT_PERCORSO`), carica l'embedder del modello configurato. **Non crea né ricrea mai la collezione** (lo fa solo l'ingestion).
+- **Stato "indice mancante":** se mancano i file, la collezione, o la collezione non contiene esattamente quei chunk (stesso
+  controllo di `IndiceQdrant.valida`, se non è troppo lento all'avvio: altrimenti controllo del numero di punti più un campione),
+  `crea_motore` restituisce comunque un oggetto su cui `cerca_luoghi` risponde
+  `{"errore": "indice_mancante", "messaggio": "... esegui l'ingestion: <comando>"}`. Il server deve poter partire lo stesso (Task 11).
+- Per provarlo subito, uno script scrive `localita.json` e `chunks.jsonl` dalla cache attuale (`corpus_e_chunk`) e usa la collezione
+  Qdrant incorporata già esistente. Dal Task 10 li scriverà l'ingestion.
+- Gli script di prova e misura (`esplorazione/sistema_rag.py`, `valutazione/misure_ricerca.py`) restano come sono; `sistema_rag.py`
+  può passare a `crea_motore` se i file ci sono (scelta del costruttore).
+
+### 14.4 Località scritte male: una sola regola
+Una funzione unica (in `domanda.py` o `corpus.py`, scelta del costruttore) decide se una parola o un gruppo di parole è una
+località del corpus scritta male; la usano sia il testo della domanda sia i filtri `localita` e `vicino_a`.
+- **Casi coperti:** prima parola di un nome di più parole (regola 8.8, invariata); **nome di una parola sola** con una lettera
+  mancante, in più, sbagliata o due vicine scambiate ("gado", "travisio", "venzno"); nel filtro anche il nome intero o
+  abbreviato con refuso ("cividal", "cividale del friul").
+- **Protezioni (tutte):** la parola non è una parola italiana o comune (`Correttore.italiana`, `COMUNI`); non è un luogo esterno né
+  vicina quanto la correzione a un luogo esterno (`luoghi_esterni`, `_esterno_vicino`); **un solo** candidato alla distanza minima
+  (due località ugualmente vicine → incerta); distanza massima ammessa più stretta sui nomi corti (il costruttore la sceglie e la
+  documenta; "ude" → "udine" sono due lettere su tre). Nel testo vale solo dopo una preposizione di luogo, come oggi.
+  Nel filtro la parola è per definizione una località, quindi la protezione "parola italiana" può essere più leggera (scelta
+  del costruttore, da misurare).
+- **Esito nel filtro:**
+  - correzione sicura → ricerca su quella località, risposta `{"risultati": [...], "localita_intesa": "Cividale del Friuli"}`
+    (anche `vicino_a_inteso` per `vicino_a`). Il campo c'è **solo** quando il nome passato non era già un nome o alias esatto;
+  - correzione incerta → `localita_non_coperta`, `suggerimenti` = i candidati (al massimo 3), messaggio "La località 'X' non è
+    nel corpus. Forse: A, B.";
+  - luogo esterno (Villaco, Lubiana) → come oggi, `localita_non_coperta` senza suggerimenti.
+- **Esito nel testo:** come oggi (la località trovata diventa filtro); nessun campo nuovo nella risposta (scelta mia: l'agente vede
+  già la `localita` di ogni risultato).
+
+### 14.5 Misure del Task 9 (→ `valutazione/risultati/misure_prodotto.md`)
+1. **Motore da file = motore di oggi:** stesse risposte (id, ordine, punteggi entro 1e-6) sulle ricerche dei gruppi di
+   `misure_indice.py` (542). Atteso: 0 differenze **prima** delle regole nuove sui refusi.
+2. **Avvio:** tempo di `crea_motore` (file + Qdrant + modello), e tempo di una chiamata a `cerca_luoghi` (mediana e p95) sotto il
+   tetto di 2 s.
+3. **Refusi nel testo:** nel gruppo "luogo nel testo con refusi" (305) quante domande trovano la località giusta, quante una
+   sbagliata, quante nessuna — prima e dopo; R@1 del gruppo prima e dopo. Obiettivo: recuperare le 40 senza località sbagliate.
+4. **Refusi nel filtro:** per ogni località del corpus, varianti con un errore (lettera tolta, aggiunta, cambiata, scambiata; seme
+   fisso) passate come `localita`: corrette giuste / sbagliate / incerte / perse.
+5. **Correzioni false:** sui gruppi senza refusi (ufficiale, bozza 2, conversazioni, luogo nel testo) e sui testi "senza refusi"
+   delle frasi con parole comuni vicine a nomi ("vado", "udire", ...): **0 località sbagliate** è il criterio per accendere la
+   regola. Le misure R@1 dei gruppi esistenti non devono scendere; schede 5 e 6 invariate.
+Se la regola dei nomi di una parola dà anche una sola correzione falsa che non si riesce a escludere, si riporta all'utente con i
+casi prima di accenderla.
+
+### 14.6 Fuori dal Task 9
+Comando di ingestion e scrittura dei file in produzione (Task 10); descrizione del tool, server MCP, Docker (Task 11); modelli e
+lunghezze dei chunk (Task 12–13); ColBERT, coda, DBSF/RRF (decisioni già rimandate); refusi nei nomi di più parole oltre la prima
+parola ("cividale del frili" nel testo) se non vengono gratis dalla regola unica.
+
+### 14.7 Dopo il builder check (2026-12-08): scelte mie, da controllare
+- **`risolvi` e la regola unica** (precisato nel piano: la regola vale per domande e filtri; l'arricchimento in ingestion continua a
+  usare il vecchio `risolvi`, così chunk e `id` non cambiano; domande e filtri usano il nuovo `risolvi_esatto`): `risolvi_esatto` tiene solo nome esatto, alias, prefisso unico ("Cividale") e testa geografica
+  ("Fusine"); la sua parte di correzione (`difflib` ≥ 0,85 e lettere scambiate, oggi senza protezioni) passa nella regola unica
+  del §14.4, con le stesse protezioni. Così "una sola regola" è vero. Il cambio si misura: R@1 dei gruppi esistenti non scende,
+  schede 5 e 6 invariate.
+- **Ordine delle misure:** la misura 1 (0 differenze) si fa **prima** di toccare le regole dei refusi; le misure 3–5 dopo.
+- **`localita_intesa`:** c'è ogni volta che il nome canonico usato è diverso da quello passato e quello passato non è un alias
+  (quindi anche "Cividale" → "Cividale del Friuli" e "Gardo" → "Grado"); per un alias ("Trst", "Lignano") no.
+- **Set della misura 5:** lo genero io in automatico, senza approvazione a mano: (a) i 4956 testi della prova di stress del
+  Task 8.8; (b) ogni parola italiana o comune del corpus (`Correttore`) che dista una lettera da un nome di località di una
+  parola, messa in frasi tipo "vado a X", "X a Udine", "cosa vedere X" (dopo e senza preposizione).
+- **Configurazione:** `RAG_MODELLO_EMBEDDING` usa il nome breve accettato da `crea_embedder` ("bge-m3"); nuove `RAG_TOKEN` (250) e
+  `RAG_OVERLAP` (0,15); la collezione è `fvg_<modello>` come oggi (`RAG_COLLEZIONE` = prefisso "fvg"). I nomi vanno nel README e
+  nel documento per il collega.
+
+### 14.8 Soglie decise dall'utente (2026-12-08)
+- **(A) Parola giusta trasformata in località** ("vado a Udine" → Gado/Grado): **zero**, senza eccezioni, su tutto il set della
+  misura 5. Una sola (A) blocca la regola.
+- **(B) Refuso vero corretto nella località sbagliata:** **sotto l'1%** delle correzioni (misure 3 e 4); i casi si riportano
+  all'utente prima di accendere la regola.
+- **Frasi con un nome giusto e un refuso vicino** (es. "gado a udine"): un nome già esatto non si corregge mai ("udine" resta Udine,
+  mai "dudine" o altro), e la correzione tocca solo la parola sbagliata. Nell'esempio "gado" non segue una preposizione di luogo,
+  quindi non diventa Grado (è più probabilmente "vado"): la località è Udine. Va nei test come caso fisso, insieme a "a gado"
+  (→ Grado) e "vado a gado" (→ Grado, "vado" resta verbo).
+
+### 14.9 Esiti (Task 9.5, 2026-12-08)
+Misure in `valutazione/risultati/misure_prodotto.md` (`valutazione/misure_prodotto.py --refusi`, codice in
+`valutazione/misure_refusi.py`); "prima" = `domanda.py` del commit 7bc2821.
+- **Soglie §14.8 rispettate con la regola accesa, sui set usati per tarare (misura circolare, revisione del 9.5):** (A) = 0 sulla misura 5 (6269 testi dei set e della prova di stress,
+  462 frasi delle 77 parole italiane vicine a un nome, 25 390 frasi delle 2539 parole rare della guida, 4144 frasi di 259 nomi
+  propri, di locali e di abitanti, 911 forme flesse fuori vocabolario; prima del Task 9: 370 + 96 + 50); (B) = 0 su 615 correzioni
+  delle misure 3 e 4 (0%). Restano 3 (B) su 1437 nella prova di stress ("Firuli Venezia Giuulia" → Friuli).
+- **Taratura (regole generali, solo nel testo):** correzione solo dopo a/ad/in/nel/nella/verso/presso/al/alla; mai una parola che
+  la guida usa (anche una volta), un'altra forma di una parola italiana (vocale finale o/a, o/i, a/e, e/i, a/i), il nome degli
+  abitanti (radice + -ano/-ese/-ino…), una parola italiana più vicina della località; un refuso che il correttore porta su una
+  parola italiana non è un luogo esterno ("aquilae"); un luogo esterno che la guida usa come nome comune e vicino a una nostra
+  località ("aquila", "latina") non è né nostro né esterno; prima parola corretta + parole seguenti = nome esatto → nome intero
+  ("Lignaon Pineta"). Distanze invariate (1 fino a 5 lettere, 2 oltre): la distanza 2 solo da 8 lettere, provata, recuperava 1
+  domanda invece di 7 senza togliere altre correzioni false.
+- **Misura 3:** 243/305 località giuste (prima 245); recuperate 7 delle 60 perse prima, perse 9 (varianti scritte dalla guida
+  "Sapada", "Goriza", "Lgnano", "Ligano"; "Duno"). **Misura 4:** 510/516 giuste (prima 488), 5 incerte con la giusta fra i
+  suggerimenti, 0 sbagliate, 0 perse (prima 26).
+- **Non regressione:** `misure_ricerca.py` con R@1 identico in tutti i gruppi (luogo nel testo con refusi 0,905); schede 5 e 6
+  15/15 e 5/5; test veloci e lenti verdi. `cerca_luoghi`: p95 nella sezione "Motore da file" di `misure_prodotto.md`.
+- **Interruttore:** `domanda.NOMI_DI_UNA_PAROLA_NEL_TESTO` (acceso) spegne la regola dei nomi di una parola nel testo; resta acceso
+  solo con l'ok dell'utente (§14.5).
+
+### 14.10 Dopo la revisione del 9.5: decisioni dell'utente (2026-12-08)
+La revisione del 9.5 ha bocciato "(A) = 0" nel testo (frasi nuove: Ravel→Raveo, Muggio→Muggia, Undine→Udine; misura 5 circolare;
+saldo 7 recuperate / 9 perse). Decisioni dell'utente:
+- **Testo della domanda: regola dei nomi di una parola SPENTA** (`NOMI_DI_UNA_PAROLA_NEL_TESTO = False`). Nel testo torna la
+  correzione di prima del Task 9 (`Corpus.risolvi` + regola 8.8, `domanda._parola_scritta_male_come_prima`), compresi i refusi che la
+  guida stessa contiene ("a Sapada", "a Goriza", "a Duno": richiesta esplicita, il RAG deve riconoscerli e rispondere con il nome
+  giusto). Restano due protezioni del 9.5 che non tolgono refusi veri: abitanti ("goriziani") e parola italiana più vicina ("gradne");
+  e il nome intero dopo la prima parola corretta ("a Sapada Vecchia" → Sappada Vecchia).
+- **Ritaratura** della regola nel testo con casi di prova separati da quelli di misura: dopo i Task 10–11, prima dei Task 12–13. La
+  regola resta nel codice (interruttore e test con `regola_accesa`).
+- **Filtro: correzione tenuta, con una protezione leggera** (revisione I3): una parola italiana o comune passata come `localita`
+  ("officina", "latina", "triste") non si corregge in silenzio, resta incerta con la località fra i suggerimenti ("Forse: Opicina").
+  Allargata (stessa sera, richiesta dell'utente "correggi gli errori rimasti nel filtro"): anche una parola che la guida usa almeno una
+  volta ("oreste", "conconello", "terst"; anche refusi scritti nella guida come "triest", "udin") e il nome degli abitanti ("udinesi").
+  Sonda: parole rare della guida e nomi corretti in silenzio da 80 a 0; refusi veri della misura 4 resi incerti 4 (con "dino").
+- **Vocabolario (proposta (d)):** "gado" tolto da `parole_it` (`esplorazione/crea_parole.py`, `NON_ITALIANE`: veniva solo da
+  "gado-gado"). Così "vado a gado" → Grado nel testo e "gado" → Grado nel filtro, come chiedeva la §14.8.
+
+Esiti (`valutazione/misure_prodotto.py --refusi`, nuova misura 6 per (A) nel filtro):
+- **Misura 3 (testo):** 246/305 giuste, prima 246: identico al codice di prima, 0 recuperate e 0 perse.
+- **Misura 4 (filtro):** 504/516 giuste (prima 488), 11 incerte con la giusta fra i suggerimenti, 0 sbagliate (prima 1), 0 perse
+  (prima 26). (B) misure 3+4: 0 su 608.
+- **Misura 5 (testo):** in ogni insieme dopo ≤ prima: (a) A 34/34 (refusi scritti apposta nei set), B 17 (prima 22), C 58 (63),
+  giuste 1428 (1423); (d) parole rare 300 (prima 370:
+  restano i refusi della guida, voluti); nomi e abitanti 24 (96); (e) forme flesse 41 (50).
+- **Misura 6 (filtro, 59 275 parole: 56 626 italiane o comuni, 2649 rare della guida o nomi):** (A) 0 (prima 101), 639 incerte. Lo 0
+  vale per costruzione (la protezione usa gli stessi insiemi). Su parole nuove fuori da vocabolario e guida la correzione resta sicura
+  ("zoppo" → Toppo, "ravel" → Raveo, "undine" → Udine): limite dichiarato; la regola "parola italiana più vicina" anche nel filtro è stata
+  provata e scartata (2 di 14 protette, 29 refusi veri della misura 4 resi incerti). Un alias di 3 lettere ("trs") dà nel filtro solo
+  correzioni incerte (`LUNGHEZZA_MAX_ALIAS_CORTO`): "tris" → "Forse: Aeroporto…"; escluderlo del tutto perdeva "tsr", "tts", "ts".
+- **Revisione finale (2026-12-08 sera):** ❌ con 3 importanti e 6 minori, tutti sistemati. Dichiarato (I1): a regola spenta i luoghi
+  esterni nel testo usano il codice del Task 9 (`risolvi_esatto`, nomi comuni, refusi su parole italiane): "in Carinzia", "Legnano",
+  "a Dignano" (comune FVG senza pagina) → `localita_non_coperta` come chiede la consegna, "hotel a oriente" non più esterno; test
+  `test_spento_nel_testo_luoghi_esterni_dichiarati`. Equivalenza del testo con il 7bc2821 verificata dal revisore su ~7200 frasi nuove:
+  differenze solo nelle protezioni dichiarate e nei luoghi esterni. Seconda verifica ❌ (numeri della misura 4, alias corti) e terza
+  verifica ✅: alias di 3 lettere solo correzioni incerte; scartato un controllo "luogo esterno → niente correzione" nel testo, perché
+  toglieva refusi veri ("a Saris", "a Vivario", "a Sonico") contro la richiesta dell'utente di correggerli come prima.

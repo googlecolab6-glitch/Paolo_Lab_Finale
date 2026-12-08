@@ -200,7 +200,7 @@ def main() -> None:
         if g == "luogo nel testo con refusi":  # guadagno della regola del Task 8.8: "finale" senza di essa, solo in questa misura
             originale = domanda_mod._prima_parola_con_refuso
             try:
-                domanda_mod._prima_parola_con_refuso = lambda *a: None
+                domanda_mod._prima_parola_con_refuso = lambda *a: (domanda_mod.NIENTE, None)  # firma del Task 9.3
                 s = valuta(Motore(indice, corpus, emb, Parametri()), domande)
             finally:
                 domanda_mod._prima_parola_con_refuso = originale
