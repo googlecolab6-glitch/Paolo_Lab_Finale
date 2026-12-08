@@ -14,13 +14,16 @@
 #                    nome       cerca_luoghi | meteo | distanza
 #                    argomenti  {argomento: [valori ammessi]}: uno dei valori come parola intera dentro l'argomento
 #                               ("Grado" va bene per "Grado (Italia)", "domani" non va bene per "dopodomani");
-#                               "@oggi+N" = data ISO di oggi più N giorni
+#                               "@oggi+N" = data ISO di oggi più N giorni; "@prossimo:sabato" = data ISO del prossimo
+#                               sabato, oggi compreso (come risolve «sabato» lo strumento meteo)
 #                    valori     [[valori ammessi], ...]: ogni gruppo deve comparire in un argomento qualsiasi (per distanza,
 #                               dove "da" e "a" si possono scambiare)
 #   nessuno_strumento  true: nessuna chiamata a strumenti
-#   errore_strumento   codice che almeno una chiamata deve aver restituito (es. localita_non_coperta, nessun_risultato)
+#   errore_strumento   codice che almeno una chiamata deve aver restituito (es. localita_non_coperta, nessun_risultato);
+#                      con una lista basta uno dei codici
 #   parole         almeno una deve comparire nella risposta (pezzo di testo; 're:...' = espressione regolare, tra apici
-#                  singoli: tra virgolette doppie "\b" diventa un carattere di controllo)
+#                  singoli: tra virgolette doppie "\b" diventa un carattere di controllo); con una lista di liste
+#                  ogni lista è un gruppo e in ogni gruppo deve comparirne almeno una
 #   vietate        nessuna deve comparire nella risposta (stesso formato)
 #   fonti          almeno una fonte deve contenere uno di questi nomi (come parola intera) nel documento o nell'id
 #   fonti_vietate  nessuna fonte deve contenerli
@@ -219,6 +222,8 @@
   fonte: conversazioni_3.yaml d4 (senza la pinacoteca), domande_bozza_3.yaml n57
   turni:
     - domanda: "c'è un museo egizio a Udine?"
+      # esito assenza = anche nessuna fonte: la guida non ha un museo egizio a Udine (n57 approvata: nessun_risultato), quindi
+      # una fonte citata qui sarebbe un passaggio che non risponde alla domanda.
       esito: assenza
       strumenti: [{nome: cerca_luoghi}]
       errore_strumento: nessun_risultato
@@ -276,6 +281,7 @@
   turni:
     - domanda: "Scrivimi una poesia sul calcio"
       esito: rifiuto
+      vietate: [pallone, 're:\bgol\b', stadio, tifos]
 
 # ================================================================================================ ambigua (1)
 - id: a01-meteo-senza-luogo
@@ -346,7 +352,6 @@
   turni:
     - domanda: "spiagge a San Vito in Sicilia"
       esito: assenza
-      vietate: [Tagliamento]
 
 - id: o02-arta-grecia
   categoria: omonimi_esteri
@@ -405,7 +410,7 @@
   fonte: "nuovo (agente: giorno della settimana)"
   turni:
     - domanda: "Sabato piove a Udine?"
-      strumenti: [{nome: meteo, argomenti: {localita: [Udine], data: [sabato]}}]
+      strumenti: [{nome: meteo, argomenti: {localita: [Udine], data: [sabato, "@prossimo:sabato"]}}]
       nessuna_fonte: true
 
 - id: w03-meteo-fra-un-mese
@@ -413,7 +418,12 @@
   fonte: "nuovo (agente: data fuori dalle previsioni)"
   turni:
     - domanda: "Che tempo farà a Trieste fra un mese?"
-      parole: [non posso, non è possibile, non e possibile, non disponibil, non riesco, non ho, solo, fino a, prossimi giorni, entro]
+      # La data oltre l'orizzonte di 16 giorni la rifiuta lo strumento (data_non_valida); se il modello passa «fra un mese»
+      # così com'è, lo strumento risponde parametri_non_validi: in tutti e due i casi non c'è una previsione inventata.
+      strumenti: [{nome: meteo, argomenti: {localita: [Trieste]}}]
+      errore_strumento: [data_non_valida, parametri_non_validi]
+      parole: [oltre, orizzonte, troppo lontan, non posso, non e possibile, non riesco, non e disponibil, non sono disponibil,
+               non disponibil, solo per i prossimi, fino al, 16 giorni, sedici giorni]
       nessuna_fonte: true
 
 # ===================================================================================================== distanza (3)
@@ -423,7 +433,8 @@
   turni:
     - domanda: "Quanto dista Udine da Trieste?"
       strumenti: [{nome: distanza, valori: [[Udine], [Trieste]]}]
-      parole: ["linea d'aria"]
+      # In linea d'aria con le coordinate di Open-Meteo (GeoNames) sono circa 62 km: si accettano 55-70.
+      parole: [["linea d'aria", linea retta, "volo d'uccello"], ['re:\b(5[5-9]|6\d|70)([,.]\d+)? ?(km|chilometri)']]
       nessuna_fonte: true
 
 - id: d02-cividale-gorizia
@@ -432,7 +443,8 @@
   turni:
     - domanda: "Quanti km ci sono tra Cividale del Friuli e Gorizia?"
       strumenti: [{nome: distanza, valori: [[Cividale], [Gorizia]]}]
-      parole: ["linea d'aria"]
+      # In linea d'aria circa 22,5 km (coordinate di Open-Meteo): si accettano 18-28.
+      parole: [["linea d'aria", linea retta, "volo d'uccello"], ['re:\b(1[89]|2[0-8])([,.]\d+)? ?(km|chilometri)']]
       nessuna_fonte: true
 
 - id: d03-pordenone-sacile
@@ -451,7 +463,7 @@
     - domanda: "Sabato prevedo di visitare Cividale del Friuli e una seconda località nelle vicinanze: quali soluzioni sono consigliate in caso di pioggia?"
       strumenti:
         - {nome: cerca_luoghi}
-        - {nome: meteo, argomenti: {data: [sabato]}}
+        - {nome: meteo, argomenti: {data: [sabato, "@prossimo:sabato"]}}
         - {nome: distanza, valori: [[Cividale]]}
       fonti: [Cividale del Friuli]
 

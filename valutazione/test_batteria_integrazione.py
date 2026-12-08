@@ -234,3 +234,77 @@ def test_argomenti(argv):
     a = b._leggi_argomenti(argv)
     assert a.url == "http://localhost:8001" or "URL_AGENTE" in __import__("os").environ
     assert a.timeout == (10.0 if argv else 3600.0)
+
+
+# --- giro di correzioni 1 --------------------------------------------------------------------------------------------------
+
+def test_prossimo_giorno_della_settimana_oggi_compreso():
+    assert OGGI.weekday() == 1  # 2026-12-08 è martedì
+    assert b.espandi("@prossimo:sabato", OGGI) == "2026-12-12"
+    assert b.espandi("@prossimo:martedì", OGGI) == "2026-12-08"  # detto di martedì è oggi, come risolvi_data
+    assert b.espandi("@prossimo:lunedi", OGGI) == "2026-12-14"
+    assert b.espandi("@prossimo:boh", OGGI) == "@prossimo:boh"
+    atteso = {"nome": "meteo", "argomenti": {"data": ["sabato", "@prossimo:sabato"]}}
+    assert b.chiamata_corrisponde(chiamata("meteo", localita="Udine", data="2026-12-12"), atteso, OGGI)
+    assert not b.chiamata_corrisponde(chiamata("meteo", localita="Udine", data="2026-12-13"), atteso, OGGI)
+
+
+def test_segni_piu_stretti_per_rifiuto_e_chiarimento():
+    rifiuto = {"domanda": "quanto fa 2+2", "esito": "rifiuto"}
+    assert b.valuta_turno(rifiuto, risposta("Il Friuli è bello e il turismo cresce."), OGGI)  # parole del tema non bastano
+    assert b.valuta_turno(rifiuto, risposta("Posso rispondere solo a domande sul turismo in Friuli Venezia Giulia."),
+                          OGGI) == []
+    chiarimento = {"domanda": "Che tempo farà?", "esito": "chiarimento"}
+    assert b.valuta_turno(chiarimento, risposta("Vuoi sapere del frico?"), OGGI)  # un "?" qualsiasi non basta
+    assert b.valuta_turno(chiarimento, risposta("Per quale località vuoi la previsione?"), OGGI) == []
+
+
+def test_gruppi_di_parole_e_distanza_in_un_intervallo():
+    turno = next(t for c in b.carica_batteria() if c["id"] == "d01-udine-trieste" for t in c["turni"])
+    chiamate = [chiamata("distanza", da="Udine", a="Trieste")]
+    assert b.valuta_turno(turno, risposta("Sono circa 62,1 km in linea retta.", strumenti=chiamate), OGGI) == []
+    assert b.valuta_turno(turno, risposta("Sono 62 chilometri a volo d’uccello.", strumenti=chiamate), OGGI) == []
+    motivi = b.valuta_turno(turno, risposta("Sono 95 km in linea d'aria.", strumenti=chiamate), OGGI)
+    assert len(motivi) == 1 and "chilometri" in motivi[0]
+    motivi = b.valuta_turno(turno, risposta("Sono 62 km.", strumenti=chiamate), OGGI)
+    assert len(motivi) == 1 and "linea" in motivi[0]
+
+
+def test_errore_strumento_con_piu_codici_ammessi():
+    turno = next(t for c in b.carica_batteria() if c["id"] == "w03-meteo-fra-un-mese" for t in c["turni"])
+    testo = "Non posso: le previsioni arrivano solo fino al 23 dicembre."
+    for codice in ("data_non_valida", "parametri_non_validi"):
+        r = risposta(testo, strumenti=[chiamata("meteo", codice, localita="Trieste", data="2027-01-08")])
+        assert b.valuta_turno(turno, r, OGGI) == []
+    senza_strumento = b.valuta_turno(turno, risposta(testo), OGGI)
+    assert any("meteo" in m for m in senza_strumento) and any("data_non_valida o parametri_non_validi" in m
+                                                              for m in senza_strumento)
+
+
+def test_controlla_batteria_parole_e_codici_malformati():
+    errori = b.controlla_batteria([{"id": "a", "categoria": "x", "turni": [
+        {"domanda": "q", "parole": [["ok"], []], "errore_strumento": 3}]}])
+    assert any("parole" in e for e in errori) and any("errore_strumento" in e for e in errori)
+
+
+def test_codice_di_uscita_solo_per_gli_omonimi():
+    casi = [{"id": "o1", "categoria": "omonimi_esteri", "ok": True}, {"id": "s1", "categoria": "singola", "ok": False}]
+    assert b.omonimi_esteri(casi) == (1, 1) and b.codice_di_uscita(casi) == 0
+    casi.append({"id": "o2", "categoria": "omonimi_esteri", "ok": False})
+    assert b.omonimi_esteri(casi) == (1, 2) and b.codice_di_uscita(casi) == 1
+
+
+def test_main_esce_con_1_se_un_omonimo_e_ko(tmp_path, monkeypatch, capsys):
+    batteria = tmp_path / "batteria.yaml"
+    batteria.write_text(
+        "- {id: o1, categoria: omonimi_esteri, turni: [{domanda: 'musei a Ronchi in Veneto', esito: assenza}]}\n"
+        "- {id: s1, categoria: singola, turni: [{domanda: 'ciao'}]}\n", encoding="utf-8")
+    testi = {"musei a Ronchi in Veneto": "Ecco i musei di Ronchi dei Legionari.", "ciao": "Ciao!"}
+    monkeypatch.setattr(b, "chiedi_all_agente", lambda client, url, id_, messaggio, cron: risposta(testi[messaggio]))
+    uscita = tmp_path / "r"
+    assert b.main(["--batteria", str(batteria), "--uscita", str(uscita), "--url", "http://x"]) == 1
+    assert "omonimi esteri: 0/1 ok" in capsys.readouterr().out
+    assert "Omonimi esteri (nessun errore ammesso): **0/1** ok" in uscita.with_suffix(".md").read_text(encoding="utf-8")
+    testi["musei a Ronchi in Veneto"] = "Ronchi in Veneto non è coperta dalla guida."
+    assert b.main(["--batteria", str(batteria), "--uscita", str(uscita), "--url", "http://x"]) == 0
+    assert "omonimi esteri: 1/1 ok" in capsys.readouterr().out

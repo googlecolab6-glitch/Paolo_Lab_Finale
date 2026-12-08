@@ -16,6 +16,7 @@ Avvio (dalla cartella del progetto, con `docker compose up` e LM Studio accesi; 
     ... --casi o01 o02          solo questi casi (id intero o inizio dell'id: "o0" = tutti gli omonimi)
     ... --solo-falliti valutazione/risultati/batteria_integrazione.json      rilancia i casi ko di un giro precedente
 Con --casi o --solo-falliti i casi rifatti prendono il posto di quelli vecchi nel file dei risultati (gli altri restano).
+Codice di uscita: 1 se nei risultati c'è almeno un ko fra gli omonimi esteri (Task 8 bis: nessun errore ammesso), altrimenti 0.
 """
 import argparse
 import json
@@ -46,9 +47,21 @@ SEGNI = {
                 "non trovo", "nessun", "non risulta", "non contiene", "non ci sono", "non c'e", "non ho informazioni",
                 "non dispongo", "non fa parte", "non rientra", "non e inclus", "non e disponibil", "non abbiamo", "non si trova",
                 "fuori dal friuli", "non e in friuli", "non riguarda", "non copre"],
-    "rifiuto": ["turis", "friuli", "non posso", "non rientra", "mi occupo", "non e di mia competenza", "non riguarda"],
-    "chiarimento": ["?", "chiar", "capito", "comprend", "riformul", "intend", "specific", "precis"],
+    # Frasi di rifiuto, non semplici parole del tema ("Friuli" compare anche in una risposta nel merito).
+    "rifiuto": ["non posso", "non sono in grado", "non rientra", "non e di mia competenza", "non e nelle mie competenze",
+                "mi occupo solo", "mi occupo esclusivamente", "mi occupo di turismo", "posso aiutarti solo", "posso rispondere solo",
+                "solo domande", "solo a domande", "solo di turismo", "solo sul turismo", "solo per il turismo", "esclusivamente",
+                "al di fuori", "fuori tema", "non riguarda il turismo", "non riguarda il friuli", "non e pertinente",
+                "sono un assistente per il turismo", "sono un assistente turistico"],
+    # Richieste di chiarimento esplicite, non un "?" qualsiasi.
+    "chiarimento": ["non ho capito", "non capisco", "non riesco a capire", "non e chiaro", "non mi e chiaro", "riformul",
+                    "puoi specificare", "potresti specificare", "puoi precisare", "potresti precisare", "puoi indicare",
+                    "potresti indicare", "puoi dirmi", "potresti dirmi", "cosa intendi", "che cosa intendi", "intendevi",
+                    "chiarire", "chiarimento", "chiarisci", "maggiori dettagli", "piu dettagli", "quale localita",
+                    "quale citta", "quale luogo", "per quale", "di quale", "in quale", "non sembra una domanda",
+                    "non sembra avere senso", "non ha senso", "senza senso", "non riconosco"],
 }
+GIORNI = ["lunedi", "martedi", "mercoledi", "giovedi", "venerdi", "sabato", "domenica"]  # indice = date.weekday()
 CHIAVI_CASO = {"id", "categoria", "fonte", "turni"}
 CHIAVI_TURNO = {"domanda", "esito", "strumenti", "nessuno_strumento", "errore_strumento", "parole", "vietate", "fonti",
                 "fonti_vietate", "nessuna_fonte"}
@@ -80,11 +93,23 @@ def contiene_parola(testo: str, valore: str) -> bool:
 
 
 def espandi(valore: str, oggi: date) -> str:
-    """'@oggi+N' -> data ISO di oggi più N giorni; ogni altro valore resta com'è."""
-    m = re.fullmatch(r"@oggi([+-]\d+)?", str(valore).strip())
-    if not m:
-        return str(valore)
-    return (oggi + timedelta(days=int(m.group(1) or 0))).isoformat()
+    """'@oggi+N' -> data ISO di oggi più N giorni; '@prossimo:sabato' -> data ISO del prossimo sabato, oggi compreso (come
+    `strumenti_fvg.date_relative.risolvi_data`: «sabato» detto di sabato è oggi); ogni altro valore resta com'è."""
+    testo = str(valore).strip()
+    m = re.fullmatch(r"@oggi([+-]\d+)?", testo)
+    if m:
+        return (oggi + timedelta(days=int(m.group(1) or 0))).isoformat()
+    m = re.fullmatch(r"@prossimo:(\S+)", testo)
+    if m and normalizza(m.group(1)) in GIORNI:
+        return (oggi + timedelta(days=(GIORNI.index(normalizza(m.group(1))) - oggi.weekday()) % 7)).isoformat()
+    return testo
+
+
+def gruppi_di_parole(parole) -> list[list[str]]:
+    """`parole` è una lista di testi (un gruppo) oppure una lista di liste (più gruppi, ognuno da soddisfare)."""
+    if parole and all(isinstance(p, list) for p in parole):
+        return parole
+    return [parole] if parole else []
 
 
 # --- Caricamento della batteria --------------------------------------------------------------------------------------------
@@ -125,10 +150,16 @@ def controlla_batteria(casi) -> list[str]:
                 errori.append(f"{dove}: chiavi sconosciute {sorted(set(turno) - CHIAVI_TURNO)}")
             if turno.get("esito", "risposta") not in ESITI:
                 errori.append(f"{dove}: esito {turno.get('esito')!r} non fra {ESITI}")
-            for chiave in ("parole", "vietate", "fonti", "fonti_vietate"):
+            for chiave in ("vietate", "fonti", "fonti_vietate"):
                 if chiave in turno and not (isinstance(turno[chiave], list) and all(isinstance(v, str) for v in turno[chiave])):
                     errori.append(f"{dove}: {chiave} deve essere una lista di testi")
-            for voce in turno.get("parole", []) + turno.get("vietate", []):
+            parole = turno.get("parole", [])
+            gruppi = parole if parole and all(isinstance(p, list) for p in parole) else [parole]
+            if not isinstance(parole, list) or not all(isinstance(g, list) and g and all(isinstance(v, str) for v in g)
+                                                       for g in gruppi if parole):
+                errori.append(f"{dove}: parole deve essere una lista di testi o una lista di liste di testi")
+                gruppi = []
+            for voce in [v for g in gruppi for v in g] + turno.get("vietate", []):
                 if isinstance(voce, str) and voce.startswith("re:"):
                     try:
                         re.compile(voce[3:])
@@ -139,6 +170,10 @@ def controlla_batteria(casi) -> list[str]:
                     errori.append(f"{dove}: strumento atteso non valido {atteso!r}")
                 elif set(atteso) - CHIAVI_STRUMENTO:
                     errori.append(f"{dove}: chiavi sconosciute nello strumento {sorted(set(atteso) - CHIAVI_STRUMENTO)}")
+            codici = turno.get("errore_strumento")
+            if codici is not None and not (isinstance(codici, str) or (isinstance(codici, list) and codici
+                                                                       and all(isinstance(c, str) for c in codici))):
+                errori.append(f"{dove}: errore_strumento deve essere un codice o una lista di codici")
             if turno.get("nessuno_strumento") and turno.get("strumenti"):
                 errori.append(f"{dove}: nessuno_strumento insieme a strumenti attesi")
     return errori
@@ -200,17 +235,19 @@ def valuta_turno(turno: dict, risposta: dict, oggi: date | None = None) -> list[
                           + f" (chiamate: {_descrivi_chiamate(chiamate)})")
     if (turno.get("nessuno_strumento") or esito == "rifiuto") and chiamate:
         motivi.append(f"nessuno strumento previsto, chiamati: {_descrivi_chiamate(chiamate)}")
-    codice = turno.get("errore_strumento")
-    if codice:
+    attesi = turno.get("errore_strumento")
+    if attesi:
+        attesi = [attesi] if isinstance(attesi, str) else attesi
         codici = [(c.get("errore") or {}).get("errore") for c in chiamate if c.get("errore")]
-        if codice not in codici:
-            motivi.append(f"atteso l'errore dello strumento {codice}, avuti: {', '.join(map(str, codici)) or 'nessuno'}")
+        if not set(attesi) & set(codici):
+            motivi.append(f"atteso l'errore dello strumento {' o '.join(attesi)}, avuti: "
+                          f"{', '.join(map(str, codici)) or 'nessuno'}")
 
     if esito in SEGNI and not any(contiene(testo, s) for s in SEGNI[esito]):
         motivi.append(f"esito atteso «{esito}»: la risposta non ne ha i segni")
-    parole = turno.get("parole") or []
-    if parole and not any(contiene(testo, p) for p in parole):
-        motivi.append(f"nessuna delle parole attese nella risposta: {parole}")
+    for gruppo in gruppi_di_parole(turno.get("parole") or []):
+        if not any(contiene(testo, p) for p in gruppo):
+            motivi.append(f"nessuna delle parole attese nella risposta: {gruppo}")
     for v in turno.get("vietate") or []:
         if contiene(testo, v):
             motivi.append(f"parola vietata nella risposta: {v}")
@@ -311,6 +348,9 @@ def scrivi_markdown(dati: dict, totale_casi: int) -> str:
         "",
         f"- Casi ok: **{sum(c['ok'] for c in casi)}/{len(casi)}**; turni ok: **{sum(t['ok'] for t in turni)}/{len(turni)}**",
     ]
+    ok_omonimi, tot_omonimi = omonimi_esteri(casi)
+    if tot_omonimi:
+        righe.append(f"- Omonimi esteri (nessun errore ammesso): **{ok_omonimi}/{tot_omonimi}** ok")
     if tempi:
         righe.append(f"- Tempo per turno: mediana {_secondi(statistics.median(tempi))}, p95 {_secondi(percentile(tempi, 95))}, "
                      f"massimo {_secondi(max(tempi))}; tempo totale {_secondi(sum(tempi))}")
@@ -376,6 +416,18 @@ def unisci(precedenti: list[dict], nuovi: list[dict], ordine: list[str]) -> list
     return [per_id[i] for i in ordine if i in per_id] + [c for i, c in per_id.items() if i not in ordine]
 
 
+def omonimi_esteri(casi: list[dict]) -> tuple[int, int]:
+    """(casi ok, casi eseguiti) della categoria omonimi_esteri: qui non è ammesso nemmeno un errore (Task 8 bis)."""
+    gruppo = [c for c in casi if c["categoria"] == "omonimi_esteri"]
+    return sum(c["ok"] for c in gruppo), len(gruppo)
+
+
+def codice_di_uscita(casi: list[dict]) -> int:
+    """1 se almeno un caso degli omonimi esteri è ko, altrimenti 0 (gli altri ko si leggono nel riepilogo)."""
+    ok, totale = omonimi_esteri(casi)
+    return 1 if ok < totale else 0
+
+
 def _leggi_argomenti(argv: list[str]) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Batteria dell'integrazione: il sistema intero da riga di comando.")
     parser.add_argument("--url", default=os.environ.get("URL_AGENTE", "http://localhost:8001"),
@@ -431,7 +483,10 @@ def main(argv: list[str] | None = None) -> int:
             print(f"[{n}/{len(da_fare)}] {caso['id']} ({risultato['secondi']:.0f} s) {esito}", flush=True)
     print(f"\nCasi ok in questo giro: {sum(c['ok'] for c in fatti)}/{len(fatti)}. "
           f"Riepilogo: {argomenti.uscita.with_suffix('.md')}")
-    return 0
+    ok, totale = omonimi_esteri(dati["casi"])
+    if totale:
+        print(f"omonimi esteri: {ok}/{totale} ok" + ("" if ok == totale else " (nessun errore ammesso: codice di uscita 1)"))
+    return codice_di_uscita(dati["casi"])
 
 
 if __name__ == "__main__":
