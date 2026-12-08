@@ -1,5 +1,6 @@
 """Doppioni per i test dell'agente."""
 import copy
+import re
 
 from agente_fvg.modello import RispostaModello
 
@@ -11,12 +12,16 @@ class ModelloFinto:
         self.copione = list(copione)
         self.chiamate_ricevute: list[list[dict]] = []
 
-    async def completa(self, messaggi: list[dict], strumenti: list[dict]) -> RispostaModello:
+    async def completa(self, messaggi: list[dict], strumenti: list[dict], su_testo=None) -> RispostaModello:
         # Copia profonda: l'agente continua ad aggiungere messaggi alla stessa lista.
         self.chiamate_ricevute.append(copy.deepcopy(messaggi))
         prossimo = self.copione.pop(0)
         if isinstance(prossimo, Exception):
             raise prossimo
+        if su_testo is not None and prossimo.testo:
+            # Come lo streaming vero: il testo a pezzi, una parola per pezzo con gli spazi che la seguono.
+            for pezzo in re.findall(r"\s+|\S+\s*", prossimo.testo):
+                await su_testo(pezzo)
         return prossimo
 
 

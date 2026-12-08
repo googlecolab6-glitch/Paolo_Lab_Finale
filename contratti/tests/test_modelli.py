@@ -44,3 +44,27 @@ def test_risposta_di_errore():
     r = risposta_di_errore("timeout_agente", "Troppo lento")
     assert (r.risposta, r.fonti, r.strumenti, r.citazioni_scartate) == ("", [], [], [])
     assert r.errore.codice == "timeout_agente" and r.errore.messaggio == "Troppo lento"
+
+from contratti_fvg.modelli import (EventoFine, EventoStrumentoFine, EventoStrumentoInizio, EventoTesto,
+                                   evento_sse, leggi_evento)
+
+EVENTI = [
+    EventoTesto(testo="Il Tempietto è "),
+    EventoStrumentoInizio(nome="cerca_luoghi", argomenti={"query": "musei", "localita": "Cividale del Friuli"}),
+    EventoStrumentoFine(nome="meteo", esito="errore", durata_ms=12,
+                        errore=ErroreStrumento(errore="servizio_non_disponibile", messaggio="giù")),
+    EventoFine(risposta=RispostaChat.model_validate(carica_esempio("risposta_riuscita"))),
+]
+
+@pytest.mark.parametrize("evento", EVENTI, ids=lambda e: e.tipo)
+def test_evento_sse_andata_e_ritorno(evento):
+    riga = evento_sse(evento)
+    assert riga.startswith("data: ") and riga.endswith("\n\n") and "\n" not in riga[:-2]
+    assert leggi_evento(riga[6:-2]) == evento
+
+def test_evento_sconosciuto_rifiutato():
+    with pytest.raises(ValidationError):
+        leggi_evento('{"tipo": "boh"}')
+
+def test_strumento_fine_senza_errore():
+    assert EventoStrumentoFine(nome="meteo", esito="ok", durata_ms=3).errore is None

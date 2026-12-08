@@ -31,12 +31,15 @@ formato di errore unico degli strumenti (riportato nel campo `strumenti[].errore
 - **Niente streaming** nella versione base: una richiesta, una risposta JSON a fine turno. Estensione possibile a
   fine lavoro: eventi di avanzamento (strumento iniziato/finito) che riusano gli stessi oggetti di `strumenti`.
   Lo streaming dei token è escluso perché mostrerebbe citazioni non ancora verificate dal revisore.
+  *Aggiornamento (Task 10.4):* l'estensione c'è, `POST /chat/stream` (sezione "Contratto 2 – streaming
+  (estensione)"): il testo in diretta è solo provvisorio e alla fine vale la risposta verificata.
 
 ### Endpoint del servizio `agente`
 
 | Metodo e percorso | Scopo |
 |---|---|
 | `POST /chat` | esegue un turno completo dell'agente |
+| `POST /chat/stream` | lo stesso turno, con gli eventi man mano (estensione, vedi "Contratto 2 – streaming (estensione)") |
 | `GET /health` | risponde `200 {"stato": "ok"}` se il servizio è avviato (usato dall'healthcheck di Docker Compose) |
 
 `GET /health` non controlla LM Studio: l'agente deve avviarsi anche con LM Studio spento.
@@ -203,6 +206,54 @@ lo salva nel database come messaggio di tipo errore e riabilita l'invio.
 Il servizio `agente` può essere sostituito da un agente finto (stesso endpoint, stesso contratto) che restituisce
 le risposte d'esempio di questo documento, scelte in base al messaggio (es. un messaggio che contiene
 `errore` produce il turno fallito). Serve all'applicazione per lavorare senza agente reale né LM Studio.
+
+## Contratto 2 – streaming (estensione)
+
+> Aggiunta del Task 10.4 (spec §15.6), senza cambiare `POST /chat`. Nel codice: `EventoTesto`,
+> `EventoStrumentoInizio`, `EventoStrumentoFine`, `EventoFine`, `evento_sse` e `leggi_evento` in
+> `contratti/src/contratti_fvg/modelli.py`, usati da agente e applicazione.
+
+`POST /chat/stream` riceve **lo stesso corpo** di `POST /chat` (`422` se non conforme) e risponde `200` con
+`Content-Type: text/event-stream` (server-sent events). Ogni evento è una riga `data: <json su una riga>`
+seguita da una riga vuota; il campo `tipo` dice quale evento è.
+
+| `tipo` | Campi | Quando |
+|---|---|---|
+| `testo` | `testo` | un pezzo del testo che il modello sta scrivendo (grezzo: citazioni `[F1]` non verificate, km non controllati) |
+| `strumento_inizio` | `nome`, `argomenti` | prima di eseguire uno strumento; argomenti non JSON: `{"grezzi": "<stringa>"}` |
+| `strumento_fine` | `nome`, `esito` (`"ok"` \| `"errore"`), `durata_ms`, `errore` (formato unico del contratto 1 \| `null`) | dopo lo strumento |
+| `fine` | `risposta` (la `RispostaChat` di questo contratto) | ultimo evento, **sempre presente** |
+
+Regole:
+
+- **Il testo provvisorio si cancella a `strumento_inizio`; vale solo `fine`.** Il testo di un giro del modello
+  che poi chiama strumenti («Controllo il meteo») non è la risposta; anche il testo dell'ultimo giro va
+  sostituito con `fine.risposta.risposta`, che ha le citazioni verificate (`[1]`, `[2]`…) e le fonti.
+- `fine` contiene **la stessa `RispostaChat`** che `POST /chat` avrebbe dato per lo stesso turno, anche per i
+  turni falliti (es. LM Studio spento: un solo evento, `fine` con `errore.codice = "modello_non_raggiungibile"`),
+  per il server MCP giù e per l'agente finto. Dopo `fine` lo stream si chiude.
+- Il ragionamento del modello (`reasoning_content` di Qwen3) non viene mai mandato.
+- `strumento_inizio`/`strumento_fine` compaiono anche per uno strumento inesistente chiesto dal modello, che
+  però non entra in `fine.risposta.strumenti` (come in `POST /chat`).
+- Se lo stream si interrompe prima di `fine`, il turno va trattato come un agente non raggiungibile.
+- Se il client chiude la connessione, l'agente interrompe il turno.
+
+Esempio (un turno con `cerca_luoghi`; la `risposta` di `fine` è abbreviata):
+
+```text
+data: {"tipo":"strumento_inizio","nome":"cerca_luoghi","argomenti":{"query":"cosa vedere","localita":"Cividale del Friuli"}}
+
+data: {"tipo":"strumento_fine","nome":"cerca_luoghi","esito":"ok","durata_ms":1310,"errore":null}
+
+data: {"tipo":"testo","testo":"Ecco "}
+
+data: {"tipo":"testo","testo":"il Tempietto [F1]."}
+
+data: {"tipo":"fine","risposta":{"risposta":"Ecco il Tempietto [1].","fonti":[{"numero":1,"id":"Cividale_del_Friuli#Cosa_vedere#3","documento":"Cividale del Friuli","sezione":"Cosa vedere","url":"https://it.wikivoyage.org/wiki/Cividale_del_Friuli"}],"strumenti":[{"nome":"cerca_luoghi","argomenti":{"query":"cosa vedere","localita":"Cividale del Friuli"},"esito":"ok","errore":null,"durata_ms":1310}],"citazioni_scartate":[],"errore":null}}
+
+```
+
+Lettura in Python: `leggi_evento(riga[len("data: "):])` per ogni riga che comincia con `data: `.
 
 ## Aggiunta del ruolo Agente e strumenti (2026-12-04) – codici di `meteo` e `distanza`
 
