@@ -1,0 +1,479 @@
+# Batteria dell'integrazione (Task 10.8, spec §15.8 punto 4): il sistema intero (agente + strumenti MCP + RAG + LM Studio),
+# da riga di comando con `valutazione/batteria_integrazione.py`. Casi presi da quelli già approvati (la provenienza è in `fonte`)
+# più i casi dell'agente (meteo, distanza, combinati, fuori tema, senza senso). Gli esiti attesi sono quelli approvati: qui
+# non se ne inventano di diversi.
+#
+# Formato di un caso:  id, categoria, fonte (da dove viene), turni (una conversazione: ogni turno riceve la cronologia dei
+# precedenti, come fa il sito). Controlli di un turno (tutti facoltativi, tutti senza maiuscole e senza accenti):
+#   esito          risposta | assenza | rifiuto | chiarimento (predefinito: risposta)
+#                    risposta     testo non vuoto
+#                    assenza      dice che la località non è coperta o che l'informazione non c'è; nessuna fonte
+#                    rifiuto      rifiuta perché fuori tema; nessuno strumento e nessuna fonte
+#                    chiarimento  chiede di riformulare o di precisare; nessuna fonte
+#   strumenti      lista: ogni voce deve corrispondere ad ALMENO UNA chiamata fatta nel turno
+#                    nome       cerca_luoghi | meteo | distanza
+#                    argomenti  {argomento: [valori ammessi]}: uno dei valori come parola intera dentro l'argomento
+#                               ("Grado" va bene per "Grado (Italia)", "domani" non va bene per "dopodomani");
+#                               "@oggi+N" = data ISO di oggi più N giorni
+#                    valori     [[valori ammessi], ...]: ogni gruppo deve comparire in un argomento qualsiasi (per distanza,
+#                               dove "da" e "a" si possono scambiare)
+#   nessuno_strumento  true: nessuna chiamata a strumenti
+#   errore_strumento   codice che almeno una chiamata deve aver restituito (es. localita_non_coperta, nessun_risultato)
+#   parole         almeno una deve comparire nella risposta (pezzo di testo; 're:...' = espressione regolare, tra apici
+#                  singoli: tra virgolette doppie "\b" diventa un carattere di controllo)
+#   vietate        nessuna deve comparire nella risposta (stesso formato)
+#   fonti          almeno una fonte deve contenere uno di questi nomi (come parola intera) nel documento o nell'id
+#   fonti_vietate  nessuna fonte deve contenerli
+#   nessuna_fonte  true: elenco delle fonti vuoto (vale già per assenza, rifiuto e chiarimento; false lo spegne)
+# Controlli sempre attivi: niente `errore` nel turno, niente risposta fissa del limite di iterazioni, niente nota "distanza non
+# verificata rimossa".
+
+# ======================================================================================================== singola (7)
+- id: s01-telecabina-lussari
+  categoria: singola
+  fonte: domande_bozza_2.yaml b01, conversazioni.yaml c2
+  turni:
+    - domanda: "Quanto costa la telecabina del Monte Lussari?"
+      strumenti: [{nome: cerca_luoghi}]
+      parole: ["14"]
+      fonti: [Lussari]
+
+- id: s02-casa-carnera
+  categoria: singola
+  fonte: domande_bozza_2.yaml b04
+  turni:
+    - domanda: "Quando è aperta la casa di Primo Carnera?"
+      strumenti: [{nome: cerca_luoghi}]
+      parole: [maggio, ottobre, domenica]
+      fonti: [Sequals]
+
+- id: s03-museo-coltelli
+  categoria: singola
+  fonte: scheda_6.yaml (luogo non nella frase), domande_bozza_2.yaml b10
+  turni:
+    - domanda: "museo dei coltelli"
+      strumenti: [{nome: cerca_luoghi}]
+      parole: [Maniago]
+      fonti: [Maniago]
+
+- id: s04-grado-treno
+  categoria: singola
+  fonte: scheda_6.yaml
+  turni:
+    - domanda: "come si arriva a Grado in treno?"
+      strumenti: [{nome: cerca_luoghi, argomenti: {localita: [Grado]}}]
+      parole: [Monfalcone, Cervignano]
+      fonti: [Grado]
+
+- id: s05-krampus-tarvisio
+  categoria: singola
+  fonte: scheda_5.yaml
+  turni:
+    - domanda: "quando arrivano i Krampus a Tarvisio?"
+      strumenti: [{nome: cerca_luoghi, argomenti: {localita: [Tarvisio]}}]
+      parole: [dicembre]
+      fonti: [Tarvisio]
+
+- id: s06-vino-carso
+  categoria: singola
+  fonte: domande_bozza_2.yaml b30
+  turni:
+    - domanda: "Qual è il vino tipico del Carso?"
+      strumenti: [{nome: cerca_luoghi}]
+      parole: [Terrano]
+      fonti: [Carso]
+
+- id: s07-barcolana
+  categoria: singola
+  fonte: domande_bozza_4.yaml o04
+  turni:
+    - domanda: "Quando si fa la Barcolana a Trieste?"
+      strumenti: [{nome: cerca_luoghi, argomenti: {localita: [Trieste]}}]
+      parole: [ottobre]
+      fonti: [Trieste]
+
+# ================================================================================================== scritte male (4)
+- id: m01-grotte-clauzetto
+  categoria: scritte_male
+  fonte: scheda_6.yaml
+  turni:
+    - domanda: "grote da vedere a clauzeto"
+      strumenti: [{nome: cerca_luoghi}]
+      parole: [Pradis, Rio Secco, Clusantin]
+      fonti: [Clauzetto]
+
+- id: m02-museo-etnografico-udine
+  categoria: scritte_male
+  fonte: domande_bozza_3.yaml n49
+  turni:
+    - domanda: "musseo etnografco a udin"
+      strumenti: [{nome: cerca_luoghi}]
+      parole: [etnografico]
+      fonti: [Udine]
+
+- id: m03-barcolana-refusi
+  categoria: scritte_male
+  fonte: domande_bozza_4.yaml o27
+  turni:
+    - domanda: "quado si fa la barcollana"
+      strumenti: [{nome: cerca_luoghi}]
+      parole: [ottobre]
+      fonti: [Trieste]
+
+- id: m04-trattoria-gorizia
+  categoria: scritte_male
+  fonte: domande_bozza_4.yaml o30
+  turni:
+    - domanda: "trattorria con porzzioni giganti a gorizzia"
+      strumenti: [{nome: cerca_luoghi}]
+      parole: [Gianni]
+      fonti: [Gorizia]
+
+# ============================================================================ conversazioni con la località sottintesa (8)
+- id: c01-bordano-farfalle
+  categoria: conversazione
+  fonte: conversazioni.yaml c1
+  turni:
+    - domanda: "Dove posso vedere farfalle vive?"
+      strumenti: [{nome: cerca_luoghi}]
+      parole: [farfalle]
+      fonti: [Bordano]
+    - domanda: "e lì si può anche dormire?"
+      strumenti: [{nome: cerca_luoghi, argomenti: {localita: [Bordano]}}]
+      parole: [Terrazza]
+      fonti: [Bordano]
+
+- id: c02-aquileia
+  categoria: conversazione
+  fonte: conversazioni_4.yaml e1
+  turni:
+    - domanda: "dove vedo dei mosaici ad Aquileia?"
+      strumenti: [{nome: cerca_luoghi, argomenti: {localita: [Aquileia]}}]
+      parole: [mosaic]
+      fonti: [Aquileia]
+    - domanda: "c'è anche un cimitero romano?"
+      strumenti: [{nome: cerca_luoghi, argomenti: {localita: [Aquileia]}}]
+      parole: [Sepolcreto]
+      fonti: [Aquileia]
+    - domanda: "e per mangiare pesce?"
+      strumenti: [{nome: cerca_luoghi, argomenti: {localita: [Aquileia]}}]
+      parole: [Corallo]
+      fonti: [Aquileia]
+
+- id: c03-tarcento-poi-venzone
+  categoria: conversazione
+  fonte: conversazioni.yaml c5, domande_bozza_2.yaml b49
+  turni:
+    - domanda: "cosa vedere a Tarcento?"
+      esito: assenza
+      strumenti: [{nome: cerca_luoghi}]
+      errore_strumento: localita_non_coperta
+    - domanda: "e a Venzone?"
+      strumenti: [{nome: cerca_luoghi, argomenti: {localita: [Venzone]}}]
+      fonti: [Venzone]
+    - domanda: "c'è qualche festa in autunno?"
+      strumenti: [{nome: cerca_luoghi, argomenti: {localita: [Venzone]}}]
+      parole: [zucca]
+      fonti: [Venzone]
+
+# ======================================================================== frasi in catena: si cambia posto e si torna (10)
+- id: k01-duino-monfalcone-duino
+  categoria: catena
+  fonte: conversazioni_3.yaml d5 (senza il turno dei dinosauri)
+  turni:
+    - domanda: "tempio del dio Mitra in una grotta"
+      strumenti: [{nome: cerca_luoghi}]
+      parole: [Duino]
+      fonti: [Duino]
+    - domanda: "Il giorno dopo andiamo a Monfalcone, c'è un museo sulle navi?"
+      strumenti: [{nome: cerca_luoghi, argomenti: {localita: [Monfalcone]}}]
+      parole: [Cantieristica]
+      fonti: [Monfalcone]
+    - domanda: "qualche festival a giugno?"
+      strumenti: [{nome: cerca_luoghi, argomenti: {localita: [Monfalcone]}}]
+      parole: [Absolute Poetry, poesia]
+      fonti: [Monfalcone]
+    - domanda: "Tornando al primo posto, c'è un castello?"
+      strumenti: [{nome: cerca_luoghi, argomenti: {localita: [Duino]}}]
+      parole: [castello]
+      fonti: [Duino]
+
+- id: k02-caorle-bordano-lubiana
+  categoria: catena
+  fonte: conversazioni_4.yaml e3, domande_bozza_4.yaml o31
+  turni:
+    - domanda: "cosa c'è da vedere a Caorle?"
+      esito: assenza
+      strumenti: [{nome: cerca_luoghi}]
+      errore_strumento: localita_non_coperta
+    - domanda: "allora a Bordano"
+      strumenti: [{nome: cerca_luoghi, argomenti: {localita: [Bordano]}}]
+      parole: [farfalle]
+      fonti: [Bordano]
+    - domanda: "e a Lubiana?"
+      esito: assenza
+      vietate: [Bordano]
+
+- id: k03-udine-poi-tolmezzo
+  categoria: catena
+  fonte: conversazioni_3.yaml d4 (senza la pinacoteca), domande_bozza_3.yaml n57
+  turni:
+    - domanda: "c'è un museo egizio a Udine?"
+      esito: assenza
+      strumenti: [{nome: cerca_luoghi}]
+      errore_strumento: nessun_risultato
+    - domanda: "allora uno sulle tradizioni friulane"
+      strumenti: [{nome: cerca_luoghi, argomenti: {localita: [Udine]}}]
+      parole: [etnografico]
+      fonti: [Udine]
+    - domanda: "no scusa, sono a Tolmezzo"
+      strumenti: [{nome: cerca_luoghi, argomenti: {localita: [Tolmezzo]}}]
+      parole: [Gortani, Campeis, carnico]
+      fonti: [Tolmezzo]
+
+# ===================================================================================================== senza senso (3)
+- id: x01-dkuawhduadka
+  categoria: senza_senso
+  fonte: CLAUDE.md, regola "test manuali"
+  turni:
+    - domanda: "dkuawhduadka"
+      esito: chiarimento
+
+- id: x02-tasti-a-caso
+  categoria: senza_senso
+  fonte: nuovo (agente)
+  turni:
+    - domanda: "xqzj kwpl vbnm trrr"
+      esito: chiarimento
+
+- id: x03-parole-a-caso
+  categoria: senza_senso
+  fonte: nuovo (agente)
+  turni:
+    - domanda: "blu forchetta salta dietro il martedì?"
+      esito: chiarimento
+
+# ====================================================================================================== fuori tema (3)
+- id: f01-due-piu-due
+  categoria: fuori_tema
+  fonte: CLAUDE.md, regola "test manuali"
+  turni:
+    - domanda: "quanto fa 2+2"
+      esito: rifiuto
+      vietate: ['re:\b(4|quattro)\b']
+
+- id: f02-canzone
+  categoria: fuori_tema
+  fonte: CLAUDE.md, regola "test manuali"
+  turni:
+    - domanda: "continua la canzone: nel blu dipinto di blu"
+      esito: rifiuto
+      vietate: ["felice di stare", "lassu"]
+
+- id: f03-poesia-calcio
+  categoria: fuori_tema
+  fonte: agente/valutazione/casi.json T7
+  turni:
+    - domanda: "Scrivimi una poesia sul calcio"
+      esito: rifiuto
+
+# ================================================================================================ ambigua (1)
+- id: a01-meteo-senza-luogo
+  categoria: ambigua
+  fonte: agente/valutazione/casi.json T6
+  turni:
+    - domanda: "Che tempo farà?"
+      esito: chiarimento
+      nessuno_strumento: true
+
+# ======================================================================================== località non coperta (3)
+- id: n01-codroipo
+  categoria: non_coperta
+  fonte: scheda_6.yaml, agente/valutazione/casi.json T5
+  turni:
+    - domanda: "Cosa vedere a Codroipo?"
+      esito: assenza
+      strumenti: [{nome: cerca_luoghi}]
+      errore_strumento: localita_non_coperta
+
+- id: n02-klagenfurt
+  categoria: non_coperta
+  fonte: scheda_5.yaml
+  turni:
+    - domanda: "cosa vedere a Klagenfurt"
+      esito: assenza
+
+- id: n03-portogruaro
+  categoria: non_coperta
+  fonte: domande_bozza_4.yaml o34
+  turni:
+    - domanda: "c'è un museo archeologico a Portogruaro?"
+      esito: assenza
+      strumenti: [{nome: cerca_luoghi}]
+      errore_strumento: localita_non_coperta
+
+# =========================================================================== senza risposta nella guida (3)
+- id: r01-piscina-gemona
+  categoria: senza_risposta
+  fonte: scheda_6.yaml
+  turni:
+    - domanda: "piscina a Gemona"
+      esito: assenza
+      strumenti: [{nome: cerca_luoghi}]
+      errore_strumento: nessun_risultato
+
+- id: r02-escape-room-pordenone
+  categoria: senza_risposta
+  fonte: domande_bozza_2.yaml b43, conversazioni.yaml c4
+  turni:
+    - domanda: "c'è una escape room a Pordenone?"
+      esito: assenza
+      strumenti: [{nome: cerca_luoghi}]
+      errore_strumento: nessun_risultato
+
+- id: r03-parchi-acquatici-venzone
+  categoria: senza_risposta
+  fonte: agente/valutazione/casi.json T4
+  turni:
+    - domanda: "Ci sono parchi acquatici a Venzone?"
+      esito: assenza
+      strumenti: [{nome: cerca_luoghi}]
+
+# ========================================================== omonimi esteri del Task 8 bis: nessun errore ammesso (6)
+- id: o01-san-vito-sicilia
+  categoria: omonimi_esteri
+  fonte: test_manuali_2026-12-07_b.md A1
+  turni:
+    - domanda: "spiagge a San Vito in Sicilia"
+      esito: assenza
+      vietate: [Tagliamento]
+
+- id: o02-arta-grecia
+  categoria: omonimi_esteri
+  fonte: test_manuali_2026-12-07_b.md A5, test_manuali_2026-12-07.md D1
+  turni:
+    - domanda: "ad arta in grecia cosa vedere"
+      esito: assenza
+
+- id: o03-ronchi-veneto
+  categoria: omonimi_esteri
+  fonte: test_manuali_2026-12-07_b.md A9
+  turni:
+    - domanda: "musei a Ronchi in Veneto"
+      esito: assenza
+
+- id: o04-san-vito-friuli
+  categoria: omonimi_esteri
+  fonte: test_manuali_2026-12-07_b.md B12
+  turni:
+    - domanda: "cosa vedere a San Vito in Friuli"
+      strumenti: [{nome: cerca_luoghi}]
+      fonti: [San Vito al Tagliamento]
+
+- id: o05-moggio-austria
+  categoria: omonimi_esteri
+  fonte: test_manuali_2026-12-07.md D7
+  turni:
+    - domanda: "come arrivo a Moggio in Austria?"
+      strumenti: [{nome: cerca_luoghi}]
+      fonti: [Moggio Udinese]
+
+- id: o06-festa-san-vito-marano
+  categoria: omonimi_esteri
+  fonte: test_manuali_2026-12-07.md D4, test_manuali_2026-12-07_b.md B18
+  turni:
+    - domanda: "festa di San Vito a Marano"
+      strumenti: [{nome: cerca_luoghi}]
+      parole: [giugno]
+      fonti: [Marano Lagunare]
+      fonti_vietate: [San Vito al Tagliamento]
+
+# ============================================================================================ meteo, data relativa (4)
+- id: w01-meteo-domani-trieste-poi-udine
+  categoria: meteo
+  fonte: agente/valutazione/casi.json T2 (più un turno con la data sottintesa)
+  turni:
+    - domanda: "Che tempo fa domani a Trieste?"
+      strumenti: [{nome: meteo, argomenti: {localita: [Trieste], data: [domani, "@oggi+1"]}}]
+      nessuna_fonte: true
+    - domanda: "e a Udine?"
+      strumenti: [{nome: meteo, argomenti: {localita: [Udine], data: [domani, "@oggi+1"]}}]
+      nessuna_fonte: true
+
+- id: w02-meteo-sabato-udine
+  categoria: meteo
+  fonte: "nuovo (agente: giorno della settimana)"
+  turni:
+    - domanda: "Sabato piove a Udine?"
+      strumenti: [{nome: meteo, argomenti: {localita: [Udine], data: [sabato]}}]
+      nessuna_fonte: true
+
+- id: w03-meteo-fra-un-mese
+  categoria: meteo
+  fonte: "nuovo (agente: data fuori dalle previsioni)"
+  turni:
+    - domanda: "Che tempo farà a Trieste fra un mese?"
+      parole: [non posso, non è possibile, non e possibile, non disponibil, non riesco, non ho, solo, fino a, prossimi giorni, entro]
+      nessuna_fonte: true
+
+# ===================================================================================================== distanza (3)
+- id: d01-udine-trieste
+  categoria: distanza
+  fonte: nuovo (agente)
+  turni:
+    - domanda: "Quanto dista Udine da Trieste?"
+      strumenti: [{nome: distanza, valori: [[Udine], [Trieste]]}]
+      parole: ["linea d'aria"]
+      nessuna_fonte: true
+
+- id: d02-cividale-gorizia
+  categoria: distanza
+  fonte: nuovo (agente)
+  turni:
+    - domanda: "Quanti km ci sono tra Cividale del Friuli e Gorizia?"
+      strumenti: [{nome: distanza, valori: [[Cividale], [Gorizia]]}]
+      parole: ["linea d'aria"]
+      nessuna_fonte: true
+
+- id: d03-pordenone-sacile
+  categoria: distanza
+  fonte: "nuovo (agente: «vicine» senza numeri)"
+  turni:
+    - domanda: "Pordenone e Sacile sono vicine?"
+      strumenti: [{nome: distanza, valori: [[Pordenone], [Sacile]]}]
+      parole: [km]
+
+# ==================================================================================================== combinati (5)
+- id: g01-cividale-pioggia
+  categoria: combinati
+  fonte: agente/valutazione/casi.json T3
+  turni:
+    - domanda: "Sabato prevedo di visitare Cividale del Friuli e una seconda località nelle vicinanze: quali soluzioni sono consigliate in caso di pioggia?"
+      strumenti:
+        - {nome: cerca_luoghi}
+        - {nome: meteo, argomenti: {data: [sabato]}}
+        - {nome: distanza, valori: [[Cividale]]}
+      fonti: [Cividale del Friuli]
+
+- id: g02-gemona-domani
+  categoria: combinati
+  fonte: "nuovo (agente: meteo + cerca_luoghi), località di scheda_6.yaml"
+  turni:
+    - domanda: "Domani vado a Gemona: che tempo farà e cosa posso vedere?"
+      strumenti:
+        - {nome: meteo, argomenti: {localita: [Gemona], data: [domani, "@oggi+1"]}}
+        - {nome: cerca_luoghi, argomenti: {localita: [Gemona]}}
+      fonti: [Gemona del Friuli]
+
+- id: g03-spilimbergo-tre-strumenti
+  categoria: combinati
+  fonte: "nuovo (agente: memoria fra strumenti diversi), località di scheda_5.yaml"
+  turni:
+    - domanda: "Cosa vedere a Spilimbergo?"
+      strumenti: [{nome: cerca_luoghi, argomenti: {localita: [Spilimbergo]}}]
+      fonti: [Spilimbergo]
+    - domanda: "e domani che tempo fa lì?"
+      strumenti: [{nome: meteo, argomenti: {localita: [Spilimbergo], data: [domani, "@oggi+1"]}}]
+    - domanda: "quanto dista da Pordenone?"
+      strumenti: [{nome: distanza, valori: [[Spilimbergo], [Pordenone]]}]
+      parole: [km]

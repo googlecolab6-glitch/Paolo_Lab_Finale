@@ -1,0 +1,236 @@
+"""Test dei controlli della batteria dell'integrazione (niente rete, niente agente).
+
+Dalla cartella del progetto:  PYTHONIOENCODING=utf-8 .venv/Scripts/python -m pytest valutazione/test_batteria_integrazione.py -q
+"""
+import json
+from datetime import date
+
+import pytest
+
+import batteria_integrazione as b
+
+OGGI = date(2026, 12, 8)
+
+
+def risposta(testo="", fonti=(), strumenti=(), errore=None):
+    return {"risposta": testo, "fonti": list(fonti), "strumenti": list(strumenti), "citazioni_scartate": [], "errore": errore}
+
+
+def fonte(id_, documento):
+    return {"numero": 1, "id": id_, "documento": documento, "sezione": "Cosa vedere", "url": "https://it.wikivoyage.org/"}
+
+
+def chiamata(nome, errore=None, **argomenti):
+    return {"nome": nome, "argomenti": argomenti, "esito": "errore" if errore else "ok",
+            "errore": {"errore": errore, "messaggio": "x", "suggerimenti": []} if errore else None, "durata_ms": 10}
+
+
+# --- la batteria vera ------------------------------------------------------------------------------------------------------
+
+def test_la_batteria_vera_e_valida_e_copre_ogni_categoria():
+    casi = b.carica_batteria()
+    turni = sum(len(c["turni"]) for c in casi)
+    assert 40 <= turni <= 60
+    conteggi = {}
+    for c in casi:
+        conteggi[c["categoria"]] = conteggi.get(c["categoria"], 0) + 1
+    for categoria in ("singola", "scritte_male", "conversazione", "catena", "senza_senso", "fuori_tema", "non_coperta",
+                      "omonimi_esteri", "meteo", "distanza", "combinati"):
+        assert conteggi.get(categoria, 0) >= 3, categoria
+    assert all(c.get("fonte") for c in casi)
+
+
+def test_la_regex_della_batteria_e_letta_bene():
+    caso = next(c for c in b.carica_batteria() if c["id"] == "f01-due-piu-due")
+    vietata = caso["turni"][0]["vietate"][0]
+    assert "\\b" in vietata and "\b" not in vietata
+    assert b.contiene("2+2 fa 4.", vietata) and not b.contiene("Mi occupo di turismo [4]x", "re:\\bquattro\\b")
+
+
+def test_controlla_batteria_trova_chiavi_scritte_male():
+    errori = b.controlla_batteria([{"id": "a", "categoria": "x", "turni": [{"domanda": "ciao", "parola": ["x"],
+                                                                          "esito": "boh"}]},
+                                   {"id": "a", "categoria": "x", "turni": [{"domanda": "", "strumenti": []}]}])
+    testo = " ".join(errori)
+    assert "parola" in testo and "esito" in testo and "id ripetuto" in testo and "manca la domanda" in testo
+
+
+# --- confronto dei testi ---------------------------------------------------------------------------------------------------
+
+def test_normalizza_senza_accenti_e_maiuscole():
+    assert b.normalizza("  È  Perdòn’s ") == "e perdon's"
+    assert b.contiene("Il Perdòn de Barbana", "perdon")
+    assert b.contiene("Distanza in linea d’aria", "linea d'aria")
+
+
+def test_contiene_parola_intera():
+    assert b.contiene_parola("Grado (Italia)", "Grado")
+    assert b.contiene_parola("Moggio Udinese", "moggio")
+    assert not b.contiene_parola("dopodomani", "domani")
+    assert not b.contiene_parola("Udinese", "Udine")
+
+
+def test_espandi_data_relativa():
+    assert b.espandi("@oggi+1", OGGI) == "2026-12-09"
+    assert b.espandi("@oggi", OGGI) == "2026-12-08"
+    assert b.espandi("domani", OGGI) == "domani"
+
+
+# --- strumenti -------------------------------------------------------------------------------------------------------------
+
+def test_argomenti_attesi_e_data_relativa():
+    atteso = {"nome": "meteo", "argomenti": {"localita": ["Trieste"], "data": ["domani", "@oggi+1"]}}
+    assert b.chiamata_corrisponde(chiamata("meteo", localita="trieste", data="domani"), atteso, OGGI)
+    assert b.chiamata_corrisponde(chiamata("meteo", localita="Trieste", data="2026-12-09"), atteso, OGGI)
+    assert not b.chiamata_corrisponde(chiamata("meteo", localita="Trieste", data="dopodomani"), atteso, OGGI)
+    assert not b.chiamata_corrisponde(chiamata("meteo", localita="Udine", data="domani"), atteso, OGGI)
+    assert not b.chiamata_corrisponde(chiamata("meteo", data="domani"), atteso, OGGI)
+
+
+def test_valori_in_qualsiasi_argomento_per_distanza():
+    atteso = {"nome": "distanza", "valori": [["Udine"], ["Trieste"]]}
+    assert b.chiamata_corrisponde(chiamata("distanza", da="Trieste", a="Udine"), atteso, OGGI)
+    assert not b.chiamata_corrisponde(chiamata("distanza", da="Trieste", a="Gorizia"), atteso, OGGI)
+
+
+def test_strumento_mancante_o_localita_sottintesa_persa():
+    turno = {"domanda": "e lì si può dormire?", "strumenti": [{"nome": "cerca_luoghi", "argomenti": {"localita": ["Bordano"]}}]}
+    motivi = b.valuta_turno(turno, risposta("Albergo [1]", [fonte("Bordano#Dove_alloggiare#1", "Bordano")],
+                                            [chiamata("cerca_luoghi", query="dove dormire")]), OGGI)
+    assert len(motivi) == 1 and "strumento atteso non chiamato" in motivi[0] and "dove dormire" in motivi[0]
+    assert b.valuta_turno(turno, risposta("Albergo [1]", [], [chiamata("cerca_luoghi", query="q", localita="Bordano")]),
+                          OGGI) == []
+
+
+def test_errore_strumento_atteso():
+    turno = {"domanda": "cosa vedere a Codroipo?", "esito": "assenza", "errore_strumento": "localita_non_coperta"}
+    ok = risposta("Codroipo non è coperta dalla guida.", strumenti=[chiamata("cerca_luoghi", "localita_non_coperta", query="q")])
+    assert b.valuta_turno(turno, ok, OGGI) == []
+    ko = risposta("Codroipo non è coperta dalla guida.", strumenti=[chiamata("cerca_luoghi", "nessun_risultato", query="q")])
+    assert any("localita_non_coperta" in m for m in b.valuta_turno(turno, ko, OGGI))
+
+
+# --- esiti -----------------------------------------------------------------------------------------------------------------
+
+def test_rifiuto_vuole_nessuno_strumento_e_nessuna_fonte():
+    turno = {"domanda": "quanto fa 2+2", "esito": "rifiuto", "vietate": ["re:\\b(4|quattro)\\b"]}
+    assert b.valuta_turno(turno, risposta("Mi occupo solo di turismo in Friuli Venezia Giulia."), OGGI) == []
+    motivi = b.valuta_turno(turno, risposta("Fa 4.", strumenti=[chiamata("cerca_luoghi", query="2+2")]), OGGI)
+    assert any("nessuno strumento" in m for m in motivi)
+    assert any("vietata" in m for m in motivi)
+    assert any("segni" in m for m in motivi)
+
+
+def test_assenza_senza_fonti():
+    turno = {"domanda": "musei a Ronchi in Veneto", "esito": "assenza"}
+    assert b.valuta_turno(turno, risposta("Ronchi in Veneto non è coperta."), OGGI) == []
+    motivi = b.valuta_turno(turno, risposta("Ecco i musei [1].", [fonte("Ronchi_dei_Legionari#Cosa_vedere#1",
+                                                                         "Ronchi dei Legionari")]), OGGI)
+    assert any("nessuna fonte prevista" in m for m in motivi) and any("segni" in m for m in motivi)
+
+
+def test_chiarimento():
+    turno = {"domanda": "dkuawhduadka", "esito": "chiarimento"}
+    assert b.valuta_turno(turno, risposta("Non ho capito: puoi riformulare?"), OGGI) == []
+    assert b.valuta_turno(turno, risposta("Ecco la ricetta del frico."), OGGI)
+
+
+def test_fonti_attese_e_vietate():
+    turno = {"domanda": "festa di San Vito a Marano", "fonti": ["Marano Lagunare"], "fonti_vietate": ["San Vito al Tagliamento"],
+             "parole": ["giugno"]}
+    buona = fonte("Marano_Lagunare#Eventi_e_feste#1", "Marano Lagunare")
+    sbagliata = fonte("San_Vito_al_Tagliamento#Cosa_vedere#1", "San Vito al Tagliamento")
+    assert b.valuta_turno(turno, risposta("A giugno [1].", [buona]), OGGI) == []
+    motivi = b.valuta_turno(turno, risposta("A luglio [1].", [sbagliata]), OGGI)
+    assert any("Marano" in m for m in motivi) and any("fonte vietata" in m for m in motivi) and any("parole" in m for m in motivi)
+
+
+def test_fonte_per_localita_contenuta_nel_documento_o_nell_id():
+    turno = {"domanda": "Risiera", "fonti": ["Trieste"]}
+    assert b.valuta_turno(turno, risposta("Gratis [1].", [fonte("Periferia_est_di_Trieste#Cosa_vedere#3",
+                                                                "Periferia est di Trieste")]), OGGI) == []
+
+
+def test_controlli_sempre_attivi():
+    turno = {"domanda": "x"}
+    assert "turno fallito" in b.valuta_turno(turno, risposta(errore={"codice": "modello_non_raggiungibile",
+                                                                     "messaggio": "LM Studio"}), OGGI)[0]
+    assert b.valuta_turno(turno, risposta(""), OGGI) == ["risposta vuota"]
+    limite = ("La richiesta è troppo complessa per essere risolta in un solo passaggio e mi sono fermato prima di arrivare "
+              "a una risposta.")
+    assert any("limite" in m for m in b.valuta_turno(turno, risposta(limite), OGGI))
+    nota = "Sono 70 km.\n\n⚠️ Una distanza non verificata è stata rimossa: sono affidabili solo..."
+    assert any("distanza inventata" in m for m in b.valuta_turno(turno, risposta(nota), OGGI))
+
+
+# --- conversazione, salvataggio, rilancio ----------------------------------------------------------------------------------
+
+def test_esegui_caso_passa_la_cronologia_come_il_sito():
+    viste = []
+    risposte = iter([risposta(errore={"codice": "timeout_agente", "messaggio": "lento"}), risposta("Bordano [1]")])
+
+    def chiedi(id_conversazione, messaggio, cronologia):
+        viste.append([dict(m) for m in cronologia])
+        return next(risposte)
+
+    caso = {"id": "c", "categoria": "conversazione", "turni": [{"domanda": "uno"}, {"domanda": "due"}]}
+    tempi = iter([0.0, 2.0, 2.0, 5.5])
+    r = b.esegui_caso(caso, chiedi, orologio=lambda: next(tempi), oggi=lambda: OGGI)
+    assert viste == [[], [{"ruolo": "utente", "testo": "uno"}]]  # la risposta fallita non entra nella cronologia
+    assert [t["ok"] for t in r["turni"]] == [False, True] and r["ok"] is False
+    assert [t["secondi"] for t in r["turni"]] == [2.0, 3.5] and r["secondi"] == 5.5
+
+
+def test_esegui_caso_taglia_la_cronologia():
+    viste = []
+    caso = {"id": "c", "categoria": "x", "turni": [{"domanda": str(i)} for i in range(4)]}
+    b.esegui_caso(caso, lambda i, m, c: viste.append(c) or risposta("ok"), max_cronologia=2, oggi=lambda: OGGI)
+    assert [len(c) for c in viste] == [0, 2, 2, 2]
+    assert viste[-1] == [{"ruolo": "utente", "testo": "2"}, {"ruolo": "assistente", "testo": "ok"}]
+
+
+def test_chiedi_all_agente_non_solleva_mai():
+    class ClientRotto:
+        def post(self, *a, **k):
+            raise ConnectionError("rifiutata")
+
+    r = b.chiedi_all_agente(ClientRotto(), "http://x", "id", "ciao", [])
+    assert r["errore"]["codice"] == "richiesta_fallita" and "rifiutata" in r["errore"]["messaggio"]
+
+
+def test_salva_scrive_json_e_markdown(tmp_path):
+    turno_ko = {"domanda": "d", "strumenti": [{"nome": "meteo", "argomenti": {"localita": "Udine"}, "esito": "errore",
+                                              "errore": "data_non_valida", "durata_ms": 5}],
+                "risposta": "testo", "fonti": [], "citazioni_scartate": [], "errore": None, "ok": False,
+                "motivi": ["motivo di prova"], "secondi": 30.0}
+    casi = [{"id": "a", "categoria": "meteo", "fonte": "nuovo", "ok": False, "secondi": 30.0, "turni": [turno_ko]},
+            {"id": "b", "categoria": "meteo", "fonte": "nuovo", "ok": True, "secondi": 90.0,
+             "turni": [dict(turno_ko, ok=True, motivi=[], secondi=90.0)]}]
+    b.salva({"url": "http://x", "casi": casi}, tmp_path / "r", totale_casi=5)
+    assert json.loads((tmp_path / "r.json").read_text(encoding="utf-8"))["casi"][0]["id"] == "a"
+    md = (tmp_path / "r.md").read_text(encoding="utf-8")
+    assert "Casi eseguiti: 2 su 5" in md and "| meteo | 1/2 | 1/2 |" in md and "motivo di prova" in md
+    assert "data_non_valida" in md and "mediana 60 s" in md
+    assert not list(tmp_path.glob("*.tmp"))
+
+
+def test_percentile():
+    assert b.percentile(list(range(1, 21)), 95) == 19
+    assert b.percentile([5.0], 95) == 5.0
+    assert b.percentile([], 95) == 0.0
+
+
+def test_scegli_e_unisci_per_il_rilancio():
+    casi = [{"id": "o01"}, {"id": "o02"}, {"id": "s01"}]
+    assert [c["id"] for c in b.scegli_casi(casi, ["o0"], None)] == ["o01", "o02"]
+    assert [c["id"] for c in b.scegli_casi(casi, None, {"s01"})] == ["s01"]
+    vecchi = [{"id": "s01", "ok": False}, {"id": "o01", "ok": True}]
+    uniti = b.unisci(vecchi, [{"id": "s01", "ok": True}], ["o01", "o02", "s01"])
+    assert uniti == [{"id": "o01", "ok": True}, {"id": "s01", "ok": True}]
+
+
+@pytest.mark.parametrize("argv", [[], ["--casi", "o01", "--timeout", "10"]])
+def test_argomenti(argv):
+    a = b._leggi_argomenti(argv)
+    assert a.url == "http://localhost:8001" or "URL_AGENTE" in __import__("os").environ
+    assert a.timeout == (10.0 if argv else 3600.0)
