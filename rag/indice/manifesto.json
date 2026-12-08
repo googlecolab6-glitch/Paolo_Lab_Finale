@@ -1,0 +1,8 @@
+{
+ "modello": "bge-m3",
+ "token": 250,
+ "overlap": 0.15,
+ "collezione": "fvg_bge-m3",
+ "dump": "itwikivoyage-20261101",
+ "chunk": 3351
+}

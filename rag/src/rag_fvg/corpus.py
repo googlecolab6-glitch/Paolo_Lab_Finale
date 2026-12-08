@@ -66,7 +66,7 @@ class Corpus:
         """Scrive su file (JSON, UTF-8) quanto serve a ricostruire il corpus senza le pagine del dump."""
         dati = {
             "localita": [asdict(loc) for loc in self.localita.values()],  # nell'ordine del corpus
-            "alias": self.alias,
+            "alias": dict(sorted(self.alias.items())),  # ordine stabile: l'insieme da cui nasce varia fra un avvio e l'altro
             "aree": sorted(self._aree),
         }
         percorso = Path(percorso)

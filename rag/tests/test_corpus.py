@@ -169,3 +169,11 @@ def test_risolvi_esatto_non_corregge(corpus_piccolo):
     corpus = corpus_piccolo  # qui il titolo e' "Grado (Italia)", "Grado" e' un redirect
     assert corpus.risolvi_esatto("Gardo") is None and corpus.risolvi("Gardo") == "Grado (Italia)"
     assert corpus.risolvi_esatto("Cividale") == "Cividale del Friuli" and corpus.risolvi_esatto("Trst") == "Trieste"
+
+
+def test_salva_alias_in_ordine_stabile(corpus_piccolo, tmp_path):
+    """Task 10.2: l'ordine degli alias dipende dall'ordine di un insieme (varia fra un avvio e l'altro): il file no."""
+    corpus_piccolo.salva(tmp_path / "a.json")
+    corpus_piccolo.alias = dict(reversed(list(corpus_piccolo.alias.items())))
+    corpus_piccolo.salva(tmp_path / "b.json")
+    assert (tmp_path / "a.json").read_bytes() == (tmp_path / "b.json").read_bytes()

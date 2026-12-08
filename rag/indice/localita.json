@@ -1,0 +1,980 @@
+{
+ "localita": [
+  {
+   "nome": "Carso triestino",
+   "url": "https://it.wikivoyage.org/wiki/Carso_triestino",
+   "lat": 45.78,
+   "lon": 13.7,
+   "madre": null
+  },
+  {
+   "nome": "Lignano Sabbiadoro",
+   "url": "https://it.wikivoyage.org/wiki/Lignano_Sabbiadoro",
+   "lat": 45.68917,
+   "lon": 13.13833,
+   "madre": null
+  },
+  {
+   "nome": "Val Rosandra",
+   "url": "https://it.wikivoyage.org/wiki/Val_Rosandra",
+   "lat": null,
+   "lon": null,
+   "madre": null
+  },
+  {
+   "nome": "Trieste",
+   "url": "https://it.wikivoyage.org/wiki/Trieste",
+   "lat": 45.65007,
+   "lon": 13.76771,
+   "madre": null
+  },
+  {
+   "nome": "Udine",
+   "url": "https://it.wikivoyage.org/wiki/Udine",
+   "lat": 46.06667,
+   "lon": 13.23333,
+   "madre": null
+  },
+  {
+   "nome": "Friuli-Venezia Giulia",
+   "url": "https://it.wikivoyage.org/wiki/Friuli-Venezia_Giulia",
+   "lat": 46.1,
+   "lon": 13.116666666666667,
+   "madre": null
+  },
+  {
+   "nome": "Carnia",
+   "url": "https://it.wikivoyage.org/wiki/Carnia",
+   "lat": 46.394444444444446,
+   "lon": 12.774166666666668,
+   "madre": null
+  },
+  {
+   "nome": "Litorale del Friuli-Venezia Giulia",
+   "url": "https://it.wikivoyage.org/wiki/Litorale_del_Friuli-Venezia_Giulia",
+   "lat": 45.68917,
+   "lon": 13.13833,
+   "madre": null
+  },
+  {
+   "nome": "Sella Nevea",
+   "url": "https://it.wikivoyage.org/wiki/Sella_Nevea",
+   "lat": 46.39105,
+   "lon": 13.47417,
+   "madre": null
+  },
+  {
+   "nome": "Gorizia",
+   "url": "https://it.wikivoyage.org/wiki/Gorizia",
+   "lat": 45.935199999999995,
+   "lon": 13.6193,
+   "madre": null
+  },
+  {
+   "nome": "Aquileia",
+   "url": "https://it.wikivoyage.org/wiki/Aquileia",
+   "lat": 45.766666666666666,
+   "lon": 13.366666666666667,
+   "madre": null
+  },
+  {
+   "nome": "Valvasone",
+   "url": "https://it.wikivoyage.org/wiki/Valvasone",
+   "lat": 46.0,
+   "lon": 12.866666666666667,
+   "madre": null
+  },
+  {
+   "nome": "Fagagna",
+   "url": "https://it.wikivoyage.org/wiki/Fagagna",
+   "lat": 46.11666666666667,
+   "lon": 13.1,
+   "madre": null
+  },
+  {
+   "nome": "Cordovado",
+   "url": "https://it.wikivoyage.org/wiki/Cordovado",
+   "lat": 45.85,
+   "lon": 12.883333333333333,
+   "madre": null
+  },
+  {
+   "nome": "Sesto al Reghena",
+   "url": "https://it.wikivoyage.org/wiki/Sesto_al_Reghena",
+   "lat": 45.85,
+   "lon": 12.816666666666666,
+   "madre": null
+  },
+  {
+   "nome": "Gradisca d'Isonzo",
+   "url": "https://it.wikivoyage.org/wiki/Gradisca_d'Isonzo",
+   "lat": 45.88333333333333,
+   "lon": 13.5,
+   "madre": null
+  },
+  {
+   "nome": "Muggia",
+   "url": "https://it.wikivoyage.org/wiki/Muggia",
+   "lat": 45.63333333333333,
+   "lon": 13.766666666666667,
+   "madre": null
+  },
+  {
+   "nome": "Duino",
+   "url": "https://it.wikivoyage.org/wiki/Duino",
+   "lat": 45.77472222222222,
+   "lon": 13.60611111111111,
+   "madre": null
+  },
+  {
+   "nome": "Pordenone",
+   "url": "https://it.wikivoyage.org/wiki/Pordenone",
+   "lat": 45.9626,
+   "lon": 12.6563,
+   "madre": null
+  },
+  {
+   "nome": "Sacile",
+   "url": "https://it.wikivoyage.org/wiki/Sacile",
+   "lat": 45.966667,
+   "lon": 12.5,
+   "madre": null
+  },
+  {
+   "nome": "Alta Via Resiana",
+   "url": "https://it.wikivoyage.org/wiki/Alta_Via_Resiana",
+   "lat": null,
+   "lon": null,
+   "madre": null
+  },
+  {
+   "nome": "Friuli",
+   "url": "https://it.wikivoyage.org/wiki/Friuli",
+   "lat": 46.22,
+   "lon": 12.99,
+   "madre": null
+  },
+  {
+   "nome": "Venezia Giulia",
+   "url": "https://it.wikivoyage.org/wiki/Venezia_Giulia",
+   "lat": 45.84,
+   "lon": 13.54,
+   "madre": null
+  },
+  {
+   "nome": "Grado (Italia)",
+   "url": "https://it.wikivoyage.org/wiki/Grado_(Italia)",
+   "lat": 45.68333333333333,
+   "lon": 13.4,
+   "madre": null
+  },
+  {
+   "nome": "Laguna di Grado",
+   "url": "https://it.wikivoyage.org/wiki/Laguna_di_Grado",
+   "lat": 45.707836,
+   "lon": 13.351681,
+   "madre": null
+  },
+  {
+   "nome": "Monfalcone",
+   "url": "https://it.wikivoyage.org/wiki/Monfalcone",
+   "lat": 45.8,
+   "lon": 13.533333333333333,
+   "madre": null
+  },
+  {
+   "nome": "Fogliano Redipuglia",
+   "url": "https://it.wikivoyage.org/wiki/Fogliano_Redipuglia",
+   "lat": 45.86666666666667,
+   "lon": 13.483333333333333,
+   "madre": null
+  },
+  {
+   "nome": "Laguna di Marano",
+   "url": "https://it.wikivoyage.org/wiki/Laguna_di_Marano",
+   "lat": 45.735,
+   "lon": 13.163,
+   "madre": null
+  },
+  {
+   "nome": "Latisana",
+   "url": "https://it.wikivoyage.org/wiki/Latisana",
+   "lat": 45.78223,
+   "lon": 12.99429,
+   "madre": null
+  },
+  {
+   "nome": "Marano Lagunare",
+   "url": "https://it.wikivoyage.org/wiki/Marano_Lagunare",
+   "lat": 45.766666666666666,
+   "lon": 13.166666666666666,
+   "madre": null
+  },
+  {
+   "nome": "Cervignano del Friuli",
+   "url": "https://it.wikivoyage.org/wiki/Cervignano_del_Friuli",
+   "lat": 45.81666666666667,
+   "lon": 13.333333333333334,
+   "madre": null
+  },
+  {
+   "nome": "Arco alpino friulano",
+   "url": "https://it.wikivoyage.org/wiki/Arco_alpino_friulano",
+   "lat": 46.429255,
+   "lon": 13.044877,
+   "madre": null
+  },
+  {
+   "nome": "Litorale lagunare friulano",
+   "url": "https://it.wikivoyage.org/wiki/Litorale_lagunare_friulano",
+   "lat": 45.735,
+   "lon": 13.163055555555555,
+   "madre": null
+  },
+  {
+   "nome": "Pievi della Carnia",
+   "url": "https://it.wikivoyage.org/wiki/Pievi_della_Carnia",
+   "lat": null,
+   "lon": null,
+   "madre": null
+  },
+  {
+   "nome": "Ampezzo (Italia)",
+   "url": "https://it.wikivoyage.org/wiki/Ampezzo_(Italia)",
+   "lat": 46.416666666666664,
+   "lon": 12.783333333333333,
+   "madre": null
+  },
+  {
+   "nome": "Zuglio",
+   "url": "https://it.wikivoyage.org/wiki/Zuglio",
+   "lat": 46.45,
+   "lon": 13.016666666666667,
+   "madre": null
+  },
+  {
+   "nome": "Tarvisiano",
+   "url": "https://it.wikivoyage.org/wiki/Tarvisiano",
+   "lat": 46.487214,
+   "lon": 13.414547,
+   "madre": null
+  },
+  {
+   "nome": "Tarvisio",
+   "url": "https://it.wikivoyage.org/wiki/Tarvisio",
+   "lat": 46.5,
+   "lon": 13.566666666666666,
+   "madre": null
+  },
+  {
+   "nome": "Resia",
+   "url": "https://it.wikivoyage.org/wiki/Resia",
+   "lat": 46.38333333333333,
+   "lon": 13.3,
+   "madre": null
+  },
+  {
+   "nome": "Pontebba",
+   "url": "https://it.wikivoyage.org/wiki/Pontebba",
+   "lat": 46.5,
+   "lon": 13.316666666666666,
+   "madre": null
+  },
+  {
+   "nome": "Parco naturale delle Prealpi Giulie",
+   "url": "https://it.wikivoyage.org/wiki/Parco_naturale_delle_Prealpi_Giulie",
+   "lat": 46.333333333333336,
+   "lon": 13.316666666666666,
+   "madre": null
+  },
+  {
+   "nome": "Val Canale",
+   "url": "https://it.wikivoyage.org/wiki/Val_Canale",
+   "lat": 46.5,
+   "lon": 13.366666666666667,
+   "madre": null
+  },
+  {
+   "nome": "Malborghetto-Valbruna",
+   "url": "https://it.wikivoyage.org/wiki/Malborghetto-Valbruna",
+   "lat": 46.5,
+   "lon": 13.45,
+   "madre": null
+  },
+  {
+   "nome": "Moggio Udinese",
+   "url": "https://it.wikivoyage.org/wiki/Moggio_Udinese",
+   "lat": 46.416666666666664,
+   "lon": 13.2,
+   "madre": null
+  },
+  {
+   "nome": "Venzone",
+   "url": "https://it.wikivoyage.org/wiki/Venzone",
+   "lat": 46.3335,
+   "lon": 13.1381,
+   "madre": null
+  },
+  {
+   "nome": "Gemona del Friuli",
+   "url": "https://it.wikivoyage.org/wiki/Gemona_del_Friuli",
+   "lat": 46.28333333333333,
+   "lon": 13.133333333333333,
+   "madre": null
+  },
+  {
+   "nome": "Tolmezzo",
+   "url": "https://it.wikivoyage.org/wiki/Tolmezzo",
+   "lat": 46.4,
+   "lon": 13.016666666666667,
+   "madre": null
+  },
+  {
+   "nome": "Ovaro",
+   "url": "https://it.wikivoyage.org/wiki/Ovaro",
+   "lat": 46.483333333333334,
+   "lon": 12.866666666666667,
+   "madre": null
+  },
+  {
+   "nome": "Forni Avoltri",
+   "url": "https://it.wikivoyage.org/wiki/Forni_Avoltri",
+   "lat": 46.583333333333336,
+   "lon": 12.783333333333333,
+   "madre": null
+  },
+  {
+   "nome": "Paularo",
+   "url": "https://it.wikivoyage.org/wiki/Paularo",
+   "lat": 46.53333333333333,
+   "lon": 13.116666666666667,
+   "madre": null
+  },
+  {
+   "nome": "Verzegnis",
+   "url": "https://it.wikivoyage.org/wiki/Verzegnis",
+   "lat": 46.38333333333333,
+   "lon": 12.983333333333333,
+   "madre": null
+  },
+  {
+   "nome": "Paluzza",
+   "url": "https://it.wikivoyage.org/wiki/Paluzza",
+   "lat": 46.53333333333333,
+   "lon": 13.016666666666667,
+   "madre": null
+  },
+  {
+   "nome": "Comeglians",
+   "url": "https://it.wikivoyage.org/wiki/Comeglians",
+   "lat": 46.516666666666666,
+   "lon": 12.883333333333333,
+   "madre": null
+  },
+  {
+   "nome": "Bordano",
+   "url": "https://it.wikivoyage.org/wiki/Bordano",
+   "lat": 46.31666666666667,
+   "lon": 13.1,
+   "madre": null
+  },
+  {
+   "nome": "Lago di Cavazzo",
+   "url": "https://it.wikivoyage.org/wiki/Lago_di_Cavazzo",
+   "lat": 46.31666666666667,
+   "lon": 13.066666666666666,
+   "madre": null
+  },
+  {
+   "nome": "Artegna",
+   "url": "https://it.wikivoyage.org/wiki/Artegna",
+   "lat": 46.233333333333334,
+   "lon": 13.15,
+   "madre": null
+  },
+  {
+   "nome": "Cavazzo Carnico",
+   "url": "https://it.wikivoyage.org/wiki/Cavazzo_Carnico",
+   "lat": 46.36666666666667,
+   "lon": 13.033333333333333,
+   "madre": null
+  },
+  {
+   "nome": "Sauris",
+   "url": "https://it.wikivoyage.org/wiki/Sauris",
+   "lat": 46.45,
+   "lon": 12.7,
+   "madre": null
+  },
+  {
+   "nome": "Palmanova",
+   "url": "https://it.wikivoyage.org/wiki/Palmanova",
+   "lat": 45.9055,
+   "lon": 13.3101,
+   "madre": null
+  },
+  {
+   "nome": "Basaldella (Campoformido)",
+   "url": "https://it.wikivoyage.org/wiki/Basaldella_(Campoformido)",
+   "lat": 46.02777777777778,
+   "lon": 13.205555555555556,
+   "madre": "Udine"
+  },
+  {
+   "nome": "Trasaghis",
+   "url": "https://it.wikivoyage.org/wiki/Trasaghis",
+   "lat": 46.283333,
+   "lon": 13.083333,
+   "madre": null
+  },
+  {
+   "nome": "Pinzano al Tagliamento",
+   "url": "https://it.wikivoyage.org/wiki/Pinzano_al_Tagliamento",
+   "lat": 46.183055555555555,
+   "lon": 12.945277777777777,
+   "madre": null
+  },
+  {
+   "nome": "Gemonese",
+   "url": "https://it.wikivoyage.org/wiki/Gemonese",
+   "lat": 46.275915,
+   "lon": 13.179117,
+   "madre": null
+  },
+  {
+   "nome": "Valli e Dolomiti friulane",
+   "url": "https://it.wikivoyage.org/wiki/Valli_e_Dolomiti_friulane",
+   "lat": 46.166666666666664,
+   "lon": 12.716666666666667,
+   "madre": null
+  },
+  {
+   "nome": "Maniago",
+   "url": "https://it.wikivoyage.org/wiki/Maniago",
+   "lat": 46.166666666666664,
+   "lon": 12.716666666666667,
+   "madre": null
+  },
+  {
+   "nome": "Montereale Valcellina",
+   "url": "https://it.wikivoyage.org/wiki/Montereale_Valcellina",
+   "lat": 46.166666666666664,
+   "lon": 12.666666666666666,
+   "madre": null
+  },
+  {
+   "nome": "Erto e Casso",
+   "url": "https://it.wikivoyage.org/wiki/Erto_e_Casso",
+   "lat": 46.28333333333333,
+   "lon": 12.366666666666667,
+   "madre": null
+  },
+  {
+   "nome": "Cimolais",
+   "url": "https://it.wikivoyage.org/wiki/Cimolais",
+   "lat": 46.28333333333333,
+   "lon": 12.433333333333334,
+   "madre": null
+  },
+  {
+   "nome": "Vajont",
+   "url": "https://it.wikivoyage.org/wiki/Vajont",
+   "lat": 46.1471,
+   "lon": 12.696200000000001,
+   "madre": null
+  },
+  {
+   "nome": "Barcis",
+   "url": "https://it.wikivoyage.org/wiki/Barcis",
+   "lat": 46.18333333333333,
+   "lon": 12.566666666666666,
+   "madre": null
+  },
+  {
+   "nome": "Claut",
+   "url": "https://it.wikivoyage.org/wiki/Claut",
+   "lat": 46.266666666666666,
+   "lon": 12.516666666666667,
+   "madre": null
+  },
+  {
+   "nome": "Clauzetto",
+   "url": "https://it.wikivoyage.org/wiki/Clauzetto",
+   "lat": 46.233333333333334,
+   "lon": 12.916666666666666,
+   "madre": null
+  },
+  {
+   "nome": "Tramonti di Sotto",
+   "url": "https://it.wikivoyage.org/wiki/Tramonti_di_Sotto",
+   "lat": 46.28333333333333,
+   "lon": 12.8,
+   "madre": null
+  },
+  {
+   "nome": "Sequals",
+   "url": "https://it.wikivoyage.org/wiki/Sequals",
+   "lat": 46.166666666666664,
+   "lon": 12.833333333333334,
+   "madre": null
+  },
+  {
+   "nome": "Andreis",
+   "url": "https://it.wikivoyage.org/wiki/Andreis",
+   "lat": 46.2,
+   "lon": 12.616666666666667,
+   "madre": null
+  },
+  {
+   "nome": "Travesio",
+   "url": "https://it.wikivoyage.org/wiki/Travesio",
+   "lat": null,
+   "lon": null,
+   "madre": null
+  },
+  {
+   "nome": "Toppo (Travesio)",
+   "url": "https://it.wikivoyage.org/wiki/Toppo_(Travesio)",
+   "lat": 46.2016,
+   "lon": 12.8301,
+   "madre": null
+  },
+  {
+   "nome": "Tramonti di Sopra",
+   "url": "https://it.wikivoyage.org/wiki/Tramonti_di_Sopra",
+   "lat": 46.31666666666667,
+   "lon": 12.8,
+   "madre": null
+  },
+  {
+   "nome": "Meduno",
+   "url": "https://it.wikivoyage.org/wiki/Meduno",
+   "lat": 46.21666666666667,
+   "lon": 12.8,
+   "madre": null
+  },
+  {
+   "nome": "Parco naturale delle Dolomiti Friulane",
+   "url": "https://it.wikivoyage.org/wiki/Parco_naturale_delle_Dolomiti_Friulane",
+   "lat": 46.338300000000004,
+   "lon": 12.566730555555555,
+   "madre": null
+  },
+  {
+   "nome": "Frisanco",
+   "url": "https://it.wikivoyage.org/wiki/Frisanco",
+   "lat": 46.21666666666667,
+   "lon": 12.733333333333333,
+   "madre": null
+  },
+  {
+   "nome": "Poffabro",
+   "url": "https://it.wikivoyage.org/wiki/Poffabro",
+   "lat": 46.216944444444444,
+   "lon": 12.707777777777777,
+   "madre": null
+  },
+  {
+   "nome": "Lauco",
+   "url": "https://it.wikivoyage.org/wiki/Lauco",
+   "lat": 46.416666666666664,
+   "lon": 12.933333333333334,
+   "madre": null
+  },
+  {
+   "nome": "Villa Santina",
+   "url": "https://it.wikivoyage.org/wiki/Villa_Santina",
+   "lat": 46.416666666666664,
+   "lon": 12.916666666666666,
+   "madre": null
+  },
+  {
+   "nome": "Amaro",
+   "url": "https://it.wikivoyage.org/wiki/Amaro",
+   "lat": 46.375,
+   "lon": 13.096388888888889,
+   "madre": null
+  },
+  {
+   "nome": "Forni di Sotto",
+   "url": "https://it.wikivoyage.org/wiki/Forni_di_Sotto",
+   "lat": 46.4,
+   "lon": 12.666666666666666,
+   "madre": null
+  },
+  {
+   "nome": "Forni di Sopra",
+   "url": "https://it.wikivoyage.org/wiki/Forni_di_Sopra",
+   "lat": 46.416666666666664,
+   "lon": 12.583333333333334,
+   "madre": null
+  },
+  {
+   "nome": "Castelnovo del Friuli",
+   "url": "https://it.wikivoyage.org/wiki/Castelnovo_del_Friuli",
+   "lat": 46.2,
+   "lon": 12.9,
+   "madre": null
+  },
+  {
+   "nome": "Vito d'Asio",
+   "url": "https://it.wikivoyage.org/wiki/Vito_d'Asio",
+   "lat": 46.233333333333334,
+   "lon": 12.933333333333334,
+   "madre": null
+  },
+  {
+   "nome": "Vivaro",
+   "url": "https://it.wikivoyage.org/wiki/Vivaro",
+   "lat": 46.083333333333336,
+   "lon": 12.783333333333333,
+   "madre": null
+  },
+  {
+   "nome": "Preone",
+   "url": "https://it.wikivoyage.org/wiki/Preone",
+   "lat": 46.4,
+   "lon": 12.866666666666667,
+   "madre": null
+  },
+  {
+   "nome": "Arta Terme",
+   "url": "https://it.wikivoyage.org/wiki/Arta_Terme",
+   "lat": 46.483333333333334,
+   "lon": 13.016666666666667,
+   "madre": null
+  },
+  {
+   "nome": "Treppo Carnico",
+   "url": "https://it.wikivoyage.org/wiki/Treppo_Carnico",
+   "lat": 46.53333333333333,
+   "lon": 13.05,
+   "madre": null
+  },
+  {
+   "nome": "Socchieve",
+   "url": "https://it.wikivoyage.org/wiki/Socchieve",
+   "lat": 46.396388888888886,
+   "lon": 12.847777777777779,
+   "madre": null
+  },
+  {
+   "nome": "Raveo",
+   "url": "https://it.wikivoyage.org/wiki/Raveo",
+   "lat": 46.43333333333333,
+   "lon": 12.866666666666667,
+   "madre": null
+  },
+  {
+   "nome": "Enemonzo",
+   "url": "https://it.wikivoyage.org/wiki/Enemonzo",
+   "lat": 46.416666666666664,
+   "lon": 12.883333333333333,
+   "madre": null
+  },
+  {
+   "nome": "Rigolato",
+   "url": "https://it.wikivoyage.org/wiki/Rigolato",
+   "lat": 46.55,
+   "lon": 12.85,
+   "madre": null
+  },
+  {
+   "nome": "Sappada Vecchia",
+   "url": "https://it.wikivoyage.org/wiki/Sappada_Vecchia",
+   "lat": 46.57037,
+   "lon": 12.7109,
+   "madre": null
+  },
+  {
+   "nome": "Cividale del Friuli",
+   "url": "https://it.wikivoyage.org/wiki/Cividale_del_Friuli",
+   "lat": 46.0905,
+   "lon": 13.435,
+   "madre": null
+  },
+  {
+   "nome": "Aeroporto di Trieste-Ronchi dei Legionari",
+   "url": "https://it.wikivoyage.org/wiki/Aeroporto_di_Trieste-Ronchi_dei_Legionari",
+   "lat": 45.8212,
+   "lon": 13.4856,
+   "madre": null
+  },
+  {
+   "nome": "Magredi del Cellina",
+   "url": "https://it.wikivoyage.org/wiki/Magredi_del_Cellina",
+   "lat": 46.043605248423,
+   "lon": 12.7262247578581,
+   "madre": null
+  },
+  {
+   "nome": "Porcia",
+   "url": "https://it.wikivoyage.org/wiki/Porcia",
+   "lat": 45.966667,
+   "lon": 12.616667,
+   "madre": null
+  },
+  {
+   "nome": "Monte Lussari",
+   "url": "https://it.wikivoyage.org/wiki/Monte_Lussari",
+   "lat": 46.480446,
+   "lon": 13.522749,
+   "madre": null
+  },
+  {
+   "nome": "San Daniele del Friuli",
+   "url": "https://it.wikivoyage.org/wiki/San_Daniele_del_Friuli",
+   "lat": 46.15,
+   "lon": 13.016667,
+   "madre": null
+  },
+  {
+   "nome": "Sentiero del Pellegrino (Monte Lussari)",
+   "url": "https://it.wikivoyage.org/wiki/Sentiero_del_Pellegrino_(Monte_Lussari)",
+   "lat": 46.50433,
+   "lon": 13.54064,
+   "madre": null
+  },
+  {
+   "nome": "Laghi di Fusine",
+   "url": "https://it.wikivoyage.org/wiki/Laghi_di_Fusine",
+   "lat": 46.4788,
+   "lon": 13.67,
+   "madre": null
+  },
+  {
+   "nome": "Lignano Pineta",
+   "url": "https://it.wikivoyage.org/wiki/Lignano_Pineta",
+   "lat": 45.6686,
+   "lon": 13.1045,
+   "madre": null
+  },
+  {
+   "nome": "San Canzian d'Isonzo",
+   "url": "https://it.wikivoyage.org/wiki/San_Canzian_d'Isonzo",
+   "lat": 45.798617,
+   "lon": 13.466138,
+   "madre": null
+  },
+  {
+   "nome": "Latisanotta",
+   "url": "https://it.wikivoyage.org/wiki/Latisanotta",
+   "lat": 45.78622,
+   "lon": 12.99209,
+   "madre": "Latisana"
+  },
+  {
+   "nome": "Centro di Trieste",
+   "url": "https://it.wikivoyage.org/wiki/Centro_di_Trieste",
+   "lat": 45.6486,
+   "lon": 13.7677,
+   "madre": "Trieste"
+  },
+  {
+   "nome": "Periferia nord di Trieste",
+   "url": "https://it.wikivoyage.org/wiki/Periferia_nord_di_Trieste",
+   "lat": 45.6787,
+   "lon": 13.7644,
+   "madre": "Trieste"
+  },
+  {
+   "nome": "Periferia est di Trieste",
+   "url": "https://it.wikivoyage.org/wiki/Periferia_est_di_Trieste",
+   "lat": 45.6452,
+   "lon": 13.8266,
+   "madre": "Trieste"
+  },
+  {
+   "nome": "Pianura friulana",
+   "url": "https://it.wikivoyage.org/wiki/Pianura_friulana",
+   "lat": 46.02,
+   "lon": 12.95,
+   "madre": null
+  },
+  {
+   "nome": "Percorso Vecchia Strada della Valcellina",
+   "url": "https://it.wikivoyage.org/wiki/Percorso_Vecchia_Strada_della_Valcellina",
+   "lat": 46.1868,
+   "lon": 12.6028,
+   "madre": null
+  },
+  {
+   "nome": "Aviano",
+   "url": "https://it.wikivoyage.org/wiki/Aviano",
+   "lat": 46.066667,
+   "lon": 12.583333,
+   "madre": null
+  },
+  {
+   "nome": "Monte Zoncolan",
+   "url": "https://it.wikivoyage.org/wiki/Monte_Zoncolan",
+   "lat": 46.50247,
+   "lon": 12.92634,
+   "madre": null
+  },
+  {
+   "nome": "Sappada",
+   "url": "https://it.wikivoyage.org/wiki/Sappada",
+   "lat": 46.5654,
+   "lon": 12.6802,
+   "madre": null
+  },
+  {
+   "nome": "Collio (territorio)",
+   "url": "https://it.wikivoyage.org/wiki/Collio_(territorio)",
+   "lat": 45.986389,
+   "lon": 13.4925,
+   "madre": null
+  },
+  {
+   "nome": "Ronchi dei Legionari",
+   "url": "https://it.wikivoyage.org/wiki/Ronchi_dei_Legionari",
+   "lat": 45.8326,
+   "lon": 13.4995,
+   "madre": null
+  },
+  {
+   "nome": "Spilimbergo",
+   "url": "https://it.wikivoyage.org/wiki/Spilimbergo",
+   "lat": 46.1113,
+   "lon": 12.9021,
+   "madre": null
+  },
+  {
+   "nome": "Cima Sappada",
+   "url": "https://it.wikivoyage.org/wiki/Cima_Sappada",
+   "lat": 46.5688,
+   "lon": 12.7212,
+   "madre": null
+  },
+  {
+   "nome": "Sentiero naturalistico Piave - Val Sesis",
+   "url": "https://it.wikivoyage.org/wiki/Sentiero_naturalistico_Piave_-_Val_Sesis",
+   "lat": 46.59366,
+   "lon": 12.72108,
+   "madre": null
+  },
+  {
+   "nome": "Val Cimoliana",
+   "url": "https://it.wikivoyage.org/wiki/Val_Cimoliana",
+   "lat": 46.35031,
+   "lon": 12.46881,
+   "madre": null
+  },
+  {
+   "nome": "Polcenigo",
+   "url": "https://it.wikivoyage.org/wiki/Polcenigo",
+   "lat": 46.0342,
+   "lon": 12.5011,
+   "madre": null
+  },
+  {
+   "nome": "Sgonico",
+   "url": "https://it.wikivoyage.org/wiki/Sgonico",
+   "lat": 45.733,
+   "lon": 13.7494,
+   "madre": null
+  },
+  {
+   "nome": "Borgo Grotta Gigante",
+   "url": "https://it.wikivoyage.org/wiki/Borgo_Grotta_Gigante",
+   "lat": 45.70635,
+   "lon": 13.76631,
+   "madre": null
+  },
+  {
+   "nome": "Opicina",
+   "url": "https://it.wikivoyage.org/wiki/Opicina",
+   "lat": 45.6875,
+   "lon": 13.7886,
+   "madre": "Periferia est di Trieste"
+  },
+  {
+   "nome": "Prosecco",
+   "url": "https://it.wikivoyage.org/wiki/Prosecco",
+   "lat": 45.7075,
+   "lon": 13.7336,
+   "madre": "Periferia nord di Trieste"
+  },
+  {
+   "nome": "Contovello",
+   "url": "https://it.wikivoyage.org/wiki/Contovello",
+   "lat": 45.7022,
+   "lon": 13.7331,
+   "madre": "Periferia nord di Trieste"
+  },
+  {
+   "nome": "Fiumicello",
+   "url": "https://it.wikivoyage.org/wiki/Fiumicello",
+   "lat": 45.7905,
+   "lon": 13.4088,
+   "madre": null
+  },
+  {
+   "nome": "Villa Vicentina",
+   "url": "https://it.wikivoyage.org/wiki/Villa_Vicentina",
+   "lat": 45.8164,
+   "lon": 13.4006,
+   "madre": null
+  },
+  {
+   "nome": "Fiumicello Villa Vicentina",
+   "url": "https://it.wikivoyage.org/wiki/Fiumicello_Villa_Vicentina",
+   "lat": 45.7828,
+   "lon": 13.4171,
+   "madre": null
+  },
+  {
+   "nome": "San Vito al Tagliamento",
+   "url": "https://it.wikivoyage.org/wiki/San_Vito_al_Tagliamento",
+   "lat": 45.9149,
+   "lon": 12.8554,
+   "madre": null
+  },
+  {
+   "nome": "Foresta del Cansiglio",
+   "url": "https://it.wikivoyage.org/wiki/Foresta_del_Cansiglio",
+   "lat": 46.0611,
+   "lon": 12.4436,
+   "madre": null
+  }
+ ],
+ "alias": {
+  "ampezzo": "Ampezzo (Italia)",
+  "basaldella": "Basaldella (Campoformido)",
+  "bosco del cansiglio": "Foresta del Cansiglio",
+  "brisciki": "Borgo Grotta Gigante",
+  "collio": "Collio (territorio)",
+  "dolina glinscice": "Val Rosandra",
+  "friuli venezia giulia": "Friuli-Venezia Giulia",
+  "grado": "Grado (Italia)",
+  "lago dei tre comuni": "Lago di Cavazzo",
+  "lignano": "Lignano Sabbiadoro",
+  "magredi": "Magredi del Cellina",
+  "sentiero del pellegrino": "Sentiero del Pellegrino (Monte Lussari)",
+  "toppo": "Toppo (Travesio)",
+  "trs": "Aeroporto di Trieste-Ronchi dei Legionari",
+  "trst": "Trieste",
+  "zgonik": "Sgonico"
+ },
+ "aree": [
+  "Arco alpino friulano",
+  "Carnia",
+  "Carso triestino",
+  "Collio (territorio)",
+  "Friuli",
+  "Friuli-Venezia Giulia",
+  "Gemonese",
+  "Laguna di Grado",
+  "Laguna di Marano",
+  "Litorale del Friuli-Venezia Giulia",
+  "Litorale lagunare friulano",
+  "Pianura friulana",
+  "Tarvisiano",
+  "Val Canale",
+  "Val Cimoliana",
+  "Val Rosandra",
+  "Valli e Dolomiti friulane",
+  "Venezia Giulia"
+ ]
+}

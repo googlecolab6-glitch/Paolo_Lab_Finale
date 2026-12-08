@@ -14,7 +14,7 @@ from rag_fvg.embedding import Embedder, crea_embedder
 from rag_fvg.indice import IndiceQdrant, apri_client
 from rag_fvg.ricerca import Motore
 
-COMANDO_INGESTION = "python -m rag_fvg.ingestion --scarica --ricrea"
+COMANDO_INGESTION = "docker compose run --rm ingestion"
 FILE_LOCALITA, FILE_CHUNK, FILE_MANIFESTO = "localita.json", "chunks.jsonl", "manifesto.json"
 
 
