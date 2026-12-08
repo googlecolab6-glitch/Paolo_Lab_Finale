@@ -149,25 +149,146 @@ function impostaAttesa(attiva) {
   if (!attiva) campoTesto.focus();
 }
 
+// --- Turno in corso (streaming, spec §15.6) ---------------------------------------------------------------------
+// Durante il turno un riquadro "assistente in corso" mostra i passi (strumenti) e una bozza di testo semplice.
+// La bozza NON è la risposta: citazioni non verificate, si svuota a ogni strumento_inizio. Alla fine si rilegge
+// la conversazione dal server, che mostra la versione verificata con fonti e "Strumenti utilizzati".
+
+const ETICHETTE_STRUMENTI = {
+  cerca_luoghi: "Cerco nella guida",
+  meteo: "Controllo il meteo",
+  distanza: "Calcolo la distanza",
+};
+
+function accorcia(valore, massimo = 80) {
+  const testo = typeof valore === "string" ? valore : JSON.stringify(valore);
+  return testo.length > massimo ? testo.slice(0, massimo) + "…" : testo;
+}
+
+// Gli argomenti principali di ogni strumento, in una riga leggibile.
+function argomentiPrincipali(nome, argomenti) {
+  const a = argomenti || {};
+  if ("grezzi" in a) return accorcia(a.grezzi);
+  if (nome === "cerca_luoghi") {
+    const filtri = [a.localita, a.sezione].filter(Boolean).map((v) => accorcia(v)).join(", ");
+    return [a.query ? accorcia(a.query) : "", filtri ? `(${filtri})` : ""].filter(Boolean).join(" ");
+  }
+  if (nome === "meteo") return [a.localita, a.data].filter(Boolean).map((v) => accorcia(v)).join(", ");
+  if (nome === "distanza") return [a.da, a.a].filter(Boolean).map((v) => accorcia(v)).join(" → ");
+  return Object.values(a).filter((v) => v !== null && v !== "").map((v) => accorcia(v, 40)).join(", ");
+}
+
+function descriviPasso(nome, argomenti) {
+  const etichetta = ETICHETTE_STRUMENTI[nome] || nome;
+  const dettagli = argomentiPrincipali(nome, argomenti);
+  return dettagli ? `${etichetta}: ${dettagli}…` : `${etichetta}…`;
+}
+
+function formattaDurata(ms) {
+  if (ms < 1000) return `${ms} ms`;
+  return `${(ms / 1000).toLocaleString("it-IT", { maximumFractionDigits: 1 })} s`;
+}
+
+// Scorre in fondo solo se l'utente è già in fondo: chi è risalito a leggere non viene spostato.
+function aggiornaRestandoInFondo(modifica) {
+  const c = contenitoreMessaggi;
+  const inFondo = c.scrollHeight - c.scrollTop - c.clientHeight < 60;
+  modifica();
+  if (inFondo) c.scrollTop = c.scrollHeight;
+}
+
+function creaTurnoInCorso() {
+  suggerimento.remove();
+  const riquadro = crea("div", "messaggio assistente in-corso");
+  const passi = crea("ul", "passi");
+  passi.hidden = true;
+  const bozza = crea("div", "bozza");
+  riquadro.append(passi, bozza);
+  aggiornaRestandoInFondo(() => contenitoreMessaggi.append(riquadro));
+  return {
+    riquadro,
+    aggiungi(evento) {
+      // Se nel frattempo l'utente ha aperto un'altra conversazione, il riquadro non è più nella pagina.
+      if (!riquadro.isConnected) return;
+      aggiornaRestandoInFondo(() => {
+        if (evento.tipo === "testo") {
+          bozza.textContent += evento.testo; // testo semplice, mai HTML
+        } else if (evento.tipo === "strumento_inizio") {
+          bozza.textContent = ""; // il testo scritto prima di uno strumento non è la risposta
+          const voce = crea("li", "passo", descriviPasso(evento.nome, evento.argomenti));
+          voce.dataset.nome = evento.nome;
+          passi.append(voce);
+          passi.hidden = false;
+        } else if (evento.tipo === "strumento_fine") {
+          // Il passo è il primo ancora aperto con lo stesso nome (gli strumenti girano uno alla volta).
+          const voce = [...passi.children].find((v) => v.dataset.nome === evento.nome && !v.dataset.esito);
+          if (!voce) return;
+          const riuscito = evento.esito === "ok";
+          voce.dataset.esito = evento.esito;
+          voce.classList.add(riuscito ? "ok" : "errore");
+          voce.append(" ", crea("span", "esito-passo", `${riuscito ? "✓" : "✗"} ${formattaDurata(evento.durata_ms)}`));
+          if (!riuscito && evento.errore) voce.append(crea("div", "errore-strumento", evento.errore.messaggio));
+        }
+      });
+    },
+  };
+}
+
+// Legge la risposta come server-sent events ("data: <json>" + riga vuota) e chiama `suEvento` per ognuno.
+// Restituisce l'evento `fine`; se lo stream si chiude prima, solleva un'eccezione.
+async function leggiEventi(risposta, suEvento) {
+  const lettore = risposta.body.getReader();
+  const decodificatore = new TextDecoder();
+  let resto = "";
+  try {
+    for (;;) {
+      const { value, done } = await lettore.read();
+      resto += decodificatore.decode(value || new Uint8Array(), { stream: !done });
+      resto = resto.replace(/\r\n/g, "\n");
+      let confine;
+      while ((confine = resto.indexOf("\n\n")) !== -1) {
+        const blocco = resto.slice(0, confine);
+        resto = resto.slice(confine + 2);
+        const dati = blocco.split("\n").filter((r) => r.startsWith("data:")).map((r) => r.slice(5).trim()).join("");
+        if (dati === "") continue;
+        const evento = JSON.parse(dati);
+        if (evento.tipo === "fine") return evento;
+        suEvento(evento);
+      }
+      if (done) throw new Error("Streaming interrotto prima dell'evento fine");
+    }
+  } finally {
+    // Anche dopo un errore: la connessione non resta aperta (dopo `fine` non c'è altro da leggere).
+    lettore.cancel().catch(() => {});
+  }
+}
+
 async function inviaMessaggio() {
   const testo = campoTesto.value.trim();
   if (testo === "") return;
   impostaAttesa(true);
+  let turno = null;
   try {
     if (idAperta === null) await nuovaConversazione();
     const id = idAperta;
     mostraMessaggio({ tipo: "utente", testo });
     campoTesto.value = "";
-    // L'API risponde sempre 200, anche se l'agente non è raggiungibile: in quel caso
-    // la conversazione salvata contiene un messaggio di tipo "errore".
-    await chiamaApi(`/api/conversazioni/${encodeURIComponent(id)}/messaggi`, {
+    // POST con corpo: serve fetch con il lettore dello stream (EventSource fa solo GET).
+    const risposta = await fetch(`/api/conversazioni/${encodeURIComponent(id)}/messaggi/stream`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ messaggio: testo }),
     });
+    if (!risposta.ok) throw new Error(`messaggi/stream: HTTP ${risposta.status}`);
+    turno = creaTurnoInCorso();
+    // Gli eventi arrivano sempre e finiscono con `fine`, anche se l'agente non è raggiungibile:
+    // in quel caso la conversazione salvata contiene un messaggio di tipo "errore".
+    await leggiEventi(risposta, (evento) => turno.aggiungi(evento));
+    // La risposta di `fine` è già salvata: rileggendo la conversazione si vede la versione verificata.
     if (id === idAperta) await apriConversazione(id);
     await caricaElenco(); // titolo e ordine possono essere cambiati
   } catch (errore) {
+    if (turno) turno.riquadro.remove(); // la bozza non è una risposta: non resta a metà
     campoTesto.value = testo; // il turista non deve riscrivere il messaggio
     mostraErroreApplicazione(errore);
   } finally {

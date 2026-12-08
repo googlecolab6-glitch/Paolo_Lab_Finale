@@ -2,13 +2,15 @@
 
 Avvio: `uvicorn --factory app_fvg.principale:crea_app`
 """
+from collections.abc import AsyncIterator, Generator
 from pathlib import Path
 
 import httpx
-from contratti_fvg.modelli import RichiestaChat, RispostaChat
+from contratti_fvg.modelli import Evento, EventoFine, RichiestaChat, RispostaChat, evento_sse
 from fastapi import FastAPI, HTTPException
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
+from starlette.concurrency import run_in_threadpool
 
 from app_fvg import client_agente, db
 from app_fvg.config import Impostazioni
@@ -50,8 +52,8 @@ def crea_app(
             raise HTTPException(status_code=404, detail="Conversazione non trovata")
         return conversazione
 
-    @app.post("/api/conversazioni/{id_conversazione}/messaggi")
-    def invia_messaggio(id_conversazione: str, nuovo: NuovoMessaggio) -> RispostaChat:
+    def prepara_turno(id_conversazione: str, nuovo: NuovoMessaggio) -> RichiestaChat:
+        """Comune ai due endpoint dei messaggi: 404, cronologia, messaggio dell'utente salvato."""
         percorso = impostazioni.db_percorso
         # Il controllo va fatto prima: salvare su una conversazione inesistente darebbe un errore del database.
         if db.leggi_conversazione(percorso, id_conversazione) is None:
@@ -59,13 +61,63 @@ def crea_app(
         # La cronologia si legge PRIMA di salvare il messaggio, così non contiene il messaggio nuovo.
         cronologia = db.leggi_cronologia(percorso, id_conversazione, impostazioni.cronologia_max_messaggi)
         db.salva_messaggio_utente(percorso, id_conversazione, nuovo.messaggio)
-        richiesta = RichiestaChat(id_conversazione=id_conversazione, messaggio=nuovo.messaggio,
-                                  cronologia=cronologia)
+        return RichiestaChat(id_conversazione=id_conversazione, messaggio=nuovo.messaggio, cronologia=cronologia)
+
+    @app.post("/api/conversazioni/{id_conversazione}/messaggi")
+    def invia_messaggio(id_conversazione: str, nuovo: NuovoMessaggio) -> RispostaChat:
+        richiesta = prepara_turno(id_conversazione, nuovo)
         risposta = client_agente.chiedi(impostazioni.agente_url, richiesta,
                                         impostazioni.agente_timeout_s, transport=transport)
-        db.salva_risposta(percorso, id_conversazione, risposta)
+        db.salva_risposta(impostazioni.db_percorso, id_conversazione, risposta)
         return risposta
+
+    # Lo stesso turno con gli eventi dell'agente man mano (spec §15.6). La funzione è sincrona: 404 e salvataggio
+    # del messaggio avvengono prima che parta la risposta; il generatore gira poi nel threadpool.
+    @app.post("/api/conversazioni/{id_conversazione}/messaggi/stream")
+    def invia_messaggio_in_streaming(id_conversazione: str, nuovo: NuovoMessaggio) -> StreamingResponse:
+        richiesta = prepara_turno(id_conversazione, nuovo)
+        eventi = client_agente.chiedi_in_streaming(impostazioni.agente_url, richiesta,
+                                                   impostazioni.agente_timeout_s, transport=transport)
+        # no-cache e X-Accel-Buffering: nessun proxy deve trattenere gli eventi fino alla fine.
+        return StreamingResponse(_nel_threadpool(_inoltra_eventi(eventi, impostazioni.db_percorso, id_conversazione)),
+                                 media_type="text/event-stream",
+                                 headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
 
     # Montata per ultima: le rotte sopra hanno la precedenza.
     app.mount("/static", StaticFiles(directory=CARTELLA_STATICA), name="static")
     return app
+
+
+def _inoltra_eventi(eventi: Generator[Evento, None, None], percorso: Path,
+                    id_conversazione: str) -> Generator[str, None, None]:
+    """Inoltra gli eventi al browser come SSE e salva **solo** la risposta di `fine`, una volta.
+
+    La risposta si salva prima di mandare `fine`: quando il browser lo riceve e rilegge la conversazione, la trova.
+    Se il browser se ne va prima di `fine`, il generatore viene chiuso: nulla di parziale salvato e connessione con
+    l'agente chiusa (che interrompe il turno).
+    """
+    try:
+        for evento in eventi:
+            if isinstance(evento, EventoFine):
+                db.salva_risposta(percorso, id_conversazione, evento.risposta)
+            yield evento_sse(evento)
+    finally:
+        eventi.close()
+
+
+async def _nel_threadpool(generatore: Generator[str, None, None]) -> AsyncIterator[str]:
+    """Come `iterate_in_threadpool` di Starlette, ma il generatore viene **sempre** chiuso.
+
+    Quando il browser si disconnette Starlette cancella la risposta, ma non chiude il generatore sincrono: la
+    connessione con l'agente resterebbe aperta e il turno continuerebbe. Qui la cancellazione arriva dopo che il
+    `next` in corso è finito (l'attesa del prossimo evento dell'agente non si interrompe a metà), poi `close()`.
+    """
+    try:
+        while True:
+            # `next` con un valore predefinito: StopIteration non deve attraversare il threadpool.
+            elemento = await run_in_threadpool(next, generatore, None)
+            if elemento is None:
+                return
+            yield elemento
+    finally:
+        generatore.close()

@@ -159,6 +159,34 @@ button:disabled { opacity: 0.5; cursor: default; }
 .esito.errore, .errore-strumento { color: var(--errore-strumento); }
 .scartate { margin: 0.4rem 0 0; color: var(--testo-tenue); }
 
+/* Turno in corso (streaming): passi degli strumenti e bozza del testo, poi sostituiti dalla versione verificata */
+.messaggio.in-corso { border-style: dashed; }
+
+/* Finché non arriva il primo evento il riquadro vuoto non si mostra (resta l'indicatore di attesa) */
+.messaggio.in-corso:has(.passi[hidden]):has(.bozza:empty) { display: none; }
+
+.passi {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.9em;
+  color: var(--testo-tenue);
+}
+
+.passo:not([data-esito])::before { content: "→ "; } /* strumento ancora in esecuzione */
+.passo .esito-passo { white-space: nowrap; }
+.passo.ok .esito-passo { color: var(--accento); }
+.passo.errore .esito-passo { color: var(--errore-strumento); }
+
+.passi:not([hidden]) + .bozza:not(:empty) {
+  margin-top: 0.5rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--bordo);
+}
+
+/* Testo semplice (non Markdown): gli a capo del modello restano visibili */
+.bozza { white-space: pre-wrap; color: var(--testo-tenue); }
+
 /* Indicatore di attesa: tre puntini che pulsano */
 .attesa { margin: 0 1.5rem 0.5rem; color: var(--testo-tenue); }
 
