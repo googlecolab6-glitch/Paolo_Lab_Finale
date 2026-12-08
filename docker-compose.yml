@@ -1,6 +1,27 @@
-# Compose provvisorio (ruolo 1): verrà sostituito dal compose completo del ruolo 3.
-# Contiene solo i servizi `agente` e `mcp`; il contesto di build è la radice perché serve anche contratti/.
+# PROVVISORIO (Task 10.1): unione dei compose dei rami feature_app e feature/agente-e-strumenti.
+# Il compose unico con qdrant, cerca_luoghi vero e ingestion arriva al Task 10.6 (spec §15.3).
+name: assistente-fvg
+
 services:
+  web:
+    build:
+      context: .
+      dockerfile: app/Dockerfile
+    ports:
+      - "8000:8000"
+    volumes:
+      - conversazioni:/dati
+    environment:
+      AGENTE_URL: ${AGENTE_URL:-http://agente:8001}
+      AGENTE_TIMEOUT_S: ${AGENTE_TIMEOUT_S:-120}
+      CRONOLOGIA_MAX_MESSAGGI: ${CRONOLOGIA_MAX_MESSAGGI:-20}
+      DB_PERCORSO: /dati/conversazioni.db
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
   agente:
     build:
       context: .
@@ -8,7 +29,6 @@ services:
     ports:
       - "8001:8001"
     env_file: .env
-    # Permette di raggiungere LM Studio, in esecuzione sull'host, come host.docker.internal (anche su Linux).
     extra_hosts:
       - "host.docker.internal:host-gateway"
     depends_on:
@@ -21,3 +41,12 @@ services:
     ports:
       - "8002:8002"
     env_file: .env
+
+  agente_finto:
+    profiles: ["finto"]
+    build:
+      context: .
+      dockerfile: contratti/Dockerfile
+
+volumes:
+  conversazioni:

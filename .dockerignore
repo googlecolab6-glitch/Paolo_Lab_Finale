@@ -7,3 +7,10 @@
 data/
 .env
 agente/valutazione/risultati/
+
+# Dal ramo feature_app
+.git
+.venv
+**/__pycache__
+**/*.egg-info
+dati

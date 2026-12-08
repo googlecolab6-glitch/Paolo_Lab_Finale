@@ -35,3 +35,6 @@ htmlcov/
 .vscode/
 .DS_Store
 Thumbs.db
+
+# Dal ramo feature_app
+/dati/

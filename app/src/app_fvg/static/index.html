@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Assistente di viaggio FVG</title>
+  <link rel="stylesheet" href="/static/stile.css">
+</head>
+<body>
+  <aside class="laterale">
+    <h1>Assistente di viaggio FVG</h1>
+    <button id="nuova" type="button">+ Nuova conversazione</button>
+    <ul id="elenco" class="elenco"></ul>
+  </aside>
+
+  <main class="chat">
+    <div id="messaggi" class="messaggi">
+      <p class="vuoto">Chiedimi cosa vedere in Friuli Venezia Giulia, che tempo farà o quanto dista una località.</p>
+    </div>
+    <p id="attesa" class="attesa" hidden><span></span><span></span><span></span> L'assistente sta rispondendo…</p>
+
+    <form id="modulo" class="modulo">
+      <textarea id="testo" rows="2" placeholder="Scrivi un messaggio (Invio per inviare, Maiusc+Invio per andare a capo)"></textarea>
+      <button id="invia" type="submit">Invia</button>
+    </form>
+
+    <footer class="piede">
+      Contenuti tratti da <a href="https://it.wikivoyage.org/" target="_blank" rel="noopener">Wikivoyage</a>,
+      licenza <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>
+    </footer>
+  </main>
+
+  <!-- Librerie locali (nessuna CDN a runtime): Markdown e sanificazione dell'HTML -->
+  <script src="/static/vendor/marked.min.js"></script>
+  <script src="/static/vendor/purify.min.js"></script>
+  <script src="/static/app.js"></script>
+</body>
+</html>
