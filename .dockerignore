@@ -1,16 +1,20 @@
-.venv/
-**/__pycache__/
-**/*.egg-info/
-.pytest_cache/
-.git/
-.superpowers/
-data/
-.env
-agente/valutazione/risultati/
-
-# Dal ramo feature_app
+# Contesto di build = radice del repository. Fuori tutto ciò che non serve alle immagini.
 .git
-.venv
+.venv/
 **/__pycache__
 **/*.egg-info
-dati
+**/.pytest_cache
+.superpowers/
+.env
+# Dump, cache dei vettori e risultati intermedi: grandi e non servono (l'ingestion li monta con un bind)
+data/
+# Dati locali del sito (feature_app) e risultati delle valutazioni
+/dati
+agente/valutazione/risultati/
+# Documenti e script di lavoro, non servono alle immagini
+docs/
+valutazione/
+esplorazione/
+*.pdf
+# NB: rag/indice e rag/dati NON sono esclusi (rag/dati serve alle immagini; rag/indice è nel contesto
+# ma l'immagine copia solo ciò che le serve, vedi strumenti/Dockerfile).

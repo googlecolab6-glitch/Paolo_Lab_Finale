@@ -1,8 +1,19 @@
-# PROVVISORIO (Task 10.1): unione dei compose dei rami feature_app e feature/agente-e-strumenti.
-# Il compose unico con qdrant, cerca_luoghi vero e ingestion arriva al Task 10.6 (spec §15.3).
+# Compose unico dell'assistente di viaggio FVG (spec §15.3). Si avvia con `docker compose up` (aggiungere
+# `--build` la prima volta o dopo aver cambiato il codice); poi http://localhost:8000.
+# Nessun .env obbligatorio: ogni variabile ha un valore predefinito; .env.example elenca cosa si può cambiare.
+# Per fermare: `docker compose down` (MAI `-v`: cancellerebbe conversazioni, modelli scaricati e indice di Qdrant).
+#
+# Ricostruire l'indice (dump nuovo, altro modello di embedding, altro chunking) con il servizio `ingestion`,
+# che non parte mai con `up` (profilo `ingestion`):
+#   docker compose run --rm ingestion                       # scarica il dump se manca e scrive in data/rag/ (locale, ignorato da Git)
+#   docker compose run --rm ingestion python -m rag_fvg.ingestion --scarica --pubblica
+#       # come sopra ma sovrascrive rag/indice/ = l'indice del prodotto (poi si committano i file nuovi)
+# Agente finto per sviluppare il sito senza LM Studio: `docker compose --profile finto up` con AGENTE_URL=http://agente_finto:8001.
 name: assistente-fvg
 
 services:
+  # Sito: pagina, database delle conversazioni, client dell'agente. Non aspetta l'agente (nessun depends_on):
+  # con agente o LM Studio giù la pagina si apre e mostra l'errore nella conversazione.
   web:
     build:
       context: .
@@ -13,35 +24,106 @@ services:
       - conversazioni:/dati
     environment:
       AGENTE_URL: ${AGENTE_URL:-http://agente:8001}
-      AGENTE_TIMEOUT_S: ${AGENTE_TIMEOUT_S:-120}
+      # non più corto di un turno lento dell'agente (TIMEOUT_MODELLO_S = 600 s per chiamata)
+      AGENTE_TIMEOUT_S: ${AGENTE_TIMEOUT_S:-660}
       CRONOLOGIA_MAX_MESSAGGI: ${CRONOLOGIA_MAX_MESSAGGI:-20}
       DB_PERCORSO: /dati/conversazioni.db
+    # Python e non curl: le immagini slim non hanno curl
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
       interval: 10s
       timeout: 5s
       retries: 5
 
+  # Agente: ciclo modello-strumenti. Il modello sta in LM Studio sull'host (unico prerequisito esterno).
   agente:
     build:
       context: .
       dockerfile: agente/Dockerfile
     ports:
-      - "8001:8001"
-    env_file: .env
+      - "8001:8001"  # pubblicata per gli script da riga di comando (valutazione, prove)
+    environment:
+      LMSTUDIO_URL: ${LMSTUDIO_URL:-http://host.docker.internal:1234/v1}
+      MODELLO: ${MODELLO:-qwen/qwen3-8b}
+      TEMPERATURA: ${TEMPERATURA:-0.2}
+      MAX_ITERAZIONI: ${MAX_ITERAZIONI:-6}
+      TIMEOUT_MODELLO_S: ${TIMEOUT_MODELLO_S:-600}
+      MCP_URL: ${MCP_URL:-http://mcp:8002/mcp}
+      AGENTE_FINTO: ${AGENTE_FINTO:-0}
+    # host.docker.internal esiste da sé su Docker Desktop; su Linux serve questa riga
     extra_hosts:
       - "host.docker.internal:host-gateway"
     depends_on:
       - mcp
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8001/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
 
+  # Server MCP: cerca_luoghi (vero, con rag_fvg), meteo, distanza.
+  # L'indice pronto arriva dalla repo (rag/indice, montato in sola lettura) e all'avvio si carica in Qdrant;
+  # bge-m3 si scarica nel volume `modelli` al primo avvio (nel frattempo cerca_luoghi risponde indice_in_preparazione).
   mcp:
     build:
       context: .
       dockerfile: strumenti/Dockerfile
+    # stessa immagine del servizio `ingestion`: costruita una volta sola
+    image: assistente-fvg-strumenti
     ports:
-      - "8002:8002"
-    env_file: .env
+      - "8002:8002"  # pubblicata per gli script da riga di comando
+    environment:
+      TIMEOUT_HTTP_S: ${TIMEOUT_HTTP_S:-5}
+      CERCA_LUOGHI_FINTO: ${CERCA_LUOGHI_FINTO:-0}
+      RAG_QDRANT_URL: http://qdrant:6333
+      RAG_CARTELLA_DATI: /indice
+      RAG_CARTELLA_MODELLI: /modelli
+      HF_HOME: /modelli
+      RAG_MODELLO_EMBEDDING: ${RAG_MODELLO_EMBEDDING:-bge-m3}
+      RAG_COLLEZIONE: ${RAG_COLLEZIONE:-fvg}
+      RAG_TOKEN: ${RAG_TOKEN:-250}
+      RAG_OVERLAP: ${RAG_OVERLAP:-0.15}
+      RAG_MODELLO_RERANKER: ${RAG_MODELLO_RERANKER:-BAAI/bge-reranker-v2-m3}
+      RAG_SOGLIA: ${RAG_SOGLIA:-0.0}
+    volumes:
+      - ./rag/indice:/indice:ro
+      - modelli:/modelli
+    depends_on:
+      - qdrant
 
+  # Qdrant: database vettoriale. Versione fissata, stessa serie di qdrant-client==1.20.0 (rag/pyproject.toml).
+  # Nessuna porta pubblicata: lo usano solo mcp e ingestion, dentro la rete di Docker.
+  qdrant:
+    image: qdrant/qdrant:v1.20.0
+    volumes:
+      - qdrant_dati:/qdrant/storage
+
+  # Ricostruzione dell'indice (vedi i comandi in testa al file). Stessa immagine di `mcp` (ha già torch e rag_fvg
+  # installati: un'immagine a parte rifarebbe lo stesso pip install da diversi GB). Parte solo con `run`, mai con `up`.
+  ingestion:
+    profiles: ["ingestion"]
+    build:
+      context: .
+      dockerfile: strumenti/Dockerfile
+    image: assistente-fvg-strumenti
+    command: ["python", "-m", "rag_fvg.ingestion", "--scarica"]
+    environment:
+      RAG_QDRANT_URL: http://qdrant:6333
+      RAG_CARTELLA_MODELLI: /modelli
+      HF_HOME: /modelli
+      RAG_MODELLO_EMBEDDING: ${RAG_MODELLO_EMBEDDING:-bge-m3}
+      RAG_COLLEZIONE: ${RAG_COLLEZIONE:-fvg}
+      RAG_TOKEN: ${RAG_TOKEN:-250}
+      RAG_OVERLAP: ${RAG_OVERLAP:-0.15}
+    volumes:
+      - ./data/raw:/app/data/raw        # dump di Wikivoyage
+      - ./data/rag:/app/data/rag        # cache dei vettori (locale, ignorata da Git)
+      - ./rag/indice:/app/rag/indice    # destinazione di --pubblica
+      - modelli:/modelli
+    depends_on:
+      - qdrant
+
+  # Agente finto del contratto 2 (solo sviluppo del sito senza modello).
   agente_finto:
     profiles: ["finto"]
     build:
@@ -50,3 +132,5 @@ services:
 
 volumes:
   conversazioni:
+  modelli:
+  qdrant_dati:
