@@ -48,7 +48,44 @@ async def test_descrizione_cerca_luoghi_guida_sulla_sezione():
         elenco = (await sessione.list_tools()).tools
     descrizione = next(t for t in elenco if t.name == "cerca_luoghi").description
     assert "Cosa vedere" in descrizione
-    assert "ometti il filtro" in descrizione
+    assert "omettila" in descrizione
+
+
+@pytest.mark.anyio
+async def test_schema_cerca_luoghi_k_facoltativo_senza_predefinito():
+    async with create_connected_server_and_client_session(server._mcp_server) as sessione:
+        elenco = (await sessione.list_tools()).tools
+    strumento = next(t for t in elenco if t.name == "cerca_luoghi")
+    assert strumento.inputSchema["required"] == ["query"]
+    assert strumento.inputSchema["properties"]["k"].get("default") is None
+    assert "localita" in strumento.description
+    assert "autonoma" in strumento.description
+
+
+@pytest.mark.anyio
+async def test_eccezione_del_motore_diventa_errore_interno(monkeypatch):
+    def guasta(*args, **kwargs):
+        raise RuntimeError("guasto simulato")
+
+    monkeypatch.setattr(modulo_server, "cerca_luoghi", guasta)
+    async with create_connected_server_and_client_session(server._mcp_server) as sessione:
+        risultato = await sessione.call_tool("cerca_luoghi", {"query": "x"})
+    assert _json(risultato)["errore"] == "errore_interno"
+
+
+@pytest.mark.parametrize("finto, avviata", [("1", False), ("0", True)])
+def test_main_avvia_il_motore_solo_con_il_vero(monkeypatch, finto, avviata):
+    class _Motore:
+        chiamato = False
+
+        def avvia(self):
+            _Motore.chiamato = True
+
+    monkeypatch.setenv("CERCA_LUOGHI_FINTO", finto)
+    monkeypatch.setattr(modulo_server, "motore_rag", lambda: _Motore())
+    monkeypatch.setattr(server, "run", lambda transport: None)
+    modulo_server.main()
+    assert _Motore.chiamato is avviata
 
 
 @pytest.mark.anyio

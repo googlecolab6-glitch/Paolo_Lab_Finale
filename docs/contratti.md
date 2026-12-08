@@ -13,7 +13,10 @@ Definito dal ruolo Documenti e retrieval, vedi `README.md` del branch `feature_r
 - ogni passaggio ha un `id` stabile e leggibile (`<Località>#<Sezione>#<n>`, es. `Cividale_del_Friuli#Cosa_vedere#3`),
   oltre a `testo`, `localita`, `sezione`, `url`, `punteggio` e altri metadati;
 - gli errori hanno la forma unica `{"errore": "<codice>", "messaggio": "...", "suggerimenti": [...]}`, da usare
-  anche per `meteo` e `distanza`.
+  anche per `meteo` e `distanza`;
+- `k` è facoltativo e senza valore predefinito: se manca, lo sceglie il RAG (1 o 3 passaggi); un `k` passato vince (1–20);
+- codici di errore di `cerca_luoghi` legati all'indice: `indice_mancante` (dati o indice non pronti, il messaggio dice perché)
+  e `indice_in_preparazione` (il server è appena partito e sta caricando indice e modello: riprovare fra qualche minuto).
 
 Il contratto 2 si appoggia su due cose del contratto 1: l'`id` del passaggio (per verificare le citazioni) e il
 formato di errore unico degli strumenti (riportato nel campo `strumenti[].errore`).

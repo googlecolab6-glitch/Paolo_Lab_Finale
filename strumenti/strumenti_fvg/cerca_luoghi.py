@@ -1,12 +1,13 @@
-"""Strumento `cerca_luoghi`: per ora una versione finta conforme al contratto 1.
+"""Strumento `cerca_luoghi`: versione finta conforme al contratto 1 oppure modulo RAG vero.
 
-Il finto lavora sui passaggi dell'esempio `cerca_luoghi_ok`; il modulo RAG vero
-(ruolo 2) lo sostituirà al punto di integrazione in `cerca_luoghi`.
+Il finto (`CERCA_LUOGHI_FINTO` vero, predefinito) lavora sui passaggi dell'esempio
+`cerca_luoghi_ok`; altrimenti `cerca_luoghi` passa dal modulo RAG vero (ruolo 2, vedi `rag.py`).
 """
 import os
 
 from contratti_fvg.esempi import carica_esempio
 from contratti_fvg.strumenti import errore_strumento
+from strumenti_fvg.rag import motore_rag
 
 K_PREDEFINITO = 5
 K_MASSIMO = 20  # come nel cerca_luoghi del ruolo 2
@@ -69,11 +70,11 @@ def cerca_luoghi(
     query: str,
     localita: str | None = None,
     sezione: str | None = None,
-    k: int = K_PREDEFINITO,
+    k: int | None = None,
 ) -> dict:
     # Letta a ogni chiamata (non all'import), così i test possono cambiarla.
     # Stessi valori accettati dall'agente per i suoi interruttori (AGENTE_FINTO).
     if os.environ.get("CERCA_LUOGHI_FINTO", "1").strip().lower() in ("1", "true", "si"):
-        return cerca_luoghi_finto(query, localita, sezione, k)
-    # Segnaposto: qui si innesta il modulo RAG vero (integrazione col ruolo 2).
-    return errore_strumento("errore_interno", "Modulo RAG non ancora integrato.")
+        return cerca_luoghi_finto(query, localita, sezione, K_PREDEFINITO if k is None else k)
+    # `k=None`: il numero di passaggi lo sceglie il RAG.
+    return motore_rag().cerca(query, localita, sezione, k)

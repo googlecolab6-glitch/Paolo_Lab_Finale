@@ -22,6 +22,7 @@ from strumenti_fvg.date_relative import oggi_roma
 from strumenti_fvg.distanza import distanza
 from strumenti_fvg.geocoding import crea_client
 from strumenti_fvg.meteo import meteo
+from strumenti_fvg.rag import motore_rag
 
 # Porta 8002: la 8001 è dell'agente (contratto 2).
 server = FastMCP("strumenti-fvg", host="0.0.0.0", port=8002)
@@ -35,15 +36,17 @@ def crea_client_http() -> httpx.Client:
 @server.tool(
     name="cerca_luoghi",
     description=(
-        "Cerca nei documenti di Wikivoyage passaggi su luoghi, attrazioni, cibo e consigli "
-        "di viaggio in Friuli Venezia Giulia. I filtri «localita» e «sezione» sono facoltativi. "
-        "Esempi di nomi di «sezione» come in Wikivoyage: «Cosa vedere», «Cosa fare», «Dove mangiare», "
-        "«Come arrivare»; se non sei sicuro del nome, ometti il filtro. "
-        "«k» è il numero massimo di passaggi (predefinito 5). Ogni passaggio riporta la fonte (URL)."
+        "Cerca nella guida Wikivoyage del Friuli Venezia Giulia passaggi su luoghi, attrazioni, cibo, "
+        "eventi e consigli di viaggio. Passa sempre in «localita» il luogo di cui si sta parlando, anche "
+        "se l'utente non lo ripete in questo messaggio, e scrivi «query» come una domanda autonoma e "
+        "completa: lo strumento non conosce la conversazione. «sezione» è facoltativa: per esempio "
+        "«Cosa vedere», «Cosa fare», «Dove mangiare», «Come arrivare»; se non sei sicuro del nome, "
+        "omettila. Passa «k» (da 1 a 20) solo se l'utente chiede un numero preciso di risultati: senza, "
+        "lo strumento sceglie da solo quanti darne. Ogni passaggio ha un «id» e l'URL della fonte."
     ),
 )
 def strumento_cerca_luoghi(
-    query: str, localita: str | None = None, sezione: str | None = None, k: int = 5
+    query: str, localita: str | None = None, sezione: str | None = None, k: int | None = None
 ) -> dict:
     # I modelli piccoli mandano "" (o solo spazi) per dire «nessun filtro»: lo trattiamo come None,
     # altrimenti si otterrebbe localita_non_coperta «La località «»». Qui nel server, così vale
@@ -88,4 +91,7 @@ def strumento_distanza(da: str, a: str) -> dict:
 
 
 def main() -> None:
+    # Con il RAG vero la preparazione (indice e modello) parte subito, in un thread.
+    if os.environ.get("CERCA_LUOGHI_FINTO", "1").strip().lower() not in ("1", "true", "si"):
+        motore_rag().avvia()
     server.run(transport="streamable-http")

@@ -2,7 +2,8 @@ import pytest
 
 from contratti_fvg.modelli import ErroreStrumento
 from contratti_fvg.strumenti import RisultatiCercaLuoghi, e_errore
-from strumenti_fvg.cerca_luoghi import cerca_luoghi, cerca_luoghi_finto
+from strumenti_fvg import cerca_luoghi as modulo
+from strumenti_fvg.cerca_luoghi import K_PREDEFINITO, cerca_luoghi, cerca_luoghi_finto
 
 
 def _errore(risposta: dict) -> ErroreStrumento:
@@ -57,9 +58,18 @@ def test_finto_di_default():
     assert not e_errore(cerca_luoghi("x"))
 
 
-def test_segnaposto_reale(monkeypatch):
+def test_vero_passa_dal_motore_rag(monkeypatch):
+    class _Motore:
+        def cerca(self, query, localita, sezione, k):
+            return {"query": query, "localita": localita, "sezione": sezione, "k": k}
+
     monkeypatch.setenv("CERCA_LUOGHI_FINTO", "0")
-    assert _errore(cerca_luoghi("x")).errore == "errore_interno"
+    monkeypatch.setattr(modulo, "motore_rag", lambda: _Motore())
+    assert cerca_luoghi("q", "Udine", None) == {"query": "q", "localita": "Udine", "sezione": None, "k": None}
+
+
+def test_finto_senza_k_usa_il_predefinito():
+    assert len(cerca_luoghi("x")["risultati"]) == K_PREDEFINITO
 
 
 @pytest.mark.parametrize("valore", ["true", " TRUE ", "Si", "1"])
