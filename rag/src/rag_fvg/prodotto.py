@@ -35,7 +35,8 @@ def scrivi_dati(cartella: Path, corpus: Corpus, chunks: list[Chunk], manifesto: 
     corpus.salva(cartella / FILE_LOCALITA)  # `salva` e `salva_chunk` sono gia' atomici
     salva_chunk(chunks, cartella / FILE_CHUNK)
     tmp = cartella / (FILE_MANIFESTO + ".tmp")
-    tmp.write_text(json.dumps(asdict(manifesto), ensure_ascii=False, indent=1), encoding="utf-8")
+    with tmp.open("w", encoding="utf-8", newline="\n") as f:  # sempre LF, anche su Windows
+        f.write(json.dumps(asdict(manifesto), ensure_ascii=False, indent=1))
     tmp.replace(cartella / FILE_MANIFESTO)
 
 

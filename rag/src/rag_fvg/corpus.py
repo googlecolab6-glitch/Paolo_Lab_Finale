@@ -71,7 +71,8 @@ class Corpus:
         }
         percorso = Path(percorso)
         tmp = percorso.with_name(percorso.name + ".tmp")
-        tmp.write_text(json.dumps(dati, ensure_ascii=False, indent=1), encoding="utf-8")
+        with tmp.open("w", encoding="utf-8", newline="\n") as f:  # sempre LF, anche su Windows
+            f.write(json.dumps(dati, ensure_ascii=False, indent=1))
         tmp.replace(percorso)
 
     @classmethod

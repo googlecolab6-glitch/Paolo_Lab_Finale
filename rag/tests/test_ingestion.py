@@ -67,3 +67,23 @@ def test_ingestion_sul_dump_fvg(dump_fvg, impostazioni, tmp_path):
     for i, (h, v) in prime_voci.items():
         assert seconde_voci[i][0] == h
         assert np.array_equal(seconde_voci[i][1].dense, v.dense) and seconde_voci[i][1].sparse == v.sparse
+
+
+def test_file_scritti_con_fine_riga_lf(dump_fvg, impostazioni, tmp_path):
+    esegui_ingestion(dump_fvg, impostazioni, EmbedderFinto(), tmp_path / "dest", tmp_path / "cache")
+    for nome in (FILE_CHUNK, FILE_LOCALITA, FILE_MANIFESTO):
+        assert b"\r" not in (tmp_path / "dest" / nome).read_bytes(), nome
+
+
+def test_cli_scarica_il_dump_con_argomenti_nell_ordine_giusto(tmp_path, monkeypatch, capsys):
+    from rag_fvg import ingestion
+    chiamate = []
+    monkeypatch.setattr(ingestion, "CARTELLA_DUMP", tmp_path / "raw")
+    monkeypatch.setattr(ingestion, "scarica_dump", lambda destinazione, url, sha256: chiamate.append((destinazione, url, sha256)))
+    monkeypatch.setattr(ingestion, "crea_embedder", lambda *a: EmbedderFinto())
+    monkeypatch.setattr(ingestion, "esegui_ingestion", lambda *a: Statistiche(0, 0, 0.0))
+    monkeypatch.setattr(ingestion, "Corpus", type("C", (), {"da_file": staticmethod(lambda p: type("K", (), {"localita": {}})())}))
+    assert ingestion.main([]) == 1  # senza --scarica e senza dump: si ferma
+    assert ingestion.main(["--scarica"]) == 0
+    from rag_fvg.config import NOME_DUMP, SHA256_DUMP, URL_DUMP
+    assert chiamate == [(tmp_path / "raw" / NOME_DUMP, URL_DUMP, SHA256_DUMP)]

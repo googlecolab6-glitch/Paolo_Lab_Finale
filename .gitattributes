@@ -1,0 +1,2 @@
+# L'indice pronto si legge e si scrive sempre con LF, senza conversioni (bind mount Docker, diff puliti)
+rag/indice/* -text
