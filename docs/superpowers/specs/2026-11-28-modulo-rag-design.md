@@ -634,3 +634,162 @@ Esiti (`valutazione/misure_prodotto.py --refusi`, nuova misura 6 per (A) nel fil
   differenze solo nelle protezioni dichiarate e nei luoghi esterni. Seconda verifica ❌ (numeri della misura 4, alias corti) e terza
   verifica ✅: alias di 3 lettere solo correzioni incerte; scartato un controllo "luogo esterno → niente correzione" nel testo, perché
   toglieva refusi veri ("a Saris", "a Vivario", "a Sonico") contro la richiesta dell'utente di correggerli come prima.
+
+## 15. Integrazione e avvio con Docker (sostituisce i Task 10–11; APPROVATA dall'utente 2026-12-08)
+
+### 15.1 Perché
+Il RAG funziona da solo (Task 1–9), ma il sistema completo non esiste ancora: l'agente di Giacomo (`feature/agente-e-strumenti`)
+usa un `cerca_luoghi` finto, il sito di Simone (`feature_app`) parla con un agente finto, e ognuno dei due rami ha un
+`docker-compose.yml` provvisorio. La traccia (punto 8) chiede che tutto parta con `docker compose up` su una macchina senza
+configurazioni preesistenti, con LM Studio come unico prerequisito esterno. L'utente vuole che il RAG sia sempre funzionante e che per
+usare il programma basti avviare Docker e aprire il sito.
+
+### 15.2 Decisioni dell'utente (2026-12-08)
+- **Un solo comando:** `docker compose up` avvia sito, agente, server MCP (con `cerca_luoghi` vero, `meteo`, `distanza`) e Qdrant; poi
+  si apre http://localhost:8000 e funziona.
+- **LM Studio resta** sull'host, come chiede la traccia ("se necessario"): è l'unico programma da avere acceso. Nessun modello di chat
+  dentro Docker.
+- **Avvio veloce:** l'ingestion non fa parte dell'avvio. L'indice arriva pronto con la repo e all'avvio si carica in Qdrant in pochi
+  secondi. Risultati e precisione invariati (Task 9.2: 0 differenze su 827 ricerche fra motore da file e motore dal dump). Dal secondo
+  avvio, sotto il minuto; al primo si aggiungono solo i download una tantum (immagini Docker, bge-m3).
+- **Ingestion:** resta un comando separato, solo per ricostruire l'indice (dump nuovo, altro modello di embedding o altra lunghezza
+  dei chunk, correzioni alla pulizia).
+- **Ramo:** `integrazione-e-avvio-con-docker` (creato da `feature_rag`, 94947f7), che unisce `feature/agente-e-strumenti` e
+  `feature_app`. `main` e i rami dei colleghi non si toccano; ai colleghi lo comunica l'utente. **Il lavoro successivo del RAG**
+  (ritaratura dei refusi, Task 12–13) **torna su `feature_rag`** (decisione dell'utente 2026-12-08); quando serve, `feature_rag` si
+  unisce di nuovo nel ramo di integrazione. Pubblicazione del ramo su `gruppo` e passaggio su `main` per la consegna: non decisi, fuori
+  dal piano; push solo su ordine esplicito dell'utente (la regola "fai il push" vale per ora solo per `feature_rag`).
+- **Cambio di modello:**
+  - modello di LM Studio: si carica in LM Studio, si cambia `MODELLO` nel `.env`, `docker compose up -d` riavvia solo l'agente;
+    conversazioni intatte;
+  - modello di embedding del prodotto: `docker compose down` (mai `-v`), comando di ingestion con il nuovo modello e l'opzione che
+    lo rende l'indice del prodotto (§15.12), `docker compose up`. Se si cambia il modello nel `.env` senza ingestion, `cerca_luoghi`
+    risponde `indice_mancante` (dal `manifesto.json`) e il sito resta usabile.
+- **Tempo di risposta:** non è un criterio di questa sezione (il collo di bottiglia è il modello dell'agente su CPU: Qwen3 8B da 30 s
+  a 4 min per turno, misure di Giacomo; RAG ~0,6 s). I tempi si misurano e si riportano nel giro di prova.
+- **Streaming e strumenti visibili:** sì, in questo ramo. Mentre l'agente lavora il sito mostra in diretta i passi (strumento chiamato,
+  con i parametri, poi esito e durata) e il testo **parola per parola**; a fine turno il testo viene **sostituito dalla versione
+  verificata** (citazioni controllate e rinumerate, fonti). L'utente accetta che per un attimo si veda una citazione poi tolta.
+- **Verifica finale:** batteria completa automatica da riga di comando, poi un giro come quelli del comando "test manuali" fatto
+  dal sito vero in 30 minuti al massimo (vedi §15.8).
+
+### 15.3 Servizi e avvio
+| servizio | da | porta | note |
+|---|---|---|---|
+| `web` | `feature_app` | 8000 (pubblicata) | volume `conversazioni`; non aspetta l'agente: con agente o LM Studio giù la pagina si apre e mostra l'errore |
+| `agente` | `feature/agente-e-strumenti` | 8001 (pubblicata, §15.12) | `LMSTUDIO_URL` predefinito `http://host.docker.internal:1234/v1`, `extra_hosts: host-gateway` |
+| `mcp` | `feature/agente-e-strumenti` + `rag_fvg` | 8002 (pubblicata, §15.12) | volume `modelli` (bge-m3, scaricato al primo avvio); `cerca_luoghi` vero |
+| `qdrant` | nuovo | 6333 (solo rete interna) | immagine con versione fissata, volume `qdrant_dati` |
+| `ingestion` | nuovo | — | profilo `ingestion`: parte solo con `docker compose run --rm ingestion`, mai con `up` |
+
+- **Nessun `.env` obbligatorio:** il compose ha valori predefiniti per tutto (come fa già `feature_app`); `.env.example` documenta cosa
+  si può cambiare. Un `env_file` obbligatorio farebbe fallire `up` su una macchina pulita.
+- **Nome del progetto fisso** (`assistente-fvg`, già in `feature_app`), così volumi e conversazioni non dipendono dalla cartella.
+- **`CERCA_LUOGHI_FINTO` predefinito 0** nel compose unico (il finto resta attivabile per i test e per sviluppare senza indice).
+- **Carico dell'indice all'avvio:** all'avvio del servizio `mcp`, se in Qdrant la collezione indicata dal `manifesto.json` manca o non
+  non corrisponde ai file pronti (`valida()`: id, testo e posizione di ogni punto, §15.12), si crea e si carica dai file pronti (vettori densi e sparsi già calcolati, nessuna codifica). Se c'è già
+  ed è uguale, non si tocca. Poi `crea_motore` come nel Task 9.
+- **Primo avvio senza modello:** finché bge-m3 non è scaricato e caricato, `cerca_luoghi` risponde con l'errore unico e un messaggio
+  chiaro (codice `indice_in_preparazione`, "ricerca nei documenti in preparazione, riprova tra poco"); il server MCP e quindi
+  l'agente rispondono comunque.
+- **Healthcheck** con Python (le immagini slim non hanno curl), come già nei rami dei colleghi.
+- **Timeout allineati:** il timeout del sito verso l'agente non può essere più corto di un turno lento dell'agente
+  (`TIMEOUT_MODELLO_S` = 600 s per chiamata); con lo streaming conta il tempo **fra un evento e il successivo**, non la durata totale.
+
+### 15.4 L'indice pronto
+- Nella repo, in una cartella versionata (non `data/`, che è ignorata): `localita.json`, `chunks.jsonl`, `manifesto.json` e i vettori
+  densi e sparsi di bge-m3 (`vettori_bge-m3.npz`, ~31 MB; ~34 MB in tutto). Niente cache ColBERT (543 MiB, spento di default) né la
+  cartella di Qdrant incorporato.
+- Attribuzione CC BY-SA di Wikivoyage nel README e in un file accanto ai dati (i chunk sono testo di Wikivoyage).
+- Il comando di ingestion ricostruisce collezione e file; questa cartella la sovrascrive solo con l'opzione esplicita del §15.12
+  (cambio della configurazione del prodotto), e allora si committano i file nuovi.
+- **Un indice solo per volta:** vale per il modello e la lunghezza dei chunk scritti nel manifesto. Se le impostazioni del servizio
+  chiedono un'altra configurazione, risposta `indice_mancante` col comando da lanciare, mai risultati di un indice sbagliato.
+
+### 15.5 `cerca_luoghi` vero nel server MCP di Giacomo
+- "Strada A" già concordata nel gruppo: il server MCP di Giacomo importa `rag_fvg` e al punto d'innesto di
+  `strumenti/strumenti_fvg/cerca_luoghi.py` chiama `Motore.cerca_luoghi`. Il server MCP di `rag_fvg` previsto nel vecchio Task 11 non si
+  fa (avrebbe usato la porta 8001 dell'agente).
+- **Parametri esposti all'agente:** `query`, `localita`, `sezione`, `k` (contratto 1). **`k` senza valore predefinito**: se l'agente non
+  lo passa decide il RAG (1 o 3, spec §13); oggi lo strumento di Giacomo mette 5 fisso, che annullerebbe la scelta automatica.
+- **Descrizione dello strumento** (decisione §13.2): passare sempre in `localita` il luogo di cui si sta parlando anche se l'utente non lo
+  ripete, e riscrivere la domanda in forma autonoma (il tool non ha memoria). Restano gli esempi di sezione di Giacomo.
+- La risposta del RAG passa all'agente così com'è (campi facoltativi `localita_intesa`, `vicino_a_inteso` compresi).
+- **Dipendenze:** `rag_fvg` chiede `mcp==2.3.0`, gli strumenti di Giacomo `mcp<2`. Senza il server MCP del vecchio Task 11 `rag_fvg`
+  non usa `mcp`: si toglie dalle sue dipendenze. torch nella versione CPU (l'immagine con CUDA pesa GB in più senza motivo).
+
+### 15.6 Streaming
+- **Agente:** nuovo endpoint accanto a `POST /chat` (che resta identico: test e script di valutazione di Giacomo lo usano), che manda gli
+  eventi man mano in formato standard per lo streaming HTTP (server-sent events). Eventi:
+  1. `strumento_inizio`: nome e argomenti;
+  2. `strumento_fine`: esito, durata, eventuale errore;
+  3. `testo`: un pezzo di testo scritto dal modello;
+  4. `fine`: la `RispostaChat` completa del contratto 2 (testo verificato, fonti, strumenti, citazioni scartate, errore).
+  Il testo di un giro del modello che poi chiama uno strumento non è la risposta: il sito lo cancella quando arriva `strumento_inizio`.
+  Il ragionamento di Qwen3 (`reasoning_content`) non si mostra.
+- **Sito:** nuovo endpoint che inoltra gli eventi al browser e, all'evento `fine`, salva nel database **solo** la versione finale
+  (come oggi). Se lo streaming si interrompe, il turno diventa un messaggio di errore salvato, come un agente non raggiungibile.
+- **Pagina:** riquadro dei passi in diretta ("Cerco nella guida: ristoranti a Cividale…" → fatto, 0,6 s); testo che si scrive parola
+  per parola; all'evento `fine` il testo è sostituito da quello verificato con le fonti, e resta il riquadro "Strumenti utilizzati" che
+  esiste già. Durante l'attesa la pagina resta usabile come oggi (stessa gestione degli errori).
+- **Contratto 2:** gli eventi si aggiungono a `docs/contratti.md` come estensione, senza cambiare `POST /chat`.
+
+### 15.7 Unione dei tre rami
+- Si uniscono `feature/agente-e-strumenti` e `feature_app` nel ramo di integrazione con merge (la storia dei colleghi resta visibile).
+- File in conflitto attesi: `docker-compose.yml` (si riscrive come §15.3), `README.md`, `CLAUDE.md`, `.gitignore`, `.env.example`,
+  `HANDOFF.md`/`handoff.md`, `contratti/` (quello di Giacomo ha in più `strumenti.py` e gli esempi `cerca_luoghi_*`). Regola: non si
+  perde il contenuto di nessuno; il README diventa unico con una parte per ruolo e una parte comune (prerequisiti, avvio, `.env`,
+  località, attribuzione, contratti).
+- `cosa_mi_serve(agente_e_tool).md` resta fuori da Git.
+
+### 15.8 Verifica
+1. Test automatici di tutti e tre i pacchetti verdi (RAG veloci e lenti, agente, strumenti, sito, contratti), più i nuovi:
+   - agente: sequenza di eventi dello streaming con un modello finto che segue uno script (strumento, testo, fine); `fine` uguale alla
+     risposta di `POST /chat` per lo stesso script;
+   - sito: inoltro degli eventi e salvataggio della sola versione finale; streaming interrotto → errore salvato;
+   - strumenti: `cerca_luoghi` vero su un motore finto (parametri, `k` assente, errori nel formato unico).
+2. Avvio da zero: `docker compose down -v` di una copia pulita, poi `docker compose up --build`; tempi annotati (primo avvio, secondo
+   avvio). Al secondo avvio, sito pronto e `cerca_luoghi` funzionante in meno di 1 minuto.
+3. Con LM Studio spento: messaggio di errore nella conversazione, pagina usabile. Conversazioni presenti dopo `down` + `up`.
+4. Prima del giro manuale, **la batteria completa da riga di comando** contro i servizi veri (con LM Studio): domande singole su ogni
+   dettaglio, conversazioni in più turni (memoria), frasi in catena, domande scritte male, frasi senza senso e fuori tema, casi delle task
+   precedenti (omonimi esteri del Task 8 bis: nessun errore), `meteo` e `distanza`, fonti uguali ai risultati. Gira da sola (con Qwen3 8B
+   su CPU 1–3 ore; si può partire dallo script di valutazione di Giacomo, `agente/valutazione/valuta.py`), registra per ogni prova domanda, strumenti chiamati, risposta, esito e tempo; si corregge ciò che non va prima del
+   giro manuale.
+5. **Giro "test manuali" dal sito, 30 minuti al massimo** (decisione dell'utente 2026-12-08, opzione b): le prove più importanti scelte
+   dalla batteria del punto 4 (almeno una per tipo: singola, conversazione con memoria, refuso, fuori tema o senza senso, omonimo estero,
+   `meteo`, `distanza`), più ciò che solo il sito mostra: passi e testo in diretta, sostituzione con la versione verificata, fonti con
+   link, LM Studio spento, conversazioni dopo il riavvio. Esito atteso per ogni prova, tempo di ogni risposta annotato.
+
+### 15.9 README
+Prerequisiti (Docker, LM Studio con un modello che supporta il tool calling), avvio (`docker compose up`), indirizzo del sito, cosa
+succede al primo avvio e quanto dura, `.env.example`, cambio del modello di LM Studio, cambio del modello di embedding con ingestion,
+`docker compose down` senza `-v`, elenco delle località, attribuzione CC BY-SA, contratti, scelte tecniche (una voce per ogni scelta di
+questa sezione).
+
+### 15.10 Fuori da questa sezione
+Tempo di risposta del modello dell'agente (scelta del modello di LM Studio: lavoro di Giacomo, eventualmente dopo); ritaratura dei refusi
+nel testo (dopo questa sezione, prima dei Task 12–13); modelli × lunghezze dei chunk (Task 12–13); filtri in più (`vicino_a`, `mese`,
+`al_coperto`) esposti all'agente.
+
+### 15.11 Lasciato a chi costruisce
+Nomi dei nuovi endpoint e della cartella dell'indice pronto; formato esatto degli eventi; come il modello di LM Studio si legge in
+streaming (anche le chiamate agli strumenti arrivano a pezzi); disegno dei passi nella pagina, nello stile esistente; ordine dei merge.
+
+### 15.12 Dopo il builder check (2026-12-08): scelte mie, da controllare
+- **Storie separate:** `feature_rag` non ha commit in comune con i rami dei colleghi né con `gruppo/main` (`git merge-base` vuoto);
+  i due rami dei colleghi partono entrambi da `main` (9f0eab2). Il merge si fa con `--allow-unrelated-histories` e porta conflitti add/add su ogni file con lo
+  stesso nome: si risolvono con la regola del §15.7. Lo streaming del testo contraddice la decisione 2 di Simone ("mai streaming dei
+  token", per le citazioni poi scartate): decisione dell'utente consapevole, da comunicare a Simone prima del merge.
+- **Indice pronto = sempre e solo la configurazione del prodotto** (oggi bge-m3, chunk 250, overlap 0,15). L'ingestion scrive di default
+  in `data/rag/` (locale, ignorata da Git); solo con un'opzione esplicita sovrascrive la cartella dell'indice pronto, insieme al valore
+  predefinito del modello nel compose. Gli indici sperimentali dei Task 12–13 restano locali. Così chi clona senza `.env` non trova mai
+  un indice diverso dalla configurazione predefinita.
+- **La cartella dell'indice pronto è montata** dalla repo nel servizio `mcp` (non copiata nell'immagine): dopo un'ingestion basta `up`,
+  senza `--build`.
+- **Collezione "uguale"**: stesso nome dal manifesto e `IndiceQdrant.valida()`, che esiste già dal Task 8 e controlla per ogni punto
+  id, hash del testo e posizione (0,03–0,07 s sul corpus vero), non il solo conteggio. Nessun campo nuovo nel manifesto.
+- **bge-m3 in background:** il server MCP parte subito e carica il modello in un thread; nel frattempo `cerca_luoghi` dà l'errore unico
+  con codice `indice_in_preparazione`. Si aggiunge ai codici del contratto 1.
+- **Porte 8001 e 8002 pubblicate** sull'host, per gli script da riga di comando (valutazione di Giacomo, prove del §15.8 punto 4).
+- torch CPU, `mcp` tolto dalle dipendenze di `rag_fvg` (§15.5).

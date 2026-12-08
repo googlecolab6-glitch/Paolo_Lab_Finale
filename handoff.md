@@ -18,7 +18,18 @@ con i motivi e i passi successivi. Va aggiornato alla fine di ogni sessione.
 
 ## 2. Stato attuale
 
-- **TASK 9 IN CORSO (2026-12-08, §6a-duodecies):** spec §14 approvata, piano 9.1–9.5 confermato; l'utente ha chiesto tutte e cinque
+- **TASK 10 = INTEGRAZIONE E AVVIO CON DOCKER (2026-12-08 notte, spec §15 APPROVATA; sostituisce i vecchi Task 10–11).** Ramo
+  `integrazione-e-avvio-con-docker` (unisce `feature_rag`, `gruppo/feature/agente-e-strumenti` di Giacomo e `gruppo/feature_app` di
+  Simone; storie senza commit in comune → merge con `--allow-unrelated-histories`). Piano: Task 10.1–10.8 nel piano del modulo RAG.
+  Decisioni: un solo `docker compose up` (sito 8000, agente 8001, mcp 8002 con `cerca_luoghi` vero dentro il server di Giacomo,
+  Qdrant); LM Studio sull'host; indice pronto nella repo (`rag/indice/`, ~34 MB), niente ingestion all'avvio; streaming parola per
+  parola + versione verificata alla fine + passi in diretta (contro la decisione 2 di Simone: l'utente lo avvisa); tempo di risposta
+  non è criterio; verifica = batteria automatica completa + giro dal sito ≤ 30 min. **Autonomia (2026-12-08):** l'utente ha chiesto di
+  fare tutto il Task 10 senza aspettare il suo ok fino ai risultati (commit locali sul ramo di integrazione compresi; niente push).
+  Il lavoro successivo del RAG (ritaratura refusi, Task 12–13) torna su `feature_rag`. Non decisi: push del ramo di integrazione,
+  passaggio su `main`.
+- **TASK 9 CHIUSO (2026-12-08 sera): commit `94947f7` "task 9: filtro cerca_luoghi e località scritte male" su feature_rag, pushato su gruppo.** Prossimo: **Task 10** (ingestion): spec §15 con domande aperte prima di implementare; poi Task 11 (MCP e Docker), poi ritaratura dei refusi nel testo con casi separati, poi Task 12–13. Storia del Task 9 qui sotto.
+- **Storico Task 9 (2026-12-08, §6a-duodecies):** spec §14 approvata, piano 9.1–9.5 confermato; l'utente ha chiesto tutte e cinque
   le sotto-task di fila con risultati e recap alla fine. Stop solo se la 9.2 dà differenze ≠ 0 o prima di accendere la regola dei
   refusi (9.5). Registro: `.superpowers/sdd/2026-11-28-modulo-rag/progress.md`, sezione "Sessione 2026-12-08". Alla ripresa: ripartire
   dalla prima sotto-task senza riga "complete" nel registro. Niente committato.
@@ -45,7 +56,7 @@ con i motivi e i passi successivi. Va aggiornato alla fine di ogni sessione.
   test dei luoghi esterni che fallisce col 7bc2821 ("Legnano cosa vedere"). Terza verifica ✅ con 3 minori: il controllo "luogo esterno
   → niente correzione" che avevo aggiunto nel testo toglieva refusi veri ("a Saris", "a Vivario", "a Sonico") → TOLTO (testo come prima,
   richiesta utente). Misure finali: misura 3 246 = prima, misura 4 504/11/0/0, misura 5 (A)/(B)/(C) ≤ prima, misura 6 0/639, ricerca
-  identica al 7bc2821 (anche nei tempi), schede 15/15 e 5/5, 531 test verdi (ultimo giro ~20:40, tutto confermato). Resoconto dato; in attesa dell'ok al commit. Regola utente "controlla tutto": niente risultato finché tutto non è verificato.
+  identica al 7bc2821 (anche nei tempi), schede 15/15 e 5/5, 531 test verdi (ultimo giro ~20:40, tutto confermato). Resoconto dato; commit 94947f7 fatto e pushato su gruppo. Regola utente "controlla tutto": niente risultato finché tutto non è verificato.
   Ancora aperti: batteria "test manuali" sulle località nuove (Valvasone, Pinzano, Cimolais, Fogliano Redipuglia, Duino, Ovaro, Forni
   Avoltri, Comeglians, Sgonico, Artegna, Andreis, Poffabro, Amaro, Trasaghis); `esplorazione/sistema_rag.py` va esteso per mostrare
   `localita_intesa` e accettare `vicino_a`.

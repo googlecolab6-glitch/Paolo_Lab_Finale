@@ -72,7 +72,8 @@ il sito ufficiale e archive.org non conservano più il dump completo) e ne verif
 L'ingestion è un comando separato da `docker compose up`; i modelli di embedding e reranking si scaricano al primo
 avvio in un volume Docker.
 
-_TODO: comandi; passaggi (download, filtro, pulizia, chunking, embedding, indicizzazione); durata indicativa._
+_In corso (Task 10, spec §15, ramo `integrazione-e-avvio-con-docker`): l'indice arriva pronto nella repo e si carica in Qdrant all'avvio;
+l'ingestion resta un comando separato solo per ricostruirlo (dump nuovo, altro modello di embedding)._
 
 ## Avvio
 
@@ -80,7 +81,8 @@ _TODO: comandi; passaggi (download, filtro, pulizia, chunking, embedding, indici
 docker compose up
 ```
 
-_TODO: indirizzo dell'interfaccia, verifica che tutto sia partito._
+_In corso (Task 10, spec §15): un solo `docker compose up` avvia sito (http://localhost:8000), agente, server MCP e Qdrant; LM Studio
+sull'host è l'unico prerequisito esterno._
 
 ## Strumenti MCP
 
@@ -142,9 +144,10 @@ presenti nel corpus e non dipende da altri strumenti.
   all'agente** (requisito dell'utente, 2026-12-06): se arrivano più risultati, presentarli tutti **in un'unica risposta**, non in
   messaggi separati.
 - `al_coperto` vale `sì`, `no` o `non so` (classificazione dal tipo di scheda e da parole chiave nel nome).
-- **Filtri scritti male** (Task 9.4). `localita` e `vicino_a` passano dalla stessa regola dei refusi usata per il testo della domanda
-  (`domanda.localita_scritta_male`): una lettera di differenza sui nomi corti, due sui lunghi, un solo candidato, nessun luogo esterno
-  vicino al FVG altrettanto simile ("maiano" è sia Marano sia Majano). Con una correzione sicura la ricerca si fa sulla località
+- **Filtri scritti male** (Task 9.4). `localita` e `vicino_a` passano dalla regola dei refusi `domanda.localita_scritta_male`: una
+  lettera di differenza sui nomi corti, due sui lunghi, un solo candidato, nessun luogo esterno vicino al FVG altrettanto simile
+  ("maiano" è sia Marano sia Majano). Una parola vera (italiana o comune, scritta nella guida, nome di abitanti) o un alias di 3 lettere
+  danno solo una correzione incerta: `localita_non_coperta` con i suggerimenti ("officina" → "Forse: Opicina"). Con una correzione sicura la ricerca si fa sulla località
   corretta e la risposta ha in più, accanto a `risultati` (o all'errore `nessun_risultato`), i campi facoltativi
   `"localita_intesa": "Cividale del Friuli"` e `"vicino_a_inteso": "Udine"`. Ci sono **solo** se il nome usato è diverso da quello
   passato: `cividal` e `Cividale` li hanno, `Cividale del Friuli` (anche con maiuscole o spazi diversi) e gli alias come `Trst` no.
@@ -813,8 +816,8 @@ seguente (Task 8.8).
 in "cividale" nel testo da cercare. Senza località la domanda non era `generica` e non c'era l'elenco della sezione. Con la coda 0,1
 (Task 8.6) i mostrati erano già i soli due ristoranti, ma solo perché gli altri passaggi di Cividale stavano sotto il limite della coda.
 **Regola** (`domanda._prima_parola_con_refuso`, chiamata da `_localita_nel_testo`). Una parola singola dopo una preposizione di `_PREP`
-("a", "in", ma anche "di", "da", "per", "su", "del", "nel"…, le stesse di prima; **dal Task 9.5 solo dopo una preposizione di luogo**:
-a, ad, in, nel, nella, verso, presso, al, alla), di almeno 4 lettere, non comune e assente dal corpus,
+("a", "in", ma anche "di", "da", "per", "su", "del", "nel"…; con la regola dei nomi di una parola del Task 9 accesa, oggi spenta nel
+testo, solo dopo una preposizione di luogo: a, ad, in, nel, nella, verso, presso, al, alla), di almeno 4 lettere, non comune e assente dal corpus,
 che `risolvi` non riconosce, è una località se:
 1. non è un luogo fuori dal corpus, nemmeno scritta male (`luoghi_esterni`, anche dopo `_nome_esterno`): "Merano" resta un luogo esterno
    e non diventa Marano Lagunare, "Ronchis" non diventa Ronchi dei Legionari, "Montreal" non diventa Montereale Valcellina;
@@ -863,11 +866,10 @@ coda cambia.
   "vitt" → Vito d'Asio, "roppo" → Toppo, "ecrto" → Erto e Casso (verificati sul corpus vero). Le prime parole corte sono le più esposte.
 - "ristoranti a maiano" non ha più il filtro Marano Lagunare, ma il correttore scrive ancora "marano" nel testo da cercare, quindi i primi
   risultati restano ristoranti di Marano. Il correttore non conosce i luoghi esterni: è un limite a parte, non di questa regola.
-- ~~Il filtro `localita` passato dall'agente usa ancora solo `risolvi`~~ **Superato nel Task 9** (spec §14): domanda e filtri usano una
-  sola regola (`domanda.localita_scritta_male`), anche per i nomi di una parola; "localita=cividal" cerca a Cividale del Friuli e la
-  risposta porta `localita_intesa`. `corpus.risolvi` resta solo per l'ingestion. Nel testo della domanda "a gado" resta senza località
-  ("gado" è una parola del vocabolario, per il piatto gado-gado: la regola "nessuna parola giusta diventa una località" vince); nel
-  filtro `localita=gado` dà Grado. Soglie tarate nel Task 9.5 (scelta "Località scritte male").
+- ~~Il filtro `localita` passato dall'agente usa ancora solo `risolvi`~~ **Superato nel Task 9** (spec §14 e §14.10): il filtro usa
+  `domanda.localita_scritta_male`, anche per i nomi di una parola; "localita=cividal" cerca a Cividale del Friuli e la risposta porta
+  `localita_intesa`. Nel testo della domanda vale, per decisione dell'utente, la correzione di prima del Task 9 (`corpus.risolvi` +
+  questa regola); "gado" è stato tolto dal vocabolario, quindi "a gado" → Grado nel testo e nel filtro (scelta "Località scritte male").
 
 ### Omonimi all'estero: "in Grecia ad Arta" non è Arta Terme (Task 8.8)
 

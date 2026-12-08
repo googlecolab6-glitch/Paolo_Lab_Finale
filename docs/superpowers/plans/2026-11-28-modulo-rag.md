@@ -771,40 +771,262 @@ dell'utente** (alla fine si propone un commit unico o per sotto-task: decide lui
 - [ ] **Step 7:** README (scelta, alternative, numeri, limiti: "Ude" → Udine non coperto se la distanza resta 1, ecc.), spec §14
   (esiti), handoff; proporre il commit (unico "task 9: ..." o per sotto-task) e attendere l'ok.
 
-### Task 10: Ingestion da riga di comando
+### Task 10: Integrazione e avvio con Docker (riscritto 2026-12-08 sulla spec §15; sostituisce i vecchi Task 10 e 11)
 
-**Files:**
-- Create: `rag/src/rag_fvg/ingestion.py`
-- Test: `rag/tests/test_ingestion.py`
+**Ramo:** `integrazione-e-avvio-con-docker`. **Autonomia (decisione dell'utente 2026-12-08):** tutte le sotto-task di fila senza
+attendere l'ok, commit locali compresi; **niente push**. Spec: §15 (leggerla tutta prima di ogni sotto-task).
+
+**Vincoli comuni del Task 10**
+- Il codice dei colleghi si cambia solo dove la §15 lo chiede; stile, lingua (italiano) e convenzioni dei loro pacchetti restano.
+- `POST /chat` dell'agente e `POST /api/conversazioni/{id}/messaggi` del sito restano identici (test e script di valutazione di Giacomo).
+- Test per pacchetto, ognuno dalla propria configurazione: `contratti/`, `agente/`, `strumenti/`, `app/` dalla radice
+  (`.venv/Scripts/python -m pytest <cartella>/tests`), `rag/` da `rag/` (`-m "not lento"` e `-m lento`). Mai rete né LM Studio nei test.
+- Nessun numero del RAG può cambiare: `valutazione/misure_ricerca.py` e `valutazione/misure_prodotto.py` uguali a 94947f7 (tempi a parte).
+- `.env` non obbligatorio; `docker compose down` mai con `-v` sulle conversazioni dell'utente.
+
+**Review Focus del Task 10**
+1. **Primo avvio senza modello scaricato** → `cerca_luoghi` dà `indice_in_preparazione`, agente e sito rispondono; nessun crash del server MCP. Test in 10.3.
+2. **LM Studio spento o lento durante lo streaming** → evento `fine` con `errore` (`modello_non_raggiungibile`), errore salvato, pagina usabile. Test in 10.4 e 10.5.
+3. **Streaming che si interrompe a metà** (agente riavviato, connessione chiusa senza `fine`) → messaggio di errore salvato, nessun testo parziale salvato come risposta. Test in 10.5.
+4. **Modello che scrive testo e poi chiama uno strumento** → il testo provvisorio sparisce al primo `strumento_inizio`; la risposta salvata è solo quella finale verificata. Test in 10.4 (eventi) e controllo a mano in 10.6.
+5. **Qdrant con una collezione vecchia o diversa** (volume rimasto da una prova) → al riavvio la collezione si ricarica dai file pronti; mai risultati da un indice che non corrisponde. Test in 10.2.
+
+#### Task 10.1: Unione dei tre rami
+
+**Files:** tutti quelli in conflitto: `docker-compose.yml`, `README.md`, `CLAUDE.md`, `.gitignore`, `.env.example`, `.dockerignore`,
+`docs/HANDOFF.md`, `contratti/**`, `docs/contratti.md`; Modify: `rag/pyproject.toml` (togliere `mcp==2.3.0`).
+
+- [ ] **Step 1:** su `feature_rag` committare i documenti non committati (spec §15, piano, aggiornamenti di "aggiorna"): messaggio
+  `task 10: spec §15 e piano dell'integrazione`. Poi `git checkout integrazione-e-avvio-con-docker && git merge --ff-only feature_rag`.
+- [ ] **Step 2:** `git merge --allow-unrelated-histories gruppo/feature/agente-e-strumenti`, poi `git merge gruppo/feature_app`.
+  Regole di risoluzione:
+  - `contratti/` e `docs/contratti.md`: la versione di Giacomo (superset: `strumenti.py`, esempi `cerca_luoghi_*`, sezione aggiunta);
+  - `.gitignore`, `.dockerignore`: unione delle righe; `data/` ignorata tutta, ma `rag/indice/` (10.2) non deve esserlo;
+  - `CLAUDE.md`: resta il nostro alla radice; quelli dei colleghi in `docs/claude/CLAUDE-agente-e-strumenti.md` e
+    `docs/claude/CLAUDE-applicazione.md` (nessun contenuto perso), con un rimando nel nostro;
+  - `README.md`: unico, con parte comune (prerequisiti, avvio, `.env`, località, attribuzione, contratti) e una parte per ruolo
+    (testi dei colleghi riportati, non riassunti); le parti "avvio" si completano in 10.7;
+  - `docker-compose.yml` e `.env.example`: provvisoriamente l'unione dei servizi (`web`, `agente_finto`, `agente`, `mcp`), riscritti in 10.6;
+  - `docs/HANDOFF.md`: merge a tre vie normale (antenato comune `main` 9f0eab2); `handoff.md` (nostro) e
+    `docs/handoff_applicazione.md` restano separati.
+- [ ] **Step 3:** ambiente unico: `.venv/Scripts/python -m pip install -e contratti[test,finto] -e agente -e strumenti -e app[test] -e rag`
+  (con `mcp<2` di Giacomo; `rag` senza `mcp`). Verifica: `pip check` senza conflitti.
+- [ ] **Step 4:** tutti i test verdi: contratti, agente, strumenti, app (dalla radice), rag veloci (da `rag/`). Atteso: stessi numeri
+  di test dei rami d'origine (rag 531+1 xfail con i lenti; quelli dei colleghi come nei loro handoff), 0 falliti.
+- [ ] **Step 5:** commit del merge (messaggi dei merge: `task 10.1: unione di feature/agente-e-strumenti` e `task 10.1: unione di feature_app`;
+  la risoluzione nel commit di merge).
+
+#### Task 10.2: Indice pronto e comando di ingestion
+
+**Files:** Create `rag/src/rag_fvg/pronto.py`, `rag/src/rag_fvg/ingestion.py`, `rag/tests/test_pronto.py`, `rag/tests/test_ingestion.py`,
+`rag/indice/` (dati + `LEGGIMI.md` con attribuzione CC BY-SA); Modify `rag/src/rag_fvg/prodotto.py` (`COMANDO_INGESTION`).
 
 **Interfaces:**
-- Consumes: tutto quanto sopra.
-- Produces: `esegui_ingestion(dump: Path, impostazioni: Impostazioni, embedder: Embedder, parametri: ParametriChunk, collezione: str, ricrea: bool) -> Statistiche`; `Statistiche(pagine: int, localita: int, schede: int, chunk_testo: int, duplicati_fusi: int, secondi: float)`; CLI `python -m rag_fvg.ingestion [--scarica] [--embedding bge-m3] [--token 250] [--overlap 0.15] [--collezione fvg] [--ricrea]`, che scrive anche `localita.json` e `chunks.jsonl` in `cartella_dati` e stampa le statistiche e l'elenco delle località.
+- Consumes: `prodotto.scrivi_dati`, `prodotto.Manifesto`, `prodotto.crea_motore`, `prodotto.FILE_*`, `chunking.carica_chunk`,
+  `embedding.codifica_con_cache`, `embedding._leggi_cache`, `embedding._scrivi_cache`, `embedding.hash_testo`,
+  `indice.apri_client`, `indice.IndiceQdrant` (`valida`, `costruisci`), `config.Impostazioni`.
+- Produces:
+  - `pronto.file_vettori(cartella: Path, modello: str) -> Path` → `<cartella>/vettori_<modello>.npz`;
+  - `pronto.scrivi_vettori(cartella: Path, modello: str, chunks: list[Chunk], vettori: list[Vettori]) -> Path`: solo i vettori di
+    questi chunk (chiave id, hash del testo), formato della cache del Task 7, scrittura atomica;
+  - `pronto.carica_in_qdrant(impostazioni: Impostazioni | None = None) -> str`: legge manifesto e chunk da `cartella_dati`
+    (stesse verifiche di `crea_motore`), apre Qdrant (`qdrant_server` o incorporato), e se `IndiceQdrant(client, manifesto.collezione,
+    chunks).valida()` è vero restituisce `"presente"`, altrimenti `costruisci(..., colbert=None, ricrea=True)` con i vettori del file e
+    restituisce `"caricata"`. `ValueError` col motivo se manca un vettore o il suo hash non corrisponde al testo del chunk. Mai codifica.
+  - `ingestion.Statistiche(localita: int, chunk: int, secondi: float)`;
+  - `ingestion.esegui_ingestion(dump: Path, impostazioni: Impostazioni, embedder: Embedder, destinazione: Path, cache: Path) -> Statistiche`:
+    `costruisci_corpus(list(leggi_pagine(dump)))` → `deduplica(chunk_corpus(corpus, lambda t: len(t.split()), ParametriChunk(token, overlap),
+    carica_comuni()), corpus)` (gli stessi passi di `valutazione/cache_corpus.py`), vettori con `codifica_con_cache(embedder,
+    [(c.id, c.testo)...], cache)`, poi `scrivi_dati` + `scrivi_vettori` in `destinazione` e `carica_in_qdrant` con `cartella_dati=destinazione`;
+  - CLI `python -m rag_fvg.ingestion [--scarica] [--pubblica]`: `--scarica` usa `dump.scarica_dump(URL_DUMP, SHA256_DUMP)` se il dump
+    manca in `data/raw/`; destinazione `cartella_dati` (default `data/rag`), con `--pubblica` la cartella `rag/indice` (e allora stampa
+    il promemoria: aggiornare `RAG_MODELLO_EMBEDDING` nel compose se il modello è cambiato, poi committare). Cache dei vettori sempre in
+    `data/rag/`. Stampa le statistiche e l'elenco delle località.
+  - `prodotto.COMANDO_INGESTION = "docker compose run --rm ingestion"`.
 
-- [ ] **Step 1: Scrivere il test che fallisce** sul dump piccolo del Task 1 arricchito (Cividale, Trieste, Centro di Trieste, pagina regionale), `EmbedderFinto`, Qdrant in memoria: dopo l'ingestion `conta()` è uguale a `schede + chunk_testo - duplicati_fusi`, `localita.json` contiene Cividale, e una seconda ingestion con `ricrea=True` produce gli stessi id.
-- [ ] **Step 2: Eseguire** → FAIL.
-- [ ] **Step 3: Implementare** `esegui_ingestion` (leggi_pagine → costruisci_corpus → analizza_pagina → chunk_corpus → deduplica → crea/carica) e la CLI con `argparse`.
-- [ ] **Step 4: Eseguire** → PASS.
-- [ ] **Step 5: Ingestion vera** (Qdrant da Docker: `docker run -p 6333:6333 qdrant/qdrant` oppure il compose del Task 11): `python -m rag_fvg.ingestion --scarica --ricrea`. Atteso: 130–160 località, ≥ 1500 schede dopo il dedup, durata annotata. Copiare l'elenco delle località nel README (§ Località comprese) e i comandi nel README (§ Ingestion).
-- [ ] **Step 6: Commit** (con ok): `feat(rag): comando di ingestion`
+- [ ] **Step 1: test che falliscono** (`EmbedderFinto`, Qdrant `:memory:`, cartella temporanea, dump piccolo dei test esistenti):
+  - `test_scrivi_e_carica_in_qdrant`: dopo `scrivi_dati` + `scrivi_vettori`, `carica_in_qdrant` → `"caricata"`, seconda chiamata → `"presente"`,
+    e `crea_motore(...).cerca_luoghi("musei")` non è un errore;
+  - `test_collezione_diversa_si_ricarica`: collezione con lo stesso nome ma un chunk in meno → `"caricata"` e poi `valida()` vero;
+  - `test_vettore_mancante_o_con_hash_diverso`: `ValueError` che nomina l'id;
+  - `test_carica_non_codifica`: un embedder che solleva se chiamato non viene mai usato;
+  - `test_ingestion_sul_dump_piccolo`: `esegui_ingestion` scrive i 4 file, `Statistiche.chunk == manifesto.chunk`, e una seconda ingestion
+    produce file identici byte per byte (id stabili).
+- [ ] **Step 2:** eseguire → FAIL. **Step 3:** implementare. **Step 4:** → PASS, più tutti i test veloci di `rag/`.
+- [ ] **Step 5: file veri.** `RAG_CARTELLA_MODELLI=C:\Users\EliaMezzasalma\modelli_hf python -m rag_fvg.ingestion --pubblica` (vettori dalla
+  cache, nessuna codifica nuova). Verifiche: `rag/indice/chunks.jsonl` e `localita.json` identici a `data/rag/` (che vengono da 94947f7);
+  `vettori_bge-m3.npz` con esattamente 3351 voci (o il numero del manifesto); dimensione totale annotata.
+- [ ] **Step 6: equivalenza.** `valutazione/misure_prodotto.py` con `RAG_CARTELLA_DATI=rag/indice` e una collezione caricata da
+  `carica_in_qdrant` (Qdrant incorporato in una cartella temporanea): **0 differenze su 827 ricerche**. Più: ogni risposta riuscita delle
+  827 ricerche passa `contratti_fvg.strumenti.RisultatiCercaLuoghi`, ogni errore passa `ErroreStrumento` (contratto 1 verificato sul vero).
+- [ ] **Step 7:** `rag/indice/LEGGIMI.md` (cosa contiene, da quale dump e configurazione, come si rigenera, attribuzione CC BY-SA 3.0 a
+  Wikivoyage con link). Commit `task 10.2: indice pronto e comando di ingestion`.
 
-### Task 11: Server MCP e Docker
+#### Task 10.3: `cerca_luoghi` vero nel server MCP
 
-**Files:**
-- Create: `rag/src/rag_fvg/server_mcp.py`, `rag/Dockerfile`, `docker-compose.yml`, `.env.example`
-- Test: `rag/tests/test_server_mcp.py`
+**Files:** Create `strumenti/strumenti_fvg/rag.py`, `strumenti/tests/test_rag.py`; Modify `strumenti/strumenti_fvg/cerca_luoghi.py`,
+`strumenti/strumenti_fvg/server.py`, `strumenti/tests/test_cerca_luoghi.py`, `strumenti/tests/test_server.py`, `docs/contratti.md`.
 
 **Interfaces:**
-- Consumes: `Motore.cerca_luoghi` (Task 9), `Impostazioni`.
-- Produces: tool MCP `cerca_luoghi` con gli stessi parametri e la stessa risposta di `Motore.cerca_luoghi`; trasporto streamable HTTP su `0.0.0.0:8001`; servizi compose `qdrant` (volume `qdrant_dati`) e `rag-mcp` (volumi `modelli`, `dati_rag`, bind di `data/raw`).
+- Consumes: `rag_fvg.pronto.carica_in_qdrant`, `rag_fvg.prodotto.crea_motore` (10.2); `contratti_fvg.strumenti.errore_strumento`.
+- Produces:
+  - `rag.MotoreRag(prepara: Callable[[], object])`: `prepara()` restituisce un oggetto con `cerca_luoghi(query, localita, sezione, k=None)`;
+    `avvia() -> None` la esegue in un thread daemon (una volta sola); `stato() -> str` in `{"in_preparazione", "pronto", "guasto"}`;
+    `cerca(query: str, localita: str | None, sezione: str | None, k: int | None) -> dict`:
+    in preparazione → `errore_strumento("indice_in_preparazione", MESSAGGIO_IN_PREPARAZIONE)`; guasto → `errore_strumento("indice_mancante",
+    <motivo>)`; pronto → `motore.cerca_luoghi(query, localita=localita, sezione=sezione, k=k)`.
+    `MESSAGGIO_IN_PREPARAZIONE = "La ricerca nei documenti è in preparazione (al primo avvio si scarica il modello di embedding). Riprova tra qualche minuto."`
+  - `rag.prepara_vero() -> object`: `carica_in_qdrant()` poi `crea_motore()` (impostazioni dalle variabili `RAG_*`).
+  - `rag.motore_rag() -> MotoreRag`: istanza unica del processo.
+  - `cerca_luoghi.cerca_luoghi(query, localita=None, sezione=None, k: int | None = None) -> dict`: finto se `CERCA_LUOGHI_FINTO` vero
+    (con `k=None` → `K_PREDEFINITO`), altrimenti `motore_rag().cerca(...)`. L'import di `rag_fvg` resta dentro `rag.py`, così i test degli
+    strumenti girano anche senza `rag_fvg`.
+  - `server.main()` chiama `motore_rag().avvia()` prima di avviare il server quando `CERCA_LUOGHI_FINTO` è falso.
+  - Strumento MCP: `k: int | None = None`; descrizione **esatta**:
+    "Cerca nella guida Wikivoyage del Friuli Venezia Giulia passaggi su luoghi, attrazioni, cibo, eventi e consigli di viaggio. Passa sempre in «localita» il luogo di cui si sta parlando, anche se l'utente non lo ripete in questo messaggio, e scrivi «query» come una domanda autonoma e completa: lo strumento non conosce la conversazione. «sezione» è facoltativa: per esempio «Cosa vedere», «Cosa fare», «Dove mangiare», «Come arrivare»; se non sei sicuro del nome, omettila. Passa «k» (da 1 a 20) solo se l'utente chiede un numero preciso di risultati: senza, lo strumento sceglie da solo quanti darne. Ogni passaggio ha un «id» e l'URL della fonte."
+  - `docs/contratti.md`: codice `indice_in_preparazione` accanto a `indice_mancante` nel contratto 1; `k` facoltativo senza predefinito.
 
-- [ ] **Step 1: Scrivere il test che fallisce:** con il client MCP in memoria dell'SDK, la lista dei tool contiene `cerca_luoghi` con descrizione in italiano e schema con `query` obbligatorio; una chiamata con `query="musei"` su un motore finto restituisce il dizionario del motore senza modifiche.
-- [ ] **Step 2: Eseguire** → FAIL.
-- [ ] **Step 3: Implementare `server_mcp.py`** con `FastMCP("rag-fvg")`; la descrizione del tool dice cosa cerca, i filtri, e che le fonti vanno citate con `id`; **dice anche (decisione utente 2026-12-06, spec §13.2) di passare sempre in `localita` il luogo di cui si sta parlando, anche se l'utente non lo ripete, e di riscrivere la domanda in forma autonoma** (il tool non ha memoria); il test dello Step 1 controlla che la descrizione contenga "localita" e "autonoma". Il motore usa `IndiceQdrant` sul server Qdrant del compose (`RAG_QDRANT_URL`). Il motore si costruisce all'avvio; se la collezione manca il server parte lo stesso e il tool risponde `indice_mancante`.
-- [ ] **Step 4: Eseguire** → PASS.
-- [ ] **Step 5: Dockerfile e compose.** Immagine `python:3.12-slim`, `HF_HOME=/modelli`, torch CPU. Il compose avvia `qdrant` e `rag-mcp`; l'ingestion si lancia con `docker compose run --rm rag-mcp python -m rag_fvg.ingestion --scarica`. Verifica: `docker compose up -d`, poi uno script di prova (client MCP) chiama `cerca_luoghi("tempietto longobardo")` e ottiene il Tempietto primo; poi `docker compose down && docker compose up -d` e la stessa chiamata funziona ancora (volumi persistenti).
-- [ ] **Step 6: README:** prerequisiti, `.env.example`, comandi di avvio e ingestion, nota che il compose va fuso con quello del gruppo.
-- [ ] **Step 7: Commit** (con ok): `feat(rag): server MCP e docker compose`
+- [ ] **Step 1: test che falliscono** (`strumenti/tests/test_rag.py`, motore finto, nessun `rag_fvg`):
+  - `test_in_preparazione_poi_pronto`: `prepara` che aspetta un `threading.Event` → prima `indice_in_preparazione`, dopo l'evento il risultato del finto;
+  - `test_guasto_diventa_indice_mancante`: `prepara` solleva `ValueError("x")` → errore `indice_mancante` con "x" nel messaggio; nessuna eccezione;
+  - `test_k_assente_arriva_none`: il finto registra `k is None`;
+  - `test_eccezione_del_motore`: `cerca_luoghi` del motore solleva → il tool del server restituisce `errore_interno` (già nel server, verificare);
+  - in `test_server.py`: schema di `cerca_luoghi` con `query` unico obbligatorio, `k` non obbligatorio e senza default 5; descrizione
+    contiene "localita" e "autonoma".
+- [ ] **Step 2:** FAIL. **Step 3:** implementare. **Step 4:** PASS, più tutti i test di `strumenti/` e `contratti/`.
+- [ ] **Step 5: prova sul vero (lenta, fuori dai test automatici):** script `esplorazione/prova_mcp_rag.py` che con
+  `CERCA_LUOGHI_FINTO=0`, `RAG_CARTELLA_DATI=rag/indice`, Qdrant incorporato temporaneo e `RAG_CARTELLA_MODELLI` chiama via client MCP in
+  memoria `cerca_luoghi("tempietto longobardo")` → primo il Tempietto longobardo; `cerca_luoghi("musei", localita="Udine")` → risultati di
+  Udine; `localita="Bibione"` → `localita_non_coperta`. Commit `task 10.3: cerca_luoghi vero nel server MCP`.
+
+#### Task 10.4: Streaming nell'agente
+
+**Files:** Modify `contratti/src/contratti_fvg/modelli.py`, `agente/agente_fvg/modello.py`, `agente/agente_fvg/ciclo.py`,
+`agente/agente_fvg/app.py`, `agente/tests/finti.py`, `docs/contratti.md`; Test `agente/tests/test_streaming.py`, `agente/tests/test_modello.py`,
+`contratti/tests/test_modelli.py`.
+
+**Interfaces:**
+- Produces (in `contratti_fvg.modelli`): eventi del contratto 2 bis, modelli Pydantic con campo `tipo` discriminante:
+  `EventoTesto(tipo="testo", testo: str)`, `EventoStrumentoInizio(tipo="strumento_inizio", nome: str, argomenti: dict[str, Any])`,
+  `EventoStrumentoFine(tipo="strumento_fine", nome: str, esito: Literal["ok","errore"], durata_ms: int, errore: ErroreStrumento | None)`,
+  `EventoFine(tipo="fine", risposta: RispostaChat)`; `Evento = Annotated[Union[...], Field(discriminator="tipo")]`;
+  `def evento_sse(evento) -> str` → `"data: <json>\n\n"`; `def leggi_evento(riga_data: str) -> Evento`.
+- `Modello.completa(messaggi, strumenti, su_testo: Callable[[str], Awaitable[None]] | None = None) -> RispostaModello`.
+  `ModelloLMStudio`: con `su_testo` usa `stream=True`; per ogni `delta.content` non vuoto chiama `su_testo`; ignora `reasoning_content`;
+  ricompone `delta.tool_calls` per `index` (id e nome dal primo pezzo, `arguments` concatenati); stesse eccezioni di oggi (anche durante
+  la lettura dello stream: timeout → `ModelloLento`, connessione → `ModelloNonRaggiungibile`). Senza `su_testo` identico a oggi.
+- `esegui_turno(richiesta, modello, strumenti, max_iterazioni, oggi, eventi: Callable[[Evento], Awaitable[None]] | None = None) -> RispostaChat`:
+  passa `su_testo` (→ `EventoTesto`) al modello; prima di eseguire ogni chiamata emette `EventoStrumentoInizio` (argomenti già letti, o
+  `{"grezzi": ...}`), dopo emette `EventoStrumentoFine`. Non emette `fine`: lo fa l'endpoint. Con `eventi=None` comportamento identico.
+- `POST /chat/stream` (stesso corpo di `/chat`): `StreamingResponse(media_type="text/event-stream")`; gli eventi via `asyncio.Queue`;
+  ultimo evento sempre `EventoFine` con la stessa `RispostaChat` che `/chat` avrebbe dato (anche errori e agente finto). Stesso log `_registra`.
+- `ModelloFinto.completa(..., su_testo=None)`: se `su_testo` e la risposta ha testo, lo manda in pezzi (una parola per pezzo, spazi compresi).
+
+- [ ] **Step 1: test che falliscono:**
+  - `test_eventi_in_ordine`: copione [chiamata `cerca_luoghi`, testo "Ecco il Tempietto [F1]."] → tipi `["strumento_inizio",
+    "strumento_fine", "testo", ...]`; la concatenazione dei `testo` è il testo grezzo del modello; la `RispostaChat` restituita è uguale a
+    quella di `esegui_turno` senza `eventi` sullo stesso copione;
+  - `test_stream_fine_uguale_a_chat`: con `TestClient`, l'ultimo evento di `/chat/stream` è `fine` e `fine.risposta == /chat` (stesso copione);
+  - `test_stream_modello_spento`: copione `[ModelloNonRaggiungibile()]` → un solo evento, `fine` con `errore.codice == "modello_non_raggiungibile"`;
+  - `test_testo_prima_di_uno_strumento`: copione [testo "Controllo il meteo" + chiamata `meteo`, poi testo finale] → c'è un `testo` prima
+    di `strumento_inizio`, e la risposta finale non contiene "Controllo il meteo";
+  - `test_modello_lmstudio_stream`: `httpx.MockTransport` che serve uno stream SSE in formato OpenAI con `reasoning_content`, due pezzi di
+    `content`, una `tool_call` spezzata in tre pezzi → `su_testo` riceve solo i due pezzi di content; `RispostaModello.chiamate[0]` ha id,
+    nome e argomenti JSON completi;
+  - contratti: `leggi_evento(evento_sse(e)[6:-2]) == e` per i quattro tipi.
+- [ ] **Step 2:** FAIL. **Step 3:** implementare; sezione "Contratto 2 – streaming (estensione)" in `docs/contratti.md` con i quattro
+  eventi, un esempio e la regola "il testo provvisorio si cancella a `strumento_inizio`; vale solo `fine`".
+- [ ] **Step 4:** PASS, più tutti i test di `agente/` e `contratti/` (quelli di prima invariati). Commit `task 10.4: streaming nell'agente`.
+
+#### Task 10.5: Streaming nel sito
+
+**Files:** Modify `app/src/app_fvg/client_agente.py`, `app/src/app_fvg/principale.py`, `app/src/app_fvg/config.py`,
+`app/src/app_fvg/static/app.js`, `app/src/app_fvg/static/stile.css`, `app/src/app_fvg/static/index.html` (se serve); Test `app/tests/test_streaming.py`.
+
+**Interfaces:**
+- Consumes: eventi di `contratti_fvg.modelli` (10.4), `POST /chat/stream` dell'agente.
+- Produces:
+  - `client_agente.chiedi_in_streaming(url_agente: str, richiesta: RichiestaChat, timeout_s: float, transport: httpx.BaseTransport | None = None) -> Iterator[Evento]`:
+    non solleva mai; `timeout_s` è il tempo massimo **fra due eventi** (`httpx.Timeout(timeout_s, connect=10)`); timeout →
+    `EventoFine` con `risposta_di_errore("timeout_agente", MESSAGGIO_TIMEOUT)`; connessione/HTTP ≠ 200/evento non valido →
+    `agente_non_raggiungibile`; stream finito senza `fine` → `agente_non_raggiungibile`. L'ultimo elemento è sempre un `EventoFine`.
+  - `POST /api/conversazioni/{id}/messaggi/stream` (corpo `NuovoMessaggio`): 404 se la conversazione non esiste (prima di tutto); salva il
+    messaggio dell'utente come l'endpoint di oggi; inoltra ogni evento come SSE; all'`EventoFine` salva con `db.salva_risposta` **solo**
+    quella risposta.
+  - `Impostazioni.agente_timeout_s` predefinito **660** (TIMEOUT_MODELLO_S 600 + margine).
+  - `app.js`: `inviaMessaggio` usa l'endpoint di streaming con `fetch` e `response.body.getReader()` (non `EventSource`: serve POST);
+    durante il turno un messaggio "assistente in corso" con: elenco dei passi (per `strumento_inizio` una riga "Cerco nella guida…" per
+    `cerca_luoghi`, "Controllo il meteo…" per `meteo`, "Calcolo la distanza…" per `distanza`, altrimenti il nome, con gli argomenti
+    principali; a `strumento_fine` ✓ o ✗ e la durata) e una bozza di testo semplice (non Markdown) che cresce con `testo` e si svuota a
+    `strumento_inizio`; all'`EventoFine` ricarica la conversazione (`apriConversazione`), che mostra la versione verificata con fonti e
+    "Strumenti utilizzati" come oggi. Errori di rete → `mostraErroreApplicazione`, campo testo ripristinato, attesa spenta.
+
+- [ ] **Step 1: test che falliscono** (`MockTransport` che serve uno stream SSE dell'agente):
+  - `test_inoltro_eventi_e_salvataggio_finale`: eventi inoltrati nello stesso ordine; nel database: messaggio utente + una sola risposta,
+    uguale a `fine.risposta`;
+  - `test_stream_interrotto`: lo stream finto si chiude dopo due eventi `testo` → ultimo evento inoltrato `fine` con
+    `agente_non_raggiungibile`; nel database un messaggio di tipo `errore`, nessun testo parziale;
+  - `test_agente_spento`: `ConnectError` → `fine` con `agente_non_raggiungibile`, errore salvato;
+  - `test_404`: conversazione inesistente → 404 e nulla salvato;
+  - `test_timeout_fra_eventi`: il trasporto finto solleva `ReadTimeout` → `timeout_agente`.
+- [ ] **Step 2:** FAIL. **Step 3:** implementare. **Step 4:** PASS, più tutti i test di `app/` (quelli di prima invariati).
+  Commit `task 10.5: streaming nel sito`.
+
+#### Task 10.6: Docker Compose unico
+
+**Files:** Create/Modify `docker-compose.yml`, `.env.example`, `.dockerignore`, `strumenti/Dockerfile`, `rag/Dockerfile` (ingestion);
+eventuale `esplorazione/prova_avvio.py`.
+
+- [ ] **Step 1: compose** come §15.3: nome `assistente-fvg`; servizi `web` (8000, volume `conversazioni`, `AGENTE_URL=http://agente:8001`,
+  `AGENTE_TIMEOUT_S=660`, healthcheck Python, nessun `depends_on`), `agente` (8001, `LMSTUDIO_URL` predefinito
+  `http://host.docker.internal:1234/v1`, `extra_hosts: host.docker.internal:host-gateway`, `MCP_URL=http://mcp:8002/mcp`, `depends_on: mcp`),
+  `mcp` (8002, `CERCA_LUOGHI_FINTO=0`, `RAG_QDRANT_URL=http://qdrant:6333`, `RAG_CARTELLA_DATI=/indice`, `RAG_CARTELLA_MODELLI=/modelli`,
+  `HF_HOME=/modelli`, bind `./rag/indice:/indice:ro`, volume `modelli:/modelli`, `depends_on: qdrant`), `qdrant` (immagine `qdrant/qdrant`
+  con versione fissata compatibile con `qdrant-client==1.20.0`, volume `qdrant_dati`, porta solo interna), `ingestion` (profilo
+  `ingestion`, immagine di `rag/Dockerfile`, bind `./data/raw:/app/data/raw`, `./rag/indice:/app/rag/indice`, volume `modelli`,
+  comando `python -m rag_fvg.ingestion --scarica`). `agente_finto` nel profilo `finto`. Ogni variabile con `${NOME:-predefinito}`; nessun
+  `env_file` obbligatorio.
+- [ ] **Step 2: immagini.** `strumenti/Dockerfile`: `python:3.12-slim`; prima `pip install --index-url https://download.pytorch.org/whl/cpu
+  torch==2.15.0`, poi `pip install ./contratti -e ./rag ./strumenti` (rag **editable** o `PYTHONPATH=/app/rag/src`: `rag_fvg` legge
+  `rag/dati/` con percorsi relativi al sorgente). `.dockerignore`: fuori `.venv`, `data/` (tranne ciò che serve), `.git`, `.superpowers`,
+  `**/__pycache__`; dentro `rag/indice` e `rag/dati`.
+- [ ] **Step 3: verifica da zero** (Docker Desktop acceso; se non lo è, chiederlo all'utente): `docker compose config`; `docker compose
+  build`; `docker compose up -d`; annotare i tempi: build, primo avvio fino a `/health` del sito e a `cerca_luoghi` pronto (download
+  bge-m3 compreso). Con un client MCP dall'host su `http://localhost:8002/mcp`: `cerca_luoghi("tempietto longobardo")` → Tempietto primo.
+- [ ] **Step 4: riavvio:** `docker compose down && docker compose up -d` → sito e `cerca_luoghi` pronti in **< 60 s** (tempo annotato);
+  collezione `presente`, non ricaricata.
+- [ ] **Step 5: casi di guasto:** LM Studio spento → nel sito messaggio di errore nella conversazione, pagina usabile; `docker compose stop
+  agente` → "non raggiungibile"; conversazioni presenti dopo `down` + `up`; volume Qdrant con una collezione alterata → al riavvio `caricata`.
+- [ ] **Step 6: dal browser** (sito vero, LM Studio acceso): una domanda con `cerca_luoghi`, una con `meteo`, una con `distanza`: passi in
+  diretta, testo parola per parola, sostituzione con la versione verificata, fonti con link. Commit `task 10.6: docker compose unico`.
+
+#### Task 10.7: Documenti
+
+- [ ] README unico (§15.9): prerequisiti, avvio, primo avvio e tempi misurati in 10.6, `.env.example`, cambio del modello di LM Studio,
+  cambio del modello di embedding (`docker compose run --rm ingestion` con `--pubblica`), `down` senza `-v`, località, attribuzione,
+  contratti (rimando a `docs/contratti.md`), "Scelte tecniche e motivazioni": una voce per indice pronto, strumento nel server di Giacomo,
+  streaming con sostituzione finale, timeout fra eventi, carico all'avvio con `valida()`, caricamento del modello in background.
+- [ ] Spec §15: sezione "Esiti" con i numeri; `handoff.md`, `CLAUDE.md` (comandi di avvio), `cosa_mi_serve(agente_e_tool).md`; memoria.
+  Commit `task 10.7: documenti dell'integrazione`.
+
+#### Task 10.8: Batteria e giro dal sito
+
+**Files:** Create `valutazione/batteria_integrazione.yaml`, `valutazione/batteria_integrazione.py`,
+`valutazione/risultati/batteria_integrazione.md`, `valutazione/prova_integrazione.md`.
+
+- [ ] **Step 1: batteria** (`.yaml`): casi presi da quelli già approvati (schede 5 e 6, `domande_bozza_*`, `conversazioni*.yaml`, casi
+  del Task 8 bis) più casi dell'agente: `meteo` con data relativa, `distanza`, combinati, fuori tema ("quanto fa 2+2", "continua la
+  canzone…"), senza senso ("dkuawhduadka"), località non coperta, domande scritte male, conversazioni in più turni con la località
+  sottintesa. Per ogni caso: turni, strumenti attesi, località attesa nei filtri, parole attese e vietate nella risposta, esito atteso.
+- [ ] **Step 2: script:** chiama `POST http://localhost:8001/chat` con la cronologia dei turni precedenti; per ogni caso registra domanda,
+  strumenti chiamati con argomenti, risposta, fonti, esito (ok/ko con il motivo) e tempo; report Markdown + JSON in `valutazione/risultati/`.
+  Gira in background (1–3 ore con Qwen3 8B su CPU).
+- [ ] **Step 3:** analisi dei ko: ogni ko si classifica (RAG, descrizione dello strumento, agente/modello, caso sbagliato); si correggono
+  quelli del RAG e dell'integrazione e si rilanciano i casi falliti; quelli del modello si riportano con numeri.
+- [ ] **Step 4: scheda del giro dal sito** `valutazione/prova_integrazione.md`, ≤ 30 minuti: le prove più importanti, almeno una per tipo,
+  più ciò che solo il sito mostra (§15.8 punto 5), con l'esito atteso e lo spazio per il tempo.
+- [ ] **Step 5: revisione finale** dell'intero ramo da un revisore nuovo; correzioni; poi resoconto all'utente con tutti i numeri.
+  Commit `task 10.8: batteria dell'integrazione`.
 
 ### Task 12: Banco di prova
 
