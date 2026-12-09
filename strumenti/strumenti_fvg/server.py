@@ -36,15 +36,20 @@ def crea_client_http() -> httpx.Client:
     name="cerca_luoghi",
     description=(
         "Cerca nei documenti di Wikivoyage passaggi su luoghi, attrazioni, cibo e consigli "
-        "di viaggio in Friuli Venezia Giulia. I filtri «localita» e «sezione» sono facoltativi. "
+        "di viaggio in Friuli Venezia Giulia. Lo strumento non ricorda la conversazione: scrivi «query» "
+        "in forma autonoma (es. «ristoranti tipici», non «e lì?») e metti in «localita» il luogo di cui "
+        "si sta parlando, anche se l'utente non la ripete. I filtri «localita» e «sezione» sono facoltativi. "
         "Esempi di nomi di «sezione» come in Wikivoyage: «Cosa vedere», «Cosa fare», «Dove mangiare», "
         "«Come arrivare»; se non sei sicuro del nome, ometti il filtro. "
-        "«k» è il numero massimo di passaggi (predefinito 5). Ogni passaggio riporta la fonte (URL)."
+        "«k» è il numero massimo di passaggi: di solito omettilo e lascia decidere allo strumento. "
+        "Ogni passaggio riporta la fonte (URL)."
     ),
 )
 def strumento_cerca_luoghi(
-    query: str, localita: str | None = None, sezione: str | None = None, k: int = 5
+    query: str, localita: str | None = None, sezione: str | None = None, k: int | None = None
 ) -> dict:
+    # Nessun k predefinito (spec §15.5 del ruolo 2): un numero fisso annullerebbe la scelta
+    # automatica del RAG (1 o 3 passaggi secondo la domanda).
     # I modelli piccoli mandano "" (o solo spazi) per dire «nessun filtro»: lo trattiamo come None,
     # altrimenti si otterrebbe localita_non_coperta «La località «»». Qui nel server, così vale
     # anche quando il finto sarà sostituito da rag_fvg.

@@ -3,7 +3,7 @@
 > Documento di passaggio di consegne: chi riprende il lavoro (un membro del gruppo o una nuova
 > sessione di Claude) parte da qui. Aggiornarlo a ogni passo importante.
 
-**Ultimo aggiornamento:** 2026-12-04 (adeguamento ai contratti dei colleghi, vedi sezione omonima)
+**Ultimo aggiornamento:** 2026-12-09 (preparazione all'innesto di `rag_fvg`, vedi «Preparazione all'integrazione del RAG»)
 **Fase attuale:** 14 task del piano fatti, sei valutazioni reali; il 2026-12-04 agente e strumenti sono stati
 adeguati al contratto 2 del ruolo 3 e al formato di errore del ruolo 2 (piano
 `docs/superpowers/plans/2026-12-04-adeguamento-contratti.md`). 231 test verdi, nessun push.
@@ -202,6 +202,24 @@ Non esistono: Codroipo, Cormons, Duino Aurisina.
 - La valutazione reale richiede LM Studio acceso con `qwen/qwen3-8b` caricato e `.env` con
   `MODELLO=qwen/qwen3-8b`, `TIMEOUT_MODELLO_S=600` (ora predefiniti in `.env.example`). Su CPU un turno
   dura da 30 s a 4 min; l'intera valutazione 20–40 min.
+
+## Preparazione all'integrazione del RAG (2026-12-09)
+Il ruolo 2 ha pubblicato su `origin/feature_rag` (commit 48e05e9) la spec §15 e il piano dell'integrazione:
+ramo `integrazione-e-avvio-con-docker` (da `feature_rag`, non ancora su `origin`) che unisce il nostro ramo e
+`feature_app`; lì si fanno l'innesto di `rag_fvg` nel nostro server MCP (strada A: nuovo `strumenti_fvg/rag.py`,
+punto d'innesto in `cerca_luoghi.py`), lo streaming degli eventi nell'agente e il compose unico.
+**Decisione dell'utente (2026-12-09), strada A:** l'innesto lo fa il ramo di integrazione; qui si prepara solo la
+nostra parte, così il merge è quasi meccanico. Fatto (contratto 1, sezione «Modifiche» di `docs/contratti.md`):
+- `k` facoltativo senza valore predefinito (prima 5 fisso, annullava la scelta automatica 1 o 3 del RAG); il finto
+  senza `k` dà fino a 5 passaggi; `query` vuota → `parametri_non_validi` come nel RAG;
+- descrizione di `cerca_luoghi`: `query` in forma autonoma, `localita` sempre valorizzata col luogo di cui si parla
+  (decisione §13.2 del ruolo 2); esempi di sezione invariati;
+- codici nuovi `indice_in_preparazione` e `indice_mancante` (esempi JSON e test); `suggerimenti` assente = vuoto;
+- campi facoltativi `localita_intesa`/`vicino_a_inteso`: server e agente li passano così come sono (test).
+Da segnalare al collega del ruolo 2: questi punti del suo §15.5 sono già fatti qui; il suo piano tocca gli stessi
+file (`cerca_luoghi.py`, `server.py` e test) e anche `ciclo.py`/`modello.py`/`app.py` per lo streaming.
+Non fatto qui (resta al ramo di integrazione): `rag.py`, chiamata a `Motore.cerca_luoghi`, `CERCA_LUOGHI_FINTO=0`
+nel compose unico, streaming. Valutazione con `--ripetizioni 3` da rifare dopo l'innesto.
 
 ## Prossimo passo
 0. Risposta dei colleghi alle richieste sul contratto 2 (sezione «Adeguamento ai contratti dei colleghi»).

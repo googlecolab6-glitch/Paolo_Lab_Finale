@@ -52,6 +52,49 @@ async def test_descrizione_cerca_luoghi_guida_sulla_sezione():
 
 
 @pytest.mark.anyio
+async def test_descrizione_cerca_luoghi_guida_su_localita_e_query():
+    # Spec §15.5 (decisione §13.2 del ruolo 2): lo strumento non ha memoria della conversazione.
+    async with create_connected_server_and_client_session(server._mcp_server) as sessione:
+        elenco = (await sessione.list_tools()).tools
+    descrizione = next(t for t in elenco if t.name == "cerca_luoghi").description
+    assert "anche se l'utente non la ripete" in descrizione
+    assert "forma autonoma" in descrizione
+    assert "predefinito 5" not in descrizione
+
+
+@pytest.mark.anyio
+async def test_cerca_luoghi_k_facoltativo_senza_valore_predefinito(monkeypatch):
+    # Senza k decide il RAG (1 o 3): il server non deve mettere un numero fisso.
+    chiamate = []
+
+    def registra(query, localita, sezione, k):
+        chiamate.append(k)
+        return {"risultati": []}
+
+    monkeypatch.setattr(modulo_server, "cerca_luoghi", registra)
+    async with create_connected_server_and_client_session(server._mcp_server) as sessione:
+        schema = next(t for t in (await sessione.list_tools()).tools
+                      if t.name == "cerca_luoghi").inputSchema
+        await sessione.call_tool("cerca_luoghi", {"query": "musei"})
+        await sessione.call_tool("cerca_luoghi", {"query": "musei", "k": 2})
+    assert schema["required"] == ["query"]
+    assert chiamate == [None, 2]
+
+
+@pytest.mark.anyio
+async def test_cerca_luoghi_passa_i_campi_in_piu_del_rag(monkeypatch):
+    # localita_intesa / vicino_a_inteso del ruolo 2 arrivano all'agente così come sono.
+    risposta_rag = {"risultati": [{"id": "Cividale_del_Friuli#Cosa_vedere#3", "testo": "t",
+                                   "localita": "Cividale del Friuli", "sezione": "Cosa vedere",
+                                   "url": "u", "punteggio": 0.9}],
+                    "localita_intesa": "Cividale del Friuli"}
+    monkeypatch.setattr(modulo_server, "cerca_luoghi", lambda *a: risposta_rag)
+    async with create_connected_server_and_client_session(server._mcp_server) as sessione:
+        risultato = await sessione.call_tool("cerca_luoghi", {"query": "x", "localita": "cividal"})
+    assert _json(risultato) == risposta_rag
+
+
+@pytest.mark.anyio
 async def test_chiamata_distanza(monkeypatch):
     monkeypatch.setattr(modulo_server, "crea_client_http",
                         lambda: httpx.Client(transport=httpx.MockTransport(_gestore)))

@@ -175,3 +175,11 @@ def test_senza_citazioni():
     testo, fonti, scartate = registro.verifica("Nessuna fonte qui.")
     assert testo == "Nessuna fonte qui."
     assert fonti == [] and scartate == []
+
+
+def test_etichettatura_conserva_i_campi_in_piu_del_rag():
+    # localita_intesa (spec §15.5 del ruolo 2) deve arrivare al modello insieme alle etichette.
+    risultato = carica_esempio("cerca_luoghi_ok") | {"localita_intesa": "Cividale del Friuli"}
+    etichettato = RegistroFonti().etichetta_risultato(risultato)
+    assert etichettato["localita_intesa"] == "Cividale del Friuli"
+    assert etichettato["risultati"][0]["etichetta"] == "F1"

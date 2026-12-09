@@ -30,6 +30,19 @@ def test_k():
     assert len(cerca_luoghi_finto("x", k=2)["risultati"]) == 2
 
 
+def test_k_assente_decide_lo_strumento():
+    # Spec §15.5 del ruolo 2: senza k il RAG sceglie da solo (1 o 3). Il finto, senza ricerca
+    # semantica, restituisce tutti i passaggi che passano i filtri, fino a K_FINTO_SE_ASSENTE.
+    assert len(cerca_luoghi_finto("x", k=None)["risultati"]) == 5
+    assert len(cerca_luoghi("x", k=None)["risultati"]) == 5
+
+
+@pytest.mark.parametrize("query", ["", "   "])
+def test_query_vuota(query):
+    # Come Motore.cerca_luoghi del ruolo 2.
+    assert _errore(cerca_luoghi_finto(query)).errore == "parametri_non_validi"
+
+
 @pytest.mark.parametrize("k", [0, 21])
 def test_k_non_valido(k):
     # Come il ruolo 2: k da 1 a 20.
