@@ -35,6 +35,7 @@ def test_distanza_riuscita(client):
     assert distanza("Cividale del Friuli", "Udine", client) == {
         "da": "Cividale del Friuli", "a": "Udine",
         "km": 15.1, "tipo": "in linea d'aria",
+        "nota": "Distanza in linea d'aria: il percorso su strada è più lungo.",
     }
 
 

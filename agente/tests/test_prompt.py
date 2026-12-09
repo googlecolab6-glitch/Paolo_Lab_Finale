@@ -40,6 +40,15 @@ def test_prompt_richiesta_con_giorno_e_visita():
 def test_prompt_distanza_in_linea_daria():
     p = prompt_di_sistema(date(2026, 12, 5))
     assert "La distanza è in linea d'aria" in p
+    # Il percorso su strada è più lungo: il modello deve dirlo (un tester l'aveva scambiata per stradale).
+    assert "su strada il percorso è più lungo" in p
+
+
+def test_prompt_numeri_del_meteo_invariati():
+    p = prompt_di_sistema(date(2026, 12, 5))
+    assert "minima e massima del giorno" in p
+    assert "temperatura attuale" in p
+    assert "non arrotondare" in p
 
 
 def test_prompt_vicino_solo_con_distanza():

@@ -3,7 +3,7 @@
 > Documento di passaggio di consegne: chi riprende il lavoro (un membro del gruppo o una nuova
 > sessione di Claude) parte da qui. Aggiornarlo a ogni passo importante.
 
-**Ultimo aggiornamento:** 2026-12-09 (preparazione all'innesto di `rag_fvg`, vedi «Preparazione all'integrazione del RAG»)
+**Ultimo aggiornamento:** 2026-12-09 (meteo e distanza più precisi, vedi «Precisione di meteo e distanza»; prima: preparazione all'innesto di `rag_fvg`)
 **Fase attuale:** 14 task del piano fatti, sei valutazioni reali; il 2026-12-04 agente e strumenti sono stati
 adeguati al contratto 2 del ruolo 3 e al formato di errore del ruolo 2 (piano
 `docs/superpowers/plans/2026-12-04-adeguamento-contratti.md`). 231 test verdi, nessun push.
@@ -22,6 +22,36 @@ valutazione e ripetere la valutazione con `--ripetizioni 3` (nessuna valutazione
 - `agente/` (`agente_fvg`): client del modello LM Studio, prompt, client MCP, verifica citazioni, ciclo
   dell'agente, servizio FastAPI (`/chat`, `/health`, porta 8001), agente finto; Dockerfile.
 Alla radice: `docker-compose.yml` provvisorio (`agente` + `mcp`) e `.env.example`.
+
+## Precisione di meteo e distanza (2026-12-09)
+**Segnalazione:** un amico che ha provato l'app ha trovato la distanza «sbagliata di 8 km» e la temperatura di
+qualche grado. Le chat nella colonna laterale non erano nostre: le salva l'app del ruolo 3 nel volume
+`assistente-fvg_conversazioni` della sua macchina (qui il volume non esiste), e la fase 1 di `feature_app` usa
+l'agente finto, che risponde sempre con gli esempi fissi.
+**Diagnosi (prova reale su Open-Meteo):** Trieste–Udine fa 62,6 km in linea d'aria e circa 70 km su strada:
+ecco gli 8 km. È il comportamento richiesto dalla traccia (`docs/traccia.md:71`), quindi il calcolo resta.
+La temperatura è minima/massima del giorno dal modello globale; il tester la confrontava con un'altra app.
+**Decisione dell'utente (opzione A + dicitura):**
+- `meteo` chiede in una richiesta sola `models=italia_meteo_arpae_icon_2i,best_match`. Temperature e
+  descrizione vengono dal modello italiano (griglia di ~2 km, 3 giorni) se ha minima e massima, altrimenti
+  tutte dal globale. La probabilità di precipitazione viene sempre dal globale (il modello italiano la dà null,
+  verificato). Nuovo campo `modello`; per oggi `temperatura_attuale` e `ora_rilevazione` (`current=temperature_2m`).
+  Misura del 2026-12-09 a Udine: venerdì 11 minima 4,0 °C (italiano) contro 0,7 °C (globale); stesse massime.
+- `distanza`: nuovo campo `nota` («il percorso su strada è più lungo»); il prompt chiede di dirlo sempre e di
+  riportare i numeri del meteo senza arrotondarli.
+- Valutazione: nuovo controllo, se `distanza` è riuscita la risposta deve contenere «in linea d'aria».
+- Scartate: distanza stradale (vietata dalla traccia, servirebbe un servizio di percorsi); due richieste
+  separate per i due modelli (una sola richiesta è più semplice e già ripiega da sola oltre i 3 giorni).
+- Non cambiano i contratti: i risultati riusciti di `meteo`/`distanza` non sono definiti in `docs/contratti.md`
+  (solo i codici di errore); aggiornata la tabella del README.
+- **Prova reale** (Qwen3 8B, `agente/valutazione/risultati/2026-12-09_precisione_meteo_distanza.jsonl`):
+  «Quanto dista Trieste da Udine?» → «62,6 km in linea d'aria… il percorso su strada è più lungo» (ma con una
+  citazione inventata rimossa: già successo prima, non legato a questa modifica). «Che tempo fa oggi a Udine?»
+  → minima, massima, probabilità e temperatura attuale con l'ora, numeri identici allo strumento. Al primo
+  giro il nome del modello conteneva «2 km», che il modello ha ricopiato e la verifica delle distanze ha tolto
+  come distanza inventata: ora il nome non contiene km (test `test_nomi_dei_modelli_senza_km`).
+- **Da fare:** valutazione completa con `--ripetizioni 3` per vedere se il nuovo controllo «in linea d'aria»
+  regge su T3.
 
 ## Adeguamento ai contratti dei colleghi (2026-12-04)
 **Decisione dell'utente** («fai quel che dice la mail», 2026-12-04): si adotta il contratto 2 scritto dal ruolo 3
