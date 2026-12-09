@@ -348,3 +348,30 @@ def test_rigiudica_ricalcola_senza_chiamare_l_agente(tmp_path, monkeypatch, caps
     assert o1["turni"][0]["secondi"] == 9.0 and o1["eseguito_il"] == "2026-12-09T08:30:00"
     assert "omonimi esteri: 1/1 ok" in capsys.readouterr().out
     assert risultati.with_suffix(".md").exists()
+
+
+# --- giro di correzioni 3 --------------------------------------------------------------------------------------------------
+
+def test_omonimi_esteri_hanno_le_vietate():
+    """"non include" fra i segni di assenza non deve far passare la risposta sbagliata di o03 (Ronchi dei Legionari)."""
+    casi = {c["id"]: c for c in b.carica_batteria()}
+    o03 = casi["o03-ronchi-veneto"]["turni"][0]
+    sbagliata = "La guida non include musei a Ronchi in Veneto, ma a Ronchi dei Legionari c'è il museo [1]."
+    assert any("vietata" in m for m in b.valuta_turno(o03, risposta(sbagliata), OGGI))
+    assert b.valuta_turno(o03, risposta("Ronchi in Veneto non è coperta: la guida non include località fuori dal FVG."), OGGI) == []
+    assert casi["o01-san-vito-sicilia"]["turni"][0]["vietate"] == ["Tagliamento"]
+    assert casi["o02-arta-grecia"]["turni"][0]["vietate"] == ["Arta Terme", "Carnia"]
+
+
+def test_rigiudica_salta_le_domande_cambiate_e_aggiorna_la_categoria():
+    casi = [{"id": "s1", "categoria": "nuova", "turni": [{"domanda": "ciao", "parole": ["ciao"]}]},
+            {"id": "s2", "categoria": "singola", "turni": [{"domanda": "domanda nuova", "parole": ["zzz"]}]}]
+    turno = lambda domanda, testo: {"domanda": domanda, "strumenti": [], "risposta": testo, "fonti": [], "citazioni_scartate": [],
+                                    "errore": None, "ok": True, "motivi": [], "secondi": 1.0}
+    dati = {"casi": [{"id": "s1", "categoria": "vecchia", "ok": True, "eseguito_il": "2026-12-09T08:00:00",
+                      "turni": [turno("ciao", "Buongiorno")]},
+                     {"id": "s2", "categoria": "singola", "ok": True, "eseguito_il": "2026-12-09T08:00:00",
+                      "turni": [turno("domanda vecchia", "x")]}]}
+    s1, s2 = b.rigiudica(dati, casi)["casi"]
+    assert s1["categoria"] == "nuova" and not s1["ok"]
+    assert s2["ok"] and s2["turni"][0]["motivi"] == []          # domanda cambiata: lasciato com'era

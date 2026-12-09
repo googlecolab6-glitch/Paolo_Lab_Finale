@@ -201,7 +201,7 @@ Test di tutti i pacchetti (dalla radice; colleghi installati con `--config-setti
 ```bash
 PYTHONIOENCODING=utf-8 .venv/Scripts/python -m pytest contratti/tests strumenti/tests agente/tests -q   # 294
 PYTHONIOENCODING=utf-8 .venv/Scripts/python -m pytest app/tests -q                                       # 56
-PYTHONIOENCODING=utf-8 .venv/Scripts/python -m pytest valutazione/test_batteria_integrazione.py -q       # 36
+PYTHONIOENCODING=utf-8 .venv/Scripts/python -m pytest valutazione/test_batteria_integrazione.py -q       # 38
 ```
 
 Test del RAG: vedi sopra (da `rag/`). Valutazione dell'agente di Giacomo: `cd agente && ../.venv/Scripts/python -m valutazione.valuta`.

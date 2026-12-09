@@ -876,3 +876,14 @@ dei Legionari, Arta Terme, San Vito al Tagliamento, Venezia Giulia, Dignano, "Ud
 Carnera" ha ancora l'invito. Descrizione: esempio della località sottintesa (Venzone, non la regione; casi c03/k01). Batteria: segni di
 assenza "non menziona", "non e possibile fornire", "non include", "non posso fornire" e opzione `--rigiudica` (ricalcola gli esiti dei
 turni salvati senza chiamare l'agente).
+**Giro 3 (revisione di a325f90):** `fuori_dal_fvg` prendeva per fuori nomi del FVG ("Fiume Veneto": "fiume" + area "veneto"; "Piano
+d'Arta": "arta" è anche un'area greca) e diceva "fuori dal FVG" per luoghi esterni del dump che sono anche posti del FVG senza pagina
+(Camporosso, Santa Croce, Sant'Andrea, Pozzuolo, Colloredo). Ora: mai un comune del FVG; "nome + area" solo con un separatore vero
+(preposizione di luogo, virgola, parentesi, trattino); "fuori dal FVG" solo per aree esterne e "nome + area"; un singolo luogo esterno
+ha un messaggio neutro ("non è nella guida, che copre solo il Friuli Venezia Giulia."), senza invito né suggerimenti. Test sul corpus
+vero allargato ai comuni FVG (nessuno fuori). **Incoerenza accettata filtro/testo:** nel testo della domanda gli omonimi esteri
+riconoscono anche lo Stato senza preposizione quando chiude la frase ("Arta Grecia" no, ma "Moggio, Lombardia" e "ad Arta (Grecia)"
+sì, Task 8 bis), mentre nel filtro "Arta Grecia" (solo spazio) non è fuori: per un valore di filtro si preferisce il falso negativo
+(invito a riprovare) al falso positivo. Batteria: `vietate` negli omonimi esteri (o03 "Legionari", o02 "Arta Terme" e "Carnia", o01
+"Tagliamento"), così "non include" fra i segni di assenza non fa passare una risposta con l'omonimo nostro; `--rigiudica` lascia com'è
+un caso se il testo di una domanda è cambiato e aggiorna la categoria dal YAML.

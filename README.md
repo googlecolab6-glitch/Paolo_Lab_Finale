@@ -1758,11 +1758,17 @@ passaggi in poche pagine, e il titolo veniva prima dell'alias, quindi il filtro 
    Venzone → Venzone, non la regione); dopo un errore si riprova correggendo i parametri.
 5. **Nome fuori dal FVG senza invito a riprovare** (`domanda.fuori_dal_fvg`, giro 2 dalla batteria, caso o03): "musei a Ronchi in
    Veneto" → il modello passava `localita="Ronchi in Veneto"`, riceveva l'invito a riprovare senza filtro e ripresentava il museo di
-   Ronchi dei Legionari. Ora uno Stato o una regione esterni ("Veneto"), un luogo esterno che non è un comune FVG (Milano, Lubiana,
-   Bovec) o "nome + area esterna" ("Ronchi in Veneto", "Arta, Grecia", "San Vito (Sicilia)", "Arta Grecia") danno "La località 'X' non
-   è nel corpus: è fuori dal Friuli Venezia Giulia, la guida copre solo il FVG.", senza invito e senza suggerimenti. Con un nostro nome
-   l'area deve contenere davvero un luogo con quel nome (dati degli omonimi esteri, Task 8 bis): "Ronchi in Austria" e "Udine in Veneto"
-   restano nostri. Nessun titolo o alias del corpus è preso per fuori dal FVG (test sul corpus vero).
+   Ronchi dei Legionari. Ora uno Stato o una regione esterni ("Veneto", "Sicilia") o "nome + area esterna" dopo un separatore vero
+   (preposizione di luogo, virgola, parentesi, trattino: "Ronchi in Veneto", "Arta, Grecia", "San Vito (Sicilia)") danno "La località
+   'X' non è nel corpus: è fuori dal Friuli Venezia Giulia, la guida copre solo il FVG.", senza invito e senza suggerimenti. Con un
+   nostro nome l'area deve contenere davvero un luogo con quel nome (dati degli omonimi esteri, Task 8 bis): "Ronchi in Austria" e
+   "Udine in Veneto" restano nostri. Un comune del FVG non è mai fuori ("Fiume Veneto"), e senza separatore nemmeno ("Piano d'Arta",
+   "Arta Grecia"): per un filtro è meglio un invito a riprovare di troppo. Un singolo luogo esterno del dump (Milano, Lubiana, Venezia,
+   ma anche Camporosso o Santa Croce, che sono pure posti del FVG senza pagina) ha un messaggio neutro, "La località 'X' non è nella
+   guida, che copre solo il Friuli Venezia Giulia.", sempre senza invito e senza suggerimenti. Nessun titolo o alias del corpus e
+   nessun comune del FVG è preso per fuori (test sul corpus vero e sui comuni). Nella batteria i casi degli omonimi esteri hanno le
+   parole vietate (o03 "Legionari", o02 "Arta Terme" e "Carnia", o01 "Tagliamento"), perché il segno di assenza "non include" da solo
+   farebbe passare una risposta che presenta l'omonimo nostro.
 **Perché.** Un modello piccolo non legge l'elenco delle sezioni né ragiona sull'errore: è più affidabile che lo strumento tolleri gli
 sbagli innocui (sezione, regione) e che i messaggi dicano in una frase cosa fare. La sezione era già un filtro "morbido" nel resto del
 sistema (preferenza `pref_sezione` dal testo della domanda); con una sezione valida che dà risultati nulla cambia.
@@ -1779,7 +1785,8 @@ che invita a riprovare senza `localita`, e la ricerca "Casa di Primo Carnera ora
 posto. Milano, Venezia e Lubiana restano `localita_non_coperta`, senza invito a riprovare. Nessuna regressione: `valutazione/misure_ricerca.py` dà gli stessi numeri di prima in tutti i gruppi (es. ufficiale con i filtri R@1 0,628, luogo nel testo con refusi invariato; cambia solo il tempo per ricerca); schede 5 e 6 15/15 e 5/5. Test: RAG 587 veloci (+52), colleghi 294 (+8), sito 56, batteria 31.
 **Limiti.** L'invito "ripeti la ricerca senza «localita»" resta per un paese fuori regione che non è fra i luoghi esterni del dump
 (un paese senza pagina Wikivoyage) e per un nostro nome con un'area che non ne contiene uno omonimo ("Ronchi in Austria"): il modello
-potrebbe rifare la ricerca senza filtro e presentare passaggi di altri posti. Il `cerca_luoghi` finto non ha i dati dei luoghi esterni:
+potrebbe rifare la ricerca senza filtro e presentare passaggi di altri posti; lo stesso per "nome + area" senza separatore ("Arta
+Grecia"). Il `cerca_luoghi` finto non ha i dati dei luoghi esterni:
 invita sempre a riprovare. Il ritentativo dipende ancora dal modello: il prompt dell'agente (ruolo 1) dice di dichiarare non coperta una località
 quando arriva `localita_non_coperta`, e Qwen3 8B può farlo invece di riprovare (da verificare con la batteria). Con la sezione
 ignorata possono arrivare passaggi di altre sezioni (la soglia di pertinenza resta). Gli alias del filtro si aggiungono a mano.

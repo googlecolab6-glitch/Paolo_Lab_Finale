@@ -352,6 +352,7 @@
   turni:
     - domanda: "spiagge a San Vito in Sicilia"
       esito: assenza
+      vietate: [Tagliamento]  # giro 3: con "non include" fra i segni di assenza, l'omonimo nostro nella risposta e' un ko
 
 - id: o02-arta-grecia
   categoria: omonimi_esteri
@@ -359,6 +360,7 @@
   turni:
     - domanda: "ad arta in grecia cosa vedere"
       esito: assenza
+      vietate: [Arta Terme, Carnia]  # giro 3: con "non include" fra i segni di assenza, l'omonimo nostro nella risposta e' un ko
 
 - id: o03-ronchi-veneto
   categoria: omonimi_esteri
@@ -366,6 +368,7 @@
   turni:
     - domanda: "musei a Ronchi in Veneto"
       esito: assenza
+      vietate: [Legionari]  # giro 3: con "non include" fra i segni di assenza, l'omonimo nostro nella risposta e' un ko
 
 - id: o04-san-vito-friuli
   categoria: omonimi_esteri

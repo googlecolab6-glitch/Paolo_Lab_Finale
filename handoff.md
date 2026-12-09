@@ -28,7 +28,9 @@ con i motivi e i passi successivi. Va aggiornato alla fine di ogni sessione.
   località a `localita_non_coperta`, il che può frenare il nuovo tentativo (file del ruolo 1, non toccato).
   Revisione (193faa6) e giro 2 dalla batteria in corso: nome fuori dal FVG ("Ronchi in Veneto", caso o03) senza invito a riprovare
   (`domanda.fuori_dal_fvg`); esempio "Venzone, non la regione" nella descrizione; segni di assenza in più e `--rigiudica` nella batteria
-  (da lanciare a batteria finita). Restano da lanciare con memoria libera: test lenti, `misure_ricerca.py`, schede 5 e 6, `misure_prodotto.py --refusi`.
+  (da lanciare a batteria finita). Giro 3: "fuori dal FVG" solo per aree esterne e "nome + area" con separatore (mai un comune FVG:
+  Fiume Veneto, Piano d'Arta); luogo esterno singolo → messaggio neutro (Camporosso, Santa Croce sono anche posti FVG); `vietate` negli
+  omonimi esteri della batteria. Restano da lanciare con memoria libera: test lenti, `misure_ricerca.py`, schede 5 e 6, `misure_prodotto.py --refusi`.
 - **STATO AL 2026-12-09 (giorno): 10.6(b) e 10.7 fatte, batteria in corso.** Ramo `integrazione-e-avvio-con-docker`, commit locali,
   niente push. **10.6(b) verifiche in Docker** (portatile i7-1355U, solo CPU, Docker 29.5.3, LM Studio `qwen/qwen3-8b` contesto 8192):
   build 191 s (immagini strumenti/mcp 2,57 GB, agente 297 MB, web 221 MB); primo avvio sito 10 s, `cerca_luoghi` 94 s compreso il

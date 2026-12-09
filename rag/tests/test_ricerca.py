@@ -498,8 +498,8 @@ def test_seconda_ricerca_riusa_i_vettori_della_domanda(tipo_indice):
 FUORI = "è fuori dal Friuli Venezia Giulia"
 
 
-@pytest.mark.parametrize("nome", ["Ronchi in Veneto", "Arta, Grecia", "San Vito (Sicilia)", "Arta Grecia", "Veneto", "Milano",
-                                  "Lubiana", "Bovec", "Paperopoli in Lombardia"])
+@pytest.mark.parametrize("nome", ["Ronchi in Veneto", "Arta, Grecia", "San Vito (Sicilia)", "Arta in Grecia", "Ronchi - Veneto",
+                                  "Veneto", "Sicilia", "Paperopoli in Lombardia"])
 def test_nome_fuori_dal_fvg_senza_invito_a_riprovare(motore, nome):
     r = motore.cerca_luoghi("musei", localita=nome)
     assert r["errore"] == "localita_non_coperta" and FUORI in r["messaggio"] and "senza «localita»" not in r["messaggio"]
@@ -507,26 +507,40 @@ def test_nome_fuori_dal_fvg_senza_invito_a_riprovare(motore, nome):
     assert motore.cerca_luoghi("musei", vicino_a=nome)["errore"] == "localita_non_coperta"
 
 
-@pytest.mark.parametrize("nome", ["Casa di Primo Carnera", "Udine in Veneto", "Majano"])
+@pytest.mark.parametrize("nome", ["Milano", "Lubiana", "Venezia", "Bovec", "Camporosso", "Santa Croce", "Sant'Andrea", "Pozzuolo",
+                                  "Colloredo", "Fiume Veneto"])
+def test_luogo_esterno_messaggio_neutro(motore, nome):
+    """Giro 3 (I2): un singolo luogo esterno del dump puo' essere anche un posto del FVG senza pagina (Camporosso, Santa Croce):
+    niente "fuori dal FVG", ma nemmeno l'invito a riprovare e i suggerimenti."""
+    r = motore.cerca_luoghi("musei", localita=nome)
+    assert r["errore"] == "localita_non_coperta" and FUORI not in r["messaggio"]
+    assert "copre solo il Friuli Venezia Giulia" in r["messaggio"] and "senza «localita»" not in r["messaggio"]
+    assert "suggerimenti" not in r
+
+
+@pytest.mark.parametrize("nome", ["Casa di Primo Carnera", "Udine in Veneto", "Arta Grecia", "Piano d'Arta"])
 def test_nome_non_coperto_ma_non_fuori_dal_fvg(motore, nome):
-    """Un museo, un nostro nome con una regione che non contiene un luogo con quel nome, un comune FVG senza pagina: niente
-    "fuori dal FVG" (per Majano, comune del FVG, nemmeno l'invito: e' un luogo esterno noto)."""
+    """Un museo, un nostro nome con una regione che non ne contiene uno omonimo, nome e area senza separatore vero (meglio
+    l'invito a riprovare che dire "fuori" per un nome del FVG come Piano d'Arta)."""
     r = motore.cerca_luoghi("musei", localita=nome)
     assert r["errore"] == "localita_non_coperta" and FUORI not in r["messaggio"]
 
 
 def test_fuori_dal_fvg_sul_corpus_vero():
-    """Nessun nome (titolo o alias) del corpus vero e' preso per fuori dal FVG; i casi della batteria si'. Legge solo localita.json."""
+    """Nessun nome (titolo o alias) del corpus vero e nessun comune del FVG e' preso per fuori dal FVG; i casi della batteria si'.
+    Legge solo localita.json e il file dei comuni."""
     from pathlib import Path
 
     from rag_fvg.corpus import Corpus
     from rag_fvg.domanda import fuori_dal_fvg
+    from rag_fvg.geo import carica_comuni
 
     corpus = Corpus.da_file(Path(__file__).resolve().parents[1] / "indice" / "localita.json")
-    presi = [c for c in corpus._chiavi() if fuori_dal_fvg(c, corpus)]
-    assert presi == []
-    for nome in ("Ronchi in Veneto", "Arta, Grecia", "San Vito (Sicilia)", "Arta Grecia", "Ronchi, Lombardia"):
+    assert [c for c in corpus._chiavi() if fuori_dal_fvg(c, corpus)] == []
+    assert [c for c in carica_comuni() if fuori_dal_fvg(c, corpus)] == []
+    for nome in ("Ronchi in Veneto", "Arta, Grecia", "Arta (Grecia)", "San Vito (Sicilia)", "Ronchi, Lombardia", "Sicilia", "Veneto"):
         assert fuori_dal_fvg(nome, corpus), nome
     for nome in ("Ronchi dei Legionari", "Arta Terme", "San Vito al Tagliamento", "Venezia Giulia", "Ronchi in Austria",
-                 "Udine centro", "Casa di Primo Carnera", "Dignano"):
+                 "Udine centro", "Casa di Primo Carnera", "Dignano", "Fiume Veneto", "Piano d'Arta", "Arta Grecia", "Milano",
+                 "Camporosso", "Santa Croce", "Sant'Andrea", "Pozzuolo", "Colloredo", "Venezia"):
         assert not fuori_dal_fvg(nome, corpus), nome

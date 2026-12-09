@@ -42,6 +42,7 @@ MAX_CODIFICHE = 32  # vettori delle ultime domande ricordati dal Motore (la rice
 _log = logging.getLogger(__name__)
 ALIAS_FILTRO = Path(__file__).resolve().parents[2] / "dati" / "alias_filtro.txt"  # alias scritti a mano, solo per il filtro
 FUORI_DAL_FVG = "è fuori dal Friuli Venezia Giulia, la guida copre solo il FVG."
+NON_NELLA_GUIDA = "non è nella guida, che copre solo il Friuli Venezia Giulia."
 RIPROVA_SENZA = " Se è il nome di un luogo (museo, monumento, locale) e non di un paese, ripeti la ricerca senza «{campo}» con il nome nella «query»."
 TIPI_RIPETUTI = {"chiesa", "chiesetta", "palazzo", "villa", "piazza", "porta", "museo", "parco", "casa", "stazione", "cappella"}
 SEZIONI_CHIUSE = {"Dove mangiare", "Dove alloggiare", SEZIONE_EVENTI}  # chieste in blocco e assenti = nessun risultato
@@ -476,13 +477,15 @@ class Motore:
             # di un locale passato come localita' (Task 10.8, "Casa di Primo Carnera"): il messaggio dice come riprovare
             # Giro 2 (caso o03): un nome fuori dal FVG ("Ronchi in Veneto", "Arta, Grecia", Milano) lo dice e non invita a riprovare
             # senza filtro, che riportava sull'omonimo nostro (Ronchi dei Legionari)
+            # (Stato o regione esterni, "nome + area"). Un singolo luogo esterno del dump puo' essere anche un posto del FVG senza
+            # pagina (Camporosso, Santa Croce; giro 3): messaggio neutro, ma sempre senza invito e senza suggerimenti
             if fuori_dal_fvg(nome, self.corpus):
                 return errore("localita_non_coperta", f"La località '{nome}' non è nel corpus: {FUORI_DAL_FVG}")
-            esterno = normalizza(nome) in luoghi_esterni()
-            simili = [] if esterno else self.corpus.suggerisci(nome)
+            if normalizza(nome) in luoghi_esterni():
+                return errore("localita_non_coperta", f"La località '{nome}' {NON_NELLA_GUIDA}")
+            simili = self.corpus.suggerisci(nome)
             return errore("localita_non_coperta", f"La località '{nome}' non è nel corpus."
-                          + (f" Nomi simili: {', '.join(simili)}." if simili else "")
-                          + ("" if esterno else RIPROVA_SENZA.format(campo=campo)), simili)
+                          + (f" Nomi simili: {', '.join(simili)}." if simili else "") + RIPROVA_SENZA.format(campo=campo), simili)
 
         # Task 10.8 (spec §15.14, batteria dell'integrazione): il nome della regione come `localita` non filtra (tutta la guida e'
         # FVG; prima diventava la pagina regionale e il filtro escludeva Trieste per la Barcolana). Solo per `localita`: `vicino_a`

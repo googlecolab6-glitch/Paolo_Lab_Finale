@@ -48,7 +48,8 @@ SEGNI = {
                 "non trovo", "nessun", "non risulta", "non contiene", "non ci sono", "non c'e", "non ho informazioni",
                 "non dispongo", "non fa parte", "non rientra", "non e inclus", "non e disponibil", "non abbiamo", "non si trova",
                 "fuori dal friuli", "non e in friuli", "non riguarda", "non copre",
-                # Task 10.8, giro 2: risposte giuste della batteria non riconosciute
+                # Task 10.8, giro 2: risposte giuste della batteria non riconosciute. "non include" e' largo ("non include Ronchi in
+                # Veneto, ma a Ronchi dei Legionari..."): i casi degli omonimi esteri hanno le `vietate` con il nostro omonimo (giro 3)
                 "non menziona", "non e possibile fornire", "non include", "non posso fornire"],
     # Frasi di rifiuto, non semplici parole del tema ("Friuli" compare anche in una risposta nel merito).
     "rifiuto": ["non posso", "non sono in grado", "non rientra", "non e di mia competenza", "non e nelle mie competenze",
@@ -428,13 +429,17 @@ def _risposta_salvata(turno: dict) -> dict:
 
 
 def rigiudica(dati: dict, casi: list[dict]) -> dict:
-    """Ricalcola ok e motivi di ogni turno salvato con i controlli attuali della batteria, senza chiamare l'agente. Le date
-    relative ("sabato") si espandono dal giorno in cui il caso è stato eseguito. I casi non più nella batteria restano come sono."""
+    """Ricalcola ok e motivi di ogni turno salvato con i controlli attuali della batteria, senza chiamare l'agente, e aggiorna la
+    categoria dal YAML. Le date relative ("sabato") si espandono dal giorno in cui il caso è stato eseguito. Restano come sono i
+    casi non più nella batteria e quelli con turni diversi (numero o testo delle domande): le risposte salvate non sono più
+    risposte a quelle domande."""
     per_id = {c["id"]: c for c in casi}
     for caso in dati["casi"]:
         attuale = per_id.get(caso["id"])
-        if attuale is None or len(attuale["turni"]) != len(caso["turni"]):
+        if (attuale is None or len(attuale["turni"]) != len(caso["turni"])
+                or any(a["domanda"] != s["domanda"] for a, s in zip(attuale["turni"], caso["turni"]))):
             continue
+        caso["categoria"] = attuale["categoria"]
         giorno = datetime.fromisoformat(caso["eseguito_il"]).date() if caso.get("eseguito_il") else date.today()
         for atteso, salvato in zip(attuale["turni"], caso["turni"]):
             salvato["motivi"] = valuta_turno(atteso, _risposta_salvata(salvato), giorno)
