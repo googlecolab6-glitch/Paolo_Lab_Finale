@@ -320,6 +320,19 @@ def test_segni_di_assenza_dalla_batteria(testo):
     assert b.valuta_turno({"domanda": "x", "esito": "assenza"}, risposta(testo), OGGI) == []
 
 
+@pytest.mark.parametrize("testo", ["Il Friuli Venezia Giulia non ha un museo egizio registrato nella guida Wikivoyage.",
+                                   "A Udine la guida non ha una piscina coperta."])
+def test_segni_di_assenza_non_ha_un(testo):
+    # Giro 3 della batteria (k03): risposta giusta non riconosciuta.
+    assert b.valuta_turno({"domanda": "x", "esito": "assenza"}, risposta(testo), OGGI) == []
+
+
+def test_segno_di_chiarimento_ti_chiedo_di_specificare():
+    # Batteria (a01): "Che tempo farà?" senza luogo, risposta giusta non riconosciuta.
+    testo = "Per sapere il tempo previsto, ti chiedo di specificare la località e la data."
+    assert b.valuta_turno({"domanda": "x", "esito": "chiarimento"}, risposta(testo), OGGI) == []
+
+
 def test_rigiudica_ricalcola_senza_chiamare_l_agente(tmp_path, monkeypatch, capsys):
     batteria = tmp_path / "batteria.yaml"
     batteria.write_text(

@@ -47,7 +47,15 @@ con i motivi e i passi successivi. Va aggiornato alla fine di ogni sessione.
   primi (Lussari, Carnera, Carso, Barcolana) sono tutti ok. Revisione delle correzioni: ritocchi in `193faa6` (finto con
   `nessun_risultato` raggiungibile, nomi e refusi della regione, campi segnalati in tutti gli errori, `Motore._codifica` che riusa i
   vettori della domanda, lettura robusta di `alias_filtro.txt`), re-review approvata. **Decisioni dell'utente (13:20):** il prompt di
-  Giacomo resta com'è; nessuna domanda fino al resoconto finale (~17:30), tutto verificato come al Task 9. **Dopo la batteria:**
+  Giacomo resta com'è; nessuna domanda fino al resoconto finale (~18:00), tutto verificato come al Task 9.
+  **Pomeriggio (15:52):** dalla batteria altri due giri di correzioni, rivisti e approvati: `a325f90` (`fuori_dal_fvg`: "Ronchi in
+  Veneto" → fuori dal FVG senza invito a riprovare; `--rigiudica`; segni di assenza; esempio Venzone nella descrizione) e `ae0cae5`
+  (fuori solo con un'area esterna e un separatore, comuni FVG mai fuori, messaggio neutro per i luoghi esterni singoli; `vietate` negli
+  omonimi). Non committati: segni "non ha un" e "di specificare" (+3 test, batteria 41). Giro 2 finito 15:20 (27/37 grezzo);
+  rigiudicato: 41/45. Immagini ricostruite su ae0cae5; giro 3 in corso su 8 casi (c03 Venzone ORA OK; m03 ok; k01 Monfalcone e s02
+  Carnera ko = limiti del modello: perde il paese al terzo turno; indovina "Udine" per Carnera e non riprova dopo nessun_risultato,
+  nel giro 2 era ok). Poi: test lenti, `misure_ricerca.py`, schede 5/6, `misure_prodotto.py --refusi` (uno alla volta), esiti in
+  README e spec §15.13, revisione finale, resoconto. **Dopo la batteria:**
   `docker compose up -d --build`, test lenti, `misure_ricerca.py`, schede 5/6, `misure_prodotto.py --refusi`, ripassare m03 (regione),
   analisi dei ko, esiti nel README e spec §15.13, revisione finale del ramo, resoconto. Con poca RAM (LM Studio
   ~11,7 GB) una sola cosa pesante alla volta: test lenti e `misure_prodotto.py --refusi` vanno rilanciati DOPO la batteria. Dubbio

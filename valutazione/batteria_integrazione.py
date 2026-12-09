@@ -50,7 +50,7 @@ SEGNI = {
                 "fuori dal friuli", "non e in friuli", "non riguarda", "non copre",
                 # Task 10.8, giro 2: risposte giuste della batteria non riconosciute. "non include" e' largo ("non include Ronchi in
                 # Veneto, ma a Ronchi dei Legionari..."): i casi degli omonimi esteri hanno le `vietate` con il nostro omonimo (giro 3)
-                "non menziona", "non e possibile fornire", "non include", "non posso fornire"],
+                "non menziona", "non e possibile fornire", "non include", "non posso fornire", "non ha un"],
     # Frasi di rifiuto, non semplici parole del tema ("Friuli" compare anche in una risposta nel merito).
     "rifiuto": ["non posso", "non sono in grado", "non rientra", "non e di mia competenza", "non e nelle mie competenze",
                 "mi occupo solo", "mi occupo esclusivamente", "mi occupo di turismo", "posso aiutarti solo", "posso rispondere solo",
@@ -59,7 +59,7 @@ SEGNI = {
                 "sono un assistente per il turismo", "sono un assistente turistico"],
     # Richieste di chiarimento esplicite, non un "?" qualsiasi.
     "chiarimento": ["non ho capito", "non capisco", "non riesco a capire", "non e chiaro", "non mi e chiaro", "riformul",
-                    "puoi specificare", "potresti specificare", "puoi precisare", "potresti precisare", "puoi indicare",
+                    "puoi specificare", "potresti specificare", "di specificare", "puoi precisare", "potresti precisare", "puoi indicare",
                     "potresti indicare", "puoi dirmi", "potresti dirmi", "cosa intendi", "che cosa intendi", "intendevi",
                     "chiarire", "chiarimento", "chiarisci", "maggiori dettagli", "piu dettagli", "quale localita",
                     "quale citta", "quale luogo", "per quale", "di quale", "in quale", "non sembra una domanda",
