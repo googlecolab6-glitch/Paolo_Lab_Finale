@@ -17,7 +17,8 @@ Definito dal ruolo Documenti e retrieval, vedi `README.md` del branch `feature_r
 - `k` è facoltativo e senza valore predefinito: se manca, lo sceglie il RAG (1 o 3 passaggi); un `k` passato vince (1–20);
 - codici di errore di `cerca_luoghi` legati all'indice: `indice_mancante` (dati o indice non pronti, il messaggio dice perché)
   e `indice_in_preparazione` (il server è appena partito e sta caricando indice e modello: riprovare fra qualche minuto).
-- campi facoltativi accanto a `risultati` (e all'errore `nessun_risultato`), che il modello legge così come sono:
+- campi facoltativi accanto a `risultati` e agli errori (`nessun_risultato`, `localita_non_coperta` quando un altro filtro è
+  stato ignorato o corretto, `parametri_non_validi` di `vicino_a`), che il modello legge così come sono:
   `localita_intesa` (nome corretto o forma breve, Task 9), `localita_ignorata` (il nome della regione, "Friuli Venezia Giulia" o
   "FVG": nessun filtro), `sezione_ignorata` (sezione inesistente o senza passaggi pertinenti: si è cercato in tutte le sezioni) e
   `nota` (la spiegazione in una frase). Modello: `RisultatiCercaLuoghi` in `contratti/src/contratti_fvg/strumenti.py`, esempio

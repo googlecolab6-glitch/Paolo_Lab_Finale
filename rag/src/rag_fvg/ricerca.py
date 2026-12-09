@@ -22,7 +22,7 @@ from rag_fvg.corpus import PAGINA_REGIONALE, Corpus, normalizza
 from rag_fvg.domanda import (POCO_INDICATIVE, VUOTE, Analisi, Correttore, analizza_domanda, distanza_lettere, fuori_dal_fvg,
                               localita_scritta_male, luoghi_esterni, straniera)
 from rag_fvg.embedding import Embedder, Vettori, maxsim
-from rag_fvg.geo import distanza_km
+from rag_fvg.geo import carica_comuni, distanza_km
 
 if TYPE_CHECKING:
     from rag_fvg.indice import IndiceQdrant
@@ -43,6 +43,8 @@ _log = logging.getLogger(__name__)
 ALIAS_FILTRO = Path(__file__).resolve().parents[2] / "dati" / "alias_filtro.txt"  # alias scritti a mano, solo per il filtro
 FUORI_DAL_FVG = "è fuori dal Friuli Venezia Giulia, la guida copre solo il FVG."
 NON_NELLA_GUIDA = "non è nella guida, che copre solo il Friuli Venezia Giulia."
+COMUNE_SENZA_PAGINA = "è un comune del Friuli Venezia Giulia che la guida non descrive."
+RIPROVA_COMUNE = " Altre pagine possono nominarlo: ripeti la ricerca senza «{campo}» con il nome nella «query»."
 RIPROVA_SENZA = " Se è il nome di un luogo (museo, monumento, locale) e non di un paese, ripeti la ricerca senza «{campo}» con il nome nella «query»."
 TIPI_RIPETUTI = {"chiesa", "chiesetta", "palazzo", "villa", "piazza", "porta", "museo", "parco", "casa", "stazione", "cappella"}
 SEZIONI_CHIUSE = {"Dove mangiare", "Dove alloggiare", SEZIONE_EVENTI}  # chieste in blocco e assenti = nessun risultato
@@ -471,7 +473,7 @@ class Motore:
             return errore("parametri_non_validi", "Il parametro raggio_km deve essere maggiore di 0.")
         if al_coperto not in (None, "sì", "no"):
             return errore("parametri_non_validi", "Il parametro al_coperto accetta solo 'sì' o 'no'.")
-        def non_coperta(nome: str, campo: str = "localita") -> dict:
+        def non_coperta(nome: str, campo: str | None = "localita") -> dict:
             # un luogo che esiste fuori dalla guida (Villaco, Lubiana) non e' un refuso: i nomi simili sarebbero solo rumore, e
             # non si invita a riprovare senza filtro (e' davvero fuori dalla guida). Altrimenti puo' essere il nome di un museo o
             # di un locale passato come localita' (Task 10.8, "Casa di Primo Carnera"): il messaggio dice come riprovare
@@ -481,6 +483,12 @@ class Motore:
             # pagina (Camporosso, Santa Croce; giro 3): messaggio neutro, ma sempre senza invito e senza suggerimenti
             if fuori_dal_fvg(nome, self.corpus):
                 return errore("localita_non_coperta", f"La località '{nome}' non è nel corpus: {FUORI_DAL_FVG}")
+            # Revisione finale: un comune del FVG senza pagina (Codroipo, Tarcento) non e' fuori regione, e altre pagine possono
+            # citarlo ("Nei dintorni", eventi della pagina regionale): lo si dice e, se veniva da un filtro, si invita a cercarlo
+            # senza filtro (nel testo la ricerca senza filtro tiene solo i passaggi che lo nominano). `campo` None = nome dal testo
+            if normalizza(nome) in carica_comuni():
+                return errore("localita_non_coperta", f"'{nome}' {COMUNE_SENZA_PAGINA}"
+                              + (RIPROVA_COMUNE.format(campo=campo) if campo else ""))
             if normalizza(nome) in luoghi_esterni():
                 return errore("localita_non_coperta", f"La località '{nome}' {NON_NELLA_GUIDA}")
             simili = self.corpus.suggerisci(nome)
@@ -545,7 +553,7 @@ class Motore:
             segnalati["nota"] = " ".join(note)
         luogo = risolte["localita"] or (a.localita[0] if len(a.localita) == 1 else None)
         if not risultati and a.esterna:
-            return non_coperta(_MAIUSCOLE.sub(lambda m: m.group(0).upper(), a.esterna)) | intese | segnalati
+            return non_coperta(_MAIUSCOLE.sub(lambda m: m.group(0).upper(), a.esterna), None) | intese | segnalati
         if not risultati:
             dove = f" per {luogo}" if luogo else ""
             # con un filtro passato dall'agente l'informazione puo' stare altrove (Task 10.8): il messaggio dice come riprovare

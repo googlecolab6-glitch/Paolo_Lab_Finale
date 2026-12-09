@@ -18,52 +18,25 @@ con i motivi e i passi successivi. Va aggiornato alla fine di ogni sessione.
 
 ## 2. Stato attuale
 
-- **2026-12-09 pomeriggio: correzioni della batteria (10.8 passo 3).** Batteria parziale (13 casi su 45, 5 ko: filtri sbagliati di
-  Qwen3 a `cerca_luoghi` e nessun nuovo tentativo). Correzioni approvate dall'utente e fatte (spec §15.14, README "Filtri di
-  `cerca_luoghi` più tolleranti"): sezione come preferenza (`sezione_ignorata`, codice `sezione_non_valida` tolto; causa del caso
-  Bordano: titolo "Dove dormire" prima dell'alias), regione come `localita` = nessun filtro (`localita_ignorata`), alias del filtro
-  scritti a mano (`rag/dati/alias_filtro.txt`: Carso → Carso triestino), messaggi e descrizione che dicono come riprovare. Contratto 1
-  aggiornato (`docs/contratti.md`, `RisultatiCercaLuoghi`, esempio `cerca_luoghi_sezione_ignorata`). Da fare: rilanciare la batteria
-  (servizi da ricostruire: `docker compose up -d --build`). Dubbio aperto: il prompt dell'agente dice di dichiarare non coperta la
-  località a `localita_non_coperta`, il che può frenare il nuovo tentativo (file del ruolo 1, non toccato).
-  Revisione (193faa6) e giro 2 dalla batteria in corso: nome fuori dal FVG ("Ronchi in Veneto", caso o03) senza invito a riprovare
-  (`domanda.fuori_dal_fvg`); esempio "Venzone, non la regione" nella descrizione; segni di assenza in più e `--rigiudica` nella batteria
-  (da lanciare a batteria finita). Giro 3: "fuori dal FVG" solo per aree esterne e "nome + area" con separatore (mai un comune FVG:
-  Fiume Veneto, Piano d'Arta); luogo esterno singolo → messaggio neutro (Camporosso, Santa Croce sono anche posti FVG); `vietate` negli
-  omonimi esteri della batteria. Restano da lanciare con memoria libera: test lenti, `misure_ricerca.py`, schede 5 e 6, `misure_prodotto.py --refusi`.
-- **STATO AL 2026-12-09 (giorno): 10.6(b) e 10.7 fatte, batteria in corso.** Ramo `integrazione-e-avvio-con-docker`, commit locali,
-  niente push. **10.6(b) verifiche in Docker** (portatile i7-1355U, solo CPU, Docker 29.5.3, LM Studio `qwen/qwen3-8b` contesto 8192):
-  build 191 s (immagini strumenti/mcp 2,57 GB, agente 297 MB, web 221 MB); primo avvio sito 10 s, `cerca_luoghi` 94 s compreso il
-  download di bge-m3 (2,2 GB, nel frattempo `indice_in_preparazione`); riavvio `down`+`up` sito 3 s, `cerca_luoghi` 21 s (collezione
-  presente, non ricaricata); collezione alterata → ricaricata (21 s); risposte di Qwen3 su CPU 113–242 s con uno strumento (primo testo
-  97–165 s); LM Studio spento e agente fermo → messaggi d'errore nella conversazione, pagina usabile; conversazioni conservate. Da
-  guardare con la batteria: schede povere (Cividale: Ponte del Diavolo, Duomo con solo il nome) e Qwen3 che aggiunge descrizioni.
-  **10.8 passo 3, batteria:** primo giro (avviato 08:29) fermato da Claude Code per memoria scarsa dopo 13/45 casi: 8 ok, 5 ko, tutti
-  filtri sbagliati di Qwen3 a `cerca_luoghi` senza nuovo tentativo (sezione "Costo", localita "Casa di Primo Carnera", "Carso",
-  "Friuli Venezia Giulia", sezione "Dove dormire"). **Decisione dell'utente:** 4 correzioni approvate, fatte in `f40fbbf` (spec §15.14):
-  sezione come preferenza, regione = nessun filtro, alias Carso → Carso triestino, messaggi e descrizione che dicono come riprovare.
-  L'utente ha fermato i container di `chatbot_langchain` per liberare memoria. Immagini ricostruite; **secondo giro in corso** sui 37
-  casi restanti (`--casi`, i risultati sostituiscono quelli vecchi; avviato 13:11 sulle immagini di `f40fbbf`): i 4 ko rifatti per
-  primi (Lussari, Carnera, Carso, Barcolana) sono tutti ok. Revisione delle correzioni: ritocchi in `193faa6` (finto con
-  `nessun_risultato` raggiungibile, nomi e refusi della regione, campi segnalati in tutti gli errori, `Motore._codifica` che riusa i
-  vettori della domanda, lettura robusta di `alias_filtro.txt`), re-review approvata. **Decisioni dell'utente (13:20):** il prompt di
-  Giacomo resta com'è; nessuna domanda fino al resoconto finale (~18:00), tutto verificato come al Task 9.
-  **Pomeriggio (15:52):** dalla batteria altri due giri di correzioni, rivisti e approvati: `a325f90` (`fuori_dal_fvg`: "Ronchi in
-  Veneto" → fuori dal FVG senza invito a riprovare; `--rigiudica`; segni di assenza; esempio Venzone nella descrizione) e `ae0cae5`
-  (fuori solo con un'area esterna e un separatore, comuni FVG mai fuori, messaggio neutro per i luoghi esterni singoli; `vietate` negli
-  omonimi). Non committati: segni "non ha un" e "di specificare" (+3 test, batteria 41). Giro 2 finito 15:20 (27/37 grezzo);
-  rigiudicato: 41/45. Immagini ricostruite su ae0cae5; giro 3 in corso su 8 casi (c03 Venzone ORA OK; m03 ok; k01 Monfalcone e s02
-  Carnera ko = limiti del modello: perde il paese al terzo turno; indovina "Udine" per Carnera e non riprova dopo nessun_risultato,
-  nel giro 2 era ok). Poi: test lenti, `misure_ricerca.py`, schede 5/6, `misure_prodotto.py --refusi` (uno alla volta), esiti in
-  README e spec §15.13, revisione finale, resoconto. **Dopo la batteria:**
-  `docker compose up -d --build`, test lenti, `misure_ricerca.py`, schede 5/6, `misure_prodotto.py --refusi`, ripassare m03 (regione),
-  analisi dei ko, esiti nel README e spec §15.13, revisione finale del ramo, resoconto. Con poca RAM (LM Studio
-  ~11,7 GB) una sola cosa pesante alla volta: test lenti e `misure_prodotto.py --refusi` vanno rilanciati DOPO la batteria. Dubbio
-  per Giacomo: `agente/agente_fvg/prompt.py` dice di dichiarare `localita_non_coperta` all'utente, il che può impedire il nuovo tentativo. **10.7 documenti fatta:** README unico (le tre parti fuse: avvio, tempi misurati, configurazione, ingestion e cambio
-  di modello, strumenti, agente, sito, contratti, 134 località, test, valutazione, sei nuove scelte tecniche del Task 10, limiti noti),
-  spec §15.13 "Esiti" (gli esiti della batteria li aggiunge il controller), `CLAUDE.md` (comandi). **Restano:** esiti della batteria nel
-  README e nella spec §15.13, revisione finale del ramo (10.8 passo 5), poi "test manuali" sul sito con l'utente. **Promemoria per
-  l'utente:** pubblicare il ramo di integrazione su `gruppo`.
+- **STATO FINALE AL 2026-12-09 (sera): Task 10 finito, revisione finale fatta.** Ramo `integrazione-e-avvio-con-docker`, solo commit
+  locali, niente push. Commit di oggi: `dd6dadc` (stato a metà), `53c235b`, `dd64ead`, `de9d87f` (10.7 documenti e revisione), `f40fbbf`
+  (filtri di `cerca_luoghi` più tolleranti dalla batteria), `193faa6` (revisione dei filtri), `a325f90` (omonimi esteri senza invito a
+  riprovare, `--rigiudica`), `ae0cae5` (fuori dal FVG solo con un'area esterna, `vietate` negli omonimi), `40122d0` (segni della
+  batteria), `5c35c2c` (esiti della batteria), più il commit delle correzioni della revisione finale ("task 10.8: correzioni della
+  revisione finale": comuni FVG senza pagina con un messaggio loro, conteggi, limiti, esiti).
+  **10.6(b) Docker:** build 191 s; primo avvio sito 10 s, `cerca_luoghi` 94 s (download di bge-m3); riavvio sito 3 s, `cerca_luoghi`
+  21 s; guasti gestiti (dettagli in spec §15.13). **Batteria (10.8):** 42/45 casi, 57/60 turni, omonimi esteri 6/6; turno mediana 148 s,
+  p90 226 s, p95 250,5 s. I 3 ko: `k01` (catena, Qwen3 passa la regione invece di Monfalcone: modello), `s02` (indovina Udine per Villa
+  Carnera e non riprova dopo `nessun_risultato`: modello, non deterministico), `k03` (Tolmezzo, Museo carnico a 0,476 sotto la soglia
+  0,48 con il filtro: RAG al limite della soglia; nella risposta anche link e distanza inventati, distanza tolta dalla verifica). I
+  casi ok dei giri 1–2 non sono stati rifatti sul codice finale (spec §15.13): batteria completa da rifare quando c'è tempo.
+  **Verifiche delle 16:48 sul codice finale dei filtri:** test lenti 9 passati + 1 xfailed; `misure_ricerca.py` identico; schede 5 e
+  6 15/15 e 5/5; `misure_prodotto.py --refusi` M3 246/0/59, M4 504/0/11/0/0, M5 giuste 1428, rare 300, M6 0/639. Test veloci: RAG
+  640, colleghi 294, sito 56, batteria 41. Decisioni dell'utente: il prompt di Giacomo (`agente/agente_fvg/prompt.py`, "dichiara
+  localita_non_coperta") resta com'è; da segnalare a Giacomo come dubbio (frena il nuovo tentativo, visto in `s02`).
+  **Restano:** "test manuali" dal sito con l'utente (`valutazione/prova_integrazione.md`, ≤ 30 min); **promemoria per l'utente:** push del
+  ramo su gruppo (`git push gruppo integrazione-e-avvio-con-docker`, solo su suo ordine). Poi il lavoro RAG torna su `feature_rag`:
+  ritaratura dei refusi nel testo, soglia da rivedere con il filtro località (caso Tolmezzo, `k03`), Task 12–13 (modelli × chunk).
 - **STATO PRECEDENTE (2026-12-09, fine sessione notturna): Task 10 a metà, tutto ciò che non richiede Docker è fatto e approvato.**
   Commit locali sul ramo `integrazione-e-avvio-con-docker` (niente push), ultimo `e84abad`: 10.1 unione dei tre rami; 10.2 indice
   pronto `rag/indice/` (3351 chunk, 134 località, 0 differenze su 827 ricerche, LF con `.gitattributes`) e `python -m rag_fvg.ingestion`;

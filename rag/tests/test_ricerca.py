@@ -508,7 +508,7 @@ def test_nome_fuori_dal_fvg_senza_invito_a_riprovare(motore, nome):
 
 
 @pytest.mark.parametrize("nome", ["Milano", "Lubiana", "Venezia", "Bovec", "Camporosso", "Santa Croce", "Sant'Andrea", "Pozzuolo",
-                                  "Colloredo", "Fiume Veneto"])
+                                  "Colloredo"])
 def test_luogo_esterno_messaggio_neutro(motore, nome):
     """Giro 3 (I2): un singolo luogo esterno del dump puo' essere anche un posto del FVG senza pagina (Camporosso, Santa Croce):
     niente "fuori dal FVG", ma nemmeno l'invito a riprovare e i suggerimenti."""
@@ -544,3 +544,22 @@ def test_fuori_dal_fvg_sul_corpus_vero():
                  "Udine centro", "Casa di Primo Carnera", "Dignano", "Fiume Veneto", "Piano d'Arta", "Arta Grecia", "Milano",
                  "Camporosso", "Santa Croce", "Sant'Andrea", "Pozzuolo", "Colloredo", "Venezia"):
         assert not fuori_dal_fvg(nome, corpus), nome
+
+
+# Revisione finale del Task 10: un comune del FVG senza pagina non e' "fuori regione"; i passaggi di altre pagine possono citarlo
+# ("Nei dintorni", eventi della pagina regionale), quindi l'invito a cercarlo senza filtro resta
+COMUNE = "è un comune del Friuli Venezia Giulia che la guida non descrive"
+
+
+@pytest.mark.parametrize("nome", ["Codroipo", "Fiume Veneto", "Tarcento", "Majano"])
+def test_comune_fvg_senza_pagina_come_filtro(motore, nome):
+    r = motore.cerca_luoghi("musei", localita=nome)
+    assert r["errore"] == "localita_non_coperta" and COMUNE in r["messaggio"] and f"'{nome}'" in r["messaggio"]
+    assert "senza «localita»" in r["messaggio"] and "«query»" in r["messaggio"]
+    assert FUORI not in r["messaggio"] and "copre solo" not in r["messaggio"] and "suggerimenti" not in r
+
+
+def test_comune_fvg_senza_pagina_nel_testo_senza_invito(motore):
+    """Nella domanda non c'e' un filtro da togliere: niente invito a riprovare senza «localita»."""
+    r = motore.cerca_luoghi("cosa vedere a Codroipo")
+    assert r["errore"] == "localita_non_coperta" and COMUNE in r["messaggio"] and "«localita»" not in r["messaggio"]

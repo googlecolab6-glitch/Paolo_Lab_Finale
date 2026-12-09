@@ -382,7 +382,7 @@ testo della domanda.
 
 | Codice | Quando |
 |---|---|
-| `localita_non_coperta` | `localita` o `vicino_a` non è nel corpus. Con un refuso incerto il messaggio è "La località 'maiano' non è nel corpus. Forse: Marano Lagunare." e `suggerimenti` riporta i candidati (al massimo 3); altrimenti `suggerimenti` riporta eventuali nomi simili, nessuno per un luogo che esiste fuori dalla guida (Villaco, Lubiana). Tranne che per un luogo esterno, il messaggio finisce con "Se è il nome di un luogo (museo, monumento, locale) e non di un paese, ripeti la ricerca senza «localita» con il nome nella «query»." (Task 10.8) |
+| `localita_non_coperta` | `localita` o `vicino_a` non è nel corpus (per un nome fuori dal FVG, un luogo esterno o un comune FVG senza pagina il messaggio lo dice: vedi la scelta "Filtri di `cerca_luoghi` più tolleranti"). Con un refuso incerto il messaggio è "La località 'maiano' non è nel corpus. Forse: Marano Lagunare." e `suggerimenti` riporta i candidati (al massimo 3); altrimenti `suggerimenti` riporta eventuali nomi simili, nessuno per un luogo che esiste fuori dalla guida (Villaco, Lubiana). Tranne che per un luogo esterno, il messaggio finisce con "Se è il nome di un luogo (museo, monumento, locale) e non di un paese, ripeti la ricerca senza «localita» con il nome nella «query»." (Task 10.8) |
 | `nessun_risultato` | nessun passaggio supera la soglia di pertinenza; se l'agente aveva passato `localita`, il messaggio aggiunge "Se può trovarsi in un'altra località, riprova senza «localita»." |
 | `parametri_non_validi` | tipi o valori fuori intervallo (es. `k` > 20, `mese` > 12) |
 | `indice_mancante` | il motore non può partire dai dati salvati; il messaggio dice il motivo e finisce con il comando da lanciare (`docker compose run --rm ingestion`). Cause: l'ingestion non è stata eseguita; uno dei tre file di dati manca, è vuoto, troncato o non è JSON; la collezione Qdrant manca o non contiene gli stessi chunk dei file; modello di embedding, token, overlap o collezione del manifesto non coincidono con la configurazione ("indice fatto con X, la configurazione chiede Y"); Qdrant incorporato già aperto da un altro programma ("chiudi l'altro programma"); Qdrant non raggiungibile dopo 60 s di tentativi. Il server parte lo stesso e risponde così a ogni ricerca |
@@ -569,10 +569,10 @@ Comandi (dalla radice, Git Bash; `PYTHONIOENCODING=utf-8` serve su Windows per l
 `$env:PYTHONIOENCODING='utf-8'; .venv\Scripts\python -m pytest app/tests -q` (e così per gli altri).
 
 ```bash
-PYTHONIOENCODING=utf-8 .venv/Scripts/python -m pytest contratti/tests strumenti/tests agente/tests -q   # contratti, strumenti, agente: 286
+PYTHONIOENCODING=utf-8 .venv/Scripts/python -m pytest contratti/tests strumenti/tests agente/tests -q   # contratti, strumenti, agente: 294
 PYTHONIOENCODING=utf-8 .venv/Scripts/python -m pytest app/tests -q                                       # sito: 56
-PYTHONIOENCODING=utf-8 .venv/Scripts/python -m pytest valutazione/test_batteria_integrazione.py -q       # controlli della batteria: 31
-cd rag && PYTHONIOENCODING=utf-8 ../.venv/Scripts/python -m pytest -m "not lento"                         # RAG veloci: 535, nessun modello né dump
+PYTHONIOENCODING=utf-8 .venv/Scripts/python -m pytest valutazione/test_batteria_integrazione.py -q       # controlli della batteria: 41
+cd rag && PYTHONIOENCODING=utf-8 ../.venv/Scripts/python -m pytest -m "not lento"                         # RAG veloci: 640, nessun modello né dump
 cd rag && PYTHONIOENCODING=utf-8 ../.venv/Scripts/python -m pytest -m lento                               # RAG lenti: dump e modelli veri, ~6,5 min
 ```
 
@@ -1765,7 +1765,11 @@ passaggi in poche pagine, e il titolo veniva prima dell'alias, quindi il filtro 
    "Udine in Veneto" restano nostri. Un comune del FVG non è mai fuori ("Fiume Veneto"), e senza separatore nemmeno ("Piano d'Arta",
    "Arta Grecia"): per un filtro è meglio un invito a riprovare di troppo. Un singolo luogo esterno del dump (Milano, Lubiana, Venezia,
    ma anche Camporosso o Santa Croce, che sono pure posti del FVG senza pagina) ha un messaggio neutro, "La località 'X' non è nella
-   guida, che copre solo il Friuli Venezia Giulia.", sempre senza invito e senza suggerimenti. Nessun titolo o alias del corpus e
+   guida, che copre solo il Friuli Venezia Giulia.", sempre senza invito e senza suggerimenti. Un comune del FVG senza pagina
+   (Codroipo, Fiume Veneto, Tarcento; revisione finale) ha invece "'X' è un comune del Friuli Venezia Giulia che la guida non
+   descrive.", con l'invito a cercarlo senza «localita» (altre pagine possono nominarlo: "Nei dintorni", eventi della pagina
+   regionale; senza filtro la ricerca tiene solo i passaggi che lo nominano); se il nome viene dal testo della domanda, senza invito.
+   Nessun titolo o alias del corpus e
    nessun comune del FVG è preso per fuori (test sul corpus vero e sui comuni). Nella batteria i casi degli omonimi esteri hanno le
    parole vietate (o03 "Legionari", o02 "Arta Terme" e "Carnia", o01 "Tagliamento"), perché il segno di assenza "non include" da solo
    farebbe passare una risposta che presenta l'omonimo nostro.
@@ -1782,13 +1786,14 @@ non ha pagina e non è fra i luoghi esterni del dump; resta solo il messaggio. R
 la scheda della telecabina con il prezzo (`sezione_ignorata: Costo`); Carso → `Carso_triestino#Dove_mangiare#3` (Terrano), con
 `localita_intesa`; Barcolana → `Trieste#Eventi_e_feste#8`; Bordano → `Bordano#Dove_alloggiare#1`; Casa di Primo Carnera → messaggio
 che invita a riprovare senza `localita`, e la ricerca "Casa di Primo Carnera orari" senza filtro dà `Sequals#Cosa_vedere#1` al primo
-posto. Milano, Venezia e Lubiana restano `localita_non_coperta`, senza invito a riprovare. Nessuna regressione: `valutazione/misure_ricerca.py` dà gli stessi numeri di prima in tutti i gruppi (es. ufficiale con i filtri R@1 0,628, luogo nel testo con refusi invariato; cambia solo il tempo per ricerca); schede 5 e 6 15/15 e 5/5. Test: RAG 587 veloci (+52), colleghi 294 (+8), sito 56, batteria 31.
+posto. Milano, Venezia e Lubiana restano `localita_non_coperta`, senza invito a riprovare. Nessuna regressione: `valutazione/misure_ricerca.py` dà gli stessi numeri di prima in tutti i gruppi (es. ufficiale con i filtri R@1 0,628, luogo nel testo con refusi invariato; cambia solo il tempo per ricerca); schede 5 e 6 15/15 e 5/5. Test (a fine Task 10.8): RAG 640 veloci, colleghi 294, sito 56, batteria 41.
 **Limiti.** L'invito "ripeti la ricerca senza «localita»" resta per un paese fuori regione che non è fra i luoghi esterni del dump
 (un paese senza pagina Wikivoyage) e per un nostro nome con un'area che non ne contiene uno omonimo ("Ronchi in Austria"): il modello
 potrebbe rifare la ricerca senza filtro e presentare passaggi di altri posti; lo stesso per "nome + area" senza separatore ("Arta
 Grecia"). Il `cerca_luoghi` finto non ha i dati dei luoghi esterni:
 invita sempre a riprovare. Il ritentativo dipende ancora dal modello: il prompt dell'agente (ruolo 1) dice di dichiarare non coperta una località
-quando arriva `localita_non_coperta`, e Qwen3 8B può farlo invece di riprovare (da verificare con la batteria). Con la sezione
+quando arriva `localita_non_coperta`, e Qwen3 8B può farlo invece di riprovare (verificato: nella batteria `s02` non riprova dopo
+`nessun_risultato` con l'invito, mentre in un giro precedente lo aveva fatto). Con la sezione
 ignorata possono arrivare passaggi di altre sezioni (la soglia di pertinenza resta). Gli alias del filtro si aggiungono a mano.
 
 ## Valutazione
@@ -1923,7 +1928,7 @@ Lista di controllo da eseguire prima della consegna, con `docker compose up -d` 
 
 Esito finale del 2026-12-09 (Qwen3 8B su CPU, LM Studio sull'host, stack Docker sul commit `ae0cae5` per gli ultimi casi):
 **42 casi ok su 45, 57 turni ok su 60; omonimi esteri 6/6** (nessun errore ammesso). Tempo per turno: mediana 148 s, 90° percentile
-226 s, massimo 1298 s (conversazione Cividale con pioggia, più strumenti).
+226 s, 95° percentile 250,5 s (il riepilogo `batteria_integrazione.md` dà il p95 in minuti: 4,2 min), massimo 1298 s (conversazione Cividale con pioggia, più strumenti).
 
 | Categoria | Ok | Categoria | Ok |
 |---|---|---|---|
@@ -1943,6 +1948,12 @@ risposte giuste non riconosciute dal controllo automatico (segni di assenza e di
 presentava Ronchi dei Legionari: ora "fuori dal Friuli Venezia Giulia", senza invito). Terzo giro sugli 8 casi toccati: 5 ok (anche
 Tarcento→Venzone, grazie all'esempio nella descrizione dello strumento).
 
+**Cosa non è stato rifatto sul codice finale.** I casi ok dei primi due giri non sono stati rieseguiti dopo le ultime correzioni: 8 casi
+del primo giro (08:39–09:23, prima di `f40fbbf`) e 25 casi del secondo (13:14–14:52, sulle immagini di `f40fbbf`, prima di
+`fuori_dal_fvg` in `a325f90`/`ae0cae5`). I messaggi di `n02` (Klagenfurt) e `n03` (Portogruaro) sono cambiati: ricontrollati dal vivo su
+`cerca_luoghi` (messaggio neutro, senza invito a riprovare), non con l'agente. Una batteria completa sul codice finale va rifatta
+quando c'è tempo e memoria.
+
 **I 3 ko rimasti, classificati:**
 - `k01` Duino → Monfalcone → "qualche festival a giugno?" (catena): al terzo turno Qwen3 passa `localita="Friuli Venezia Giulia"` invece
   di Monfalcone. **Modello** (la descrizione dice di ripetere il paese, con un esempio; ha funzionato per Venzone, non qui).
@@ -1953,11 +1964,15 @@ Tarcento→Venzone, grazie all'esempio nella descrizione dello strumento).
   `nessun_risultato` perché il passaggio giusto (Palazzo Campeis, Museo carnico "Gortani") ha punteggio puro 0,476, appena sotto la
   soglia 0,48; senza "friulane" fa 0,544 e passa. **RAG, al limite della soglia** tarata al Task 8: non ritoccata a mano (cambierebbe le
   misure); da rivedere con la griglia o con una soglia diversa quando c'è il filtro località, misurando i falsi "trovato" sulle domande
-  senza risposta.
+  senza risposta. Nella stessa risposta il modello ha proposto il "Museo Civico di Cividale del Friuli" con un link a Wikipedia (non
+  dalla guida) e una distanza inventata, tolta dalla verifica delle distanze ("Una distanza non verificata è stata rimossa"); al primo
+  turno (museo egizio a Udine, assenza giusta) aveva suggerito il "Museo delle Culture del Vicino Oriente" a Trieste con un URL
+  inventato (vedi i limiti noti).
 
 Altre osservazioni (non contate come ko): con schede che hanno solo il nome (Cividale: Ponte del Diavolo, Duomo) Qwen3 può aggiungere
 descrizioni non presenti nei passaggi; in `o02` (Arta in Grecia) in un giro ha scritto che Arta "si trova in Sicilia" pur rifiutando
-correttamente. Risultati completi: `valutazione/risultati/batteria_integrazione.md` e `.json`.
+correttamente; in `o01` ha scritto "San Vito di Cadore… della regione" (è in Veneto) e in `o05` "nel FVG non esiste Moggio" dopo
+aver citato Moggio Udinese: ok per il controllo automatico (assenza e fonti giuste), imprecise nel testo. Risultati completi: `valutazione/risultati/batteria_integrazione.md` e `.json`.
 
 ## Limiti noti
 
@@ -2001,6 +2016,12 @@ correttamente. Risultati completi: `valutazione/risultati/batteria_integrazione.
   prossimo evento: fino a 660 s di lavoro inutile del modello.
 - **Testo provvisorio durante lo streaming.** Finché il turno non finisce si vede il testo grezzo del modello, con etichette `[F1]`
   non ancora verificate e senza formattazione Markdown; alla fine è sostituito dalla versione verificata.
+- **Luoghi e link non presi dalla guida dopo un "nessun risultato".** Con `nessun_risultato` il modello può suggerire posti e link
+  che non vengono dai passaggi: nella batteria (`k03`) il "Museo delle Culture del Vicino Oriente" a Trieste con un URL inventato e il
+  "Museo Civico di Cividale del Friuli" con un link a Wikipedia. La verifica dell'agente controlla le citazioni `[n]` e le distanze,
+  non i link scritti nel testo; la batteria controlla solo i segni di assenza (e le parole vietate dove ci sono).
+- **Server `mcp` senza healthcheck.** L'agente può partire prima che `cerca_luoghi` sia pronto (caricamento di indice e bge-m3): in
+  quel tempo lo strumento risponde `indice_in_preparazione` e l'agente lo riferisce.
 - **Schede povere con solo il nome.** Alcune schede di Wikivoyage hanno soltanto il nome del luogo. Quando una di queste è fra i
   passaggi, il modello può aggiungere descrizioni che nei passaggi non ci sono, accanto a una citazione vera: la verifica
   controlla che la fonte sia fra i risultati, non che ogni parola venga da lì. Caso visto il

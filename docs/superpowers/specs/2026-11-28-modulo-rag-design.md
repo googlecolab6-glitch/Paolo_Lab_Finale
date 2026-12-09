@@ -815,7 +815,7 @@ contesto 8192):
 
 Esito finale del 2026-12-09 (Qwen3 8B su CPU, LM Studio sull'host, stack Docker sul commit `ae0cae5` per gli ultimi casi):
 **42 casi ok su 45, 57 turni ok su 60; omonimi esteri 6/6** (nessun errore ammesso). Tempo per turno: mediana 148 s, 90° percentile
-226 s, massimo 1298 s (conversazione Cividale con pioggia, più strumenti).
+226 s, 95° percentile 250,5 s (il riepilogo `batteria_integrazione.md` dà il p95 in minuti: 4,2 min), massimo 1298 s (conversazione Cividale con pioggia, più strumenti).
 
 | Categoria | Ok | Categoria | Ok |
 |---|---|---|---|
@@ -835,6 +835,12 @@ risposte giuste non riconosciute dal controllo automatico (segni di assenza e di
 presentava Ronchi dei Legionari: ora "fuori dal Friuli Venezia Giulia", senza invito). Terzo giro sugli 8 casi toccati: 5 ok (anche
 Tarcento→Venzone, grazie all'esempio nella descrizione dello strumento).
 
+**Cosa non è stato rifatto sul codice finale.** I casi ok dei primi due giri non sono stati rieseguiti dopo le ultime correzioni: 8 casi
+del primo giro (08:39–09:23, prima di `f40fbbf`) e 25 casi del secondo (13:14–14:52, sulle immagini di `f40fbbf`, prima di
+`fuori_dal_fvg` in `a325f90`/`ae0cae5`). I messaggi di `n02` (Klagenfurt) e `n03` (Portogruaro) sono cambiati: ricontrollati dal vivo su
+`cerca_luoghi` (messaggio neutro, senza invito a riprovare), non con l'agente. Una batteria completa sul codice finale va rifatta
+quando c'è tempo e memoria.
+
 **I 3 ko rimasti, classificati:**
 - `k01` Duino → Monfalcone → "qualche festival a giugno?" (catena): al terzo turno Qwen3 passa `localita="Friuli Venezia Giulia"` invece
   di Monfalcone. **Modello** (la descrizione dice di ripetere il paese, con un esempio; ha funzionato per Venzone, non qui).
@@ -845,11 +851,15 @@ Tarcento→Venzone, grazie all'esempio nella descrizione dello strumento).
   `nessun_risultato` perché il passaggio giusto (Palazzo Campeis, Museo carnico "Gortani") ha punteggio puro 0,476, appena sotto la
   soglia 0,48; senza "friulane" fa 0,544 e passa. **RAG, al limite della soglia** tarata al Task 8: non ritoccata a mano (cambierebbe le
   misure); da rivedere con la griglia o con una soglia diversa quando c'è il filtro località, misurando i falsi "trovato" sulle domande
-  senza risposta.
+  senza risposta. Nella stessa risposta il modello ha proposto il "Museo Civico di Cividale del Friuli" con un link a Wikipedia (non
+  dalla guida) e una distanza inventata, tolta dalla verifica delle distanze ("Una distanza non verificata è stata rimossa"); al primo
+  turno (museo egizio a Udine, assenza giusta) aveva suggerito il "Museo delle Culture del Vicino Oriente" a Trieste con un URL
+  inventato (vedi i limiti noti).
 
 Altre osservazioni (non contate come ko): con schede che hanno solo il nome (Cividale: Ponte del Diavolo, Duomo) Qwen3 può aggiungere
 descrizioni non presenti nei passaggi; in `o02` (Arta in Grecia) in un giro ha scritto che Arta "si trova in Sicilia" pur rifiutando
-correttamente. Risultati completi: `valutazione/risultati/batteria_integrazione.md` e `.json`.
+correttamente; in `o01` ha scritto "San Vito di Cadore… della regione" (è in Veneto) e in `o05` "nel FVG non esiste Moggio" dopo
+aver citato Moggio Udinese: ok per il controllo automatico (assenza e fonti giuste), imprecise nel testo. Risultati completi: `valutazione/risultati/batteria_integrazione.md` e `.json`.
 
 ### 15.14 Correzioni dalla batteria (Task 10.8, 2026-12-09; correzioni approvate dall'utente)
 **Problema.** Nella batteria con Qwen3 8B (13 casi su 45, 5 ko) l'agente passava a `cerca_luoghi` filtri sbagliati, riceveva un errore
@@ -896,7 +906,7 @@ primo; 3 → `Carso_triestino#Dove_mangiare#3` (Terrano), `localita_intesa: Cars
 `localita_ignorata`; 5 → `Bordano#Dove_alloggiare#1`. Milano, Venezia, Lubiana → `localita_non_coperta` senza invito a riprovare.
 `misure_ricerca.py`: numeri identici a prima (solo il tempo cambia: usa `Motore.cerca`, non toccato); schede 5 e 6: 15/15 e 5/5.
 `misure_prodotto.py --refusi` misura `risolvi_esatto` e `localita_scritta_male`, non toccate (l'alias "Carso" e la regione stanno solo
-in `cerca_luoghi`). Test: RAG 574 veloci, colleghi 291, sito 56, batteria 31 (dopo la revisione: 587 e 294). Resta da rilanciare la batteria con l'agente.
+in `cerca_luoghi`). Test: RAG 574 veloci, colleghi 291, sito 56, batteria 31 (a fine Task 10.8, dopo tutte le revisioni: RAG 640, colleghi 294, batteria 41). Resta da rilanciare la batteria con l'agente.
 **Revisione (correzioni, 2026-12-09):** il finto ha un innesco documentato per `nessun_risultato` (query con "nessun risultato"); prefisso
 "regione autonoma", "friuli venezia" e refusi del nome intero della regione; campi segnalati anche negli errori di `vicino_a` e dei luoghi
 esterni nel testo; riga senza "=" in `alias_filtro.txt` saltata con un avviso; la ricerca senza sezione riusa i vettori della domanda
@@ -923,3 +933,7 @@ sì, Task 8 bis), mentre nel filtro "Arta Grecia" (solo spazio) non è fuori: pe
 (invito a riprovare) al falso positivo. Batteria: `vietate` negli omonimi esteri (o03 "Legionari", o02 "Arta Terme" e "Carnia", o01
 "Tagliamento"), così "non include" fra i segni di assenza non fa passare una risposta con l'omonimo nostro; `--rigiudica` lascia com'è
 un caso se il testo di una domanda è cambiato e aggiorna la categoria dal YAML.
+**Revisione finale del Task 10:** un comune del FVG senza pagina (nome in `carica_comuni()`: Codroipo, Fiume Veneto, Tarcento) riceveva
+"non è nella guida, che copre solo il Friuli Venezia Giulia", che fa pensare a un posto fuori regione. Ora: "'X' è un comune del Friuli
+Venezia Giulia che la guida non descrive.", con l'invito a cercarlo senza «localita» se veniva da un filtro (altre pagine possono
+nominarlo; senza filtro la ricerca tiene solo i passaggi che lo nominano) e senza invito se viene dal testo della domanda.
