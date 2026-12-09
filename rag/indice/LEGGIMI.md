@@ -35,6 +35,6 @@ compose, poi committare questa cartella. In Docker: `docker compose run --rm ing
 ## Licenza e attribuzione
 
 I testi dei passaggi sono tratti da [Wikivoyage in italiano](https://it.wikivoyage.org/) e sono rilasciati con licenza
-[Creative Commons Attribuzione - Condividi allo stesso modo 3.0 (CC BY-SA 3.0)](https://creativecommons.org/licenses/by-sa/3.0/deed.it).
+[Creative Commons Attribuzione - Condividi allo stesso modo 4.0 (CC BY-SA 4.0)](https://creativecommons.org/licenses/by-sa/4.0/deed.it).
 Ogni passaggio riporta l'URL della pagina d'origine, dove si trovano l'elenco degli autori e la cronologia delle modifiche. I testi
 sono stati suddivisi in passaggi e arricchiti di metadati; chi li riutilizza deve citare la fonte e mantenere la stessa licenza.
