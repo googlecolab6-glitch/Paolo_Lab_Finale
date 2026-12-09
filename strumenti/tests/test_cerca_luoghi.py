@@ -43,15 +43,27 @@ def test_localita_fuori_corpus():
     assert errore.suggerimenti == ["Cividale del Friuli", "Udine"]
 
 
-def test_sezione_non_valida():
-    errore = _errore(cerca_luoghi_finto("x", sezione="Da vedere"))
-    assert errore.errore == "sezione_non_valida"
-    assert "Cosa vedere" in errore.suggerimenti
+def test_sezione_inesistente_ignorata_come_nel_rag():
+    # Task 10.8: come il RAG vero, la sezione è una preferenza; se non esiste si cerca in tutte e lo si segnala.
+    risposta = cerca_luoghi_finto("x", sezione="Costo")
+    assert len(risposta["risultati"]) == 5 and risposta["sezione_ignorata"] == "Costo" and "nota" in risposta
+    RisultatiCercaLuoghi.model_validate(risposta)
 
 
-def test_nessun_risultato():
-    errore = _errore(cerca_luoghi_finto("x", localita="Udine", sezione="Dove mangiare"))
-    assert errore.errore == "nessun_risultato"
+def test_sezione_senza_risultati_ignorata_come_nel_rag():
+    risposta = cerca_luoghi_finto("x", localita="Udine", sezione="Dove mangiare")
+    assert {r["localita"] for r in risposta["risultati"]} == {"Udine"}
+    assert risposta["sezione_ignorata"] == "Dove mangiare"
+
+
+@pytest.mark.parametrize("nome", ["Friuli Venezia Giulia", "Friuli-Venezia Giulia", "FVG"])
+def test_regione_come_localita_nessun_filtro_come_nel_rag(nome):
+    risposta = cerca_luoghi_finto("x", localita=nome)
+    assert len(risposta["risultati"]) == 5 and risposta["localita_ignorata"] == nome
+
+
+def test_localita_fuori_corpus_dice_come_riprovare():
+    assert "senza «localita»" in _errore(cerca_luoghi_finto("x", localita="Codroipo")).messaggio
 
 
 def test_finto_di_default():

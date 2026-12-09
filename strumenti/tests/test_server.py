@@ -52,6 +52,16 @@ async def test_descrizione_cerca_luoghi_guida_sulla_sezione():
 
 
 @pytest.mark.anyio
+async def test_descrizione_cerca_luoghi_dice_cos_e_la_localita_e_di_riprovare():
+    # Task 10.8 (batteria): il modello passava "Casa di Primo Carnera" come localita e non riprovava dopo un errore.
+    async with create_connected_server_and_client_session(server._mcp_server) as sessione:
+        elenco = (await sessione.list_tools()).tools
+    descrizione = next(t for t in elenco if t.name == "cerca_luoghi").description
+    assert "non un museo" in descrizione and "ometti «localita»" in descrizione
+    assert "riprova" in descrizione
+
+
+@pytest.mark.anyio
 async def test_schema_cerca_luoghi_k_facoltativo_senza_predefinito():
     async with create_connected_server_and_client_session(server._mcp_server) as sessione:
         elenco = (await sessione.list_tools()).tools

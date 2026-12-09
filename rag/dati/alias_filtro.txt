@@ -1,0 +1,10 @@
+# Alias scritti a mano per il filtro «localita» di cerca_luoghi (Task 10.8, 2026-12-09, batteria dell'integrazione).
+# Valgono solo per il filtro passato dall'agente: non toccano corpus, chunk, indice né il testo della domanda.
+# Formato: nome scritto = località del corpus (titolo esatto). Il nome si confronta senza maiuscole e accenti.
+# Si aggiunge un alias solo se è sicuro: nessun'altra località o area del corpus ha quel nome o un nome che inizia così,
+# non è un luogo esterno (luoghi_esterni.txt.gz) e non è già un nome o un alias del corpus (test_alias_del_filtro_sicuri_sul_corpus_vero).
+# La risposta lo segnala con «localita_intesa».
+
+# "Carso" da solo: la guida ha solo l'area "Carso triestino" (nessun'altra pagina con "Carso"). La regola delle forme brevi
+# (Corpus.risolvi_esatto) non vale per le aree, e "carso" è anche una parola italiana: per questo un alias e non una regola.
+Carso = Carso triestino

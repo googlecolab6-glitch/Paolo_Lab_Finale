@@ -7,6 +7,8 @@ l'indice dei test) o `IndiceQdrant` (indice.py, Task 8.3), con gli stessi numeri
 """
 import difflib
 import re
+from functools import cache
+from pathlib import Path
 from collections import defaultdict
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -15,7 +17,7 @@ from typing import TYPE_CHECKING
 import numpy as np
 
 from rag_fvg.chunking import SEZIONE_EVENTI, Chunk
-from rag_fvg.corpus import Corpus, normalizza
+from rag_fvg.corpus import PAGINA_REGIONALE, Corpus, normalizza
 from rag_fvg.domanda import (POCO_INDICATIVE, VUOTE, Analisi, Correttore, analizza_domanda, localita_scritta_male, luoghi_esterni,
                               straniera)
 from rag_fvg.embedding import Embedder, Vettori, maxsim
@@ -29,6 +31,11 @@ SEZIONI_ALIAS = {
     "dove dormire": "Dove alloggiare", "eventi": SEZIONE_EVENTI, "feste": SEZIONE_EVENTI, "arrivare": "Come arrivare",
 }
 SEZIONI_EQUIVALENTI = {"Dove alloggiare": {"Dove alloggiare", "Dove dormire"}}
+# Task 10.8 (spec §15.14): il nome della regione come filtro `localita` vuol dire "tutta la guida" (la guida e' tutta FVG); senza
+# punteggiatura e senza "regione" davanti. Vale anche ogni nome che `risolvi_esatto` porta sulla pagina regionale.
+NOMI_REGIONE = frozenset({"friuli venezia giulia", "fvg", "f v g", "friuli vg", "friuli v g"})
+ALIAS_FILTRO = Path(__file__).resolve().parents[2] / "dati" / "alias_filtro.txt"  # alias scritti a mano, solo per il filtro
+RIPROVA_SENZA = " Se è il nome di un luogo (museo, monumento, locale) e non di un paese, ripeti la ricerca senza «{campo}» con il nome nella «query»."
 TIPI_RIPETUTI = {"chiesa", "chiesetta", "palazzo", "villa", "piazza", "porta", "museo", "parco", "casa", "stazione", "cappella"}
 SEZIONI_CHIUSE = {"Dove mangiare", "Dove alloggiare", SEZIONE_EVENTI}  # chieste in blocco e assenti = nessun risultato
 SOGLIA_COPIA = 0.5
@@ -39,6 +46,23 @@ _PAROLE = re.compile(r"[a-z0-9]+")
 _MAIUSCOLE = re.compile(r"\b(?!(?:d|di|del|della|dei|degli|delle|dell|in|sul)\b)[a-z]")  # "cortina d'ampezzo" -> "Cortina d'Ampezzo"
 _GRATIS = re.compile(r"\b(?:gratis|gratuit[oaie]|ingresso libero|entrata libera)\b")
 _A_PAGAMENTO = re.compile(r"(?:€|\beuro\b)")
+
+
+@cache
+def alias_del_filtro(percorso: Path = ALIAS_FILTRO) -> dict[str, str]:
+    """Alias scritti a mano per il filtro `localita` ("carso" -> "Carso triestino"): nome normalizzato -> nome canonico."""
+    alias = {}
+    for riga in percorso.read_text(encoding="utf-8").splitlines():
+        if riga.strip() and not riga.lstrip().startswith("#"):
+            nome, canonico = riga.split("=", 1)
+            alias[normalizza(nome)] = canonico.strip()
+    return alias
+
+
+def e_la_regione(nome: str, corpus: Corpus) -> bool:
+    """Il nome indica tutta la regione ("Friuli Venezia Giulia", "FVG", "Regione Friuli-Venezia Giulia")."""
+    k = re.sub(r"^regione ", "", re.sub(r"[^a-z0-9]+", " ", normalizza(nome)).strip())
+    return k in NOMI_REGIONE or corpus.risolvi_esatto(nome) == PAGINA_REGIONALE
 
 
 @dataclass(frozen=True)
@@ -207,6 +231,7 @@ class Motore:
         self.chunks = indice.chunks
         self.correttore = Correttore(c.testo for c in self.chunks)
         self.sezioni = {normalizza(c.sezione): c.sezione for c in self.chunks}
+        self.alias_filtro = {k: n for k, n in alias_del_filtro().items() if n in corpus.localita}
         self.parole = ParoleEsatte([c.testo for c in self.chunks])
         self._ricchezza = np.array([_ricchezza(c) for c in self.chunks])
         testi = [normalizza(corpo(c)) for c in self.chunks]
@@ -422,11 +447,25 @@ class Motore:
             return errore("parametri_non_validi", "Il parametro raggio_km deve essere maggiore di 0.")
         if al_coperto not in (None, "sì", "no"):
             return errore("parametri_non_validi", "Il parametro al_coperto accetta solo 'sì' o 'no'.")
-        def non_coperta(nome: str) -> dict:
-            # un luogo che esiste fuori dalla guida (Villaco, Lubiana) non e' un refuso: i nomi simili sarebbero solo rumore
-            simili = [] if normalizza(nome) in luoghi_esterni() else self.corpus.suggerisci(nome)
+        def non_coperta(nome: str, campo: str = "localita") -> dict:
+            # un luogo che esiste fuori dalla guida (Villaco, Lubiana) non e' un refuso: i nomi simili sarebbero solo rumore, e
+            # non si invita a riprovare senza filtro (e' davvero fuori dalla guida). Altrimenti puo' essere il nome di un museo o
+            # di un locale passato come localita' (Task 10.8, "Casa di Primo Carnera"): il messaggio dice come riprovare
+            esterno = normalizza(nome) in luoghi_esterni()
+            simili = [] if esterno else self.corpus.suggerisci(nome)
             return errore("localita_non_coperta", f"La località '{nome}' non è nel corpus."
-                          + (f" Nomi simili: {', '.join(simili)}." if simili else ""), simili)
+                          + (f" Nomi simili: {', '.join(simili)}." if simili else "")
+                          + ("" if esterno else RIPROVA_SENZA.format(campo=campo)), simili)
+
+        # Task 10.8 (spec §15.14, batteria dell'integrazione): il nome della regione come `localita` non filtra (tutta la guida e'
+        # FVG; prima diventava la pagina regionale e il filtro escludeva Trieste per la Barcolana). Solo per `localita`: `vicino_a`
+        # ha bisogno di un punto. La risposta lo segnala con `localita_ignorata` e `nota`
+        note: list[str] = []
+        segnalati: dict[str, str] = {}
+        if localita and e_la_regione(localita, self.corpus):
+            segnalati["localita_ignorata"] = localita
+            note.append(f"«{localita}» è tutta la regione della guida: ho cercato in tutte le località.")
+            localita = None
 
         # Filtri scritti male (Task 9.4, spec §14.4): nome esatto, alias o forma breve (`risolvi_esatto`), altrimenti la regola unica
         # dei refusi. Correzione sicura -> si cerca e la risposta dice quale localita' si e' intesa; incerta -> "non coperta" con i
@@ -437,13 +476,15 @@ class Motore:
             if not nome:
                 continue
             canonico = self.corpus.risolvi_esatto(nome)
+            if canonico is None and campo == "localita":
+                canonico = self.alias_filtro.get(normalizza(nome))  # "Carso" -> "Carso triestino" (rag/dati/alias_filtro.txt)
             if canonico is None:
                 correzione = localita_scritta_male(nome, self.corpus, self.correttore, nel_filtro=True)
                 if correzione.candidati:
-                    return errore("localita_non_coperta", f"La località '{nome}' non è nel corpus. Forse: {', '.join(correzione.candidati)}.",
-                                  correzione.candidati)
+                    return errore("localita_non_coperta", f"La località '{nome}' non è nel corpus. Forse: {', '.join(correzione.candidati)}."
+                                  + RIPROVA_SENZA.format(campo=campo), correzione.candidati)
                 if correzione.localita is None:
-                    return non_coperta(nome)
+                    return non_coperta(nome, campo)
                 canonico = correzione.localita
             risolte[campo] = canonico
             passato = normalizza(nome)
@@ -451,18 +492,33 @@ class Motore:
                 intese[chiave] = canonico
         if risolte["vicino_a"] and self.corpus.localita[risolte["vicino_a"]].lat is None:
             return errore("parametri_non_validi", f"Per vicino_a = '{vicino_a}' non ci sono coordinate.")
+        # Task 10.8: la sezione e' una preferenza, non un filtro rigido. L'alias vince sul titolo: "Dove dormire" e' anche il titolo
+        # di 5 passaggi in poche pagine, e prima filtrava solo quelli (Bordano: nessun risultato); "Dove alloggiare" li comprende.
+        # Sezione che non esiste ("Costo") o senza risultati: si cerca in tutte le sezioni e lo si dice (`sezione_ignorata`, `nota`)
         canonica = None
         if sezione:
             s = normalizza(sezione)
-            canonica = self.sezioni.get(s) or SEZIONI_ALIAS.get(s)
+            canonica = SEZIONI_ALIAS.get(s) or self.sezioni.get(s)
             if canonica is None:
-                return errore("sezione_non_valida", f"La sezione '{sezione}' non esiste. Sezioni: {', '.join(sorted(self.sezioni.values()))}.")
+                segnalati["sezione_ignorata"] = sezione
+                note.append(f"La sezione «{sezione}» non esiste: ho cercato in tutte le sezioni.")
         risultati, a = self.cerca(query, risolte["localita"], canonica, risolte["vicino_a"], raggio_km, mese, al_coperto, k)
+        if not risultati and canonica:
+            senza, a_senza = self.cerca(query, risolte["localita"], None, risolte["vicino_a"], raggio_km, mese, al_coperto, k)
+            if senza:
+                risultati, a = senza, a_senza
+                segnalati["sezione_ignorata"] = sezione
+                note.append(f"Nessun passaggio nella sezione «{sezione}»: ho cercato in tutte le sezioni.")
+        if note:
+            segnalati["nota"] = " ".join(note)
         luogo = risolte["localita"] or (a.localita[0] if len(a.localita) == 1 else None)
         if not risultati and a.esterna:
             return non_coperta(_MAIUSCOLE.sub(lambda m: m.group(0).upper(), a.esterna))
         if not risultati:
             dove = f" per {luogo}" if luogo else ""
+            # con un filtro passato dall'agente l'informazione puo' stare altrove (Task 10.8): il messaggio dice come riprovare
+            riprova = " Se può trovarsi in un'altra località, riprova senza «localita»." if risolte["localita"] else ""
             # la localita' e' stata capita, manca l'informazione: chi chiama vede comunque quale localita' si e' cercata
-            return errore("nessun_risultato", f"Nessun passaggio pertinente{dove}: la guida non contiene questa informazione.") | intese
-        return {"risultati": [self._voce(r, luogo) for r in risultati]} | intese
+            return (errore("nessun_risultato", f"Nessun passaggio pertinente{dove}: la guida non contiene questa informazione.{riprova}")
+                    | intese | segnalati)
+        return {"risultati": [self._voce(r, luogo) for r in risultati]} | intese | segnalati

@@ -814,3 +814,48 @@ contesto 8192):
 - README unico scritto al Task 10.7 con questi tempi.
 
 <!-- ESITI BATTERIA: li aggiunge il controller -->
+
+### 15.14 Correzioni dalla batteria (Task 10.8, 2026-12-09; correzioni approvate dall'utente)
+**Problema.** Nella batteria con Qwen3 8B (13 casi su 45, 5 ko) l'agente passava a `cerca_luoghi` filtri sbagliati, riceveva un errore
+o `nessun_risultato` e non riprovava mai:
+1. "Quanto costa la telecabina del Monte Lussari?" → `sezione="Costo"` → `sezione_non_valida`;
+2. "Quando è aperta la casa di Primo Carnera?" → `localita="Casa di Primo Carnera"` → `localita_non_coperta` (la scheda è Villa
+   Carnera, `Sequals#Cosa_vedere#1`);
+3. "Qual è il vino tipico del Carso?" → `localita="Carso"` → `localita_non_coperta` (l'area è "Carso triestino");
+4. "quado si fa la barcollana" → `localita="Friuli Venezia Giulia"`, `sezione="eventi"` → `nessun_risultato` (il nome porta sulla pagina
+   regionale e il filtro esclude Trieste, dove sta la Barcolana);
+5. "e lì si può anche dormire?" (Bordano) → `sezione="Dove dormire"` → `nessun_risultato`. **Causa:** "Dove dormire" è anche il titolo
+   vero di 5 passaggi in poche pagine; `self.sezioni` (titoli) veniva prima di `SEZIONI_ALIAS` ("dove dormire" → "Dove alloggiare"),
+   quindi il filtro teneva solo quei 5 passaggi (`SEZIONI_EQUIVALENTI` ha la chiave "Dove alloggiare", non "Dove dormire") e a Bordano
+   la maschera era vuota. Né errore né soglia: filtro vuoto.
+
+**Correzioni** (`rag/src/rag_fvg/ricerca.py`, `Motore.cerca_luoghi`; il finto `strumenti/strumenti_fvg/cerca_luoghi.py` fa lo stesso):
+1. **Sezione come preferenza.** L'alias vince sul titolo ("Dove dormire" → "Dove alloggiare", che comprende "Dove dormire"). Se la sezione
+   non esiste, o con la sezione non c'è nessun risultato, si cerca senza sezione; la risposta ha `sezione_ignorata` e `nota`. Con una
+   sezione valida che dà risultati, risposta identica a prima. Il codice `sezione_non_valida` non c'è più (contratto 1 aggiornato).
+2. **La regione come `localita` = nessun filtro** (`NOMI_REGIONE`: "friuli venezia giulia", "fvg", ... senza punteggiatura e senza
+   "regione" davanti, più ogni nome che `risolvi_esatto` porta sulla pagina regionale): `localita_ignorata` e `nota`. La pagina regionale
+   resta nel corpus come fonte. Non vale per `vicino_a` (serve un punto; non esposto all'agente).
+3. **Alias scritti a mano del solo filtro** (`rag/dati/alias_filtro.txt`, `alias_del_filtro()`): "Carso" → "Carso triestino", con
+   `localita_intesa`. Un alias e non una regola: la forma breve univoca di `risolvi_esatto` esclude le aree (per "Venezia" → "Venezia
+   Giulia") e "carso" è una parola italiana, quindi né la forma breve né la correzione dei refusi possono prenderla. Scorse tutte le
+   aree: le altre prime parole uniche sono parole comuni ("arco", "pianura", "valli") o già esatte ("Collio"); "dolomiti friulane" è
+   ambiguo (area e parco). Il test sul corpus vero controlla che ogni alias punti a una località, non sia già un nome o alias e non sia un
+   luogo esterno. Corpus, chunk, indice e testo della domanda non cambiano.
+4. **Messaggi e descrizione che dicono come riprovare.** `localita_non_coperta` (tranne per i luoghi esterni, davvero fuori dalla
+   guida) finisce con "Se è il nome di un luogo (museo, monumento, locale) e non di un paese, ripeti la ricerca senza «localita» con il
+   nome nella «query»."; `nessun_risultato` con un filtro `localita` aggiunge "Se può trovarsi in un'altra località, riprova senza
+   «localita»." La descrizione dello strumento dice che `localita` è un paese, una città o una zona (non un museo o un locale, che va
+   nella `query`), che per tutta la regione si omette e che dopo un errore si riprova correggendo i parametri.
+   **Scartata (facoltativa):** cercare da soli senza filtro quando `localita` non è coperta e non è un luogo esterno. Non si può
+   garantire "località fuori corpus dichiarate non coperte" per i paesi che non sono né nel corpus né fra i luoghi esterni del dump
+   (un paese senza pagina Wikivoyage): l'agente presenterebbe passaggi di altri posti come risposta. Resta il messaggio.
+
+**Esiti (2026-12-09).** I 5 casi con gli stessi argomenti sbagliati del modello, attraverso il server MCP con l'indice pronto:
+1 → `Sentiero_del_Pellegrino_(Monte_Lussari)#Introduzione#2` (telecabina, "Prezzo: 14 € andata e ritorno"), `sezione_ignorata: Costo`;
+2 → `localita_non_coperta` con l'invito a riprovare senza `localita`; `{"query": "Casa di Primo Carnera orari"}` → `Sequals#Cosa_vedere#1`
+primo; 3 → `Carso_triestino#Dove_mangiare#3` (Terrano), `localita_intesa: Carso triestino`; 4 → `Trieste#Eventi_e_feste#8` (Barcolana),
+`localita_ignorata`; 5 → `Bordano#Dove_alloggiare#1`. Milano, Venezia, Lubiana → `localita_non_coperta` senza invito a riprovare.
+`misure_ricerca.py`: numeri identici a prima (solo il tempo cambia: usa `Motore.cerca`, non toccato); schede 5 e 6: 15/15 e 5/5.
+`misure_prodotto.py --refusi` misura `risolvi_esatto` e `localita_scritta_male`, non toccate (l'alias "Carso" e la regione stanno solo
+in `cerca_luoghi`). Test: RAG 574 veloci, colleghi 291, sito 56, batteria 31. Resta da rilanciare la batteria con l'agente.

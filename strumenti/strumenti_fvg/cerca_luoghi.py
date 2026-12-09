@@ -4,6 +4,7 @@ Il finto (`CERCA_LUOGHI_FINTO` vero, predefinito) lavora sui passaggi dell'esemp
 `cerca_luoghi_ok`; altrimenti `cerca_luoghi` passa dal modulo RAG vero (ruolo 2, vedi `rag.py`).
 """
 import os
+import re
 
 from contratti_fvg.esempi import carica_esempio
 from contratti_fvg.strumenti import errore_strumento
@@ -11,11 +12,20 @@ from strumenti_fvg.rag import motore_rag
 
 K_PREDEFINITO = 5
 K_MASSIMO = 20  # come nel cerca_luoghi del ruolo 2
+# Task 10.8: come nel RAG vero (rag_fvg.ricerca.NOMI_REGIONE), il nome della regione come «localita» non filtra.
+NOMI_REGIONE = {"friuli venezia giulia", "fvg", "f v g", "friuli vg", "friuli v g"}
+RIPROVA_SENZA = (" Se è il nome di un luogo (museo, monumento, locale) e non di un paese, "
+                 "ripeti la ricerca senza «localita» con il nome nella «query».")
 
 
 def _normalizza(testo: str) -> str:
     """Confronto senza distinzione di maiuscole e senza spazi ai bordi."""
     return testo.strip().casefold()
+
+
+def _e_la_regione(localita: str) -> bool:
+    k = re.sub(r"^regione ", "", re.sub(r"[^a-z0-9]+", " ", _normalizza(localita)).strip())
+    return k in NOMI_REGIONE
 
 
 def cerca_luoghi_finto(
@@ -32,29 +42,39 @@ def cerca_luoghi_finto(
 
     passaggi = carica_esempio("cerca_luoghi_ok")["risultati"]
 
-    # Ordine dei controlli: località, poi sezione, poi filtro vuoto.
+    # Ordine dei controlli: regione, località, poi sezione (una preferenza, come nel RAG vero dal Task 10.8), poi filtro vuoto.
+    segnalati: dict[str, str] = {}
+    note: list[str] = []
+    if localita is not None and _e_la_regione(localita):
+        segnalati["localita_ignorata"] = localita
+        note.append(f"«{localita}» è tutta la regione della guida: ho cercato in tutte le località.")
+        localita = None
     if localita is not None:
         localita_disponibili = sorted({p["localita"] for p in passaggi})
         if _normalizza(localita) not in {_normalizza(n) for n in localita_disponibili}:
             return errore_strumento(
                 "localita_non_coperta",
-                f"La località «{localita}» non è presente nei documenti.",
+                f"La località «{localita}» non è presente nei documenti.{RIPROVA_SENZA}",
                 localita_disponibili,
             )
-    if sezione is not None:
-        sezioni_disponibili = sorted({p["sezione"] for p in passaggi})
-        if _normalizza(sezione) not in {_normalizza(n) for n in sezioni_disponibili}:
-            return errore_strumento(
-                "sezione_non_valida",
-                f"La sezione «{sezione}» non esiste.",
-                sezioni_disponibili,
-            )
+    def scegli(sezione_voluta: str | None) -> list[dict]:
+        return [
+            p for p in passaggi
+            if (localita is None or _normalizza(p["localita"]) == _normalizza(localita))
+            and (sezione_voluta is None or _normalizza(p["sezione"]) == _normalizza(sezione_voluta))
+        ]
 
-    scelti = [
-        p for p in passaggi
-        if (localita is None or _normalizza(p["localita"]) == _normalizza(localita))
-        and (sezione is None or _normalizza(p["sezione"]) == _normalizza(sezione))
-    ]
+    scelti = scegli(sezione)
+    if sezione is not None and not scelti:
+        # sezione inesistente o senza passaggi: si cerca in tutte e lo si dice
+        scelti = scegli(None)
+        if scelti:
+            esiste = _normalizza(sezione) in {_normalizza(p["sezione"]) for p in passaggi}
+            segnalati["sezione_ignorata"] = sezione
+            note.append(f"Nessun passaggio nella sezione «{sezione}»: ho cercato in tutte le sezioni." if esiste
+                        else f"La sezione «{sezione}» non esiste: ho cercato in tutte le sezioni.")
+    if note:
+        segnalati["nota"] = " ".join(note)
     if not scelti:
         dove = f" di {localita.strip()}" if localita is not None else ""
         quale = f" nella sezione «{sezione.strip()}»" if sezione is not None else ""
@@ -63,7 +83,7 @@ def cerca_luoghi_finto(
             f"Nessun passaggio trovato per «{query}»{quale}{dove}.",
         )
     # Gli esempi sono già ordinati per punteggio decrescente.
-    return {"risultati": scelti[:k]}
+    return {"risultati": scelti[:k]} | segnalati
 
 
 def cerca_luoghi(

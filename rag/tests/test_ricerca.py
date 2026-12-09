@@ -108,8 +108,8 @@ def test_pioggia_prima_al_coperto(motore):
 def test_quartieri_sezioni_e_vicinanza(motore):
     assert nomi(motore.cerca_luoghi("museo", localita="Trst")) == ["Museo Revoltella"]
     assert "risultati" in motore.cerca_luoghi("ponte", sezione="Da vedere")
-    r = motore.cerca_luoghi("x", sezione="Spiagge")
-    assert r["errore"] == "sezione_non_valida" and "Cosa vedere" in r["messaggio"]
+    r = motore.cerca_luoghi("ponte", sezione="Spiagge")  # Task 10.8: sezione inesistente = ignorata, non piu' un errore
+    assert r["risultati"] and r["sezione_ignorata"] == "Spiagge"
     r = motore.cerca_luoghi("ponte", vicino_a="Cividale del Friuli", raggio_km=5)["risultati"]
     assert r and all(distanza_km((x["lat"], x["lon"]), COORD["Cividale del Friuli"]) <= 5 for x in r)
 
@@ -127,7 +127,9 @@ def test_parole_vere_assenti_dal_corpus_alzano_la_soglia():
 def test_soglia_e_coda(tipo_indice):
     assert _motore(tipo_indice, soglia=5.0).cerca_luoghi("xyz qwerty")["errore"] == "nessun_risultato"
     assert len(_motore(tipo_indice, coda=0.0).cerca_luoghi("tempietto longobardo")["risultati"]) == 1
-    assert _motore(tipo_indice).cerca_luoghi("ristoranti", localita="Pordenone", sezione="Dove mangiare")["errore"] == "sezione_non_valida"
+    # Task 10.8: la sezione che manca nella guida si ignora; "ristoranti" senza "Dove mangiare" a Pordenone resta senza risposta
+    r = _motore(tipo_indice).cerca_luoghi("ristoranti", localita="Pordenone", sezione="Dove mangiare")
+    assert r["errore"] == "nessun_risultato" and r["sezione_ignorata"] == "Dove mangiare"  # qui la sezione non esiste
 
 
 @pytest.mark.parametrize("kw,param", [({"query": "  "}, "query"), ({"k": 0}, "k"), ({"k": 21}, "k"), ({"mese": 13}, "mese"),
@@ -356,3 +358,102 @@ def test_localita_intesa_anche_senza_risultati(motore):
     """La localita' e' stata capita, manca l'informazione: il campo resta anche con `nessun_risultato`."""
     r = motore.cerca_luoghi("feste a gennaio", localita="pordenoe")
     assert r["errore"] == "nessun_risultato" and r["localita_intesa"] == "Pordenone"
+
+
+# Task 10.8 (spec §15.14, batteria dell'integrazione): filtri piu' tolleranti. La sezione e' una preferenza, il nome della regione
+# vuol dire "nessun filtro", gli alias scritti a mano del filtro ("Carso"), messaggi che dicono come riprovare.
+def _motore_con(tipo, extra):
+    chunks = assegna_id([*CHUNKS, *extra])
+    emb = EmbedderFinto(dim=DIM_FINTA)
+    return Motore(indice_finto(tipo, chunks, emb.codifica_documenti([c.testo for c in chunks])), _corpus(), emb,
+                  Parametri(soglia=-1.0, coda=9.0))
+
+
+def test_sezione_inesistente_si_ignora_e_si_segnala(motore):
+    """Batteria, caso 1: `sezione="Costo"` dava `sezione_non_valida` e il modello non riprovava."""
+    r = motore.cerca_luoghi("tempietto longobardo", localita="Cividale del Friuli", sezione="Costo")
+    assert nomi(r)[0] == "Tempietto longobardo"
+    assert r["sezione_ignorata"] == "Costo" and "Costo" in r["nota"] and "tutte le sezioni" in r["nota"]
+
+
+def test_sezione_senza_risultati_si_ignora_e_si_segnala(motore):
+    """Cividale non ha "Eventi e feste": si cerca in tutte le sezioni e lo si dice."""
+    r = motore.cerca_luoghi("tempietto longobardo", localita="Cividale del Friuli", sezione="eventi")
+    assert nomi(r)[0] == "Tempietto longobardo" and r["sezione_ignorata"] == "eventi" and "nota" in r
+
+
+@pytest.mark.parametrize("query,sezione,attesa", [("duomo", "Cosa vedere", "Cosa vedere"), ("duomo", "da vedere", "Cosa vedere"),
+                                                  ("festa della zucca", "Eventi e feste", "Eventi e feste")])
+def test_sezione_valida_con_risultati_come_prima(motore, query, sezione, attesa):
+    r = motore.cerca_luoghi(query, localita="Venzone", sezione=sezione)
+    assert r["risultati"] and "sezione_ignorata" not in r and "nota" not in r
+    assert {x["sezione"] for x in r["risultati"]} == {attesa}
+
+
+def test_dove_dormire_comprende_dove_alloggiare(tipo_indice):
+    """Batteria, caso 5: "Dove dormire" esiste come titolo in poche pagine e vinceva sull'alias -> filtro solo su quelle."""
+    m = _motore_con(tipo_indice, [_c("Bordano", "Dove alloggiare", "Albergo Alla Terrazza\nalbergo con trattoria sul lago", "Albergo Alla Terrazza"),
+                                  _c("Gorizia", "Dove dormire", "Ostello Gorizia\nostello in centro", "Ostello Gorizia")])
+    r = m.cerca_luoghi("albergo per dormire", localita="Bordano", sezione="Dove dormire")
+    assert nomi(r)[0] == "Albergo Alla Terrazza" and "sezione_ignorata" not in r
+    assert nomi(m.cerca_luoghi("ostello", localita="Gorizia", sezione="Dove alloggiare"))[0] == "Ostello Gorizia"
+
+
+@pytest.mark.parametrize("nome", ["Friuli Venezia Giulia", "Friuli-Venezia Giulia", "friuli venezia-giulia", "FVG", "F.V.G.",
+                                  "Regione Friuli Venezia Giulia", "regione FVG"])
+def test_la_regione_come_localita_vuol_dire_nessun_filtro(motore, nome):
+    """Batteria, caso 4: "Friuli Venezia Giulia" diventava la pagina regionale e il filtro escludeva Trieste."""
+    r = motore.cerca_luoghi("museo revoltella", localita=nome)
+    assert nomi(r)[0] == "Museo Revoltella"
+    assert r["localita_ignorata"] == nome and "tutta la regione" in r["nota"] and "localita_intesa" not in r
+
+
+def test_regione_e_sezione_ignorate_insieme(motore):
+    r = motore.cerca_luoghi("museo revoltella", localita="FVG", sezione="Musei")
+    assert nomi(r)[0] == "Museo Revoltella" and r["localita_ignorata"] == "FVG" and r["sezione_ignorata"] == "Musei"
+    assert "regione" in r["nota"] and "Musei" in r["nota"]
+
+
+def test_alias_del_filtro_scritto_a_mano(motore, monkeypatch):
+    """Batteria, caso 3: "Carso" -> "Carso triestino" (rag/dati/alias_filtro.txt); qui con una localita' del corpus finto."""
+    monkeypatch.setattr(motore, "alias_filtro", {"zona dei musei": "Trieste"})
+    r = motore.cerca_luoghi("museo", localita="Zona dei musei")
+    assert nomi(r) == ["Museo Revoltella"] and r["localita_intesa"] == "Trieste"
+
+
+def test_alias_del_filtro_sicuri_sul_corpus_vero():
+    """Ogni alias scritto a mano punta a una localita' del corpus, non e' gia' un nome o un alias del corpus (non ne cambia uno
+    esistente) e non e' un luogo esterno (Venezia, Lubiana devono restare non coperte)."""
+    from pathlib import Path
+
+    from rag_fvg.corpus import Corpus, normalizza
+    from rag_fvg.domanda import luoghi_esterni
+    from rag_fvg.ricerca import alias_del_filtro
+
+    corpus = Corpus.da_file(Path(__file__).resolve().parents[1] / "indice" / "localita.json")
+    alias = alias_del_filtro()
+    assert alias["carso"] == "Carso triestino"
+    for chiave, nome in alias.items():
+        assert chiave == normalizza(chiave) and nome in corpus.localita
+        assert corpus.risolvi_esatto(chiave) is None and chiave not in luoghi_esterni()
+
+
+def test_localita_non_coperta_dice_come_riprovare(motore):
+    """Batteria, caso 2: "Casa di Primo Carnera" passata come localita'. Il messaggio dice di riprovare senza il filtro."""
+    r = motore.cerca_luoghi("orari di apertura", localita="Casa di Primo Carnera")
+    assert r["errore"] == "localita_non_coperta"
+    assert "senza «localita»" in r["messaggio"] and "«query»" in r["messaggio"]
+
+
+@pytest.mark.parametrize("nome", ["Venezia", "Villaco"])
+def test_luogo_esterno_non_coperto_senza_invito_a_riprovare(motore, nome):
+    """Un luogo che esiste fuori dalla guida e' davvero non coperto: niente invito a cercarlo senza filtro."""
+    r = motore.cerca_luoghi("musei", localita=nome)
+    assert r["errore"] == "localita_non_coperta" and "senza «localita»" not in r["messaggio"]
+
+
+def test_nessun_risultato_con_localita_dice_come_riprovare(motore):
+    r = motore.cerca_luoghi("feste a gennaio", localita="Pordenone")
+    assert r["errore"] == "nessun_risultato" and "senza «localita»" in r["messaggio"]
+    r = _motore(soglia=5.0).cerca_luoghi("xyz qwerty")
+    assert r["errore"] == "nessun_risultato" and "«localita»" not in r["messaggio"]

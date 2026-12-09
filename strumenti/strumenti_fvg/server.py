@@ -37,12 +37,16 @@ def crea_client_http() -> httpx.Client:
     name="cerca_luoghi",
     description=(
         "Cerca nella guida Wikivoyage del Friuli Venezia Giulia passaggi su luoghi, attrazioni, cibo, "
-        "eventi e consigli di viaggio. Passa sempre in «localita» il luogo di cui si sta parlando, anche "
-        "se l'utente non lo ripete in questo messaggio, e scrivi «query» come una domanda autonoma e "
-        "completa: lo strumento non conosce la conversazione. «sezione» è facoltativa: per esempio "
-        "«Cosa vedere», «Cosa fare», «Dove mangiare», «Come arrivare»; se non sei sicuro del nome, "
-        "omettila. Passa «k» (da 1 a 20) solo se l'utente chiede un numero preciso di risultati: senza, "
-        "lo strumento sceglie da solo quanti darne. Ogni passaggio ha un «id» e l'URL della fonte."
+        "eventi e consigli di viaggio. Scrivi «query» come una domanda autonoma e completa: lo strumento "
+        "non conosce la conversazione. «localita» è il paese, la città o la zona di cui si parla, non un "
+        "museo, un monumento o un locale: passala anche se l'utente non la ripete in questo messaggio. "
+        "Se l'utente nomina un luogo preciso (museo, casa, chiesa, locale), mettilo nella «query» e "
+        "ometti «localita» (o metti il paese, se lo conosci); per tutta la regione ometti «localita». "
+        "«sezione» è facoltativa: per esempio «Cosa vedere», «Cosa fare», «Dove mangiare», "
+        "«Dove alloggiare», «Come arrivare»; se non sei sicuro del nome, omettila. Passa «k» (da 1 a 20) "
+        "solo se l'utente chiede un numero preciso di risultati: senza, lo strumento sceglie da solo quanti "
+        "darne. Se ricevi un errore, leggi il messaggio e riprova correggendo i parametri. Ogni passaggio "
+        "ha un «id» e l'URL della fonte."
     ),
 )
 def strumento_cerca_luoghi(

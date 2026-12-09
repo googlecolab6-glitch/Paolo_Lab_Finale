@@ -17,6 +17,16 @@ Definito dal ruolo Documenti e retrieval, vedi `README.md` del branch `feature_r
 - `k` è facoltativo e senza valore predefinito: se manca, lo sceglie il RAG (1 o 3 passaggi); un `k` passato vince (1–20);
 - codici di errore di `cerca_luoghi` legati all'indice: `indice_mancante` (dati o indice non pronti, il messaggio dice perché)
   e `indice_in_preparazione` (il server è appena partito e sta caricando indice e modello: riprovare fra qualche minuto).
+- campi facoltativi accanto a `risultati` (e all'errore `nessun_risultato`), che il modello legge così come sono:
+  `localita_intesa` (nome corretto o forma breve, Task 9), `localita_ignorata` (il nome della regione, "Friuli Venezia Giulia" o
+  "FVG": nessun filtro), `sezione_ignorata` (sezione inesistente o senza passaggi pertinenti: si è cercato in tutte le sezioni) e
+  `nota` (la spiegazione in una frase). Modello: `RisultatiCercaLuoghi` in `contratti/src/contratti_fvg/strumenti.py`, esempio
+  `esempi/cerca_luoghi_sezione_ignorata.json`.
+- *Modifica del Task 10.8 (2026-12-09, dalla batteria dell'integrazione; da segnalare al gruppo):* il codice `sezione_non_valida`
+  non esiste più. La sezione è una preferenza: se non esiste o non dà risultati si cerca in tutte e la risposta ha `sezione_ignorata`.
+  L'esempio `cerca_luoghi_sezione_non_valida.json` è diventato `cerca_luoghi_sezione_ignorata.json`; il `cerca_luoghi` finto si
+  comporta allo stesso modo. I messaggi di `localita_non_coperta` (tranne per i luoghi che esistono fuori dalla guida) e di
+  `nessun_risultato` con un filtro `localita` dicono come riprovare.
 
 Il contratto 2 si appoggia su due cose del contratto 1: l'`id` del passaggio (per verificare le citazioni) e il
 formato di errore unico degli strumenti (riportato nel campo `strumenti[].errore`).

@@ -6,8 +6,8 @@ from contratti_fvg.esempi import carica_esempio
 from contratti_fvg.modelli import ErroreStrumento
 from contratti_fvg.strumenti import RisultatiCercaLuoghi, e_errore, errore_strumento
 
-ESEMPI_DI_ERRORE = ["cerca_luoghi_localita_non_coperta", "cerca_luoghi_nessun_risultato",
-                    "cerca_luoghi_sezione_non_valida"]
+# Task 10.8: `sezione_non_valida` non esiste più (la sezione è una preferenza): al suo posto l'esempio `cerca_luoghi_sezione_ignorata`.
+ESEMPI_DI_ERRORE = ["cerca_luoghi_localita_non_coperta", "cerca_luoghi_nessun_risultato"]
 
 
 def test_esempio_riuscito_rispetta_il_contratto():
@@ -52,3 +52,11 @@ def test_e_errore_riconosce_solo_la_chiave_errore():
     assert not e_errore(carica_esempio("cerca_luoghi_ok"))
     assert not e_errore({"localita": "Udine", "km": 3.2})
     assert e_errore({"errore": "errore_interno", "messaggio": "m"})
+
+
+def test_esempio_con_filtri_ignorati_rispetta_il_contratto():
+    # Task 10.8: campi facoltativi accanto a `risultati` (sezione o regione ignorate, nota per il modello).
+    dati = carica_esempio("cerca_luoghi_sezione_ignorata")
+    risultati = RisultatiCercaLuoghi.model_validate(dati)
+    assert not e_errore(dati)
+    assert risultati.sezione_ignorata == "Costo" and risultati.nota and risultati.localita_intesa is None

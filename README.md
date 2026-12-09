@@ -287,7 +287,7 @@ nessuna eccezione esce dallo strumento; `errore_interno` è l'ultima rete). Dett
 
 | Strumento | Descrizione | Parametri | Risultato | Errori |
 |---|---|---|---|---|
-| `cerca_luoghi` | cerca nella guida Wikivoyage del FVG passaggi su luoghi, attrazioni, cibo, eventi e consigli di viaggio | `query`, `localita` (facoltativo), `sezione` (facoltativo), `k` (facoltativo, 1–20: senza, lo sceglie il RAG) | `risultati`: passaggi con `id`, testo, località, sezione, URL, punteggio | `nessun_risultato`, `localita_non_coperta`, `sezione_non_valida`, `parametri_non_validi`, `indice_mancante`, `indice_in_preparazione` |
+| `cerca_luoghi` | cerca nella guida Wikivoyage del FVG passaggi su luoghi, attrazioni, cibo, eventi e consigli di viaggio | `query`, `localita` (facoltativo), `sezione` (facoltativo), `k` (facoltativo, 1–20: senza, lo sceglie il RAG) | `risultati`: passaggi con `id`, testo, località, sezione, URL, punteggio | `nessun_risultato`, `localita_non_coperta`, `parametri_non_validi`, `indice_mancante`, `indice_in_preparazione` (una `sezione` sbagliata non è un errore: Task 10.8) |
 | `meteo` | previsione per una località del FVG e una data (Open-Meteo) | `localita`, `data`: `AAAA-MM-GG`, `oggi`, `domani`, `dopodomani` o giorno della settimana (prossima occorrenza, oggi incluso; fuso Europe/Rome) | `localita`, `data`, `giorno`, `temperatura_min`, `temperatura_max`, `probabilita_precipitazione`, `descrizione`, `fonte` | `localita_non_trovata`, `data_non_valida` (fuori dai 16 giorni di previsione, da oggi a oggi + 15), `servizio_non_disponibile`, `parametri_non_validi` |
 | `distanza` | distanza **in linea d'aria** (non stradale) tra due località del FVG, calcolata dal codice (formula dell'emisenoverso) sulle coordinate del geocoding Open-Meteo | `da`, `a` | `da`, `a`, `km` (0,1 km), `tipo` | `localita_non_trovata` (il messaggio dice quale delle due), `servizio_non_disponibile` |
 
@@ -309,8 +309,8 @@ testo della domanda.
 | Parametro | Tipo | Obbligatorio | Descrizione |
 |---|---|---|---|
 | `query` | stringa | sì | testo della richiesta |
-| `localita` | stringa | no | filtro per località; accetta alias e nomi locali (`Trst` → Trieste), forme brevi (`Cividale`) e refusi (`cividal`, `gado`: vedi `localita_intesa`); se manca si cerca nel testo della domanda |
-| `sezione` | stringa | no | filtro per sezione, da un elenco chiuso (es. `Cosa vedere`, `Come arrivare`, `Dove mangiare`, `Eventi e feste`) |
+| `localita` | stringa | no | filtro per località (paese, città o zona, non un museo o un locale); accetta alias e nomi locali (`Trst` → Trieste), forme brevi (`Cividale`), alias scritti a mano (`Carso` → Carso triestino, `rag/dati/alias_filtro.txt`) e refusi (`cividal`, `gado`: vedi `localita_intesa`); il nome della regione (`Friuli Venezia Giulia`, `FVG`) vuol dire nessun filtro (`localita_ignorata`); se manca si cerca nel testo della domanda |
+| `sezione` | stringa | no | preferenza di sezione (es. `Cosa vedere`, `Come arrivare`, `Dove mangiare`, `Dove alloggiare`, `Eventi e feste`; alias come `Dove dormire`, `eventi`, `da vedere`). Se non esiste o non ha passaggi pertinenti si cerca in tutte le sezioni (`sezione_ignorata`, Task 10.8) |
 | `vicino_a` | stringa | no | nome di una località del corpus (stesse regole di `localita`, vedi `vicino_a_inteso`): si cercano i passaggi entro `raggio_km` dalle sue coordinate |
 | `raggio_km` | numero | no | raggio per `vicino_a`, predefinito 10 |
 | `mese` | intero 1–12 | no | filtro per gli eventi |
@@ -365,6 +365,11 @@ testo della domanda.
   `"localita_intesa": "Cividale del Friuli"` e `"vicino_a_inteso": "Udine"`. Ci sono **solo** se il nome usato è diverso da quello
   passato: `cividal` e `Cividale` li hanno, `Cividale del Friuli` (anche con maiuscole o spazi diversi) e gli alias come `Trst` no.
   **Richiesta all'agente:** se c'è `localita_intesa`, dirlo all'utente ("ho cercato a Cividale del Friuli").
+- **Filtri ignorati** (Task 10.8, dalla batteria dell'integrazione). Accanto a `risultati` (o all'errore `nessun_risultato`) possono
+  esserci `"sezione_ignorata": "Costo"` (la sezione non esiste, oppure con quella sezione non c'era nessun passaggio pertinente: si è
+  cercato in tutte), `"localita_ignorata": "Friuli Venezia Giulia"` (il nome della regione: si è cercato su tutta la guida) e `"nota"`,
+  una frase per il modello ("La sezione «Costo» non esiste: ho cercato in tutte le sezioni."). Con una sezione valida che ha risultati
+  la risposta è quella di prima, senza campi in più.
 - I passaggi della sezione `Eventi e feste` hanno anche `mesi` (lista di interi). Gli eventi della pagina regionale
   che riguardano un paese senza pagina restano della pagina regionale, ma hanno le coordinate vere del paese e un
   dettaglio di posizione nel testo (es. "Osoppo (UD), a 25 km da Udine, a 3 km da Trasaghis").
@@ -377,9 +382,8 @@ testo della domanda.
 
 | Codice | Quando |
 |---|---|
-| `localita_non_coperta` | `localita` o `vicino_a` non è nel corpus. Con un refuso incerto il messaggio è "La località 'maiano' non è nel corpus. Forse: Marano Lagunare." e `suggerimenti` riporta i candidati (al massimo 3); altrimenti `suggerimenti` riporta eventuali nomi simili, nessuno per un luogo che esiste fuori dalla guida (Villaco, Lubiana) |
-| `nessun_risultato` | nessun passaggio supera la soglia di pertinenza |
-| `sezione_non_valida` | `sezione` non è nell'elenco; il messaggio riporta le sezioni ammesse |
+| `localita_non_coperta` | `localita` o `vicino_a` non è nel corpus. Con un refuso incerto il messaggio è "La località 'maiano' non è nel corpus. Forse: Marano Lagunare." e `suggerimenti` riporta i candidati (al massimo 3); altrimenti `suggerimenti` riporta eventuali nomi simili, nessuno per un luogo che esiste fuori dalla guida (Villaco, Lubiana). Tranne che per un luogo esterno, il messaggio finisce con "Se è il nome di un luogo (museo, monumento, locale) e non di un paese, ripeti la ricerca senza «localita» con il nome nella «query»." (Task 10.8) |
+| `nessun_risultato` | nessun passaggio supera la soglia di pertinenza; se l'agente aveva passato `localita`, il messaggio aggiunge "Se può trovarsi in un'altra località, riprova senza «localita»." |
 | `parametri_non_validi` | tipi o valori fuori intervallo (es. `k` > 20, `mese` > 12) |
 | `indice_mancante` | il motore non può partire dai dati salvati; il messaggio dice il motivo e finisce con il comando da lanciare (`docker compose run --rm ingestion`). Cause: l'ingestion non è stata eseguita; uno dei tre file di dati manca, è vuoto, troncato o non è JSON; la collezione Qdrant manca o non contiene gli stessi chunk dei file; modello di embedding, token, overlap o collezione del manifesto non coincidono con la configurazione ("indice fatto con X, la configurazione chiede Y"); Qdrant incorporato già aperto da un altro programma ("chiudi l'altro programma"); Qdrant non raggiungibile dopo 60 s di tentativi. Il server parte lo stesso e risponde così a ogni ricerca |
 | `indice_in_preparazione` | il server MCP è appena partito e sta ancora caricando l'indice in Qdrant e il modello di embedding (al primo avvio anche il download di bge-m3): "riprova tra qualche minuto" |
@@ -1579,7 +1583,8 @@ chiama `Motore.cerca_luoghi` ("strada A" concordata nel gruppo). La risposta del
 `localita_intesa` e `vicino_a_inteso` compresi. All'agente si espongono `query`, `localita`, `sezione` e `k` (contratto 1); **`k`
 non ha valore predefinito** (prima era 5 fisso, che avrebbe annullato il k automatico 1/3 del Task 8). La descrizione dello strumento
 chiede di passare sempre in `localita` il luogo di cui si parla, anche se l'utente non lo ripete, e di scrivere `query` come una
-domanda autonoma (lo strumento non conosce la conversazione). `rag_fvg` non dipende più da `mcp` (chiedeva `mcp==2.3.0`, gli
+domanda autonoma (lo strumento non conosce la conversazione); dal Task 10.8 dice anche che `localita` è un paese, una città o una zona
+(non un museo o un locale, che va nella `query`), che per tutta la regione si omette e che dopo un errore si riprova correggendo i parametri. `rag_fvg` non dipende più da `mcp` (chiedeva `mcp==2.3.0`, gli
 strumenti di Giacomo `mcp<2`); torch è nella versione CPU.
 **Perché.** Un server e un container in meno; l'agente resta collegato a un solo server MCP; il server RAG separato avrebbe usato la
 porta 8001, già dell'agente.
@@ -1730,6 +1735,40 @@ loro storia).
 tre pacchetti sono verdi.
 **Limiti.** L'immagine di `mcp` contiene anche il codice dell'ingestion, che il server non usa. Su Linux i file scritti dall'ingestion
 nelle cartelle montate appartengono a root.
+
+### Filtri di `cerca_luoghi` più tolleranti: sezione come preferenza, regione = nessun filtro (Task 10.8, spec §15.14)
+
+**Problema.** Nella batteria dell'integrazione con Qwen3 8B (13 casi su 45, 5 ko) il modello passava filtri sbagliati, riceveva un
+errore o `nessun_risultato` e non riprovava mai: `sezione="Costo"` (telecabina del Monte Lussari) → `sezione_non_valida`;
+`localita="Casa di Primo Carnera"` → `localita_non_coperta`; `localita="Carso"` → `localita_non_coperta` (l'area è "Carso triestino");
+`localita="Friuli Venezia Giulia"` per la Barcolana → la pagina regionale, che esclude Trieste → `nessun_risultato`;
+`sezione="Dove dormire"` a Bordano → `nessun_risultato`. L'ultimo era un difetto nostro: "Dove dormire" è anche il titolo vero di 5
+passaggi in poche pagine, e il titolo veniva prima dell'alias, quindi il filtro teneva solo quei 5.
+**Tecnica** (`Motore.cerca_luoghi`; il `cerca_luoghi` finto fa lo stesso).
+1. La sezione è una **preferenza**: l'alias vince sul titolo; se la sezione non esiste o non dà risultati si cerca in tutte e la risposta
+   lo dice (`sezione_ignorata`, `nota`). Il codice `sezione_non_valida` non c'è più.
+2. Il **nome della regione** ("Friuli Venezia Giulia", "Friuli-Venezia Giulia", "FVG", "Regione FVG"...) come `localita` vuol dire nessun
+   filtro, perché tutta la guida è FVG (`localita_ignorata`, `nota`); la pagina regionale resta una fonte come le altre.
+3. **Alias scritti a mano del solo filtro** in `rag/dati/alias_filtro.txt`: per ora solo "Carso" → "Carso triestino" (`localita_intesa`).
+4. **Messaggi che dicono come riprovare** e descrizione dello strumento più precisa: `localita` è un paese, una città o una zona, non un
+   museo o un locale (che va nella `query`); dopo un errore si riprova correggendo i parametri.
+**Perché.** Un modello piccolo non legge l'elenco delle sezioni né ragiona sull'errore: è più affidabile che lo strumento tolleri gli
+sbagli innocui (sezione, regione) e che i messaggi dicano in una frase cosa fare. La sezione era già un filtro "morbido" nel resto del
+sistema (preferenza `pref_sezione` dal testo della domanda); con una sezione valida che dà risultati nulla cambia.
+**Alternative scartate.** Regola generale "prima parola unica di un'area" invece dell'alias: le altre prime parole uniche sono parole
+comuni ("arco", "pianura", "valli") e anche "carso" è una parola italiana, quindi la regola avrebbe dovuto escluderla proprio. Alias
+in `localita.json` o tra i redirect del corpus: cambierebbero l'arricchimento (chunk, `citata_in`) e quindi l'indice pronto. Ricerca
+automatica senza filtro quando `localita` non è coperta: non garantisce "località fuori corpus dichiarate non coperte" per un paese che
+non ha pagina e non è fra i luoghi esterni del dump; resta solo il messaggio. Rendere la sezione ignorata un errore con suggerimenti:
+è quello che c'era, e il modello non riprovava.
+**Risultato.** I 5 casi della batteria, con gli stessi argomenti sbagliati del modello, attraverso il server MCP vero: Monte Lussari →
+la scheda della telecabina con il prezzo (`sezione_ignorata: Costo`); Carso → `Carso_triestino#Dove_mangiare#3` (Terrano), con
+`localita_intesa`; Barcolana → `Trieste#Eventi_e_feste#8`; Bordano → `Bordano#Dove_alloggiare#1`; Casa di Primo Carnera → messaggio
+che invita a riprovare senza `localita`, e la ricerca "Casa di Primo Carnera orari" senza filtro dà `Sequals#Cosa_vedere#1` al primo
+posto. Milano, Venezia e Lubiana restano `localita_non_coperta`, senza invito a riprovare. Nessuna regressione: `valutazione/misure_ricerca.py` dà gli stessi numeri di prima in tutti i gruppi (es. ufficiale con i filtri R@1 0,628, luogo nel testo con refusi invariato; cambia solo il tempo per ricerca); schede 5 e 6 15/15 e 5/5. Test: RAG 574 veloci (+39), colleghi 291 (+5), sito 56, batteria 31.
+**Limiti.** Il ritentativo dipende ancora dal modello: il prompt dell'agente (ruolo 1) dice di dichiarare non coperta una località
+quando arriva `localita_non_coperta`, e Qwen3 8B può farlo invece di riprovare (da verificare con la batteria). Con la sezione
+ignorata possono arrivare passaggi di altre sezioni (la soglia di pertinenza resta). Gli alias del filtro si aggiungono a mano.
 
 ## Valutazione
 

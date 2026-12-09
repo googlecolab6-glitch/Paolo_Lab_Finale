@@ -24,7 +24,14 @@ class Passaggio(BaseModel):
 
 
 class RisultatiCercaLuoghi(BaseModel):
+    """`risultati` più i campi facoltativi con cui il ruolo 2 spiega come ha letto i filtri (all'agente arrivano tali e quali,
+    il modello li legge): `localita_intesa` (nome corretto, Task 9), `localita_ignorata` (il nome della regione: nessun filtro),
+    `sezione_ignorata` (sezione inesistente o senza passaggi: cercato in tutte) e `nota` (la spiegazione in una frase)."""
     risultati: list[Passaggio] = Field(min_length=1)
+    localita_intesa: str | None = None
+    localita_ignorata: str | None = None
+    sezione_ignorata: str | None = None
+    nota: str | None = None
 
     @model_validator(mode="after")
     def _ordinati_per_punteggio(self):

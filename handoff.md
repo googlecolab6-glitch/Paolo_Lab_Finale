@@ -18,6 +18,14 @@ con i motivi e i passi successivi. Va aggiornato alla fine di ogni sessione.
 
 ## 2. Stato attuale
 
+- **2026-12-09 pomeriggio: correzioni della batteria (10.8 passo 3).** Batteria parziale (13 casi su 45, 5 ko: filtri sbagliati di
+  Qwen3 a `cerca_luoghi` e nessun nuovo tentativo). Correzioni approvate dall'utente e fatte (spec §15.14, README "Filtri di
+  `cerca_luoghi` più tolleranti"): sezione come preferenza (`sezione_ignorata`, codice `sezione_non_valida` tolto; causa del caso
+  Bordano: titolo "Dove dormire" prima dell'alias), regione come `localita` = nessun filtro (`localita_ignorata`), alias del filtro
+  scritti a mano (`rag/dati/alias_filtro.txt`: Carso → Carso triestino), messaggi e descrizione che dicono come riprovare. Contratto 1
+  aggiornato (`docs/contratti.md`, `RisultatiCercaLuoghi`, esempio `cerca_luoghi_sezione_ignorata`). Da fare: rilanciare la batteria
+  (servizi da ricostruire: `docker compose up -d --build`). Dubbio aperto: il prompt dell'agente dice di dichiarare non coperta la
+  località a `localita_non_coperta`, il che può frenare il nuovo tentativo (file del ruolo 1, non toccato).
 - **STATO AL 2026-12-09 (giorno): 10.6(b) e 10.7 fatte, batteria in corso.** Ramo `integrazione-e-avvio-con-docker`, commit locali,
   niente push. **10.6(b) verifiche in Docker** (portatile i7-1355U, solo CPU, Docker 29.5.3, LM Studio `qwen/qwen3-8b` contesto 8192):
   build 191 s (immagini strumenti/mcp 2,57 GB, agente 297 MB, web 221 MB); primo avvio sito 10 s, `cerca_luoghi` 94 s compreso il
