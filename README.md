@@ -72,8 +72,11 @@ il sito ufficiale e archive.org non conservano più il dump completo) e ne verif
 L'ingestion è un comando separato da `docker compose up`; i modelli di embedding e reranking si scaricano al primo
 avvio in un volume Docker.
 
-_In corso (Task 10, spec §15, ramo `integrazione-e-avvio-con-docker`): l'indice arriva pronto nella repo e si carica in Qdrant all'avvio;
-l'ingestion resta un comando separato solo per ricostruirlo (dump nuovo, altro modello di embedding)._
+L'indice arriva pronto nella repo (`rag/indice/`: chunk, località, manifesto e vettori bge-m3, ~33 MB, testo di Wikivoyage in CC BY-SA)
+e il server degli strumenti lo carica in Qdrant all'avvio, senza ricalcolare nulla. L'ingestion serve solo per ricostruirlo:
+`docker compose run --rm ingestion` (scarica il dump se manca; con `--pubblica` sostituisce l'indice del prodotto), poi
+`docker compose restart mcp`. Fuori da Docker: `python -m rag_fvg.ingestion [--scarica] [--pubblica]`.
+_Tempi e verifica in Docker: da completare (Task 10.6–10.7)._
 
 ## Avvio
 
@@ -81,8 +84,10 @@ l'ingestion resta un comando separato solo per ricostruirlo (dump nuovo, altro m
 docker compose up
 ```
 
-_In corso (Task 10, spec §15): un solo `docker compose up` avvia sito (http://localhost:8000), agente, server MCP e Qdrant; LM Studio
-sull'host è l'unico prerequisito esterno._
+Un solo `docker compose up --build` avvia sito (http://localhost:8000), agente (8001), server MCP con `cerca_luoghi`, `meteo` e
+`distanza` (8002) e Qdrant; nessun `.env` obbligatorio (`.env.example` elenca cosa si può cambiare). LM Studio sull'host, con un
+modello che supporta il tool calling, è l'unico prerequisito esterno. `docker compose down` sempre **senza** `-v` (cancellerebbe le
+conversazioni). _Tempi del primo e del secondo avvio: da misurare (Task 10.6)._
 
 ## Strumenti MCP
 

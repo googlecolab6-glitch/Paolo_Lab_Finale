@@ -18,6 +18,17 @@ con i motivi e i passi successivi. Va aggiornato alla fine di ogni sessione.
 
 ## 2. Stato attuale
 
+- **STATO AL 2026-12-09 (fine sessione notturna): Task 10 a metà, tutto ciò che non richiede Docker è fatto e approvato.**
+  Commit locali sul ramo `integrazione-e-avvio-con-docker` (niente push), ultimo `e84abad`: 10.1 unione dei tre rami; 10.2 indice
+  pronto `rag/indice/` (3351 chunk, 134 località, 0 differenze su 827 ricerche, LF con `.gitattributes`) e `python -m rag_fvg.ingestion`;
+  10.3 `cerca_luoghi` vero nel server MCP di Giacomo (`strumenti_fvg/rag.py`, `MotoreRag` con `indice_in_preparazione` e nuovi
+  tentativi su Qdrant per 60 s); 10.4 `POST /chat/stream` dell'agente; 10.5 streaming nel sito (`/messaggi/stream`, `app.js`,
+  timeout fra eventi 660 s); 10.6(a) compose unico (file, `docker compose config` ok, qdrant v1.20.0, torch 2.15.0+cpu); 10.8 file
+  (`valutazione/batteria_integrazione.yaml/.py`, 45 casi/60 turni; `valutazione/prova_integrazione.md`, ≤ 30 min). Test: colleghi
+  286, sito 56, batteria 31, RAG 535. **Domani (decisione dell'utente):** l'utente accende Docker Desktop e LM Studio (server porta
+  1234, modello con tool calling, es. `qwen/qwen3-8b`); poi 10.6(b) verifiche Docker (avvio, riavvio < 60 s, LM Studio spento, browser),
+  10.8 passo 3 (batteria ~2 h e correzioni), 10.7 documenti (README unico con i tempi misurati), revisione finale del ramo; infine
+  **"test manuali" sul sito** con l'utente. Registro: `.superpowers/sdd/2026-11-28-modulo-rag/progress.md` (sezione Task 10).
 - **TASK 10 = INTEGRAZIONE E AVVIO CON DOCKER (2026-12-08 notte, spec §15 APPROVATA; sostituisce i vecchi Task 10–11).** Ramo
   `integrazione-e-avvio-con-docker` (unisce `feature_rag`, `gruppo/feature/agente-e-strumenti` di Giacomo e `gruppo/feature_app` di
   Simone; storie senza commit in comune → merge con `--allow-unrelated-histories`). Piano: Task 10.1–10.8 nel piano del modulo RAG.
