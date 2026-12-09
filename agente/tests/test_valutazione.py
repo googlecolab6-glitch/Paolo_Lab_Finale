@@ -202,3 +202,28 @@ def test_distanza_inventata_fa_fallire_il_caso():
     v = valuta_caso(caso, r)
     assert v["controlli_superati"] is False
     assert any("distanza" in d.lower() for d in v["dettagli"])
+
+
+def test_distanza_senza_dicitura_linea_daria_fa_fallire_il_caso():
+    # Un tester ha scambiato i km in linea d'aria per km su strada: la risposta deve dirlo.
+    r = risposta(["meteo", "cerca_luoghi", "distanza"])
+    r["strumenti"] = [{"nome": "distanza", "esito": "ok"}]
+    r["risposta"] = "Udine dista 14,9 km da Cividale [1]."
+    v = valuta_caso(CASO_3 | {"strumenti_attesi": ["distanza"]}, r)
+    assert v["controlli_superati"] is False
+    assert any("linea d'aria" in d for d in v["dettagli"])
+
+
+def test_distanza_con_dicitura_linea_daria_supera_il_controllo():
+    r = risposta(["distanza"])
+    r["strumenti"] = [{"nome": "distanza", "esito": "ok"}]
+    for testo in ("14,9 km in linea d'aria [1].", "14,9 km in linea d’aria [1].", "In linea d'aria 14,9 km."):
+        r["risposta"] = testo
+        assert valuta_caso(CASO_3 | {"strumenti_attesi": ["distanza"]}, r)["controlli_superati"] is True
+
+
+def test_distanza_in_errore_non_richiede_la_dicitura():
+    r = risposta(["distanza"])
+    r["strumenti"] = [{"nome": "distanza", "esito": "errore"}]
+    r["risposta"] = "Non riesco a calcolare la distanza ora."
+    assert valuta_caso(CASO_3 | {"strumenti_attesi": ["distanza"]}, r)["controlli_superati"] is True

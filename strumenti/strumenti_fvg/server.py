@@ -66,7 +66,8 @@ def strumento_cerca_luoghi(
     description=(
         "Previsione meteo per una località del Friuli Venezia Giulia. «data» può essere "
         "«oggi», «domani», «dopodomani», un giorno della settimana (es. «sabato») oppure una "
-        "data ISO AAAA-MM-GG; sono ammessi solo oggi e i prossimi giorni di previsione."
+        "data ISO AAAA-MM-GG; sono ammessi solo oggi e i prossimi giorni di previsione. "
+        "Dà minima e massima del giorno e, per oggi, anche la temperatura attuale."
     ),
 )
 def strumento_meteo(localita: str, data: str) -> dict:
