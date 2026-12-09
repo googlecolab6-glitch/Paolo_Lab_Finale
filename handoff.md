@@ -33,8 +33,14 @@ con i motivi e i passi successivi. Va aggiornato alla fine di ogni sessione.
   presente, non ricaricata); collezione alterata → ricaricata (21 s); risposte di Qwen3 su CPU 113–242 s con uno strumento (primo testo
   97–165 s); LM Studio spento e agente fermo → messaggi d'errore nella conversazione, pagina usabile; conversazioni conservate. Da
   guardare con la batteria: schede povere (Cividale: Ponte del Diavolo, Duomo con solo il nome) e Qwen3 che aggiunge descrizioni.
-  **10.8 passo 3: batteria completa in corso** (avviata 08:29, `valutazione/risultati/batteria_integrazione.*`, ~2–3 h); poi analisi dei
-  ko e correzioni. **10.7 documenti fatta:** README unico (le tre parti fuse: avvio, tempi misurati, configurazione, ingestion e cambio
+  **10.8 passo 3, batteria:** primo giro (avviato 08:29) fermato da Claude Code per memoria scarsa dopo 13/45 casi: 8 ok, 5 ko, tutti
+  filtri sbagliati di Qwen3 a `cerca_luoghi` senza nuovo tentativo (sezione "Costo", localita "Casa di Primo Carnera", "Carso",
+  "Friuli Venezia Giulia", sezione "Dove dormire"). **Decisione dell'utente:** 4 correzioni approvate, fatte in `f40fbbf` (spec §15.14):
+  sezione come preferenza, regione = nessun filtro, alias Carso → Carso triestino, messaggi e descrizione che dicono come riprovare.
+  L'utente ha fermato i container di `chatbot_langchain` per liberare memoria. Immagini ricostruite; **secondo giro in corso** sui 37
+  casi restanti (`--casi`, i risultati sostituiscono quelli vecchi), revisione delle correzioni in parallelo. Con poca RAM (LM Studio
+  ~11,7 GB) una sola cosa pesante alla volta: test lenti e `misure_prodotto.py --refusi` vanno rilanciati DOPO la batteria. Dubbio
+  per Giacomo: `agente/agente_fvg/prompt.py` dice di dichiarare `localita_non_coperta` all'utente, il che può impedire il nuovo tentativo. **10.7 documenti fatta:** README unico (le tre parti fuse: avvio, tempi misurati, configurazione, ingestion e cambio
   di modello, strumenti, agente, sito, contratti, 134 località, test, valutazione, sei nuove scelte tecniche del Task 10, limiti noti),
   spec §15.13 "Esiti" (gli esiti della batteria li aggiunge il controller), `CLAUDE.md` (comandi). **Restano:** esiti della batteria nel
   README e nella spec §15.13, revisione finale del ramo (10.8 passo 5), poi "test manuali" sul sito con l'utente. **Promemoria per
@@ -214,7 +220,7 @@ con i motivi e i passi successivi. Va aggiornato alla fine di ogni sessione.
 - **Risultato:** `id` stabile (`Località#Sezione#n`), `tipo` (scheda/testo), `nome`, `testo`, `localita`, `sezione`,
   `sottosezione`, `url`, `punteggio`, `lat`/`lon`, `coordinate_approssimative`, `info` (solo campi presenti),
   `citata_in`.
-- **Errori strutturati:** `localita_non_coperta` (con suggerimenti), `nessun_risultato`, `sezione_non_valida`,
+- **Errori strutturati:** `localita_non_coperta` (con suggerimenti), `nessun_risultato`, `sezione_non_valida` (tolto al Task 10.8, spec §15.14),
   `parametri_non_validi`.
 - **Grafo immaginato dall'utente:** START → router → agente → revisore → END; RAG e tool collegati all'agente.
   Il **revisore** controlla che le fonti citate siano nei risultati: l'agente cita per `id`, il revisore fa un

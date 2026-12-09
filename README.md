@@ -1747,8 +1747,11 @@ passaggi in poche pagine, e il titolo veniva prima dell'alias, quindi il filtro 
 **Tecnica** (`Motore.cerca_luoghi`; il `cerca_luoghi` finto fa lo stesso).
 1. La sezione è una **preferenza**: l'alias vince sul titolo; se la sezione non esiste o non dà risultati si cerca in tutte e la risposta
    lo dice (`sezione_ignorata`, `nota`). Il codice `sezione_non_valida` non c'è più.
-2. Il **nome della regione** ("Friuli Venezia Giulia", "Friuli-Venezia Giulia", "FVG", "Regione FVG"...) come `localita` vuol dire nessun
-   filtro, perché tutta la guida è FVG (`localita_ignorata`, `nota`); la pagina regionale resta una fonte come le altre.
+2. Il **nome della regione** ("Friuli Venezia Giulia", "Friuli-Venezia Giulia", "Friuli Venezia", "FVG", "Regione autonoma FVG"...,
+   anche con due lettere sbagliate: "Friuli Venezia Giula") come `localita` vuol dire nessun filtro, perché tutta la guida è FVG
+   (`localita_ignorata`, `nota`); la pagina regionale resta una fonte come le altre. I campi segnalati compaiono in ogni risposta,
+   anche negli errori. La ricerca senza sezione riusa i vettori della domanda (il `Motore` ricorda le ultime 32 domande): niente
+   seconda codifica, stessi risultati.
 3. **Alias scritti a mano del solo filtro** in `rag/dati/alias_filtro.txt`: per ora solo "Carso" → "Carso triestino" (`localita_intesa`).
 4. **Messaggi che dicono come riprovare** e descrizione dello strumento più precisa: `localita` è un paese, una città o una zona, non un
    museo o un locale (che va nella `query`); dopo un errore si riprova correggendo i parametri.
@@ -1765,8 +1768,10 @@ non ha pagina e non è fra i luoghi esterni del dump; resta solo il messaggio. R
 la scheda della telecabina con il prezzo (`sezione_ignorata: Costo`); Carso → `Carso_triestino#Dove_mangiare#3` (Terrano), con
 `localita_intesa`; Barcolana → `Trieste#Eventi_e_feste#8`; Bordano → `Bordano#Dove_alloggiare#1`; Casa di Primo Carnera → messaggio
 che invita a riprovare senza `localita`, e la ricerca "Casa di Primo Carnera orari" senza filtro dà `Sequals#Cosa_vedere#1` al primo
-posto. Milano, Venezia e Lubiana restano `localita_non_coperta`, senza invito a riprovare. Nessuna regressione: `valutazione/misure_ricerca.py` dà gli stessi numeri di prima in tutti i gruppi (es. ufficiale con i filtri R@1 0,628, luogo nel testo con refusi invariato; cambia solo il tempo per ricerca); schede 5 e 6 15/15 e 5/5. Test: RAG 574 veloci (+39), colleghi 291 (+5), sito 56, batteria 31.
-**Limiti.** Il ritentativo dipende ancora dal modello: il prompt dell'agente (ruolo 1) dice di dichiarare non coperta una località
+posto. Milano, Venezia e Lubiana restano `localita_non_coperta`, senza invito a riprovare. Nessuna regressione: `valutazione/misure_ricerca.py` dà gli stessi numeri di prima in tutti i gruppi (es. ufficiale con i filtri R@1 0,628, luogo nel testo con refusi invariato; cambia solo il tempo per ricerca); schede 5 e 6 15/15 e 5/5. Test: RAG 587 veloci (+52), colleghi 294 (+8), sito 56, batteria 31.
+**Limiti.** L'invito "ripeti la ricerca senza «localita»" c'è anche per un paese fuori regione che non è fra i luoghi esterni del dump
+(un paese senza pagina Wikivoyage): il modello potrebbe rifare la ricerca senza filtro e presentare passaggi di altri posti come
+risposta. Il ritentativo dipende ancora dal modello: il prompt dell'agente (ruolo 1) dice di dichiarare non coperta una località
 quando arriva `localita_non_coperta`, e Qwen3 8B può farlo invece di riprovare (da verificare con la batteria). Con la sezione
 ignorata possono arrivare passaggi di altre sezioni (la soglia di pertinenza resta). Gli alias del filtro si aggiungono a mano.
 

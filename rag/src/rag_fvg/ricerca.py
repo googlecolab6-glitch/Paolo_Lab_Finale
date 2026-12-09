@@ -6,6 +6,7 @@ L'indice da' solo le somiglianze (`somiglianze`, `colbert`): `IndiceMemoria` (ri
 l'indice dei test) o `IndiceQdrant` (indice.py, Task 8.3), con gli stessi numeri; `Motore` gli passa la maschera dei filtri.
 """
 import difflib
+import logging
 import re
 from functools import cache
 from pathlib import Path
@@ -18,8 +19,8 @@ import numpy as np
 
 from rag_fvg.chunking import SEZIONE_EVENTI, Chunk
 from rag_fvg.corpus import PAGINA_REGIONALE, Corpus, normalizza
-from rag_fvg.domanda import (POCO_INDICATIVE, VUOTE, Analisi, Correttore, analizza_domanda, localita_scritta_male, luoghi_esterni,
-                              straniera)
+from rag_fvg.domanda import (POCO_INDICATIVE, VUOTE, Analisi, Correttore, analizza_domanda, distanza_lettere, localita_scritta_male,
+                              luoghi_esterni, straniera)
 from rag_fvg.embedding import Embedder, Vettori, maxsim
 from rag_fvg.geo import distanza_km
 
@@ -32,8 +33,13 @@ SEZIONI_ALIAS = {
 }
 SEZIONI_EQUIVALENTI = {"Dove alloggiare": {"Dove alloggiare", "Dove dormire"}}
 # Task 10.8 (spec §15.14): il nome della regione come filtro `localita` vuol dire "tutta la guida" (la guida e' tutta FVG); senza
-# punteggiatura e senza "regione" davanti. Vale anche ogni nome che `risolvi_esatto` porta sulla pagina regionale.
-NOMI_REGIONE = frozenset({"friuli venezia giulia", "fvg", "f v g", "friuli vg", "friuli v g"})
+# punteggiatura e senza "regione (autonoma)" davanti. Vale anche ogni nome che `risolvi_esatto` porta sulla pagina regionale, e il nome
+# intero con al massimo due lettere sbagliate ("Friuli Venezia Giula", "Fruili Venezia Giulia"): a quella distanza non c'e' nessun altro
+# nome di localita' (la correzione dei refusi esistente non ci arriva: esclude le aree e la pagina regionale dai bersagli)
+NOMI_REGIONE = frozenset({"friuli venezia giulia", "friuli venezia", "fvg", "f v g", "friuli vg", "friuli v g"})
+_NOME_REGIONE = "friuli venezia giulia"
+MAX_CODIFICHE = 32  # vettori delle ultime domande ricordati dal Motore (la ricerca senza sezione dopo quella con la sezione)
+_log = logging.getLogger(__name__)
 ALIAS_FILTRO = Path(__file__).resolve().parents[2] / "dati" / "alias_filtro.txt"  # alias scritti a mano, solo per il filtro
 RIPROVA_SENZA = " Se è il nome di un luogo (museo, monumento, locale) e non di un paese, ripeti la ricerca senza «{campo}» con il nome nella «query»."
 TIPI_RIPETUTI = {"chiesa", "chiesetta", "palazzo", "villa", "piazza", "porta", "museo", "parco", "casa", "stazione", "cappella"}
@@ -52,17 +58,21 @@ _A_PAGAMENTO = re.compile(r"(?:€|\beuro\b)")
 def alias_del_filtro(percorso: Path = ALIAS_FILTRO) -> dict[str, str]:
     """Alias scritti a mano per il filtro `localita` ("carso" -> "Carso triestino"): nome normalizzato -> nome canonico."""
     alias = {}
-    for riga in percorso.read_text(encoding="utf-8").splitlines():
+    for n, riga in enumerate(percorso.read_text(encoding="utf-8").splitlines(), 1):
         if riga.strip() and not riga.lstrip().startswith("#"):
-            nome, canonico = riga.split("=", 1)
+            nome, uguale, canonico = riga.partition("=")
+            if not uguale or not nome.strip() or not canonico.strip():  # una riga scritta male non blocca l'avvio del server
+                _log.warning("%s, riga %d: attesa 'nome = località', riga saltata: %r", percorso.name, n, riga)
+                continue
             alias[normalizza(nome)] = canonico.strip()
     return alias
 
 
 def e_la_regione(nome: str, corpus: Corpus) -> bool:
-    """Il nome indica tutta la regione ("Friuli Venezia Giulia", "FVG", "Regione Friuli-Venezia Giulia")."""
-    k = re.sub(r"^regione ", "", re.sub(r"[^a-z0-9]+", " ", normalizza(nome)).strip())
-    return k in NOMI_REGIONE or corpus.risolvi_esatto(nome) == PAGINA_REGIONALE
+    """Il nome indica tutta la regione ("Friuli Venezia Giulia", "FVG", "Regione autonoma Friuli-Venezia Giulia", "Friuli Venezia Giula")."""
+    k = re.sub(r"^regione (?:autonoma )?", "", re.sub(r"[^a-z0-9]+", " ", normalizza(nome)).strip())
+    return (k in NOMI_REGIONE or distanza_lettere(k, _NOME_REGIONE) <= 2
+            or corpus.risolvi_esatto(nome) == PAGINA_REGIONALE)
 
 
 @dataclass(frozen=True)
@@ -232,6 +242,7 @@ class Motore:
         self.correttore = Correttore(c.testo for c in self.chunks)
         self.sezioni = {normalizza(c.sezione): c.sezione for c in self.chunks}
         self.alias_filtro = {k: n for k, n in alias_del_filtro().items() if n in corpus.localita}
+        self._codifiche: dict[str, Vettori] = {}
         self.parole = ParoleEsatte([c.testo for c in self.chunks])
         self._ricchezza = np.array([_ricchezza(c) for c in self.chunks])
         testi = [normalizza(corpo(c)) for c in self.chunks]
@@ -288,7 +299,7 @@ class Motore:
         p = self.parametri
         pura = np.full(len(self.chunks), -1.0)
         for testo in dict.fromkeys((a.testo, a.corretto)):
-            denso, lessicale = self.indice.somiglianze(self.embedder.codifica_query(testo), None if maschera.all() else maschera)
+            denso, lessicale = self.indice.somiglianze(self._codifica(testo), None if maschera.all() else maschera)
             pura = np.maximum(pura, denso + p.peso_sparse * lessicale + p.peso_parole * self.parole.copertura(testo))
         punti = pura.copy()
         if p.interpreta:
@@ -308,6 +319,17 @@ class Motore:
             if a.pioggia:
                 punti += p.pref_al_coperto * np.array([{"sì": 1.0, "no": -1.0}.get(c.al_coperto, 0.0) for c in self.chunks])
         return np.where(maschera, punti, -np.inf), np.where(maschera, pura, -np.inf)
+
+    def _codifica(self, testo: str) -> Vettori:
+        """Vettori della domanda, ricordati per le ultime `MAX_CODIFICHE` (Task 10.8): la ricerca senza sezione che segue quella con
+        la sezione non ricodifica (su CPU e' la parte lenta). Stessi risultati: la codifica e' deterministica."""
+        v = self._codifiche.get(testo)
+        if v is None:
+            if len(self._codifiche) >= MAX_CODIFICHE:
+                self._codifiche.clear()
+            v = self.embedder.codifica_query(testo)
+            self._codifiche[testo] = v
+        return v
 
     def _riordina_colbert(self, a: Analisi, punti: np.ndarray, pura: np.ndarray, elenco: bool) -> tuple[np.ndarray, float, float]:
         """I primi `colbert_n` per `punti` (che superano la soglia) ricevono il MaxSim della domanda corretta; gli altri escono.
@@ -491,7 +513,7 @@ class Motore:
             if normalizza(canonico) != passato and passato not in self.corpus.alias:  # "Cividale", "cividal" si'; "Trst" no
                 intese[chiave] = canonico
         if risolte["vicino_a"] and self.corpus.localita[risolte["vicino_a"]].lat is None:
-            return errore("parametri_non_validi", f"Per vicino_a = '{vicino_a}' non ci sono coordinate.")
+            return errore("parametri_non_validi", f"Per vicino_a = '{vicino_a}' non ci sono coordinate.") | intese | segnalati
         # Task 10.8: la sezione e' una preferenza, non un filtro rigido. L'alias vince sul titolo: "Dove dormire" e' anche il titolo
         # di 5 passaggi in poche pagine, e prima filtrava solo quelli (Bordano: nessun risultato); "Dove alloggiare" li comprende.
         # Sezione che non esiste ("Costo") o senza risultati: si cerca in tutte le sezioni e lo si dice (`sezione_ignorata`, `nota`)
@@ -513,7 +535,7 @@ class Motore:
             segnalati["nota"] = " ".join(note)
         luogo = risolte["localita"] or (a.localita[0] if len(a.localita) == 1 else None)
         if not risultati and a.esterna:
-            return non_coperta(_MAIUSCOLE.sub(lambda m: m.group(0).upper(), a.esterna))
+            return non_coperta(_MAIUSCOLE.sub(lambda m: m.group(0).upper(), a.esterna)) | intese | segnalati
         if not risultati:
             dove = f" per {luogo}" if luogo else ""
             # con un filtro passato dall'agente l'informazione puo' stare altrove (Task 10.8): il messaggio dice come riprovare

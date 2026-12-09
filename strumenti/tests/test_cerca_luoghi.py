@@ -56,7 +56,7 @@ def test_sezione_senza_risultati_ignorata_come_nel_rag():
     assert risposta["sezione_ignorata"] == "Dove mangiare"
 
 
-@pytest.mark.parametrize("nome", ["Friuli Venezia Giulia", "Friuli-Venezia Giulia", "FVG"])
+@pytest.mark.parametrize("nome", ["Friuli Venezia Giulia", "Friuli-Venezia Giulia", "FVG", "Regione autonoma FVG", "Friuli Venezia"])
 def test_regione_come_localita_nessun_filtro_come_nel_rag(nome):
     risposta = cerca_luoghi_finto("x", localita=nome)
     assert len(risposta["risultati"]) == 5 and risposta["localita_ignorata"] == nome
@@ -93,3 +93,12 @@ def test_finto_accetta_gli_stessi_valori_dell_agente(monkeypatch, valore):
 def test_finto_spento_con_zero_o_altro(monkeypatch):
     monkeypatch.setenv("CERCA_LUOGHI_FINTO", "0")
     assert e_errore(cerca_luoghi("x"))
+
+
+def test_nessun_risultato_con_innesco_documentato():
+    # La query che contiene «nessun risultato» simula una ricerca senza passaggi pertinenti (come il vero).
+    errore = cerca_luoghi_finto("nessun risultato per questa domanda", localita="Udine", sezione="Costo")
+    assert errore["errore"] == "nessun_risultato" and "riprova senza «localita»" in errore["messaggio"]
+    assert errore["sezione_ignorata"] == "Costo"
+    _errore(errore)
+    assert "«localita»" not in cerca_luoghi_finto("Nessun risultato")["messaggio"]

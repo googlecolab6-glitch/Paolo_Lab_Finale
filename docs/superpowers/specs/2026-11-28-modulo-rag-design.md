@@ -151,7 +151,7 @@ Formato completo nel README (§ Strumenti MCP). In sintesi:
 - **Risultato:** `{"risultati": [ {id, tipo, nome, testo, localita, sezione, sottosezione, url, punteggio, lat, lon,
   coordinate_approssimative, info, citata_in} ]}`.
 - **Errori** come risposta strutturata `{errore, messaggio, suggerimenti?}`: `localita_non_coperta` (con nomi simili),
-  `nessun_risultato`, `sezione_non_valida` (con l'elenco), `parametri_non_validi`.
+  `nessun_risultato`, `sezione_non_valida` (con l'elenco; *tolto al Task 10.8, §15.14: la sezione è una preferenza*), `parametri_non_validi`.
 - **Citazioni:** l'agente cita per `id`; il revisore del grafo (START → router → agente → revisore → END) verifica
   che ogni `id` citato sia tra i risultati del turno.
 - **Distinzione da rispettare:** località presente ma informazione assente (es. "ristoranti a Pordenone", la pagina
@@ -833,8 +833,10 @@ o `nessun_risultato` e non riprovava mai:
 1. **Sezione come preferenza.** L'alias vince sul titolo ("Dove dormire" → "Dove alloggiare", che comprende "Dove dormire"). Se la sezione
    non esiste, o con la sezione non c'è nessun risultato, si cerca senza sezione; la risposta ha `sezione_ignorata` e `nota`. Con una
    sezione valida che dà risultati, risposta identica a prima. Il codice `sezione_non_valida` non c'è più (contratto 1 aggiornato).
-2. **La regione come `localita` = nessun filtro** (`NOMI_REGIONE`: "friuli venezia giulia", "fvg", ... senza punteggiatura e senza
-   "regione" davanti, più ogni nome che `risolvi_esatto` porta sulla pagina regionale): `localita_ignorata` e `nota`. La pagina regionale
+2. **La regione come `localita` = nessun filtro** (`NOMI_REGIONE`: "friuli venezia giulia", "friuli venezia", "fvg", ... senza
+   punteggiatura e senza "regione (autonoma)" davanti, più ogni nome che `risolvi_esatto` porta sulla pagina regionale e il nome intero
+   con al massimo due lettere sbagliate, "Friuli Venezia Giula": la correzione dei refusi esistente non ci arriva perché esclude aree e
+   pagina regionale dai bersagli): `localita_ignorata` e `nota`. La pagina regionale
    resta nel corpus come fonte. Non vale per `vicino_a` (serve un punto; non esposto all'agente).
 3. **Alias scritti a mano del solo filtro** (`rag/dati/alias_filtro.txt`, `alias_del_filtro()`): "Carso" → "Carso triestino", con
    `localita_intesa`. Un alias e non una regola: la forma breve univoca di `risolvi_esatto` esclude le aree (per "Venezia" → "Venezia
@@ -858,4 +860,9 @@ primo; 3 → `Carso_triestino#Dove_mangiare#3` (Terrano), `localita_intesa: Cars
 `localita_ignorata`; 5 → `Bordano#Dove_alloggiare#1`. Milano, Venezia, Lubiana → `localita_non_coperta` senza invito a riprovare.
 `misure_ricerca.py`: numeri identici a prima (solo il tempo cambia: usa `Motore.cerca`, non toccato); schede 5 e 6: 15/15 e 5/5.
 `misure_prodotto.py --refusi` misura `risolvi_esatto` e `localita_scritta_male`, non toccate (l'alias "Carso" e la regione stanno solo
-in `cerca_luoghi`). Test: RAG 574 veloci, colleghi 291, sito 56, batteria 31. Resta da rilanciare la batteria con l'agente.
+in `cerca_luoghi`). Test: RAG 574 veloci, colleghi 291, sito 56, batteria 31 (dopo la revisione: 587 e 294). Resta da rilanciare la batteria con l'agente.
+**Revisione (correzioni, 2026-12-09):** il finto ha un innesco documentato per `nessun_risultato` (query con "nessun risultato"); prefisso
+"regione autonoma", "friuli venezia" e refusi del nome intero della regione; campi segnalati anche negli errori di `vicino_a` e dei luoghi
+esterni nel testo; riga senza "=" in `alias_filtro.txt` saltata con un avviso; la ricerca senza sezione riusa i vettori della domanda
+(`Motore._codifica`, ultime 32 domande; prima la ricodificava, tempo doppio su CPU). **Limite:** l'invito a riprovare senza `localita`
+c'è anche per un paese fuori regione che non è fra i luoghi esterni del dump: il modello potrebbe presentare passaggi di altri posti.

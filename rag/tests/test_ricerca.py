@@ -400,7 +400,8 @@ def test_dove_dormire_comprende_dove_alloggiare(tipo_indice):
 
 
 @pytest.mark.parametrize("nome", ["Friuli Venezia Giulia", "Friuli-Venezia Giulia", "friuli venezia-giulia", "FVG", "F.V.G.",
-                                  "Regione Friuli Venezia Giulia", "regione FVG"])
+                                  "Regione Friuli Venezia Giulia", "regione FVG", "Regione autonoma Friuli Venezia Giulia",
+                                  "Friuli Venezia", "Friuli Venezia Giula", "Fruili Venezia Giulia"])
 def test_la_regione_come_localita_vuol_dire_nessun_filtro(motore, nome):
     """Batteria, caso 4: "Friuli Venezia Giulia" diventava la pagina regionale e il filtro escludeva Trieste."""
     r = motore.cerca_luoghi("museo revoltella", localita=nome)
@@ -436,6 +437,9 @@ def test_alias_del_filtro_sicuri_sul_corpus_vero():
     for chiave, nome in alias.items():
         assert chiave == normalizza(chiave) and nome in corpus.localita
         assert corpus.risolvi_esatto(chiave) is None and chiave not in luoghi_esterni()
+        # promessa dell'intestazione del file: nessun'altra localita' o area ha un nome che inizia cosi'
+        altre = {n for c, n in corpus._chiavi().items() if c.startswith(chiave + " ") or c.startswith(chiave + "-")}
+        assert altre <= {nome}, (chiave, altre)
 
 
 def test_localita_non_coperta_dice_come_riprovare(motore):
@@ -457,3 +461,33 @@ def test_nessun_risultato_con_localita_dice_come_riprovare(motore):
     assert r["errore"] == "nessun_risultato" and "senza «localita»" in r["messaggio"]
     r = _motore(soglia=5.0).cerca_luoghi("xyz qwerty")
     assert r["errore"] == "nessun_risultato" and "«localita»" not in r["messaggio"]
+
+
+def test_alias_del_filtro_righe_senza_uguale_saltate(tmp_path):
+    """Una riga scritta male nel file non deve bloccare l'avvio del server."""
+    from rag_fvg.ricerca import alias_del_filtro
+    f = tmp_path / "alias.txt"
+    f.write_text("# commento\nriga senza uguale\nCarso = Carso triestino\n = vuoto\n", encoding="utf-8")
+    assert alias_del_filtro(f) == {"carso": "Carso triestino"}
+
+
+def test_campi_segnalati_anche_negli_altri_errori(motore, monkeypatch):
+    r = motore.cerca_luoghi("castello a lubiana", localita="FVG", sezione="Costo")
+    assert r["errore"] == "localita_non_coperta" and r["localita_ignorata"] == "FVG" and r["sezione_ignorata"] == "Costo"
+    import dataclasses
+    monkeypatch.setitem(motore.corpus.localita, "Sacile", dataclasses.replace(motore.corpus.localita["Sacile"], lat=None))
+    r = motore.cerca_luoghi("musei", localita="FVG", vicino_a="sacil")
+    assert r["errore"] == "parametri_non_validi" and r["localita_ignorata"] == "FVG" and r["vicino_a_inteso"] == "Sacile"
+
+
+def test_seconda_ricerca_riusa_i_vettori_della_domanda(tipo_indice):
+    """La ricerca senza sezione dopo una con la sezione riusa i vettori della domanda: su CPU la codifica e' la parte lenta.
+    Stessi risultati: la codifica e' deterministica."""
+    m = _motore(tipo_indice)
+    chiamate = []
+    originale = m.embedder.codifica_query
+    m.embedder.codifica_query = lambda testo: chiamate.append(testo) or originale(testo)
+    primi, _ = m.cerca("duomo eretto", "Venzone", "Eventi e feste")
+    secondi, _ = m.cerca("duomo eretto", "Venzone", None)
+    assert chiamate == ["duomo eretto"] and secondi
+    assert [r.chunk.id for r in secondi] == [r.chunk.id for r in _motore(tipo_indice).cerca("duomo eretto", "Venzone", None)[0]]
