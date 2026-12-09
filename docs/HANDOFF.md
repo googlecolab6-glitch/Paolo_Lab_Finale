@@ -50,8 +50,18 @@ La temperatura è minima/massima del giorno dal modello globale; il tester la co
   → minima, massima, probabilità e temperatura attuale con l'ora, numeri identici allo strumento. Al primo
   giro il nome del modello conteneva «2 km», che il modello ha ricopiato e la verifica delle distanze ha tolto
   come distanza inventata: ora il nome non contiene km (test `test_nomi_dei_modelli_senza_km`).
-- **Da fare:** valutazione completa con `--ripetizioni 3` per vedere se il nuovo controllo «in linea d'aria»
-  regge su T3.
+- **Settima valutazione** (`2026-12-09_1912.json`, `--ripetizioni 3`, Qwen3 8B, `cerca_luoghi` finto): 19/21,
+  come il 2026-12-01_1222. T1, T2, T4–T7 3/3; T3 1/3. T2: 3/3 con i numeri dello strumento e il nome del
+  modello italiano. T3, cosa è fallito:
+  - rip. 1: «Pordenone (a 61 km da Cividale)» senza «in linea d'aria» → preso dal **nuovo controllo**; inoltre
+    `meteo` chiamato con «domani» invece di «sabato» (previsione del giorno sbagliato), Pordenone non presente
+    nei passaggi, «Castello di San Giusto» e «Museo Civico di Pordenone» inventati senza citazione;
+  - rip. 2: `distanza` chiamata due volte con «Cividale_del_Friuli» (copiato dall'id del passaggio) →
+    `localita_non_trovata`; `meteo` non chiamato; km inventati, tolti dalla verifica;
+  - rip. 3: superata, con «Distanza in linea d'aria da Cividale: 61 km. Il percorso su strada è più lungo.»
+- **Proposte (da decidere con l'utente):** I) nel geocoding trattare «_» come spazio (rip. 2: errore
+  deterministico, correzione di una riga nel codice); i problemi del modello (giorno sbagliato, località fuori
+  dai passaggi, luoghi inventati) restano quelli delle proposte F–H.
 
 ## Adeguamento ai contratti dei colleghi (2026-12-04)
 **Decisione dell'utente** («fai quel che dice la mail», 2026-12-04): si adotta il contratto 2 scritto dal ruolo 3
