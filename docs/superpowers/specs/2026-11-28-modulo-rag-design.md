@@ -793,3 +793,24 @@ streaming (anche le chiamate agli strumenti arrivano a pezzi); disegno dei passi
   con codice `indice_in_preparazione`. Si aggiunge ai codici del contratto 1.
 - **Porte 8001 e 8002 pubblicate** sull'host, per gli script da riga di comando (valutazione di Giacomo, prove del §15.8 punto 4).
 - torch CPU, `mcp` tolto dalle dipendenze di `rag_fvg` (§15.5).
+
+### 15.13 Esiti
+Verifica in Docker (Task 10.6(b), 2026-12-09; portatile i7-1355U, solo CPU, Docker 29.5.3, LM Studio con `qwen/qwen3-8b`,
+contesto 8192):
+- `docker compose config` ok; build delle immagini 191 s (strumenti/mcp 2,57 GB, agente 297 MB, web 221 MB).
+- **Primo avvio:** sito pronto (`/health`) in 10 s; `cerca_luoghi` pronto in 94 s, compreso il download di bge-m3 (2,2 GB nel volume
+  `modelli`); nel frattempo `cerca_luoghi` risponde `indice_in_preparazione`. Prima ricerca: Tempietto longobardo al primo posto.
+- **Riavvio** (`down` + `up`): sito 3 s, `cerca_luoghi` 21 s; collezione Qdrant già presente, non ricaricata. Criterio del §15.8
+  punto 2 (sotto il minuto) rispettato.
+- **Collezione alterata** (3350 punti invece di 3351): ricaricata al riavvio (3351), 21 s.
+- **Risposte di Qwen3 8B su CPU** con un solo strumento: `distanza` 113 s, `meteo` 186 s, `cerca_luoghi` 242 s; primo testo dopo
+  97–165 s. Passi in diretta, testo a pezzi, sostituzione finale con la versione verificata, database uguale alla versione finale.
+- **Guasti:** LM Studio non raggiungibile → "Il modello linguistico non risponde. Verifica che LM Studio sia avviato." nella
+  conversazione, pagina usabile; agente fermo → "L'assistente non è raggiungibile in questo momento." (con e senza streaming);
+  conversazioni conservate dopo `down` + `up`.
+- **Osservazioni:** righe `ClosedResourceError` nel log di `mcp` a ogni chiusura di sessione MCP (SDK `mcp` 1.30, innocue); nessun log
+  "presente/caricata" nel server `mcp`; con Cividale del Friuli schede povere (Ponte del Diavolo, Duomo: solo il nome) ai posti 2–3 e
+  Qwen3 che aggiunge descrizioni non presenti nei passaggi (da analizzare con la batteria).
+- README unico scritto al Task 10.7 con questi tempi.
+
+<!-- ESITI BATTERIA: li aggiunge il controller -->

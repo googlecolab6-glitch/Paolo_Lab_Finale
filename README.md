@@ -1,53 +1,191 @@
 # Assistente di viaggio per il Friuli Venezia Giulia
 
-> **Bozza** (aggiornata 2026-11-30). Le sezioni con _TODO_ si completano man mano che il progetto avanza.
-
 Prototipo di assistente agentico che aiuta il turista a organizzare una visita o un fine settimana in Friuli Venezia
 Giulia: luoghi da visitare, come arrivare, dove mangiare, tenendo conto del meteo e delle distanze tra le località.
+L'assistente risponde in una pagina web, cerca nella guida di Wikivoyage in italiano, consulta le previsioni meteo e calcola
+le distanze, e cita sempre le fonti delle informazioni tratte dai documenti.
 
-Progetto finale del corso ITS Alto Adriatico, traccia B.
+Progetto finale del corso ITS Alto Adriatico, **traccia B**. Consegna: 16 dicembre 2026.
+Repository del gruppo: https://github.com/googlecolab6-glitch/Paolo_Lab_Finale.
 
-Repository del gruppo: https://github.com/googlecolab6-glitch/Paolo_Lab_Finale. La parte RAG si sviluppa sul ramo
-`feature_rag` (pacchetto Python in `rag/`).
+Esempio di richiesta che il sistema deve gestire dall'inizio alla fine:
+
+> «Sabato prevedo di visitare Cividale del Friuli e una seconda località nelle vicinanze: quali soluzioni
+> sono consigliate in caso di pioggia?»
+
+## Come funziona (in breve)
+
+- Un **modello linguistico locale** (LM Studio, API compatibile con OpenAI) guida un **agente** che alterna chiamate al
+  modello ed esecuzione di strumenti, con un numero massimo di iterazioni configurabile.
+- Gli strumenti sono esposti da un **server MCP**:
+  - `cerca_luoghi`: ricerca (RAG) nei passaggi delle pagine di Wikivoyage del FVG, con filtri per località e sezione;
+  - `meteo`: previsioni per località e data (Open-Meteo);
+  - `distanza`: distanza **in linea d'aria** tra due località, calcolata dal codice.
+- Ogni informazione tratta dai documenti è accompagnata dalla **fonte** (località, sezione, URL) e il codice dell'agente
+  verifica che le fonti mostrate vengano davvero dai risultati di `cerca_luoghi` del turno.
+- Allo stesso modo il codice verifica le **distanze** scritte nella risposta: ogni «N km» deve venire dallo strumento
+  `distanza` o dai passaggi recuperati, altrimenti viene tolto con una nota.
+- Un'**interfaccia web** mostra l'elenco delle conversazioni a sinistra e la conversazione aperta a destra; mentre l'agente
+  lavora mostra in diretta gli strumenti chiamati e il testo che si scrive, poi lo sostituisce con la versione verificata.
+  Conversazioni e messaggi sono salvati in un database SQLite su un volume Docker.
 
 ## Architettura
 
-| Componente | Descrizione |
-|---|---|
-| Modello linguistico | Eseguito in locale con LM Studio, endpoint compatibile con l'API OpenAI |
-| Agente | Ciclo modello ↔ strumenti con condizione di arresto e numero massimo di iterazioni |
-| Server MCP | Espone gli strumenti `cerca_luoghi`, `meteo`, `distanza` |
-| Recupero documentale (RAG) | Pagine di Wikivoyage in italiano, divise in chunk con metadati e indicizzate in Qdrant |
-| Interfaccia web | Elenco delle conversazioni a sinistra, conversazione selezionata a destra |
-| Database delle conversazioni | Persistente su volume Docker |
+Tutto parte con un solo `docker compose up`: quattro servizi in Docker, più LM Studio che resta sul computer (host).
 
-_TODO: diagramma e tecnologie scelte per ogni componente._
+```
+ browser ──▶ web :8000 (pagina + API delle conversazioni + SQLite)
+                │  contratto 2: POST /chat/stream (eventi) o POST /chat
+                ▼
+             agente :8001 (ciclo modello ↔ strumenti) ──▶ LM Studio sull'host :1234 (API OpenAI)
+                │  MCP (Streamable HTTP, http://mcp:8002/mcp)
+                ▼
+             mcp :8002 (cerca_luoghi, meteo, distanza) ──▶ qdrant (indice vettoriale, solo rete interna)
+                                                     └──▶ Open-Meteo (meteo e geocoding, su Internet)
+```
+
+| Servizio | Cosa fa | Porta | Dati persistenti | Tecnologie |
+|---|---|---|---|---|
+| `web` | pagina, API delle conversazioni, database, client dell'agente | 8000 (pubblicata) | volume `conversazioni` | FastAPI, HTML/JS/CSS senza build, `marked` + `DOMPurify`, SQLite (`sqlite3`) |
+| `agente` | ciclo modello ↔ strumenti, verifica di citazioni e distanze, streaming degli eventi | 8001 (pubblicata per gli script da riga di comando) | — | FastAPI, SDK `openai` verso LM Studio, client `mcp` |
+| `mcp` | server MCP con `cerca_luoghi` (modulo RAG `rag_fvg`), `meteo`, `distanza` | 8002 (pubblicata per gli script) | volume `modelli` (bge-m3), cartella `rag/indice/` montata in sola lettura | SDK `mcp` (FastMCP), `rag_fvg`, bge-m3 su CPU (torch CPU) |
+| `qdrant` | database vettoriale dei passaggi | 6333 solo nella rete di Docker | volume `qdrant_dati` | Qdrant v1.20.0 |
+| `ingestion` | ricostruisce l'indice (profilo `ingestion`: non parte mai con `up`) | — | `data/raw`, `data/rag`, `rag/indice` | stessa immagine di `mcp` |
+| `agente_finto` | agente d'esempio per sviluppare il sito senza modello (profilo `finto`) | — | — | FastAPI (`contratti_fvg.agente_finto`) |
+
+Chi chiama chi: il browser parla solo con `web`; `web` chiama `agente` (contratto 2) e non lo aspetta all'avvio (con agente o
+LM Studio giù la pagina si apre e mostra l'errore nella conversazione); `agente` chiama LM Studio sull'host
+(`host.docker.internal`) e il server `mcp`; `mcp` legge l'indice da Qdrant e chiama Open-Meteo per `meteo` e `distanza`.
 
 ## Gruppo
 
-| Ruolo | Responsabilità | Membro |
-|---|---|---|
-| Agente e strumenti | grafo dell'agente, istruzioni, server MCP, `meteo`, `distanza` | _TODO_ |
-| Documenti e retrieval | acquisizione, pulizia, chunking, metadati, embedding, indicizzazione, `cerca_luoghi` | _TODO_ |
-| Applicazione | interfaccia web, database delle conversazioni, integrazione con l'agente, Docker Compose | _TODO_ |
+| Ruolo | Responsabilità | Cartelle | Membro |
+|---|---|---|---|
+| 1. Agente e strumenti | ciclo dell'agente, istruzioni di sistema, server MCP, strumenti `meteo` e `distanza`, verifica di citazioni e distanze | `agente/`, `strumenti/`, `contratti/` (contratto 1) | Giacomo |
+| 2. Documenti e retrieval | acquisizione da Wikivoyage, pulizia, chunking, metadati, embedding, indice, `cerca_luoghi` | `rag/`, `valutazione/`, `esplorazione/` | Elia |
+| 3. Applicazione | interfaccia web, database delle conversazioni, integrazione con l'agente, Docker Compose | `app/`, `contratti/` (contratto 2, agente finto) | Simone |
+
+L'unione dei tre rami (`feature/agente-e-strumenti`, `feature_rag`, `feature_app`) e l'avvio con un solo comando sono sul ramo
+`integrazione-e-avvio-con-docker` (Task 10 del piano del modulo RAG, spec §15).
 
 ## Prerequisiti
 
-- Docker con Docker Compose
-- LM Studio con un modello caricato e il server locale attivo
-- _TODO: modelli richiesti, risorse minime (RAM, disco), tempi di ingestion_
+- **Docker Desktop** (o Docker con Docker Compose v2). Spazio su disco: circa 3 GB di immagini e 2,2 GB per il modello bge-m3.
+- **[LM Studio](https://lmstudio.ai/)** sul computer, con:
+  - un modello che supporta il **tool calling**: predefinito **`qwen/qwen3-8b`** (Qwen3 8B; alternative provate dal ruolo 1:
+    Qwen2.5 7B Instruct, Llama 3.1 8B Instruct; con una GPU da almeno 16 GB Qwen3 14B o Mistral Small);
+  - il modello caricato con una **lunghezza di contesto di almeno 8192 token** (istruzioni, cronologia e passaggi recuperati
+    non entrano in un contesto più corto);
+  - il **server locale avviato sulla porta 1234** (dai container si raggiunge come `host.docker.internal:1234`).
+
+LM Studio è l'unico prerequisito esterno: non serve installare Python né scaricare a mano dati o modelli. Serve la connessione a
+Internet al primo avvio (immagini Docker, modello bge-m3) e per `meteo` e `distanza` (Open-Meteo).
+
+## Avvio
+
+1. Avviare LM Studio, caricare il modello e avviare il server (porta 1234).
+2. Dalla cartella del progetto:
+
+   ```bash
+   docker compose up -d          # la prima volta, o dopo aver cambiato il codice: docker compose up -d --build
+   ```
+
+3. Aprire **http://localhost:8000**.
+
+Non serve un file `.env`: ogni variabile ha un valore predefinito nel `docker-compose.yml` (vedi [Configurazione](#configurazione)).
+Per vedere lo stato e i log: `docker compose ps`, `docker compose logs -f mcp` (o `agente`, `web`).
+
+### Cosa succede al primo avvio e quanto dura
+
+1. Docker costruisce le tre immagini (sito, agente, strumenti) e scarica quella di Qdrant.
+2. Partono `qdrant`, `mcp`, `agente` e `web`. Il sito risponde subito.
+3. Il server `mcp` parte subito e prepara la ricerca in background: carica in Qdrant l'indice pronto della repo (`rag/indice/`,
+   nessuna ingestion e nessuna codifica) e scarica bge-m3 (2,2 GB) nel volume `modelli`. Finché non ha finito, `cerca_luoghi`
+   risponde con l'errore `indice_in_preparazione` ("ricerca nei documenti in preparazione, riprova tra qualche minuto"): l'agente
+   lo dice all'utente e `meteo` e `distanza` funzionano già.
+4. Dal secondo avvio non si scarica più nulla: la collezione di Qdrant c'è già ed è uguale ai file, quindi non si ricarica.
+
+**Tempi misurati** il 2026-12-09 su un portatile Intel i7-1355U, solo CPU, Docker 29.5.3, LM Studio con `qwen/qwen3-8b`:
+
+| Momento | Tempo |
+|---|---|
+| Costruzione delle immagini (`--build`) | 191 s (immagini: strumenti/mcp 2,57 GB, agente 297 MB, web 221 MB) |
+| Primo avvio: sito pronto (`/health`) | 10 s |
+| Primo avvio: `cerca_luoghi` pronto | 94 s, compreso il download di bge-m3 (dipende dalla connessione) |
+| Riavvio (`docker compose down` + `up`): sito pronto | 3 s |
+| Riavvio: `cerca_luoghi` pronto | 21 s (collezione di Qdrant già presente, non ricaricata) |
+| Riavvio con la collezione di Qdrant alterata | 21 s: la collezione viene ricaricata dai file |
+| Risposta dell'assistente con uno strumento (Qwen3 8B su CPU) | 113–242 s (`distanza` 113 s, `meteo` 186 s, `cerca_luoghi` 242 s); primo testo dopo 97–165 s |
+
+La ricerca nei documenti richiede meno di un secondo: quasi tutto il tempo di una risposta è del modello linguistico su CPU.
+Mentre aspetta, la pagina mostra i passi in diretta e resta usabile. Su un computer con GPU, o con un modello più piccolo, le
+risposte sono molto più veloci.
+
+**Casi di guasto verificati** (stessa data):
+
+- LM Studio non raggiungibile → nella conversazione compare "Il modello linguistico non risponde. Verifica che LM Studio sia
+  avviato."; la pagina resta usabile e la domanda si può rifare.
+- Agente fermo → "L'assistente non è raggiungibile in questo momento."
+- Conversazioni conservate dopo `docker compose down` + `docker compose up`.
+
+## Fermare e riavviare
+
+```bash
+docker compose down        # ferma e rimuove i container; volumi e dati restano
+docker compose up -d       # riparte in pochi secondi
+```
+
+**Mai `docker compose down -v`**: `-v` cancella i volumi, cioè
+
+- `conversazioni`: tutte le conversazioni e i messaggi salvati;
+- `modelli`: bge-m3, che al prossimo avvio si riscarica (2,2 GB);
+- `qdrant_dati`: la collezione di Qdrant, che al prossimo avvio si ricarica dai file (pochi secondi in più).
+
+Le conversazioni sopravvivono a `docker compose restart`, a `down` + `up` e al riavvio del computer.
 
 ## Configurazione
 
-Copiare `.env.example` in `.env` e impostare i valori.
+Il file `.env` è **facoltativo**: senza, valgono i valori predefiniti del compose e tutto parte su una macchina pulita. Per
+cambiare qualcosa: copiare `.env.example` in `.env` (ignorato da Git), togliere il `#` davanti alla riga e adattare il valore;
+poi `docker compose up -d` ricrea solo i servizi interessati. Ogni variabile è commentata in `.env.example`.
 
-_TODO: elenco delle variabili (endpoint LM Studio, nome del modello, parametri del retrieval...)._
+| Variabile | Servizio | Predefinito | Significato |
+|---|---|---|---|
+| `LMSTUDIO_URL` | agente | `http://host.docker.internal:1234/v1` | endpoint OpenAI-compatibile di LM Studio sull'host |
+| `MODELLO` | agente | `qwen/qwen3-8b` | nome del modello caricato in LM Studio |
+| `TEMPERATURA` | agente | `0.2` | temperatura (bassa = tool calling più affidabile) |
+| `MAX_ITERAZIONI` | agente | `6` | giri massimi del ciclo modello ↔ strumenti in un turno |
+| `TIMEOUT_MODELLO_S` | agente | `600` | secondi massimi per una chiamata al modello (Qwen3 su CPU ragiona a lungo) |
+| `MCP_URL` | agente | `http://mcp:8002/mcp` | indirizzo del server MCP |
+| `AGENTE_FINTO` | agente | `0` | `1` = risposte d'esempio senza modello |
+| `TIMEOUT_HTTP_S` | mcp | `5` | timeout verso Open-Meteo (per ogni fase di ogni chiamata) |
+| `CERCA_LUOGHI_FINTO` | mcp | `0` | `1` = `cerca_luoghi` finto con gli esempi del contratto (senza indice né modello) |
+| `RAG_MODELLO_EMBEDDING` | mcp, ingestion | `bge-m3` | modello di embedding (nome breve); va cambiato solo insieme all'ingestion (vedi sotto) |
+| `RAG_COLLEZIONE` | mcp, ingestion | `fvg` | **prefisso** della collezione Qdrant: la collezione è `<prefisso>_<modello>` (`fvg_bge-m3`) |
+| `RAG_TOKEN`, `RAG_OVERLAP` | mcp, ingestion | `250`, `0.15` | chunking dell'indice: devono coincidere con `rag/indice/manifesto.json` |
+| `RAG_MODELLO_RERANKER` | mcp | `BAAI/bge-reranker-v2-m3` | reranker (spento di default: troppo lento su CPU) |
+| `RAG_SOGLIA` | mcp | `0.0` | soglia minima di punteggio dei passaggi |
+| `AGENTE_URL` | web | `http://agente:8001` | indirizzo dell'agente (`http://agente_finto:8001` per l'agente finto) |
+| `AGENTE_TIMEOUT_S` | web | `660` | secondi di attesa dell'agente: in streaming **fra un evento e il successivo**, per `POST /chat` l'intero turno |
+| `CRONOLOGIA_MAX_MESSAGGI` | web | `20` | messaggi della cronologia mandati all'agente a ogni turno |
 
-### Variabili del modulo RAG (`cerca_luoghi`)
+Fissate nel compose (non nel `.env`): `DB_PERCORSO=/dati/conversazioni.db` (volume `conversazioni`), `RAG_QDRANT_URL=http://qdrant:6333`,
+`RAG_CARTELLA_DATI=/indice` (la cartella `rag/indice/` montata), `RAG_CARTELLA_MODELLI=/modelli` e `HF_HOME=/modelli` (volume `modelli`).
+Il progetto Docker si chiama sempre `assistente-fvg`, così volumi e conversazioni non dipendono dal nome della cartella.
+
+### Cambiare il modello di LM Studio
+
+1. In LM Studio caricare il nuovo modello (con tool calling e contesto ≥ 8192).
+2. Nel `.env` scrivere il suo nome come lo mostra LM Studio, per esempio `MODELLO=qwen/qwen2.5-7b-instruct`.
+3. `docker compose up -d`: si ricrea solo `agente`; conversazioni e indice restano.
+
+### Variabili del modulo RAG fuori da Docker
+
+Usando `rag_fvg` direttamente (test, script di misura), le stesse impostazioni hanno questi valori predefiniti:
 
 | Variabile | Default | Significato |
 |---|---|---|
-| `RAG_CARTELLA_DATI` | `data/rag` | cartella dei dati salvati (vedi sotto) |
+| `RAG_CARTELLA_DATI` | `data/rag` | cartella dei dati salvati (vedi sotto); in Docker `/indice` |
 | `RAG_MODELLO_EMBEDDING` | `bge-m3` | nome breve del modello di embedding (`crea_embedder`) |
 | `RAG_TOKEN` | `250` | token per chunk con cui l'indice è stato fatto |
 | `RAG_OVERLAP` | `0.15` | sovrapposizione fra chunk con cui l'indice è stato fatto |
@@ -61,7 +199,12 @@ token, overlap, collezione, dump e numero di chunk). All'avvio il manifesto si c
 con i chunk del file (numero, id, testi: ~0,05 s sul corpus vero); se qualcosa non torna il motore non riscrive nulla e risponde
 `indice_mancante` con il motivo.
 
-## Ingestion dei documenti
+## Indice e ingestion dei documenti
+
+**L'indice arriva pronto nella repo** (`rag/indice/`, ~33 MB): `manifesto.json`, `localita.json` (134 località), `chunks.jsonl`
+(3351 passaggi) e `vettori_bge-m3.npz` (vettori densi e sparsi di bge-m3 già calcolati), più `LEGGIMI.md` con l'attribuzione.
+All'avvio il server `mcp` lo carica in Qdrant senza ricalcolare nulla. L'ingestion **non fa parte dell'avvio**: serve solo per
+ricostruire l'indice (dump nuovo, altro modello di embedding, altra lunghezza dei chunk, correzioni alla pulizia).
 
 Il corpus si costruisce dal dump di Wikivoyage in italiano del 01-11-2026
 (`itwikivoyage-20261101-pages-articles.xml.bz2`), filtrando le pagine del Friuli Venezia Giulia. Il dump è fisso per
@@ -69,32 +212,76 @@ rendere il corpus riproducibile: lo script lo scarica da un mirror dei dump Wiki
 (`https://ftp.acc.umu.se/mirror/wikimedia.org/dumps/itwikivoyage/20261101/itwikivoyage-20261101-pages-articles.xml.bz2`;
 il sito ufficiale e archive.org non conservano più il dump completo) e ne verifica lo SHA-256
 `18c89b359819cf36d0ceb82934d9f1853464d478a6048dd0adfb63cbe2c081fc`.
-L'ingestion è un comando separato da `docker compose up`; i modelli di embedding e reranking si scaricano al primo
-avvio in un volume Docker.
 
-L'indice arriva pronto nella repo (`rag/indice/`: chunk, località, manifesto e vettori bge-m3, ~33 MB, testo di Wikivoyage in CC BY-SA)
-e il server degli strumenti lo carica in Qdrant all'avvio, senza ricalcolare nulla. L'ingestion serve solo per ricostruirlo:
-`docker compose run --rm ingestion` (scarica il dump se manca; con `--pubblica` sostituisce l'indice del prodotto), poi
-`docker compose restart mcp`. Fuori da Docker: `python -m rag_fvg.ingestion [--scarica] [--pubblica]`.
-_Tempi e verifica in Docker: da completare (Task 10.6–10.7)._
-
-## Avvio
+Comandi (servizio `ingestion`, profilo `ingestion`: `docker compose run` lo avvia anche senza `--profile ingestion`):
 
 ```bash
-docker compose up
+# indice di prova: scarica il dump se manca (in data/raw/) e scrive in data/rag/ (locale, ignorata da Git)
+docker compose run --rm ingestion
+# indice del prodotto: come sopra ma sovrascrive rag/indice/ (poi si committano i file nuovi)
+docker compose run --rm ingestion python -m rag_fvg.ingestion --scarica --pubblica
+# dopo OGNI ingestion: il motore in funzione tiene in memoria la vecchia collezione
+docker compose restart mcp
 ```
 
-Un solo `docker compose up --build` avvia sito (http://localhost:8000), agente (8001), server MCP con `cerca_luoghi`, `meteo` e
-`distanza` (8002) e Qdrant; nessun `.env` obbligatorio (`.env.example` elenca cosa si può cambiare). LM Studio sull'host, con un
-modello che supporta il tool calling, è l'unico prerequisito esterno. `docker compose down` sempre **senza** `-v` (cancellerebbe le
-conversazioni). _Tempi del primo e del secondo avvio: da misurare (Task 10.6)._
+- Un'ingestion **senza** `--pubblica` sostituisce in Qdrant la collezione con quella di prova (`data/rag/`); resta così finché
+  `mcp` non si riavvia e ricarica `rag/indice/` (l'indice del prodotto).
+- I vettori già calcolati si riusano dalla cache `data/rag/`: si codifica solo ciò che è nuovo o cambiato. Senza cache la codifica
+  di tutti i chunk con bge-m3 su CPU richiede circa 14–15 minuti.
+- Fuori da Docker (dalla radice, con il venv): `python -m rag_fvg.ingestion [--scarica] [--pubblica]`.
+
+### Cambiare il modello di embedding
+
+L'indice pronto vale per un solo modello e una sola lunghezza dei chunk, quelli scritti nel manifesto. Per cambiarli:
+
+1. Nel `.env` impostare il nuovo modello (`RAG_MODELLO_EMBEDDING=...`) ed eventualmente `RAG_TOKEN` e `RAG_OVERLAP`.
+2. Ricostruire l'indice del prodotto: `docker compose run --rm ingestion python -m rag_fvg.ingestion --scarica --pubblica`.
+3. `docker compose up -d`: ricrea `mcp` con le nuove variabili (un semplice `restart` non le rilegge), che carica in Qdrant il
+   nuovo indice. Mai `down -v`.
+4. Per renderlo il predefinito per tutti: aggiornare il valore predefinito di `RAG_MODELLO_EMBEDDING` nel `docker-compose.yml`
+   e committare `rag/indice/`.
+
+Se si cambia il modello nel `.env` **senza** rifare l'ingestion, `cerca_luoghi` risponde `indice_mancante` ("indice fatto con X,
+la configurazione chiede Y") con il comando da lanciare, e il sito resta usabile: mai risultati di un indice sbagliato. Oggi
+`crea_embedder` conosce solo `bge-m3` (più `finto` per i test); gli altri modelli arrivano con il banco di prova (Task 12–13).
+
+## Agente finto e `cerca_luoghi` finto
+
+Per sviluppare il sito senza LM Studio c'è l'agente finto (profilo `finto`), che risponde con gli esempi del contratto 2 scelti in
+base al messaggio (un messaggio con «errore» dà un turno fallito, uno con «meteo» un errore dello strumento `meteo`):
+
+```bash
+AGENTE_URL=http://agente_finto:8001 docker compose --profile finto up -d     # oppure AGENTE_URL nel .env
+```
+
+In alternativa `AGENTE_FINTO=1` fa rispondere con un testo d'esempio l'agente vero, senza usare il modello. `CERCA_LUOGHI_FINTO=1`
+fa restituire a `cerca_luoghi` gli esempi del contratto 1 (solo Cividale del Friuli e Udine) invece di interrogare l'indice.
 
 ## Strumenti MCP
 
-### `cerca_luoghi`
+Il server `mcp` (SDK `mcp`, trasporto Streamable HTTP, `http://mcp:8002/mcp`) espone tre strumenti. Ognuno restituisce
+**sempre** un JSON: in caso di successo l'oggetto del risultato, altrimenti il formato di errore unico del contratto 1
+`{"errore": "<codice>", "messaggio": "...", "suggerimenti": [...]}` (un risultato è un errore se e solo se ha la chiave `errore`;
+nessuna eccezione esce dallo strumento; `errore_interno` è l'ultima rete). Dettagli ed esempi JSON in `docs/contratti.md`.
 
-Ricerca nei passaggi di Wikivoyage. Funziona in modo autonomo: per la ricerca "vicino a" usa le coordinate già
-presenti nel corpus e non dipende da altri strumenti.
+| Strumento | Descrizione | Parametri | Risultato | Errori |
+|---|---|---|---|---|
+| `cerca_luoghi` | cerca nella guida Wikivoyage del FVG passaggi su luoghi, attrazioni, cibo, eventi e consigli di viaggio | `query`, `localita` (facoltativo), `sezione` (facoltativo), `k` (facoltativo, 1–20: senza, lo sceglie il RAG) | `risultati`: passaggi con `id`, testo, località, sezione, URL, punteggio | `nessun_risultato`, `localita_non_coperta`, `sezione_non_valida`, `parametri_non_validi`, `indice_mancante`, `indice_in_preparazione` |
+| `meteo` | previsione per una località del FVG e una data (Open-Meteo) | `localita`, `data`: `AAAA-MM-GG`, `oggi`, `domani`, `dopodomani` o giorno della settimana (prossima occorrenza, oggi incluso; fuso Europe/Rome) | `localita`, `data`, `giorno`, `temperatura_min`, `temperatura_max`, `probabilita_precipitazione`, `descrizione`, `fonte` | `localita_non_trovata`, `data_non_valida` (fuori dai 16 giorni di previsione, da oggi a oggi + 15), `servizio_non_disponibile`, `parametri_non_validi` |
+| `distanza` | distanza **in linea d'aria** (non stradale) tra due località del FVG, calcolata dal codice (formula dell'emisenoverso) sulle coordinate del geocoding Open-Meteo | `da`, `a` | `da`, `a`, `km` (0,1 km), `tipo` | `localita_non_trovata` (il messaggio dice quale delle due), `servizio_non_disponibile` |
+
+`parametri_non_validi` (l'errore torna al modello perché si corregga) nasce in più punti: gli argomenti non conformi allo schema
+(parametro mancante o di tipo sbagliato) sono rifiutati da FastMCP prima che lo strumento giri, e il client MCP dell'agente
+(`interpreta_risultato`) li traduce in questo codice; gli strumenti lo emettono direttamente solo `meteo` (data non riconosciuta) e
+`cerca_luoghi` (`k` fuori da 1–20); il ciclo dell'agente lo emette per argomenti non JSON o strumento sconosciuto. Un `localita` o
+`sezione` vuoto ("" o spazi), che i modelli piccoli mandano per dire "nessun filtro", vale come filtro assente.
+
+### `cerca_luoghi` in dettaglio (modulo RAG)
+
+Ricerca nei passaggi di Wikivoyage (`Motore.cerca_luoghi` del pacchetto `rag_fvg`). Funziona in modo autonomo: per la ricerca
+"vicino a" usa le coordinate già presenti nel corpus e non dipende da altri strumenti. La tabella descrive tutti i parametri del
+motore; lo strumento MCP ne espone all'agente quattro (`query`, `localita`, `sezione`, `k`): gli altri filtri il RAG li ricava dal
+testo della domanda.
 
 **Parametri**
 
@@ -173,38 +360,81 @@ presenti nel corpus e non dipende da altri strumenti.
 | `nessun_risultato` | nessun passaggio supera la soglia di pertinenza |
 | `sezione_non_valida` | `sezione` non è nell'elenco; il messaggio riporta le sezioni ammesse |
 | `parametri_non_validi` | tipi o valori fuori intervallo (es. `k` > 20, `mese` > 12) |
-| `indice_mancante` | il motore non può partire dai dati salvati; il messaggio dice il motivo e finisce con il comando da lanciare (`python -m rag_fvg.ingestion --scarica --ricrea`). Cause: l'ingestion non è stata eseguita; uno dei tre file di dati manca, è vuoto, troncato o non è JSON; la collezione Qdrant manca o non contiene gli stessi chunk dei file; modello di embedding, token, overlap o collezione del manifesto non coincidono con la configurazione ("indice fatto con X, la configurazione chiede Y"); Qdrant incorporato già aperto da un altro programma ("chiudi l'altro programma"). Il server parte lo stesso e risponde così a ogni ricerca |
+| `indice_mancante` | il motore non può partire dai dati salvati; il messaggio dice il motivo e finisce con il comando da lanciare (`docker compose run --rm ingestion`). Cause: l'ingestion non è stata eseguita; uno dei tre file di dati manca, è vuoto, troncato o non è JSON; la collezione Qdrant manca o non contiene gli stessi chunk dei file; modello di embedding, token, overlap o collezione del manifesto non coincidono con la configurazione ("indice fatto con X, la configurazione chiede Y"); Qdrant incorporato già aperto da un altro programma ("chiudi l'altro programma"); Qdrant non raggiungibile dopo 60 s di tentativi. Il server parte lo stesso e risponde così a ogni ricerca |
+| `indice_in_preparazione` | il server MCP è appena partito e sta ancora caricando l'indice in Qdrant e il modello di embedding (al primo avvio anche il download di bge-m3): "riprova tra qualche minuto" |
 
-### `meteo`
+## Agente
 
-| | |
-|---|---|
-| Parametri | `localita`, `data` |
-| Risultato | temperatura minima e massima, probabilità di precipitazione, descrizione sintetica |
-| Errori | località non individuata dal geocoding; data passata o oltre l'orizzonte di previsione; servizio non raggiungibile o in timeout |
+Il ciclo dell'agente (`agente/agente_fvg/ciclo.py`) è scritto a mano, senza LangGraph: un `for` fino a `MAX_ITERAZIONI`. A ogni
+giro il modello risponde a parole (fine del turno) oppure chiede strumenti, che l'agente esegue sul server MCP rimandando al
+modello i risultati, errori compresi. Se le iterazioni finiscono, la risposta è un testo fisso che invita a riformulare la domanda
+(non è un errore del turno). L'agente è **senza memoria**: la cronologia gliela manda il sito a ogni turno.
 
-### `distanza`
+- **Istruzioni di sistema** (`prompt.py`): informazioni solo dai passaggi recuperati, citazioni obbligatorie, `distanza` per le
+  località vicine (mai stimare distanze), orari e prezzi solo se presenti nei passaggi con l'avvertenza che possono non essere
+  aggiornati, località fuori dalla guida dichiarate come non coperte, richieste fuori tema rifiutate
+  spiegando il motivo, richieste ambigue con una domanda di chiarimento, errori degli strumenti segnalati all'utente. La data di
+  oggi è nel prompt solo come informazione:
+  le date relative ("sabato") le risolve lo strumento `meteo`.
+- **Citazioni verificate** (`citazioni.py`): l'agente etichetta i risultati di `cerca_luoghi` del turno con `F1`, `F2`… (stesso
+  `id` = stessa etichetta), il modello cita `[Fn]`, il codice tiene solo le etichette esistenti, costruisce `fonti` dai risultati
+  veri, rinumera in `[1]`, `[2]`… e toglie le citazioni non verificabili con una nota (`citazioni_scartate`). Etichette brevi
+  perché i modelli piccoli ricopiano male gli `id` lunghi.
+- **Distanze verificate** (`distanze.py`): ogni «N km» della risposta deve venire da `distanza` o dai passaggi; altrimenti viene
+  tolto con una nota.
+- **Errori del turno**: LM Studio spento o in timeout → `modello_non_raggiungibile` (con un messaggio diverso per il tempo scaduto);
+  ogni altro guasto → `errore_interno`. `GET /health` risponde anche con LM Studio spento.
+- **Streaming** (`POST /chat/stream`): gli stessi passi di `POST /chat`, mandati man mano come eventi (vedi
+  [Contratti](#contratti-tra-i-componenti)). Il ragionamento di Qwen3 (`reasoning_content`) non si mostra mai.
 
-| | |
-|---|---|
-| Parametri | `da`, `a` (nomi di località) |
-| Fonte delle coordinate (proposta) | `rag/dati/comuni_fvg.json`: tutti i comuni del FVG con coordinate e provincia, condiviso con il RAG |
-| Risultato | distanza in linea d'aria in km, calcolata dal codice a partire dalle coordinate |
-| Errori | località non individuata |
+Prova da riga di comando, con i servizi avviati (contratto 2):
 
-## Interfacce tra i componenti
+```bash
+curl -s localhost:8001/health
+curl -s -X POST localhost:8001/chat -H "Content-Type: application/json" -d '{"id_conversazione":"prova","messaggio":"Cosa posso vedere a Cividale del Friuli?","cronologia":[]}'
+```
 
-- **Principio:** ogni strumento funziona in modo autonomo; i collegamenti tra strumenti sono miglioramenti successivi.
-- **Grafo dell'agente (proposta):** START → router → agente → revisore → END. L'agente invoca `cerca_luoghi` e gli
-  altri strumenti.
-- **Citazione delle fonti:** l'agente cita i passaggi con il loro `id` (es. `[Cividale_del_Friuli#Cosa_vedere#3]`).
-  Il revisore verifica che ogni `id` citato sia tra i risultati di `cerca_luoghi` del turno corrente; località,
-  sezione e URL da mostrare sotto la risposta si ricavano dal risultato con quell'`id`.
-- **Risultati di `cerca_luoghi`:** formato descritto in [Strumenti MCP](#cerca_luoghi). _Da confermare con il gruppo._
-- **Da concordare con il gruppo (dopo il RAG):** streaming della risposta (estensione §5.3) e indicazione
-  nell'interfaccia degli strumenti chiamati nel turno (quali e con quali parametri): l'agente restituisce
-  all'interfaccia, oltre al testo, l'elenco delle chiamate e le fonti.
-- _TODO: formato dei messaggi tra interfaccia e agente (fonti, strumenti utilizzati, errori)._
+`/health` risponde `{"stato":"ok"}`. La risposta di `/chat` è sempre HTTP 200 con `risposta`, `fonti`, `strumenti`,
+`citazioni_scartate` ed `errore`; se LM Studio è spento `risposta` è vuota ed `errore` vale
+`{"codice": "modello_non_raggiungibile", ...}`.
+
+## Interfaccia web
+
+- Elenco delle conversazioni a sinistra, dalla più recente, con titolo (i primi 50 caratteri del primo messaggio) e voce aperta
+  evidenziata; conversazione aperta a destra, messaggi dell'utente e dell'assistente distinguibili; campo di testo con pulsante
+  Invia e tasto Invio.
+- **Durante il turno** un riquadro mostra i passi in diretta ("Cerco nella guida", "Controllo il meteo", "Calcolo la distanza",
+  con i parametri, poi esito e durata) e il testo che il modello sta scrivendo, parola per parola; l'invio resta bloccato fino
+  alla fine. Il testo di un giro che poi chiama uno strumento si cancella.
+- **A fine turno** il testo viene sostituito dalla versione verificata (citazioni controllate e rinumerate), con le **fonti** sotto
+  la risposta (documento, sezione, link) e il pannello «Strumenti utilizzati» (argomenti, esito, durata). Nel database si salva
+  solo questa versione finale.
+- Risposte in Markdown (tabelle comprese) rese con `marked` e ripulite con `DOMPurify` (niente script iniettati).
+- Errori (agente non raggiungibile, timeout, LM Studio spento, streaming interrotto) come avviso nella conversazione, salvato;
+  la pagina resta usabile.
+- Database SQLite con due tabelle, `conversazioni` e `messaggi` (fonti, strumenti e citazioni scartate come JSON validato con i
+  modelli del contratto). Il messaggio dell'utente si salva prima di chiamare l'agente.
+- L'attribuzione a Wikivoyage (CC BY-SA) è nel piè di pagina.
+
+## Contratti tra i componenti
+
+Descritti in [`docs/contratti.md`](docs/contratti.md), con esempi JSON di successo ed errore; nel codice, modelli Pydantic
+condivisi nel pacchetto `contratti/` (`contratti_fvg`). Un contratto cambia solo con una modifica esplicita segnalata al gruppo.
+Principio: ogni strumento funziona in modo autonomo; i collegamenti tra strumenti sono miglioramenti successivi.
+
+- **Contratto 1 – risultati di `cerca_luoghi`** (documenti e retrieval → agente), con il formato di errore unico per tutti gli
+  strumenti e i codici di `meteo` e `distanza`.
+- **Contratto 2 – messaggi tra interfaccia e agente.** L'agente è un servizio HTTP senza memoria: `GET /health`, `POST /chat`.
+  - Richiesta: `id_conversazione`, `messaggio`, `cronologia` (solo testo, ultimi `CRONOLOGIA_MAX_MESSAGGI`).
+  - Risposta (sempre HTTP 200): `risposta` in Markdown con marcatori `[n]`, `fonti` verificate (`numero`, `id`, `documento`,
+    `sezione`, `url`), `strumenti` (`nome`, `argomenti`, `esito`, `errore`, `durata_ms`), `citazioni_scartate`, `errore`
+    (`null` oppure `{codice, messaggio}`).
+  - Codici di errore: `modello_non_raggiungibile`, `errore_interno` (agente); `agente_non_raggiungibile`, `timeout_agente`
+    (applicazione).
+- **Contratto 2 – streaming (estensione del Task 10).** `POST /chat/stream` riceve lo stesso corpo e risponde con server-sent
+  events: `strumento_inizio` (nome, argomenti), `strumento_fine` (esito, durata, errore), `testo` (un pezzo di testo grezzo) e
+  `fine` (la stessa risposta che darebbe `POST /chat`, sempre presente, ultimo evento). Il sito lo usa con
+  `POST /api/conversazioni/{id}/messaggi/stream`; `POST /chat` resta identico per i test e gli script di valutazione.
 
 ## Corpus
 
@@ -216,26 +446,126 @@ presenti nel corpus e non dipende da altri strumenti.
 - **Regola di selezione in dettaglio:** entra una pagina che dichiara il FVG (quickbar o footer), oppure che ha
   coordinate dentro il confine regionale e non dichiara un'altra regione né solo stati esteri; più la pagina
   regionale. Escluse Dolomiti, Val Visdende e la sua strada delle malghe (descrivono il Veneto). Risultato: **134 località** (132 per
-  regione dichiarata, 1 per coordinate — Collio (territorio) —, 1 pagina regionale).
+  regione dichiarata, 1 per coordinate — Collio (territorio) —, 1 pagina regionale), **3351 passaggi**.
 - **Nomi delle località:** il filtro accetta il nome esatto (senza badare a maiuscole e accenti), gli alias presi dai
   redirect di Wikivoyage e dai titoli senza parentesi (`Trst`, `Grado`, `Collio`...), le forme brevi univoche
   (`Cividale`) e piccoli errori di battitura (`gorizzia`).
 - **Località collegate:** distretti e frazioni con una pagina propria sono figli della località madre (es. Centro,
   Periferia nord ed est di Trieste; Opicina, Prosecco e Contovello). Filtrare `Trieste` include anche i figli.
-- **Metadati per chunk:** località, sezione, URL, coordinate, al coperto, mesi (eventi) _(TODO: elenco completo dopo
-  il chunking)_.
+- **Metadati per chunk:** `id`, `tipo` (scheda o testo), `localita`, `localita_madre`, `sezione`, `sottosezione`, `url`,
+  `fonte_pagina`, `nome` (schede), `lat`/`lon` e `coordinate_approssimative`, `al_coperto`, `mesi` (eventi), `info` (orari,
+  prezzo, telefono... solo se presenti), `citata_in` (altre pagine con la stessa scheda), `luoghi_citati`.
 - **Dati geografici di supporto** (`rag/dati/`, © OpenStreetMap contributors, licenza ODbL): confine del FVG e elenco
   dei 215 comuni con coordinate e provincia.
 
 ### Località comprese
 
-_TODO: elenco generato dal corpus finale (almeno 20)._
+Le 134 località del corpus (tra parentesi quadre la località madre, tra parentesi tonde il numero di passaggi). Comprendono tutte
+le 22 località dell'elenco iniziale del gruppo, verificate con l'API di Wikivoyage il 2026-11-24 (Aquileia, Cividale del Friuli,
+Duino, Forni di Sopra, Gemona del Friuli, Gorizia, Gradisca d'Isonzo, Grado (pagina «Grado (Italia)»), Lignano Sabbiadoro, Marano
+Lagunare, Muggia, Palmanova, Pordenone, Sacile, San Daniele del Friuli, Sappada, Spilimbergo, Tarvisio, Tolmezzo, Trieste, Udine,
+Venzone). L'elenco si ristampa alla fine di ogni ingestion.
+
+| # | Località | # | Località | # | Località |
+|---|---|---|---|---|---|
+| 1 | Aeroporto di Trieste-Ronchi dei Legionari (51) | 46 | Gorizia (58) | 91 | Raveo (24) |
+| 2 | Alta Via Resiana (7) | 47 | Gradisca d'Isonzo (38) | 92 | Resia (15) |
+| 3 | Amaro (17) | 48 | Grado (Italia) (63) | 93 | Rigolato (19) |
+| 4 | Ampezzo (Italia) (46) | 49 | Laghi di Fusine (14) | 94 | Ronchi dei Legionari (43) |
+| 5 | Andreis (25) | 50 | Lago di Cavazzo (13) | 95 | Sacile (15) |
+| 6 | Aquileia (42) | 51 | Laguna di Grado (10) | 96 | San Canzian d'Isonzo (22) |
+| 7 | Arco alpino friulano (5) | 52 | Laguna di Marano (7) | 97 | San Daniele del Friuli (30) |
+| 8 | Arta Terme (29) | 53 | Latisana (26) | 98 | San Vito al Tagliamento (22) |
+| 9 | Artegna (18) | 54 | Latisanotta [Latisana] (11) | 99 | Sappada (42) |
+| 10 | Aviano (14) | 55 | Lauco (21) | 100 | Sappada Vecchia (17) |
+| 11 | Barcis (17) | 56 | Lignano Pineta (32) | 101 | Sauris (35) |
+| 12 | Basaldella (Campoformido) [Udine] (10) | 57 | Lignano Sabbiadoro (55) | 102 | Sella Nevea (4) |
+| 13 | Bordano (24) | 58 | Litorale del Friuli-Venezia Giulia (1) | 103 | Sentiero del Pellegrino (Monte Lussari) (10) |
+| 14 | Borgo Grotta Gigante (17) | 59 | Litorale lagunare friulano (5) | 104 | Sentiero naturalistico Piave - Val Sesis (13) |
+| 15 | Carnia (11) | 60 | Magredi del Cellina (18) | 105 | Sequals (29) |
+| 16 | Carso triestino (43) | 61 | Malborghetto-Valbruna (29) | 106 | Sesto al Reghena (25) |
+| 17 | Castelnovo del Friuli (18) | 62 | Maniago (52) | 107 | Sgonico (24) |
+| 18 | Cavazzo Carnico (20) | 63 | Marano Lagunare (29) | 108 | Socchieve (24) |
+| 19 | Centro di Trieste [Trieste] (90) | 64 | Meduno (17) | 109 | Spilimbergo (22) |
+| 20 | Cervignano del Friuli (26) | 65 | Moggio Udinese (19) | 110 | Tarvisiano (7) |
+| 21 | Cima Sappada (17) | 66 | Monfalcone (59) | 111 | Tarvisio (57) |
+| 22 | Cimolais (20) | 67 | Monte Lussari (15) | 112 | Tolmezzo (40) |
+| 23 | Cividale del Friuli (18) | 68 | Monte Zoncolan (5) | 113 | Toppo (Travesio) (24) |
+| 24 | Claut (22) | 69 | Montereale Valcellina (24) | 114 | Tramonti di Sopra (18) |
+| 25 | Clauzetto (20) | 70 | Muggia (40) | 115 | Tramonti di Sotto (16) |
+| 26 | Collio (territorio) (11) | 71 | Opicina [Periferia est di Trieste] (27) | 116 | Trasaghis (20) |
+| 27 | Comeglians (21) | 72 | Ovaro (27) | 117 | Travesio (16) |
+| 28 | Contovello [Periferia nord di Trieste] (11) | 73 | Palmanova (23) | 118 | Treppo Carnico (12) |
+| 29 | Cordovado (30) | 74 | Paluzza (43) | 119 | Trieste (65) |
+| 30 | Duino (13) | 75 | Parco naturale delle Dolomiti Friulane (7) | 120 | Udine (92) |
+| 31 | Enemonzo (24) | 76 | Parco naturale delle Prealpi Giulie (22) | 121 | Vajont (14) |
+| 32 | Erto e Casso (25) | 77 | Paularo (59) | 122 | Val Canale (5) |
+| 33 | Fagagna (27) | 78 | Percorso Vecchia Strada della Valcellina (13) | 123 | Val Cimoliana (11) |
+| 34 | Fiumicello (19) | 79 | Periferia est di Trieste [Trieste] (42) | 124 | Val Rosandra (31) |
+| 35 | Fiumicello Villa Vicentina (5) | 80 | Periferia nord di Trieste [Trieste] (19) | 125 | Valli e Dolomiti friulane (4) |
+| 36 | Fogliano Redipuglia (31) | 81 | Pianura friulana (4) | 126 | Valvasone (36) |
+| 37 | Foresta del Cansiglio (16) | 82 | Pievi della Carnia (10) | 127 | Venezia Giulia (18) |
+| 38 | Forni Avoltri (34) | 83 | Pinzano al Tagliamento (25) | 128 | Venzone (45) |
+| 39 | Forni di Sopra (96) | 84 | Poffabro (16) | 129 | Verzegnis (35) |
+| 40 | Forni di Sotto (18) | 85 | Polcenigo (22) | 130 | Villa Santina (22) |
+| 41 | Frisanco (14) | 86 | Pontebba (39) | 131 | Villa Vicentina (15) |
+| 42 | Friuli (11) | 87 | Porcia (16) | 132 | Vito d'Asio (25) |
+| 43 | Friuli-Venezia Giulia (46) | 88 | Pordenone (24) | 133 | Vivaro (17) |
+| 44 | Gemona del Friuli (42) | 89 | Preone (18) | 134 | Zuglio (17) |
+| 45 | Gemonese (4) | 90 | Prosecco [Periferia nord di Trieste] (12) |  |  |
+
+## Fonti e licenza dei contenuti
+
+I testi delle località provengono da **[Wikivoyage in italiano](https://it.wikivoyage.org/)** e sono distribuiti con licenza
+**[Creative Commons Attribuzione – Condividi allo stesso modo (CC BY-SA)](https://creativecommons.org/licenses/by-sa/4.0/deed.it)**.
+I passaggi dell'indice (`rag/indice/`) sono testo di Wikivoyage suddiviso e arricchito di metadati: chi li riutilizza deve citare
+la fonte e mantenere la stessa licenza (vedi `rag/indice/LEGGIMI.md`). Ogni risposta che usa questi contenuti cita la pagina e la
+sezione di provenienza con il link, dove si trovano anche l'elenco degli autori e la cronologia delle modifiche. L'attribuzione è
+mostrata anche nel piè di pagina dell'interfaccia web.
+Previsioni meteo e geocoding: [Open-Meteo](https://open-meteo.com/). Confine e comuni del FVG in `rag/dati/`: © OpenStreetMap
+contributors, licenza ODbL.
+
+## Test
+
+I test automatici non richiedono rete, LM Studio né Docker. Installazione (dalla radice, Python 3.12):
+
+```bash
+python -m venv .venv
+.venv/Scripts/python -m pip install pytest
+.venv/Scripts/python -m pip install -e ./contratti -e ./strumenti -e ./agente --config-settings editable_mode=compat   # ruolo 1
+.venv/Scripts/python -m pip install -e "./contratti[finto,test]" -e "./app[test]"                                    # ruolo 3
+.venv/Scripts/python -m pip install -e ./rag                                                                         # ruolo 2
+```
+
+Comandi (dalla radice; `PYTHONIOENCODING=utf-8` serve su Windows per l'output con lettere accentate):
+
+```bash
+PYTHONIOENCODING=utf-8 .venv/Scripts/python -m pytest contratti/tests strumenti/tests agente/tests -q   # contratti, strumenti, agente: 286
+PYTHONIOENCODING=utf-8 .venv/Scripts/python -m pytest app/tests -q                                       # sito: 56
+PYTHONIOENCODING=utf-8 .venv/Scripts/python -m pytest valutazione/test_batteria_integrazione.py -q       # controlli della batteria: 31
+cd rag && PYTHONIOENCODING=utf-8 ../.venv/Scripts/python -m pytest -m "not lento"                         # RAG veloci: 535, nessun modello né dump
+cd rag && PYTHONIOENCODING=utf-8 ../.venv/Scripts/python -m pytest -m lento                               # RAG lenti: dump e modelli veri, ~6,5 min
+```
+
+- Per i test lenti del RAG i modelli si cercano in `RAG_CARTELLA_MODELLI` (se mancano si scaricano, ~4,3 GB con il reranker).
+- **Perché `editable_mode=compat`:** con l'installazione editabile predefinita, lanciando pytest dalla radice i test di `agente/`
+  non trovano i moduli `tests` e `valutazione`. La modalità `compat` crea file `.pth` che puntano alle cartelle dei pacchetti.
+- I test di `agente/` richiedono installato anche `strumenti`: due test (`test_con_server_vero` e `test_integrazione`) girano
+  contro il vero server MCP collegato in memoria.
+- La dipendenza `mcp<2` è fissata di proposito: il codice usa l'API della versione 1 dell'SDK (`FastMCP`,
+  `streamablehttp_client`), cambiata nella 2. Per questo `rag_fvg` non dipende più da `mcp` (chiedeva la 2.3.0).
+- Test dello streaming: nell'agente una sequenza di eventi con un modello finto che segue uno script (l'evento `fine` è uguale alla
+  risposta di `POST /chat`); nel sito l'inoltro degli eventi, il salvataggio della sola versione finale e lo streaming interrotto.
 
 ## Scelte tecniche e motivazioni
 
 Ogni scelta del modulo RAG è riportata qui con il motivo, le alternative considerate e i limiti, nell'ordine
 della pipeline (dump → corpus → parsing → arricchimento → chunking → dedup → embedding → ricerca → valutazione). Le
-scelte segnate *da verificare* sono decise ma saranno confermate o corrette dai numeri del banco di prova.
+scelte segnate *da verificare* sono decise ma saranno confermate o corrette dai numeri del banco di prova. In fondo
+ci sono le scelte dell'integrazione e dell'avvio con Docker (Task 10, spec §15). Le scelte del ruolo Agente e strumenti e del ruolo
+Applicazione (ciclo scritto a mano, citazioni con etichette brevi, SQLite, pagina senza build...) sono riassunte nelle sezioni
+[Agente](#agente) e [Interfaccia web](#interfaccia-web); i loro documenti completi sono in `docs/HANDOFF.md`,
+`docs/handoff_applicazione.md` e `docs/claude/`.
 
 ### Fonte: dump fisso di Wikivoyage invece dell'API
 
@@ -1187,6 +1517,138 @@ alta tra quelle sotto **2 s al p95**; a parità decide l'MRR.
 etichettato, passaggi attesi rimasti interi dopo il chunking, doppioni rimasti dopo il dedup) e una misura anticipata
 sulle domande del set arriva subito dopo il Task 9.
 
+### Indice pronto nella repo, niente ingestion all'avvio (Task 10.2, spec §15.4)
+
+**Problema.** La traccia chiede che tutto parta con `docker compose up` su una macchina senza configurazioni preesistenti.
+Un'ingestion all'avvio vorrebbe dire scaricare il dump (51 MB), ricostruire il corpus e codificare 3351 passaggi con bge-m3 su CPU
+(circa 15 minuti) prima che `cerca_luoghi` funzioni.
+**Tecnica.** L'indice del prodotto sta già pronto nella repo, in `rag/indice/` (~33 MB): `manifesto.json`, `localita.json`,
+`chunks.jsonl` e `vettori_bge-m3.npz` (vettori densi e sparsi già calcolati, con l'hash del testo di ogni chunk), più `LEGGIMI.md`
+con l'attribuzione CC BY-SA. La cartella è **montata** in sola lettura nel servizio `mcp`, non copiata nell'immagine. All'avvio i
+file si caricano in Qdrant senza codificare nulla (`rag_fvg.pronto.carica_in_qdrant`). L'ingestion resta un comando separato
+(`docker compose run --rm ingestion`): di default scrive in `data/rag/` (locale, ignorata da Git); solo con `--pubblica` sovrascrive
+`rag/indice/`. L'ingestion è deterministica (alias ordinati in `localita.json`, id e ordine dei chunk stabili): una seconda esecuzione
+dà gli stessi file (i JSON byte per byte, i vettori con array uguali). `.gitattributes` tiene i file dell'indice con fine riga LF,
+perché un CRLF di Git su Windows cambierebbe gli hash dei testi.
+**Perché.** Avvio veloce e uguale per tutti: chi clona trova sempre l'indice della configurazione predefinita (bge-m3, chunk da 250
+token, overlap 0,15), mai un indice sperimentale. Montare la cartella invece di copiarla nell'immagine permette, dopo un'ingestion,
+di ripartire senza `--build`.
+**Alternative scartate.** Ingestion automatica al primo `up` (rete e un quarto d'ora di codifica, e un guasto a metà lascerebbe un
+indice parziale); indice copiato nell'immagine (ogni ingestion richiederebbe una nuova build); versionare anche la cache ColBERT
+(543 MiB, ColBERT è spento di default) o la cartella di Qdrant incorporato (formato binario legato alla versione di Qdrant).
+**Risultato.** Risultati e precisione invariati: 0 differenze su 827 ricerche fra il motore che parte dai file pronti e quello
+costruito dal dump (Task 9.2, `esplorazione/equivalenza_indice.py`). In Docker (2026-12-09): `cerca_luoghi` pronto in 94 s al primo
+avvio, compreso il download di bge-m3, e in 21 s ai successivi; la prima ricerca di prova restituisce il Tempietto longobardo al primo
+posto.
+**Limiti.** Un indice solo per volta: vale per il modello e la lunghezza dei chunk del manifesto; se le variabili chiedono altro,
+`cerca_luoghi` risponde `indice_mancante` col comando da lanciare. Ogni rigenerazione aggiunge alla storia di Git un nuovo file di
+vettori da 31 MB. Dopo un'ingestion bisogna riavviare `mcp` a mano (`docker compose restart mcp`), e un'ingestion di prova senza
+`--pubblica` sostituisce la collezione in Qdrant finché `mcp` non riparte.
+
+### `cerca_luoghi` dentro il server MCP del ruolo 1 (Task 10.3, spec §15.5)
+
+**Problema.** Il server MCP di Giacomo usava un `cerca_luoghi` finto; il piano del RAG prevedeva un secondo server MCP solo per
+`cerca_luoghi` (vecchio Task 11).
+**Tecnica** (`strumenti/strumenti_fvg/rag.py`). Il server MCP del ruolo 1 importa `rag_fvg` e al punto d'innesto di `cerca_luoghi.py`
+chiama `Motore.cerca_luoghi` ("strada A" concordata nel gruppo). La risposta del RAG passa all'agente così com'è, campi facoltativi
+`localita_intesa` e `vicino_a_inteso` compresi. All'agente si espongono `query`, `localita`, `sezione` e `k` (contratto 1); **`k`
+non ha valore predefinito** (prima era 5 fisso, che avrebbe annullato il k automatico 1/3 del Task 8). La descrizione dello strumento
+chiede di passare sempre in `localita` il luogo di cui si parla, anche se l'utente non lo ripete, e di scrivere `query` come una
+domanda autonoma (lo strumento non conosce la conversazione). `rag_fvg` non dipende più da `mcp` (chiedeva `mcp==2.3.0`, gli
+strumenti di Giacomo `mcp<2`); torch è nella versione CPU.
+**Perché.** Un server e un container in meno; l'agente resta collegato a un solo server MCP; il server RAG separato avrebbe usato la
+porta 8001, già dell'agente.
+**Alternative scartate.** Server MCP separato del RAG (servizio `rag-mcp`, agente collegato a due server): un container e una
+connessione in più senza vantaggi per un prototipo.
+**Risultato.** Test di Giacomo tutti verdi (due adattati: il segnaposto del finto e la nuova descrizione); prova con il motore vero:
+Tempietto longobardo primo a Cividale, Udine trovata, Bibione `localita_non_coperta`. Immagine `mcp` da 2,57 GB (torch CPU; con
+CUDA sarebbe di diversi GB in più).
+**Limiti.** Gli strumenti sono funzioni sincrone e motore e modello sono usati da un thread diverso da quello che li ha creati: il
+server regge un utente alla volta. I filtri `vicino_a`, `mese`, `al_coperto` e `raggio_km` del motore non sono esposti all'agente
+(lavoro successivo, spec §15.10): l'agente li può ottenere solo scrivendoli nella `query`, da cui il RAG li ricava.
+
+### Streaming parola per parola, sostituito alla fine dalla versione verificata (Task 10.4–10.5, spec §15.6)
+
+**Problema.** Con Qwen3 8B su CPU una risposta richiede da 2 a 4 minuti: senza streaming l'utente guarda un indicatore di attesa
+senza sapere che cosa succede. Ma la verifica delle citazioni e delle distanze si può fare solo sul testo completo.
+**Tecnica.** L'agente ha un nuovo endpoint, `POST /chat/stream`, accanto a `POST /chat` (che resta identico per test e script di
+valutazione). Manda eventi server-sent: `strumento_inizio` (nome e argomenti), `strumento_fine` (esito, durata, errore), `testo` (un
+pezzo del testo grezzo che il modello sta scrivendo) e `fine` (la risposta verificata, identica a quella di `POST /chat`). Il sito li
+inoltra al browser, che mostra i passi in diretta ("Cerco nella guida…", poi fatto con la durata) e il testo man mano; il testo di un
+giro che poi chiama uno strumento si cancella a `strumento_inizio`; all'evento `fine` il testo viene **sostituito** dalla versione
+verificata con le fonti. Nel database si salva solo la versione finale; uno streaming interrotto diventa un errore salvato, come un
+agente non raggiungibile. Il ragionamento di Qwen3 (`reasoning_content`) non si mostra.
+**Perché.** I passi e il testo in diretta fanno vedere che il sistema lavora e quali strumenti usa (requisito dell'utente); la
+sostituzione finale conserva tutte le garanzie della verifica. **Decisione dell'utente consapevole, contraria alla decisione 2 del
+ruolo Applicazione** ("mai streaming dei token", perché si vedrebbero citazioni poi scartate): l'utente accetta che per un attimo si
+veda una citazione grezza poi tolta o rinumerata; la scelta va comunicata al ruolo Applicazione (lo fa l'utente).
+**Alternative scartate.** Nessuno streaming (la decisione originale del sito); solo eventi di avanzamento degli strumenti, senza testo
+(l'estensione ammessa dal ruolo Applicazione: l'attesa del testo resta lunga); streaming del solo testo verificato (impossibile: la
+verifica richiede il testo completo).
+**Risultato.** Verificato in Docker con Qwen3 8B (2026-12-09): passi in diretta, testo a pezzi, sostituzione finale, database uguale
+alla versione finale; primo testo dopo 97–165 s su risposte da 113–242 s. Test automatici: nell'agente la sequenza di eventi con un
+modello finto e `fine` uguale a `POST /chat`; nel sito l'inoltro, il salvataggio della sola versione finale e lo streaming interrotto;
+prova in Chrome headless di 4 casi.
+**Limiti.** Durante il turno il testo è grezzo (etichette `[F1]` non ancora verificate, km non ancora controllati) e in testo
+semplice: le tabelle Markdown si vedono formattate solo alla fine. Se l'utente chiude la pagina, l'agente ferma il turno solo al
+prossimo evento (fino a 660 s di attesa).
+
+### Timeout fra un evento e il successivo, non sulla durata totale (Task 10.5, spec §15.3)
+
+**Problema.** Il sito aveva un timeout di 120 s sull'intera risposta dell'agente: con Qwen3 8B su CPU quasi ogni risposta (113–242 s
+misurati) sarebbe finita in `timeout_agente`. Un turno può durare fino a `MAX_ITERAZIONI` × `TIMEOUT_MODELLO_S` = 6 × 600 s = 1 ora.
+**Tecnica.** `AGENTE_TIMEOUT_S` = **660 s**, cioè una chiamata lenta del modello (`TIMEOUT_MODELLO_S` = 600 s) più un minuto di margine.
+In streaming vale **fra un evento e il successivo** (timeout di lettura di httpx), non sul totale; la connessione ha un suo timeout di
+10 s. Per `POST /chat` (senza eventi) resta il tempo massimo dell'intero turno.
+**Perché.** In streaming il segno di un guasto è il silenzio, non la durata: un turno lungo che manda eventi sta lavorando. Il valore
+è legato al timeout dell'agente, così il sito non rinuncia mai prima dell'agente.
+**Alternative scartate.** Timeout totale alto (un'ora: un guasto silenzioso si scoprirebbe troppo tardi); timeout totale basso
+(taglierebbe le risposte lente ma corrette).
+**Risultato.** Nessun `timeout_agente` nelle prove del 2026-12-09 (risposte fino a 242 s); agente fermo → "L'assistente non è
+raggiungibile in questo momento." senza attese.
+**Limiti.** Un agente bloccato in silenzio si scopre solo dopo 11 minuti; un turno che continua a mandare eventi può durare fino a
+un'ora.
+
+### Carico in Qdrant all'avvio con `valida()` e nuovi tentativi per 60 s (Task 10.2–10.3 e 10.6, spec §15.3 e §15.12)
+
+**Problema.** All'avvio di `mcp` la collezione di Qdrant può mancare (primo avvio, `down -v`), essere quella dell'indice pronto
+(riavvio normale) o essere diversa (un'ingestion di prova, una collezione rovinata). In più `depends_on` aspetta solo che il container
+di Qdrant parta, non che risponda.
+**Tecnica.** `carica_in_qdrant` controlla prima i file (ogni vettore deve corrispondere al testo del suo chunk, con l'hash), poi
+chiede a `IndiceQdrant.valida()` se la collezione nominata dal manifesto contiene esattamente questi chunk: per ogni punto id, hash del
+testo e posizione, non il solo conteggio. Se sì risponde "presente" e non tocca nulla; altrimenti ricostruisce la collezione dai file
+("caricata"), senza codificare. Prima del carico il server fa una chiamata di prova a Qdrant: se la connessione non riesce
+ritenta ogni 2 s per 60 s, poi dà `indice_mancante` con il motivo ("Qdrant non raggiungibile dopo 60 s"). Ogni altro errore (file
+rovinati, configurazione diversa) non si ritenta: `indice_mancante` subito, con il motivo e il comando dell'ingestion.
+**Perché.** Il controllo completo costa 0,03–0,07 s sul corpus vero, quindi non serve un controllo a campione; un conteggio solo non
+si accorgerebbe di un testo corretto con lo stesso numero di chunk. I nuovi tentativi distinguono un Qdrant che sta ancora partendo
+(transitorio) da dati sbagliati (definitivo): senza, il primo avvio lascerebbe `cerca_luoghi` guasto per sempre con il messaggio
+fuorviante "esegui l'ingestion".
+**Alternative scartate.** Ricaricare sempre la collezione a ogni avvio (lavoro inutile a ogni riavvio); confrontare solo il numero
+di punti; un campo nuovo nel manifesto con la "firma" della collezione (non necessario: `valida()` esisteva già dal Task 8).
+**Risultato** (2026-12-09). Riavvio: collezione "presente", nessuna scrittura in Qdrant, `cerca_luoghi` pronto in 21 s. Collezione
+alterata (3350 punti invece di 3351): ricaricata a 3351 al riavvio, sempre in 21 s.
+**Limiti.** Resta una finestra piccola: se Qdrant cade fra la chiamata di prova e il carico, `cerca_luoghi` risponde
+`indice_mancante` finché non si riavvia `mcp`; un 503 di Qdrant non si ritenta. Il server non scrive nel log se la collezione era
+presente o è stata caricata.
+
+### Modello di embedding caricato in background: `indice_in_preparazione` (Task 10.3, spec §15.3 e §15.12)
+
+**Problema.** Al primo avvio bge-m3 va scaricato (2,2 GB) e caricato in memoria: un minuto e mezzo o più, secondo la connessione. Se
+il server MCP aspettasse il modello prima di partire, l'agente non potrebbe collegarsi e anche `meteo` e `distanza` sarebbero fuori uso.
+**Tecnica** (`MotoreRag` in `strumenti/strumenti_fvg/rag.py`). Il server MCP parte subito; la preparazione (attesa di Qdrant, carico
+dell'indice, download e caricamento di bge-m3, creazione del motore) gira in un thread. Finché non è finita `cerca_luoghi` risponde
+con l'errore unico del contratto 1, codice `indice_in_preparazione` e messaggio "La ricerca nei documenti è in preparazione (al
+primo avvio si scarica il modello di embedding). Riprova tra qualche minuto."; se fallisce, `indice_mancante` con il motivo. Il
+modello si salva nel volume `modelli`, quindi dal secondo avvio non si riscarica.
+**Perché.** Il sito e gli altri due strumenti sono usabili subito; l'utente riceve un messaggio chiaro invece di un errore generico.
+**Alternative scartate.** Modello dentro l'immagine (2,2 GB in più a ogni build e a ogni download dell'immagine); un servizio a parte
+che scarica il modello prima dell'avvio (più complessità nel compose); bloccare l'avvio del server fino al modello pronto.
+**Risultato** (2026-12-09). Primo avvio: sito pronto in 10 s, `cerca_luoghi` pronto in 94 s (download compreso); nel frattempo
+risponde `indice_in_preparazione`. Riavvio: 21 s.
+**Limiti.** Se il download fallisce, `cerca_luoghi` resta in `indice_mancante` finché non si riavvia `mcp`. Il servizio `mcp` non ha
+un healthcheck: `docker compose ps` non dice quando `cerca_luoghi` è pronto (lo dice la prima ricerca o il log).
+
 ## Valutazione
 
 Il set di domande è in `valutazione/domande.yaml` (68 domande, approvate; 16 senza risposta nel corpus). Ogni domanda riporta i filtri attesi,
@@ -1235,9 +1697,80 @@ Le conversazioni mostrano che il RAG non ha memoria: dei 22 turni che dipendono 
 li scrive l'utente e 22 se riscritti a mano in forma autonoma. Riscrivere la domanda spetta all'agente. Guida alla prova a mano:
 `valutazione/prova_a_mano.md`.
 
-_TODO: rapporto sintetico con la tabella dei casi di prova (quesito sui documenti, su servizio esterno, combinato,
+_Da fare con il banco di prova (Task 12–13): rapporto sintetico con la tabella dei casi di prova (quesito sui documenti, su servizio esterno, combinato,
 privo di evidenze, errore o risultato vuoto, richiesta ambigua, richiesta fuori ambito), confronto delle varianti di
 chunking ed embedding, limiti noti._
+
+### Valutazione dell'agente (ruolo 1)
+
+Script di Giacomo, contro l'agente vero (servizi avviati e LM Studio acceso con il modello caricato):
+
+```bash
+docker compose up -d
+cd agente && ../.venv/Scripts/python -m valutazione.valuta                   # --ripetizioni N: ogni caso N volte
+cd agente && ../.venv/Scripts/python -m valutazione.discordanti              # caso "passaggi in contraddizione" (Docker non serve)
+```
+
+- L'indirizzo dell'agente si cambia con `URL_AGENTE` (predefinito `http://localhost:8001`); il tempo massimo per caso con
+  `TIMEOUT_VALUTAZIONE_S` (secondi, predefinito 3600). I risultati finiscono in `agente/valutazione/risultati/`; le tipologie 4, 5, 6
+  e 7 vanno giudicate a mano.
+- **Ripetizioni:** il modello non è deterministico, la stessa domanda può riuscire una volta e fallire la successiva. Con
+  `--ripetizioni N` ogni caso gira N volte e alla fine si stampa, per caso, quante esecuzioni hanno superato i controlli (es. `2/3`).
+- **Con il `cerca_luoghi` finto** (`CERCA_LUOGHI_FINTO=1`) lo strumento conosce solo Cividale del Friuli e Udine: i risultati valgono
+  solo per queste, e il caso T4 (Venzone, «nessuna evidenza») prova il percorso «località fuori corpus». Lo script lo ricorda
+  all'avvio. Nel compose unico il predefinito è il `cerca_luoghi` vero.
+- **Tempi massimi:** un turno può durare fino a `MAX_ITERAZIONI` × `TIMEOUT_MODELLO_S` (6 × 600 s = 3600 s). `TIMEOUT_VALUTAZIONE_S`
+  è il timeout HTTP di lettura per caso: scade se il servizio resta in silenzio per quel tempo, non è un tetto rigido alla durata
+  del caso. Se il modello non risponde entro `TIMEOUT_MODELLO_S` l'errore resta `modello_non_raggiungibile`, ma il messaggio dice
+  che il tempo massimo è scaduto (non che LM Studio è spento).
+
+### Batteria dell'integrazione (Task 10.8)
+
+Il sistema intero da riga di comando: `valutazione/batteria_integrazione.py` manda all'agente vero (`POST /chat`) i casi di
+`valutazione/batteria_integrazione.yaml` (45 casi, 60 turni), turno per turno, con la cronologia come la manda il sito. I casi
+coprono domande singole su ogni dettaglio, conversazioni in più turni (memoria, località sottintesa), domande scritte male, frasi
+senza senso e fuori tema, località non coperte, omonimi esteri del Task 8 bis, `meteo` con date relative, `distanza`, domande
+combinate. Per ogni turno registra domanda, strumenti chiamati con gli argomenti, risposta, fonti, esito (ok/ko con i motivi) e
+secondi, e riscrive `valutazione/risultati/batteria_integrazione.md` e `.json` dopo ogni caso.
+
+```bash
+PYTHONIOENCODING=utf-8 .venv/Scripts/python valutazione/batteria_integrazione.py                    # tutta: 1–3 ore con Qwen3 8B su CPU
+PYTHONIOENCODING=utf-8 .venv/Scripts/python valutazione/batteria_integrazione.py --casi o01 o02     # solo alcuni casi ("o0" = tutti gli omonimi)
+PYTHONIOENCODING=utf-8 .venv/Scripts/python valutazione/batteria_integrazione.py --solo-falliti valutazione/risultati/batteria_integrazione.json
+```
+
+Altre opzioni: `--url` (indirizzo dell'agente, anche con `URL_AGENTE`), `--timeout` (secondi massimi per turno, predefinito 3600),
+`--max-cronologia` (predefinito 20, come il sito), `--uscita`. Codice di uscita 1 se c'è almeno un ko fra gli omonimi esteri.
+
+### Giro di prova dal sito (Task 10.8)
+
+`valutazione/prova_integrazione.md`: scheda da 30 minuti al massimo, da fare nel browser dopo la batteria. Tre prove essenziali (una
+domanda guardando tutto quello che mostra il sito, LM Studio spento, riavvio con le conversazioni conservate) e prove facoltative
+prese dalla batteria, nell'ordine di importanza, finché il tempo lo permette.
+
+### Verifica manuale dell'interfaccia (ruolo 3)
+
+Lista di controllo da eseguire prima della consegna, con `docker compose up -d` e http://localhost:8000:
+
+- [ ] Requisiti dell'interfaccia 1–7 della traccia: elenco conversazioni dalla più recente con titolo e voce aperta evidenziata;
+  messaggi utente e agente distinguibili; indicatore di attesa e invio bloccato durante l'elaborazione; fonti sotto la risposta;
+  pannello «Strumenti utilizzati»; campo di testo con pulsante Invia e tasto Invio.
+- [ ] Durante il turno: passi degli strumenti in diretta e testo che si scrive; alla fine sostituito dalla versione verificata.
+- [ ] Una risposta con una **tabella Markdown** la mostra resa come tabella.
+- [ ] Le **fonti** sotto la risposta hanno documento, sezione e link funzionante.
+- [ ] Il pannello **«Strumenti utilizzati»** si espande e mostra argomenti, esito e durata.
+- [ ] Con l'agente finto (`AGENTE_URL=http://agente_finto:8001 docker compose --profile finto up -d`): un messaggio che contiene
+  «errore» mostra un avviso nella conversazione e il pulsante Invia torna attivo; con «meteo» compare l'errore dello strumento `meteo`.
+- [ ] `docker compose stop agente`, poi un nuovo messaggio: avviso «non raggiungibile» e pagina ancora utilizzabile
+  (`docker compose start agente` per ripristinare). Lo stesso con LM Studio spento: avviso «Il modello linguistico non risponde».
+- [ ] Sicurezza (XSS): inserire temporaneamente in un esempio dell'agente finto `<img src=x onerror="alert(1)">` nella risposta:
+  nessun alert; poi ripristinare l'esempio.
+- [ ] Persistenza: dopo `docker compose restart` e dopo `docker compose down` + `docker compose up -d` (senza `-v`) le conversazioni
+  e i messaggi sono ancora presenti.
+
+### Esiti della batteria
+
+<!-- ESITI BATTERIA: li aggiunge il controller -->
 
 ## Limiti noti
 
@@ -1272,386 +1805,28 @@ chunking ed embedding, limiti noti._
   "a Forni di Sopar" no); nel filtro `localita` una parola vera (italiana, scritta nella guida, abitanti) resta incerta con
   suggerimenti, una parola mai vista vicina a un nome si corregge ancora ("undine" → Udine, dichiarato in `localita_intesa`). Dettagli
   nella scelta "Località scritte male".
-- _Da completare con i risultati della valutazione._
+- **Risposte lente su CPU.** Con Qwen3 8B su un portatile senza GPU una risposta con uno strumento richiede 2–4 minuti (113–242 s
+  misurati il 2026-12-09), con il primo testo dopo 97–165 s; la ricerca nei documenti è sotto il secondo. Il tempo dipende dal
+  modello di LM Studio e dall'hardware, non dal RAG.
+- **Un utente alla volta.** Gli strumenti del server MCP sono funzioni sincrone e il motore di ricerca è condiviso: il prototipo è
+  pensato per un utente alla volta.
+- **Pagina chiusa durante un turno.** Se l'utente chiude la pagina o si disconnette, l'agente se ne accorge e ferma il turno solo al
+  prossimo evento: fino a 660 s di lavoro inutile del modello.
+- **Testo provvisorio durante lo streaming.** Finché il turno non finisce si vede il testo grezzo del modello, con etichette `[F1]`
+  non ancora verificate e senza formattazione Markdown; alla fine è sostituito dalla versione verificata.
+- **Schede povere con solo il nome.** Alcune schede di Wikivoyage hanno soltanto il nome del luogo. Quando una di queste è fra i
+  passaggi, il modello può aggiungere descrizioni che nei passaggi non ci sono, accanto a una citazione vera: la verifica
+  controlla che la fonte sia fra i risultati, non che ogni parola venga da lì. Caso visto il
+  2026-12-09: domanda su Cividale del Friuli, con il Ponte del Diavolo e il Duomo (schede con solo il nome) ai posti 2–3.
+- **Righe d'errore innocue nel log di `mcp`.** A ogni chiusura di una sessione MCP il log mostra un `ClosedResourceError`, dovuto
+  all'SDK `mcp` 1.30: non ha effetti sulle risposte.
+- **Filtri del RAG non esposti all'agente.** `vicino_a`, `raggio_km`, `mese` e `al_coperto` esistono nel motore ma non fra i parametri
+  dello strumento MCP: il RAG li ricava solo dal testo della `query`.
+- **Modello non deterministico.** La stessa domanda può riuscire una volta e fallire la successiva (vedi `--ripetizioni` nella
+  valutazione dell'agente).
+- **Meteo e distanze.** `meteo` copre solo da oggi a 15 giorni (orizzonte di Open-Meteo); `distanza` è in linea d'aria, non
+  stradale. Entrambi richiedono Internet.
+- _Da completare con i risultati del banco di prova (Task 12–13)._
 
 Le misure di qualità dei passaggi della pipeline sono in `valutazione/risultati/misure_pipeline.md`
 (`valutazione/misure_pipeline.py`).
-
----
-
-# Parte del ruolo Agente e strumenti (README del ramo `feature/agente-e-strumenti`, riportato senza modifiche; da unire nel README unico al Task 10.7)
-
-## Assistente di viaggio per il Friuli Venezia Giulia
-
-Progetto finale ITS – **Traccia B**. Prototipo di assistente conversazionale che aiuta un turista a
-organizzare una visita o un fine settimana in Friuli Venezia Giulia: luoghi da visitare, come arrivare,
-dove mangiare, tenendo conto delle previsioni meteo e delle distanze tra località.
-
-> **Stato:** in progettazione. Le sezioni marcate *(da completare)* verranno compilate man mano che il
-> lavoro procede. Lo stato aggiornato è in [`docs/HANDOFF.md`](docs/HANDOFF.md).
-
-Esempio di richiesta che il sistema deve gestire end-to-end:
-
-> «Sabato prevedo di visitare Cividale del Friuli e una seconda località nelle vicinanze: quali soluzioni
-> sono consigliate in caso di pioggia?»
-
-### Come funziona (in breve)
-
-- Un **modello linguistico locale** (LM Studio, API compatibile OpenAI) guida un **agente** che alterna
-  chiamate al modello ed esecuzione di strumenti, con un numero massimo di iterazioni configurabile.
-- Gli strumenti sono esposti da un **server MCP**:
-  - `cerca_luoghi`: ricerca semantica (RAG) sulle pagine Wikivoyage, con filtri per località e sezione;
-  - `meteo`: previsioni per località e data (Open-Meteo);
-  - `distanza`: distanza **in linea d'aria** tra due località, calcolata dal codice;
-  - `salva_itinerario`: *(estensione facoltativa)* salva un itinerario dopo conferma dell'utente.
-- Ogni informazione tratta dai documenti è accompagnata dalla **fonte** (località, sezione, URL), e il
-  codice verifica che le fonti mostrate provengano davvero dai risultati di `cerca_luoghi`.
-- Allo stesso modo il codice verifica le **distanze** scritte nella risposta: ogni «N km» deve venire dallo
-  strumento `distanza` o dai passaggi recuperati, altrimenti viene tolto con una nota.
-- Un'**interfaccia web** mostra l'elenco delle conversazioni a sinistra e la conversazione aperta a destra;
-  conversazioni e messaggi sono salvati in un database su volume Docker.
-
-### Architettura *(proposta, in attesa di approvazione)*
-
-```
- browser ──▶ web (interfaccia + API conversazioni + SQLite)
-                │  contratto 2
-                ▼
-             agente (ciclo modello ↔ strumenti) ──▶ LM Studio (sull'host)
-                │  MCP (Streamable HTTP)
-                ▼
-             mcp (cerca_luoghi, meteo, distanza) ──▶ indice vettoriale, Open-Meteo
-```
-
-### Organizzazione del gruppo
-
-| Ruolo | Responsabilità |
-|---|---|
-| 1. Agente e strumenti | Ciclo dell'agente, istruzioni di sistema, server MCP, strumenti `meteo` e `distanza` |
-| 2. Documenti e retrieval | Acquisizione da Wikivoyage, pulizia, chunking, metadati, embedding, indice, `cerca_luoghi` |
-| 3. Applicazione | Interfaccia web, database delle conversazioni, integrazione con l'agente, Docker Compose |
-
-### Prerequisiti *(da completare)*
-
-- Docker con Docker Compose.
-- [LM Studio](https://lmstudio.ai/) in esecuzione sull'host con il server locale attivo e un modello che
-  supporta il tool calling (es. Qwen3 8B). È l'unico prerequisito esterno.
-
-### Configurazione
-
-1. Copiare il modello di configurazione: `cp .env.example .env` (il file `.env` è ignorato da Git).
-2. Avviare **LM Studio sull'host** con il server locale attivo (porta 1234) e caricare un modello con buon
-   tool calling: suggerito **Qwen3 8B** (alternative: Qwen2.5 7B Instruct, Llama 3.1 8B Instruct).
-   Dai container LM Studio si raggiunge come `host.docker.internal` (già impostato in `LMSTUDIO_URL`).
-3. Adattare `.env` se serve: `MODELLO` deve coincidere col nome del modello caricato in LM Studio (predefinito `qwen/qwen3-8b`).
-   Ogni variabile è commentata in `.env.example` (indirizzo di LM Studio, temperatura, numero massimo di
-   iterazioni dell'agente, timeout, indirizzo del server MCP, agente finto, `cerca_luoghi` finto).
-
-### Ingestion dei documenti *(da completare)*
-
-Comando separato che scarica (o rilegge dalla copia salvata, anche senza rete) le pagine Wikivoyage,
-le ripulisce, le divide in chunk per sezione e le indicizza.
-
-### Avvio
-
-Compose **provvisorio** (solo i servizi `agente` e `mcp`; sarà sostituito dal compose completo del ruolo 3):
-
-```
-docker compose up --build
-```
-
-Verifica che l'agente sia vivo e prova una domanda (contratto 2, vedi `docs/contratti.md`):
-
-```
-curl -s localhost:8001/health
-## {"stato":"ok"}
-
-curl -s -X POST localhost:8001/chat -H "Content-Type: application/json"   -d '{"id_conversazione":"prova","messaggio":"Cosa posso vedere a Cividale del Friuli?","cronologia":[]}'
-```
-
-La risposta è sempre HTTP 200 con `risposta`, `fonti`, `strumenti`, `citazioni_scartate` ed `errore`
-(contratto 2 del ruolo Applicazione). Se LM Studio è spento `risposta` è vuota ed `errore` vale
-`{"codice": "modello_non_raggiungibile", ...}`; `/health` risponde anche con LM Studio spento.
-Con `AGENTE_FINTO=1` nel `.env` l'agente risponde con un testo d'esempio senza usare il modello (utile
-per sviluppare l'interfaccia). Con `CERCA_LUOGHI_FINTO=1` (predefinito) `cerca_luoghi` restituisce gli
-esempi del contratto invece di interrogare l'indice reale.
-
-### Strumenti MCP
-
-Il server `mcp` (SDK `mcp`, Streamable HTTP, `http://mcp:8002/mcp`) espone tre strumenti. Ognuno restituisce
-**sempre** un JSON: in caso di successo l'oggetto del risultato, altrimenti il formato di errore unico del
-contratto 1 `{"errore": "<codice>", "messaggio": "...", "suggerimenti": [...]}` (un risultato è un errore se e
-solo se ha la chiave `errore`; nessuna eccezione esce dallo strumento; `errore_interno` è l'ultima rete).
-Dettagli ed esempi JSON in `docs/contratti.md`.
-
-| Strumento | Descrizione | Parametri | Risultato | Errori |
-|---|---|---|---|---|
-| `cerca_luoghi` | Cerca in Wikivoyage passaggi su luoghi, attrazioni, cibo e consigli di viaggio in FVG | `query` (testo), `localita` (facoltativo), `sezione` (facoltativo; esempi: «Cosa vedere», «Cosa fare»; nel dubbio omessa), `k` (predefinito 5) | `risultati`: passaggi ordinati per `punteggio` decrescente, con `id`, testo, località, sezione, URL | `nessun_risultato`, `localita_non_coperta` e `sezione_non_valida` (con `suggerimenti`), `parametri_non_validi` (`k` fuori da 1–20) |
-| `meteo` | Previsione per una località FVG e una data (Open-Meteo) | `localita`, `data`: `AAAA-MM-GG`, `oggi`, `domani`, `dopodomani` o giorno della settimana (prossima occorrenza, oggi incluso; fuso Europe/Rome) | `localita`, `data`, `giorno`, `temperatura_min`, `temperatura_max`, `probabilita_precipitazione`, `descrizione`, `fonte` | `localita_non_trovata`, `data_non_valida` (fuori dai 16 giorni di previsione, da oggi a oggi + 15), `servizio_non_disponibile`, `parametri_non_validi` |
-| `distanza` | Distanza **in linea d'aria** (non stradale) tra due località FVG, calcolata dal codice (emisenoverso) | `da`, `a` | `da`, `a`, `km` (0,1 km), `tipo` | `localita_non_trovata` (il messaggio dice quale delle due), `servizio_non_disponibile` |
-
-`parametri_non_validi` (l'errore torna al modello perché si corregga) nasce in più punti: gli argomenti non
-conformi allo schema (parametro mancante o di tipo sbagliato) sono rifiutati da FastMCP prima che lo strumento
-giri, e il client MCP dell'agente (`interpreta_risultato`) li traduce in questo codice; gli strumenti lo
-emettono direttamente solo `meteo` (data non riconosciuta) e `cerca_luoghi` (`k` fuori da 1–20); il ciclo dell'agente
-lo emette per argomenti non JSON o strumento sconosciuto. `errore_interno` è l'ultima rete di ogni strumento.
-Finché il modulo `rag_fvg` del ruolo 2 non è integrato, `cerca_luoghi` è la versione
-finta (`CERCA_LUOGHI_FINTO=1`).
-
-### Sviluppo e test
-
-Pacchetti Python: `contratti/` (pacchetto condiviso `contratti_fvg` scritto dal ruolo Applicazione, con
-l'aggiunta del ruolo 1 per il contratto 1 in `strumenti.py`), `strumenti/` (server MCP), `agente/`
-(servizio FastAPI e ciclo dell'agente).
-
-```
-python -m venv .venv
-.venv/Scripts/python -m pip install -e ./contratti ./strumenti ./agente --config-settings editable_mode=compat
-PYTHONIOENCODING=utf-8 .venv/Scripts/python -m pytest contratti/tests strumenti/tests agente/tests -q
-```
-
-- **Perché `editable_mode=compat`:** con l'installazione editabile predefinita, lanciando pytest dalla radice
-  i test di `agente/` non trovano i moduli `tests` e `valutazione` (verificato il 2026-12-04, dopo il passaggio
-  a `contratti_fvg`). La modalità `compat` crea file `.pth` che puntano alle cartelle dei pacchetti.
-- `PYTHONIOENCODING=utf-8` serve su Windows per l'output con lettere accentate.
-- I test di `agente/` richiedono installato anche `strumenti`: due test (`test_con_server_vero` e
-  `test_integrazione`) girano contro il vero server MCP collegato in memoria.
-- La dipendenza `mcp<2` è fissata di proposito: il codice usa l'API della versione 1 dell'SDK
-  (`FastMCP`, `streamablehttp_client`), cambiata nella 2.
-- I test non richiedono rete né LM Studio.
-
-### Test e valutazione
-
-- **Test automatici:** senza rete né LM Studio; comandi in «Sviluppo e test».
-- **Valutazione end-to-end** (richiede LM Studio con un modello caricato):
-  ```
-  docker compose up -d
-  cd agente && ../.venv/Scripts/python -m valutazione.valuta
-  ```
-  L'indirizzo dell'agente si cambia con `URL_AGENTE` (predefinito `http://localhost:8001`); il tempo massimo per caso con `TIMEOUT_VALUTAZIONE_S` (secondi, predefinito 3600). I risultati
-  finiscono in `agente/valutazione/risultati/`; le tipologie 4, 5, 6 e 7 vanno giudicate a mano.
-- **Ripetizioni:** il modello non è deterministico, la stessa domanda può riuscire una volta e fallire
-  la successiva. Con `--ripetizioni N` (es. `python -m valutazione.valuta --ripetizioni 3`) ogni caso
-  gira N volte e alla fine si stampa, per caso, quante esecuzioni hanno superato i controlli (es. `2/3`).
-- **Limite del cerca_luoghi finto:** finché è attivo (`CERCA_LUOGHI_FINTO=1`) conosce solo Cividale del
-  Friuli e Udine, quindi i risultati valgono solo per queste; il caso T4 (Venzone, «nessuna evidenza»)
-  prova allora il percorso «località fuori corpus». Lo script lo ricorda all'avvio.
-- **Tempi massimi:** un turno può durare fino a `MAX_ITERAZIONI` × `TIMEOUT_MODELLO_S` (predefiniti
-  6 × 600 s = 3600 s). Per lo script di valutazione `TIMEOUT_VALUTAZIONE_S` (predefinito 3600) è il
-  timeout HTTP di lettura per caso: scade se il servizio resta in silenzio per quel tempo, non è un tetto rigido
-  alla durata del caso. Chi realizza il client (ruolo 3) deve prevedere un timeout adeguato. Se il modello non risponde
-  entro `TIMEOUT_MODELLO_S` l'errore resta `modello_non_raggiungibile`, ma il messaggio dice che il tempo
-  massimo è scaduto (non che LM Studio è spento).
-
-### Località coperte
-
-Pagine di Wikivoyage in italiano verificate tramite API il 2026-11-24 (esistono e hanno contenuto utile):
-
-1. Aquileia
-2. Cividale del Friuli
-3. Duino
-4. Forni di Sopra
-5. Gemona del Friuli
-6. Gorizia
-7. Gradisca d'Isonzo
-8. Grado (pagina «Grado (Italia)»)
-9. Lignano Sabbiadoro
-10. Marano Lagunare
-11. Muggia
-12. Palmanova
-13. Pordenone
-14. Sacile
-15. San Daniele del Friuli
-16. Sappada
-17. Spilimbergo
-18. Tarvisio
-19. Tolmezzo
-20. Trieste
-21. Udine
-22. Venzone
-
-### Contratti tra i componenti *(da completare)*
-
-Descritti in `docs/contratti.md` (con esempi JSON di successo ed errore) e riportati qui una volta approvati:
-
-- **Contratto 1:** risultati di `cerca_luoghi` (documenti e retrieval → agente), con formato di errore unico
-  per tutti gli strumenti.
-- **Contratto 2:** messaggi tra interfaccia e agente.
-
-### Fonti e licenza dei contenuti
-
-I testi delle località provengono da **[Wikivoyage in italiano](https://it.wikivoyage.org/)** e sono
-distribuiti con licenza **[Creative Commons Attribuzione – Condividi allo stesso modo (CC BY-SA)](https://creativecommons.org/licenses/by-sa/4.0/deed.it)**.
-Ogni risposta che usa questi contenuti cita la pagina e la sezione di provenienza con il link.
-Previsioni meteo e geocoding: [Open-Meteo](https://open-meteo.com/).
-
----
-
-# Parte del ruolo Applicazione (README del ramo `feature_app`, riportato senza modifiche; da unire nel README unico al Task 10.7)
-
-## Assistente di viaggio per il Friuli Venezia Giulia
-
-Progetto finale ITS – **Traccia B**. Prototipo di assistente conversazionale che aiuta un turista a
-organizzare una visita o un fine settimana in Friuli Venezia Giulia: luoghi da visitare, come arrivare,
-dove mangiare, tenendo conto delle previsioni meteo e delle distanze tra località.
-
-> **Stato:** la parte Applicazione (interfaccia web, conversazioni, Docker Compose) funziona con l'agente
-> finto (fase 1); il resto è in lavorazione. Le sezioni marcate *(da completare)* verranno compilate man mano. Lo stato aggiornato è in [`docs/HANDOFF.md`](docs/HANDOFF.md).
-
-Esempio di richiesta che il sistema deve gestire end-to-end:
-
-> «Sabato prevedo di visitare Cividale del Friuli e una seconda località nelle vicinanze: quali soluzioni
-> sono consigliate in caso di pioggia?»
-
-### Come funziona (in breve)
-
-- Un **modello linguistico locale** (LM Studio, API compatibile OpenAI) guida un **agente** che alterna
-  chiamate al modello ed esecuzione di strumenti, con un numero massimo di iterazioni configurabile.
-- Gli strumenti sono esposti da un **server MCP**:
-  - `cerca_luoghi`: ricerca semantica (RAG) sulle pagine Wikivoyage, con filtri per località e sezione;
-  - `meteo`: previsioni per località e data (Open-Meteo);
-  - `distanza`: distanza **in linea d'aria** tra due località, calcolata dal codice;
-  - `salva_itinerario`: *(estensione facoltativa)* salva un itinerario dopo conferma dell'utente.
-- Ogni informazione tratta dai documenti è accompagnata dalla **fonte** (località, sezione, URL), e il
-  codice verifica che le fonti mostrate provengano davvero dai risultati di `cerca_luoghi`.
-- Un'**interfaccia web** mostra l'elenco delle conversazioni a sinistra e la conversazione aperta a destra;
-  conversazioni e messaggi sono salvati in un database su volume Docker.
-
-### Architettura *(proposta, in attesa di approvazione)*
-
-```
- browser ──▶ web (interfaccia + API conversazioni + SQLite)
-                │  contratto 2
-                ▼
-             agente (ciclo modello ↔ strumenti) ──▶ LM Studio (sull'host)
-                │  MCP (Streamable HTTP)
-                ▼
-             mcp (cerca_luoghi, meteo, distanza) ──▶ indice vettoriale, Open-Meteo
-```
-
-### Organizzazione del gruppo
-
-| Ruolo | Responsabilità |
-|---|---|
-| 1. Agente e strumenti | Ciclo dell'agente, istruzioni di sistema, server MCP, strumenti `meteo` e `distanza` |
-| 2. Documenti e retrieval | Acquisizione da Wikivoyage, pulizia, chunking, metadati, embedding, indice, `cerca_luoghi` |
-| 3. Applicazione | Interfaccia web, database delle conversazioni, integrazione con l'agente, Docker Compose |
-
-### Prerequisiti *(da completare)*
-
-- Docker con Docker Compose.
-- [LM Studio](https://lmstudio.ai/) in esecuzione sull'host con il server locale attivo e un modello che
-  supporta il tool calling (es. Qwen3 8B). È l'unico prerequisito esterno.
-
-### Configurazione
-
-Il file `.env` è **facoltativo**: senza, valgono i default del compose e tutto parte su una macchina pulita.
-Per cambiare un valore, copiare `.env.example` in `.env` e modificarlo.
-
-| Variabile | Default | Uso |
-|---|---|---|
-| `AGENTE_URL` | `http://agente_finto:8001` (fase 1; dopo il merge `http://agente:8001`) | indirizzo del servizio agente |
-| `AGENTE_TIMEOUT_S` | `120` | secondi di attesa della risposta dell'agente |
-| `CRONOLOGIA_MAX_MESSAGGI` | `20` | messaggi di cronologia inviati all'agente a ogni turno |
-| `DB_PERCORSO` | `/dati/conversazioni.db` | file SQLite (nel compose è fissato sul volume `conversazioni`) |
-
-Le variabili degli altri ruoli (indirizzo di LM Studio, modello, iterazioni dell'agente, ...) si aggiungeranno
-dopo il merge.
-
-### Ingestion dei documenti *(da completare)*
-
-Comando separato che scarica (o rilegge dalla copia salvata, anche senza rete) le pagine Wikivoyage,
-le ripulisce, le divide in chunk per sezione e le indicizza.
-
-### Avvio
-
-```
-docker compose up --build
-```
-
-Poi aprire <http://localhost:8000>.
-
-> **Stato su questo branch (fase 1):** `docker compose up` avvia l'interfaccia web con l'**agente FINTO**
-> (`agente_finto`, risposte d'esempio del contratto 2), senza LM Studio, senza indice e senza rete.
-> Il sistema completo (qdrant, server MCP, agente reale, ingestion) arriva dopo il merge con gli altri ruoli.
-
-Le conversazioni sono salvate in un volume Docker (`conversazioni`) e sopravvivono a `docker compose restart` e a
-`docker compose down` + `up`. `docker compose down -v` invece le cancella.
-
-### Test e valutazione *(da completare)*
-
-- Test automatici senza rete né LM Studio.
-- Script di valutazione end-to-end contro LM Studio reale; i risultati sono nel rapporto di valutazione.
-
-### Località coperte
-
-Pagine di Wikivoyage in italiano verificate tramite API il 2026-11-24 (esistono e hanno contenuto utile):
-
-1. Aquileia
-2. Cividale del Friuli
-3. Duino
-4. Forni di Sopra
-5. Gemona del Friuli
-6. Gorizia
-7. Gradisca d'Isonzo
-8. Grado (pagina «Grado (Italia)»)
-9. Lignano Sabbiadoro
-10. Marano Lagunare
-11. Muggia
-12. Palmanova
-13. Pordenone
-14. Sacile
-15. San Daniele del Friuli
-16. Sappada
-17. Spilimbergo
-18. Tarvisio
-19. Tolmezzo
-20. Trieste
-21. Udine
-22. Venzone
-
-### Contratti tra componenti
-
-Descritti in [`docs/contratti.md`](docs/contratti.md) (con esempi JSON di successo ed errore):
-
-- **Contratto 1:** risultati di `cerca_luoghi` (documenti e retrieval → agente), con formato di errore unico
-  per tutti gli strumenti.
-- **Contratto 2** *(bozza del ruolo Applicazione, da confermare con gli altri ruoli)*: messaggi tra interfaccia
-  e agente. L'agente è un servizio HTTP **senza memoria**: `POST /chat` e `GET /health`.
-  - Richiesta: `id_conversazione`, `messaggio`, `cronologia` (solo testo, ultimi `CRONOLOGIA_MAX_MESSAGGI`).
-  - Risposta (sempre HTTP 200): `risposta` in Markdown con marcatori `[n]`, `fonti` verificate
-    (`numero`, `id`, `documento`, `sezione`, `url`), `strumenti` (`nome`, `argomenti`, `esito`, `errore`,
-    `durata_ms`), `citazioni_scartate`, `errore` (`null` oppure `{codice, messaggio}`).
-  - Codici di errore: `modello_non_raggiungibile`, `errore_interno` (agente); `agente_non_raggiungibile`,
-    `timeout_agente` (applicazione).
-
-Un contratto cambia solo con una modifica esplicita segnalata al gruppo.
-
-### Verifica manuale
-
-Lista di controllo da eseguire prima della consegna, con `docker compose up --build` e <http://localhost:8000>
-(su questo branch con l'agente finto; dopo il merge con l'agente reale):
-
-- [ ] Requisiti dell'interfaccia 1–7 della traccia: elenco conversazioni dalla più recente con titolo e voce
-  aperta evidenziata; messaggi utente e agente distinguibili; indicatore di attesa e invio bloccato durante
-  l'elaborazione; fonti sotto la risposta; pannello «Strumenti utilizzati»; campo di testo con pulsante Invia e
-  tasto Invio.
-- [ ] La risposta di esempio mostra la **tabella Markdown** resa come tabella.
-- [ ] Le **fonti** sotto la risposta hanno documento, sezione e link funzionante.
-- [ ] Il pannello **«Strumenti utilizzati»** si espande e mostra argomenti, esito e durata; con un messaggio che
-  contiene «meteo» compare l'errore dello strumento `meteo`.
-- [ ] Un messaggio che contiene «errore» mostra un avviso nella conversazione e il pulsante Invia torna attivo.
-- [ ] `docker compose stop agente_finto`, poi un nuovo messaggio: avviso «non raggiungibile» e pagina ancora
-  utilizzabile (`docker compose start agente_finto` per ripristinare).
-- [ ] Sicurezza (XSS): inserire temporaneamente in un esempio dell'agente finto `<img src=x onerror="alert(1)">`
-  nella risposta: nessun alert; poi ripristinare l'esempio.
-- [ ] Persistenza: dopo `docker compose restart` e dopo `docker compose down` + `docker compose up` (senza `-v`)
-  le conversazioni e i messaggi sono ancora presenti.
-
-### Fonti e licenza dei contenuti
-
-I testi delle località provengono da **[Wikivoyage in italiano](https://it.wikivoyage.org/)** e sono
-distribuiti con licenza **[Creative Commons Attribuzione – Condividi allo stesso modo (CC BY-SA)](https://creativecommons.org/licenses/by-sa/4.0/deed.it)**.
-Ogni risposta che usa questi contenuti cita la pagina e la sezione di provenienza con il link.
-Previsioni meteo e geocoding: [Open-Meteo](https://open-meteo.com/).
-L'attribuzione a Wikivoyage (CC BY-SA) è mostrata anche nel piè di pagina dell'interfaccia web.

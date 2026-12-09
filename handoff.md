@@ -1,6 +1,6 @@
 # Handoff — Progetto finale: assistente di viaggio FVG (parte RAG)
 
-Ultimo aggiornamento: 2026-12-08
+Ultimo aggiornamento: 2026-12-09
 
 Questo file serve a riprendere il lavoro da una sessione all'altra. Contiene lo stato attuale, le decisioni prese
 con i motivi e i passi successivi. Va aggiornato alla fine di ogni sessione.
@@ -18,7 +18,20 @@ con i motivi e i passi successivi. Va aggiornato alla fine di ogni sessione.
 
 ## 2. Stato attuale
 
-- **STATO AL 2026-12-09 (fine sessione notturna): Task 10 a metà, tutto ciò che non richiede Docker è fatto e approvato.**
+- **STATO AL 2026-12-09 (giorno): 10.6(b) e 10.7 fatte, batteria in corso.** Ramo `integrazione-e-avvio-con-docker`, commit locali,
+  niente push. **10.6(b) verifiche in Docker** (portatile i7-1355U, solo CPU, Docker 29.5.3, LM Studio `qwen/qwen3-8b` contesto 8192):
+  build 191 s (immagini strumenti/mcp 2,57 GB, agente 297 MB, web 221 MB); primo avvio sito 10 s, `cerca_luoghi` 94 s compreso il
+  download di bge-m3 (2,2 GB, nel frattempo `indice_in_preparazione`); riavvio `down`+`up` sito 3 s, `cerca_luoghi` 21 s (collezione
+  presente, non ricaricata); collezione alterata → ricaricata (21 s); risposte di Qwen3 su CPU 113–242 s con uno strumento (primo testo
+  97–165 s); LM Studio spento e agente fermo → messaggi d'errore nella conversazione, pagina usabile; conversazioni conservate. Da
+  guardare con la batteria: schede povere (Cividale: Ponte del Diavolo, Duomo con solo il nome) e Qwen3 che aggiunge descrizioni.
+  **10.8 passo 3: batteria completa in corso** (avviata 08:29, `valutazione/risultati/batteria_integrazione.*`, ~2–3 h); poi analisi dei
+  ko e correzioni. **10.7 documenti fatta:** README unico (le tre parti fuse: avvio, tempi misurati, configurazione, ingestion e cambio
+  di modello, strumenti, agente, sito, contratti, 134 località, test, valutazione, sei nuove scelte tecniche del Task 10, limiti noti),
+  spec §15.13 "Esiti" (gli esiti della batteria li aggiunge il controller), `CLAUDE.md` (comandi). **Restano:** esiti della batteria nel
+  README e nella spec §15.13, revisione finale del ramo (10.8 passo 5), poi "test manuali" sul sito con l'utente. **Promemoria per
+  l'utente:** pubblicare il ramo di integrazione su `gruppo`.
+- **STATO PRECEDENTE (2026-12-09, fine sessione notturna): Task 10 a metà, tutto ciò che non richiede Docker è fatto e approvato.**
   Commit locali sul ramo `integrazione-e-avvio-con-docker` (niente push), ultimo `e84abad`: 10.1 unione dei tre rami; 10.2 indice
   pronto `rag/indice/` (3351 chunk, 134 località, 0 differenze su 827 ricerche, LF con `.gitattributes`) e `python -m rag_fvg.ingestion`;
   10.3 `cerca_luoghi` vero nel server MCP di Giacomo (`strumenti_fvg/rag.py`, `MotoreRag` con `indice_in_preparazione` e nuovi
@@ -28,7 +41,7 @@ con i motivi e i passi successivi. Va aggiornato alla fine di ogni sessione.
   286, sito 56, batteria 31, RAG 535. **Domani (decisione dell'utente):** l'utente accende Docker Desktop e LM Studio (server porta
   1234, modello con tool calling, es. `qwen/qwen3-8b`); poi 10.6(b) verifiche Docker (avvio, riavvio < 60 s, LM Studio spento, browser),
   10.8 passo 3 (batteria ~2 h e correzioni), 10.7 documenti (README unico con i tempi misurati), revisione finale del ramo; infine
-  **"test manuali" sul sito** con l'utente. Registro: `.superpowers/sdd/2026-11-28-modulo-rag/progress.md` (sezione Task 10).
+  **"test manuali" sul sito** con l'utente. **Promemoria per l'utente:** pubblicare il ramo di integrazione su `gruppo` (deciso di farlo il 2026-12-09, dopo la verifica con Docker). Registro: `.superpowers/sdd/2026-11-28-modulo-rag/progress.md` (sezione Task 10).
 - **TASK 10 = INTEGRAZIONE E AVVIO CON DOCKER (2026-12-08 notte, spec §15 APPROVATA; sostituisce i vecchi Task 10–11).** Ramo
   `integrazione-e-avvio-con-docker` (unisce `feature_rag`, `gruppo/feature/agente-e-strumenti` di Giacomo e `gruppo/feature_app` di
   Simone; storie senza commit in comune → merge con `--allow-unrelated-histories`). Piano: Task 10.1–10.8 nel piano del modulo RAG.
