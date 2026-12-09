@@ -80,3 +80,23 @@ def test_corpo_non_json():
 def test_crea_client_ha_timeout_esplicito():
     with crea_client(3.0) as client:
         assert client.timeout == httpx.Timeout(3.0)
+
+
+def test_trattino_basso_come_spazio():
+    # Settima valutazione, T3: il modello ha passato «Cividale_del_Friuli», copiato dall'id del passaggio
+    # (Cividale_del_Friuli#Cosa_vedere#3), e il geocoding non lo trovava.
+    viste = []
+
+    def gestore(richiesta):
+        viste.append(richiesta)
+        return httpx.Response(200, json=RISPOSTA_UDINE)
+
+    trova_luogo("Cividale_del_Friuli", _client(gestore))
+    assert viste[0].url.params["name"] == "Cividale del Friuli"
+
+
+def test_localita_non_trovata_riporta_il_nome_ripulito():
+    client = _client(lambda richiesta: httpx.Response(200, json={}))
+    with pytest.raises(LocalitaNonTrovata) as errore:
+        trova_luogo(" Borgo_Inesistente ", client)
+    assert errore.value.args[0] == "Borgo Inesistente"

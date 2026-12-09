@@ -59,9 +59,9 @@ La temperatura è minima/massima del giorno dal modello globale; il tester la co
   - rip. 2: `distanza` chiamata due volte con «Cividale_del_Friuli» (copiato dall'id del passaggio) →
     `localita_non_trovata`; `meteo` non chiamato; km inventati, tolti dalla verifica;
   - rip. 3: superata, con «Distanza in linea d'aria da Cividale: 61 km. Il percorso su strada è più lungo.»
-- **Proposte (da decidere con l'utente):** I) nel geocoding trattare «_» come spazio (rip. 2: errore
-  deterministico, correzione di una riga nel codice); i problemi del modello (giorno sbagliato, località fuori
-  dai passaggi, luoghi inventati) restano quelli delle proposte F–H.
+- **Fatto (approvato dall'utente):** il geocoding tratta «_» come spazio, per `distanza` e `meteo`
+  («Cividale_del_Friuli» → Cividale del Friuli, 14,9 km da Udine, verificato su Open-Meteo). I problemi del
+  modello (giorno sbagliato, località fuori dai passaggi, luoghi inventati) restano quelli delle proposte F–H.
 
 ## Adeguamento ai contratti dei colleghi (2026-12-04)
 **Decisione dell'utente** («fai quel che dice la mail», 2026-12-04): si adotta il contratto 2 scritto dal ruolo 3
