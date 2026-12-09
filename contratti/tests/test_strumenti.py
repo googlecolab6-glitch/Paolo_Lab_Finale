@@ -7,7 +7,8 @@ from contratti_fvg.modelli import ErroreStrumento
 from contratti_fvg.strumenti import RisultatiCercaLuoghi, e_errore, errore_strumento
 
 ESEMPI_DI_ERRORE = ["cerca_luoghi_localita_non_coperta", "cerca_luoghi_nessun_risultato",
-                    "cerca_luoghi_sezione_non_valida"]
+                    "cerca_luoghi_sezione_non_valida", "cerca_luoghi_indice_in_preparazione",
+                    "cerca_luoghi_indice_mancante"]
 
 
 def test_esempio_riuscito_rispetta_il_contratto():
@@ -27,6 +28,20 @@ def test_campi_in_piu_del_ruolo_2_ignorati():
     dati = carica_esempio("cerca_luoghi_ok")
     dati["risultati"][0] |= {"tipo": "scheda", "lat": 46.09, "info": {"orari": "9-18"}}
     RisultatiCercaLuoghi.model_validate(dati)
+
+
+def test_campi_facoltativi_della_risposta_del_ruolo_2_ammessi():
+    # Spec §15.5 del ruolo 2: localita_intesa / vicino_a_inteso quando un nome scritto male è stato corretto.
+    dati = carica_esempio("cerca_luoghi_ok") | {"localita_intesa": "Cividale del Friuli",
+                                                 "vicino_a_inteso": "Udine"}
+    RisultatiCercaLuoghi.model_validate(dati)
+    assert not e_errore(dati)
+
+
+def test_errore_del_ruolo_2_senza_suggerimenti_valido():
+    # Il RAG omette `suggerimenti` quando è vuoto.
+    errore = ErroreStrumento.model_validate({"errore": "indice_mancante", "messaggio": "m"})
+    assert errore.suggerimenti == []
 
 
 def test_risultati_vuoti_rifiutati():

@@ -1,0 +1,3 @@
+{"errore": "indice_mancante",
+ "messaggio": "Indice dei documenti mancante o creato con un'altra configurazione: esegui l'ingestion.",
+ "suggerimenti": []}

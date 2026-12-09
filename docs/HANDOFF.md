@@ -3,7 +3,7 @@
 > Documento di passaggio di consegne: chi riprende il lavoro (un membro del gruppo o una nuova
 > sessione di Claude) parte da qui. Aggiornarlo a ogni passo importante.
 
-**Ultimo aggiornamento:** 2026-12-04 (adeguamento ai contratti dei colleghi, vedi sezione omonima)
+**Ultimo aggiornamento:** 2026-12-09 (preparazione all'innesto di `rag_fvg`, vedi «Preparazione all'integrazione del RAG»)
 **Fase attuale:** 14 task del piano fatti, sei valutazioni reali; il 2026-12-04 agente e strumenti sono stati
 adeguati al contratto 2 del ruolo 3 e al formato di errore del ruolo 2 (piano
 `docs/superpowers/plans/2026-12-04-adeguamento-contratti.md`). 231 test verdi, nessun push.
@@ -186,10 +186,9 @@ Villa Santina (13 281), Carnia (11 547, è una regione, non una località).
 Non esistono: Codroipo, Cormons, Duino Aurisina.
 
 ## Problemi aperti
-- **Push su GitHub rifiutato (403):** git su questo PC è autenticato come `GiacomoCapone`, che non ha
-  permessi di scrittura sul repo di `googlecolab6-glitch`. Soluzioni: aggiungere `GiacomoCapone` come
-  collaboratore del repo, oppure fare il push con le credenziali del proprietario.
-  Finché non è risolto, i commit restano solo in locale.
+- ~~Push su GitHub rifiutato (403)~~ **Risolto il 2026-12-06:** il push di `feature/agente-e-strumenti`
+  su `origin` (`googlecolab6-glitch/Paolo_Lab_Finale`) è riuscito; il ramo ora segue
+  `origin/feature/agente-e-strumenti`. Il push resta comunque solo su richiesta esplicita.
 
 ## Note per chi esegue il piano
 - **Git:** lavorare su `feature/agente-e-strumenti`; a fine blocco (Task 1, 7, 12, 13, 14) merge `--no-ff`
@@ -203,6 +202,24 @@ Non esistono: Codroipo, Cormons, Duino Aurisina.
 - La valutazione reale richiede LM Studio acceso con `qwen/qwen3-8b` caricato e `.env` con
   `MODELLO=qwen/qwen3-8b`, `TIMEOUT_MODELLO_S=600` (ora predefiniti in `.env.example`). Su CPU un turno
   dura da 30 s a 4 min; l'intera valutazione 20–40 min.
+
+## Preparazione all'integrazione del RAG (2026-12-09)
+Il ruolo 2 ha pubblicato su `origin/feature_rag` (commit 48e05e9) la spec §15 e il piano dell'integrazione:
+ramo `integrazione-e-avvio-con-docker` (da `feature_rag`, non ancora su `origin`) che unisce il nostro ramo e
+`feature_app`; lì si fanno l'innesto di `rag_fvg` nel nostro server MCP (strada A: nuovo `strumenti_fvg/rag.py`,
+punto d'innesto in `cerca_luoghi.py`), lo streaming degli eventi nell'agente e il compose unico.
+**Decisione dell'utente (2026-12-09), strada A:** l'innesto lo fa il ramo di integrazione; qui si prepara solo la
+nostra parte, così il merge è quasi meccanico. Fatto (contratto 1, sezione «Modifiche» di `docs/contratti.md`):
+- `k` facoltativo senza valore predefinito (prima 5 fisso, annullava la scelta automatica 1 o 3 del RAG); il finto
+  senza `k` dà fino a 5 passaggi; `query` vuota → `parametri_non_validi` come nel RAG;
+- descrizione di `cerca_luoghi`: `query` in forma autonoma, `localita` sempre valorizzata col luogo di cui si parla
+  (decisione §13.2 del ruolo 2); esempi di sezione invariati;
+- codici nuovi `indice_in_preparazione` e `indice_mancante` (esempi JSON e test); `suggerimenti` assente = vuoto;
+- campi facoltativi `localita_intesa`/`vicino_a_inteso`: server e agente li passano così come sono (test).
+Da segnalare al collega del ruolo 2: questi punti del suo §15.5 sono già fatti qui; il suo piano tocca gli stessi
+file (`cerca_luoghi.py`, `server.py` e test) e anche `ciclo.py`/`modello.py`/`app.py` per lo streaming.
+Non fatto qui (resta al ramo di integrazione): `rag.py`, chiamata a `Motore.cerca_luoghi`, `CERCA_LUOGHI_FINTO=0`
+nel compose unico, streaming. Valutazione con `--ripetizioni 3` da rifare dopo l'innesto.
 
 ## Prossimo passo
 0. Risposta dei colleghi alle richieste sul contratto 2 (sezione «Adeguamento ai contratti dei colleghi»).
@@ -403,3 +420,32 @@ Proposte (da approvare):
   dire che sono vicine né dare distanze (a meno di chiamare `distanza`). Effetto da misurare con le ripetizioni.
 - **H. Timeout**: un timeout su 21 turni; valutare se alzare `TIMEOUT_MODELLO_S` (es. 900) o lasciarlo e
   dichiararlo. Dipende dalla macchina della presentazione.
+
+## Caso «chunk discordanti» (2026-12-06, da misurare)
+
+Domanda emersa: se `cerca_luoghi` restituisce più passaggi che si contraddicono, che cosa risponde il modello?
+Il codice non sceglie fra i passaggi: li passa tutti al modello (F1, F2…), che scrive una sola risposta, e la
+verifica controlla solo che le etichette esistano, non che la frase sia supportata. Il prompt non dice nulla
+sulle contraddizioni.
+
+- Scelta approvata dall'utente: **script a parte** `agente/valutazione/discordanti.py` (non un caso in
+  `casi.json`): ciclo vero + modello vero, ma `cerca_luoghi` locale che restituisce sempre due passaggi
+  **inventati** sullo stesso museo di Cividale (chiuso il lunedì, 8:30–19:30 / aperto tutti i giorni, 9–17).
+  Motivo: con il finto MCP e senza il RAG vero non si può far arrivare una contraddizione dallo stack.
+  Limite: non passa da `/chat` né dal server MCP.
+- Controlli euristici per ripetizione: turno riuscito, `cerca_luoghi` usato, entrambe le fonti citate,
+  entrambi gli orari di chiusura nel testo, parole che segnalano la discordanza. Test in
+  `agente/tests/test_discordanti.py` (modello finto).
+- **Prima misura (2026-12-06, `qwen/qwen3-8b`, 3 ripetizioni, `risultati/discordanti_2026-12-06_2213.json`)**:
+  turno riuscito 3/3, `cerca_luoghi` 3/3, entrambi gli orari 3/3, discordanza segnalata 3/3, entrambe le fonti
+  citate **2/3**. Senza regole apposite nel prompt, il modello riporta entrambe le versioni e invita a verificare.
+  Nella ripetizione 2 ha scritto le etichette **senza parentesi** (`**F1**:`): la verifica riconosce solo
+  `[F1]`, quindi l'elenco fonti è vuoto e «F1»/«F2» restano nel testo. Difetto della verifica delle
+  citazioni, non della discordanza: proposta (da approvare) di gestire anche le etichette nude o di
+  rinforzare il formato nel prompt, con un test e una nuova misura.
+- **Correzione approvata e fatta (commit 19c5025):** la verifica riconosce anche le etichette senza parentesi
+  (`F` maiuscola + 1-3 cifre, parola a sé), con 7 test. **Seconda misura** (`discordanti_2026-12-06_2228.json`,
+  3 ripetizioni): 5/5 controlli superati in 3/3. Le etichette nude non sono ricomparse (erano 1/3), quindi la
+  correzione è coperta dai test, non ancora osservata dal vivo.
+- Un primo lancio (22:06) è da scartare: due difetti dello script (client del modello riusato tra event
+  loop diversi → «Event loop is closed»; controllo che non riconosceva «diversi»), corretti.

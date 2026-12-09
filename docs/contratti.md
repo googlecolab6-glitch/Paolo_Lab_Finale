@@ -225,3 +225,36 @@ Precisazioni sull'uso del contratto 2 da parte dell'agente:
 - **Strumento inesistente.** Se il modello chiama uno strumento che non esiste, riceve `parametri_non_validi`
   ma la chiamata non compare in `strumenti` (che ammette solo i nomi previsti): resta nel log dell'agente.
 - **Porte.** Agente `8001` (come da contratto 2); il server MCP degli strumenti passa a `8002`.
+
+## Modifiche
+
+### 2026-12-09 – Contratto 1 allineato alla spec §15.5 del ruolo Documenti e retrieval
+
+> Proposta dal ruolo 2 (`feature_rag`, spec `2026-11-28-modulo-rag-design.md` §15.5 e §15.12, commit 48e05e9);
+> recepita qui dal ruolo 1 per preparare l'innesto di `rag_fvg` nel server MCP. Da confermare con il gruppo.
+
+- **`k` facoltativo, senza valore predefinito.** Se l'agente non lo passa, decide `cerca_luoghi` (il RAG vero
+  sceglie 1 o 3 passaggi secondo la domanda; il finto restituisce i passaggi filtrati, fino a 5). Prima il server
+  MCP metteva 5 fisso. Se presente, resta tra 1 e 20.
+- **`query` vuota** (o solo spazi) → `parametri_non_validi`, come nel RAG vero.
+- **Campi facoltativi della risposta riuscita:** `localita_intesa` e `vicino_a_inteso`, presenti quando il RAG ha
+  corretto un nome scritto male (es. `localita="cividal"` → `"localita_intesa": "Cividale del Friuli"`). Il server
+  MCP e l'agente li passano al modello così come sono.
+- **Codici di errore di `cerca_luoghi`:**
+
+| Codice | Quando |
+|---|---|
+| `localita_non_coperta` | località fuori dal corpus (in `suggerimenti` i nomi simili, se ci sono) |
+| `sezione_non_valida` | sezione inesistente (in `suggerimenti` quelle valide) |
+| `nessun_risultato` | nessun passaggio per i filtri dati |
+| `indice_in_preparazione` | **nuovo:** al primo avvio il modello di embedding non è ancora caricato; riprovare tra poco |
+| `indice_mancante` | **nuovo:** indice assente o creato con un'altra configurazione; il messaggio indica il comando di ingestion |
+| `parametri_non_validi`, `errore_interno` | come per tutti gli strumenti |
+
+- `suggerimenti` può mancare nelle risposte del RAG: vale come elenco vuoto.
+- **Descrizione dello strumento** (non è contratto, ma lo riguarda): chiede al modello una `query` in forma autonoma
+  e di mettere in `localita` il luogo di cui si parla anche se l'utente non lo ripete (decisione §13.2 del ruolo 2).
+
+Nel codice: esempi `esempi/cerca_luoghi_indice_in_preparazione.json` e `cerca_luoghi_indice_mancante.json`, test in
+`contratti/tests/test_strumenti.py`, `strumenti/tests/test_cerca_luoghi.py`, `strumenti/tests/test_server.py`,
+`agente/tests/test_citazioni.py`.

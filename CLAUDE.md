@@ -79,7 +79,8 @@ i contratti** (`docs/contratti.md`); finché i loro moduli non sono pronti si us
 - Si lavora su `feature/agente-e-strumenti`; a fine blocco merge `--no-ff` su `dev`; **`main` non si tocca**.
 - **Commit locali a fine task autorizzati** (decisione dell'utente del 2026-11-30): messaggio in italiano,
   `git add` con percorsi espliciti, chiusura con la riga `Co-Authored-By` indicata dalla sessione.
-- **Nessun push senza richiesta esplicita** (inoltre il push è bloccato da un 403: vedi HANDOFF).
+- **Nessun push senza richiesta esplicita.** Il ramo segue `origin/feature/agente-e-strumenti`
+  (il 403 di prima è risolto dal 2026-12-06).
 - Non committare: `.env`, `CLAUDE.collega-ruolo2.md`, `.superpowers/`, dati scaricati (`data/`):
   sono in `.gitignore`.
 
