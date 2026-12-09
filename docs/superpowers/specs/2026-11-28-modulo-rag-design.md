@@ -813,7 +813,43 @@ contesto 8192):
   Qwen3 che aggiunge descrizioni non presenti nei passaggi (da analizzare con la batteria).
 - README unico scritto al Task 10.7 con questi tempi.
 
-<!-- ESITI BATTERIA: li aggiunge il controller -->
+Esito finale del 2026-12-09 (Qwen3 8B su CPU, LM Studio sull'host, stack Docker sul commit `ae0cae5` per gli ultimi casi):
+**42 casi ok su 45, 57 turni ok su 60; omonimi esteri 6/6** (nessun errore ammesso). Tempo per turno: mediana 148 s, 90° percentile
+226 s, massimo 1298 s (conversazione Cividale con pioggia, più strumenti).
+
+| Categoria | Ok | Categoria | Ok |
+|---|---|---|---|
+| singola | 6/7 | meteo | 3/3 |
+| scritte male | 4/4 | distanza | 3/3 |
+| conversazione | 3/3 | combinati | 3/3 |
+| catena (più turni con cambi di luogo) | 1/3 | omonimi esteri | 6/6 |
+| senza senso | 3/3 | non coperta | 3/3 |
+| fuori tema | 3/3 | senza risposta | 3/3 |
+| ambigua | 1/1 | | |
+
+**Come ci si è arrivati.** Primo giro (13 casi, poi fermato per memoria scarsa): 5 ko, tutti filtri sbagliati del modello senza nuovo
+tentativo → correzioni di `cerca_luoghi` approvate dall'utente (sezione come preferenza, regione = nessun filtro, "Carso", messaggi che
+dicono come riprovare; vedi la scelta tecnica "Filtri di `cerca_luoghi` più tolleranti"). Secondo giro (37 casi): 27 ok; 7 ko erano
+risposte giuste non riconosciute dal controllo automatico (segni di assenza e di chiarimento mancanti, corretti e ricalcolati con
+`--rigiudica`), 1 era un difetto vero introdotto dalle correzioni ("musei a Ronchi in Veneto" → invito a riprovare → il modello
+presentava Ronchi dei Legionari: ora "fuori dal Friuli Venezia Giulia", senza invito). Terzo giro sugli 8 casi toccati: 5 ok (anche
+Tarcento→Venzone, grazie all'esempio nella descrizione dello strumento).
+
+**I 3 ko rimasti, classificati:**
+- `k01` Duino → Monfalcone → "qualche festival a giugno?" (catena): al terzo turno Qwen3 passa `localita="Friuli Venezia Giulia"` invece
+  di Monfalcone. **Modello** (la descrizione dice di ripetere il paese, con un esempio; ha funzionato per Venzone, non qui).
+- `s02` "Quando è aperta la casa di Primo Carnera?": Qwen3 indovina `localita="Udine"` (Villa Carnera è a Sequals), riceve
+  `nessun_risultato` con l'invito a riprovare senza località e non riprova. **Modello, non deterministico**: nel secondo giro lo
+  stesso caso era ok (aveva riprovato e trovato `Sequals#Cosa_vedere#1`).
+- `k03` Udine → "no scusa, sono a Tolmezzo" (catena): la ricerca "Musei sulle tradizioni friulane a Tolmezzo" con filtro Tolmezzo dà
+  `nessun_risultato` perché il passaggio giusto (Palazzo Campeis, Museo carnico "Gortani") ha punteggio puro 0,476, appena sotto la
+  soglia 0,48; senza "friulane" fa 0,544 e passa. **RAG, al limite della soglia** tarata al Task 8: non ritoccata a mano (cambierebbe le
+  misure); da rivedere con la griglia o con una soglia diversa quando c'è il filtro località, misurando i falsi "trovato" sulle domande
+  senza risposta.
+
+Altre osservazioni (non contate come ko): con schede che hanno solo il nome (Cividale: Ponte del Diavolo, Duomo) Qwen3 può aggiungere
+descrizioni non presenti nei passaggi; in `o02` (Arta in Grecia) in un giro ha scritto che Arta "si trova in Sicilia" pur rifiutando
+correttamente. Risultati completi: `valutazione/risultati/batteria_integrazione.md` e `.json`.
 
 ### 15.14 Correzioni dalla batteria (Task 10.8, 2026-12-09; correzioni approvate dall'utente)
 **Problema.** Nella batteria con Qwen3 8B (13 casi su 45, 5 ko) l'agente passava a `cerca_luoghi` filtri sbagliati, riceveva un errore

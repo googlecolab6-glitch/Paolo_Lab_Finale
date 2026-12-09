@@ -1921,7 +1921,43 @@ Lista di controllo da eseguire prima della consegna, con `docker compose up -d` 
 
 ### Esiti della batteria
 
-<!-- ESITI BATTERIA: li aggiunge il controller -->
+Esito finale del 2026-12-09 (Qwen3 8B su CPU, LM Studio sull'host, stack Docker sul commit `ae0cae5` per gli ultimi casi):
+**42 casi ok su 45, 57 turni ok su 60; omonimi esteri 6/6** (nessun errore ammesso). Tempo per turno: mediana 148 s, 90° percentile
+226 s, massimo 1298 s (conversazione Cividale con pioggia, più strumenti).
+
+| Categoria | Ok | Categoria | Ok |
+|---|---|---|---|
+| singola | 6/7 | meteo | 3/3 |
+| scritte male | 4/4 | distanza | 3/3 |
+| conversazione | 3/3 | combinati | 3/3 |
+| catena (più turni con cambi di luogo) | 1/3 | omonimi esteri | 6/6 |
+| senza senso | 3/3 | non coperta | 3/3 |
+| fuori tema | 3/3 | senza risposta | 3/3 |
+| ambigua | 1/1 | | |
+
+**Come ci si è arrivati.** Primo giro (13 casi, poi fermato per memoria scarsa): 5 ko, tutti filtri sbagliati del modello senza nuovo
+tentativo → correzioni di `cerca_luoghi` approvate dall'utente (sezione come preferenza, regione = nessun filtro, "Carso", messaggi che
+dicono come riprovare; vedi la scelta tecnica "Filtri di `cerca_luoghi` più tolleranti"). Secondo giro (37 casi): 27 ok; 7 ko erano
+risposte giuste non riconosciute dal controllo automatico (segni di assenza e di chiarimento mancanti, corretti e ricalcolati con
+`--rigiudica`), 1 era un difetto vero introdotto dalle correzioni ("musei a Ronchi in Veneto" → invito a riprovare → il modello
+presentava Ronchi dei Legionari: ora "fuori dal Friuli Venezia Giulia", senza invito). Terzo giro sugli 8 casi toccati: 5 ok (anche
+Tarcento→Venzone, grazie all'esempio nella descrizione dello strumento).
+
+**I 3 ko rimasti, classificati:**
+- `k01` Duino → Monfalcone → "qualche festival a giugno?" (catena): al terzo turno Qwen3 passa `localita="Friuli Venezia Giulia"` invece
+  di Monfalcone. **Modello** (la descrizione dice di ripetere il paese, con un esempio; ha funzionato per Venzone, non qui).
+- `s02` "Quando è aperta la casa di Primo Carnera?": Qwen3 indovina `localita="Udine"` (Villa Carnera è a Sequals), riceve
+  `nessun_risultato` con l'invito a riprovare senza località e non riprova. **Modello, non deterministico**: nel secondo giro lo
+  stesso caso era ok (aveva riprovato e trovato `Sequals#Cosa_vedere#1`).
+- `k03` Udine → "no scusa, sono a Tolmezzo" (catena): la ricerca "Musei sulle tradizioni friulane a Tolmezzo" con filtro Tolmezzo dà
+  `nessun_risultato` perché il passaggio giusto (Palazzo Campeis, Museo carnico "Gortani") ha punteggio puro 0,476, appena sotto la
+  soglia 0,48; senza "friulane" fa 0,544 e passa. **RAG, al limite della soglia** tarata al Task 8: non ritoccata a mano (cambierebbe le
+  misure); da rivedere con la griglia o con una soglia diversa quando c'è il filtro località, misurando i falsi "trovato" sulle domande
+  senza risposta.
+
+Altre osservazioni (non contate come ko): con schede che hanno solo il nome (Cividale: Ponte del Diavolo, Duomo) Qwen3 può aggiungere
+descrizioni non presenti nei passaggi; in `o02` (Arta in Grecia) in un giro ha scritto che Arta "si trova in Sicilia" pur rifiutando
+correttamente. Risultati completi: `valutazione/risultati/batteria_integrazione.md` e `.json`.
 
 ## Limiti noti
 
@@ -1969,6 +2005,12 @@ Lista di controllo da eseguire prima della consegna, con `docker compose up -d` 
   passaggi, il modello può aggiungere descrizioni che nei passaggi non ci sono, accanto a una citazione vera: la verifica
   controlla che la fonte sia fra i risultati, non che ogni parola venga da lì. Caso visto il
   2026-12-09: domanda su Cividale del Friuli, con il Ponte del Diavolo e il Duomo (schede con solo il nome) ai posti 2–3.
+- **Località sottintesa nelle conversazioni lunghe.** Al terzo turno di una conversazione con cambi di luogo Qwen3 8B a volte passa a
+  `cerca_luoghi` la regione invece del paese di cui si parla (batteria: Duino → Monfalcone → "qualche festival a giugno?"), e a volte
+  indovina un paese sbagliato senza riprovare dopo `nessun_risultato` (Carnera con "Udine": ok in un giro, ko nel successivo).
+- **Soglia di "nessun risultato" al limite.** Una domanda con una parola che allontana la somiglianza può restare appena sotto la
+  soglia (batteria: "Musei sulle tradizioni friulane a Tolmezzo", 0,476 contro 0,48, mentre "Musei sulle tradizioni" fa 0,544): la
+  soglia è tarata sul set di valutazione e si rivede con misure, non a mano sul singolo caso.
 - **Righe d'errore innocue nel log di `mcp`.** A ogni chiusura di una sessione MCP il log mostra un `ClosedResourceError`, dovuto
   all'SDK `mcp` 1.30: non ha effetti sulle risposte.
 - **Filtri del RAG non esposti all'agente.** `vicino_a`, `raggio_km`, `mese` e `al_coperto` esistono nel motore ma non fra i parametri
