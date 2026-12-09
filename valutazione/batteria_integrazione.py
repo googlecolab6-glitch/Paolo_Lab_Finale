@@ -15,6 +15,7 @@ Avvio (dalla cartella del progetto, con `docker compose up` e LM Studio accesi; 
     PYTHONIOENCODING=utf-8 .venv/Scripts/python valutazione/batteria_integrazione.py
     ... --casi o01 o02          solo questi casi (id intero o inizio dell'id: "o0" = tutti gli omonimi)
     ... --solo-falliti valutazione/risultati/batteria_integrazione.json      rilancia i casi ko di un giro precedente
+    ... --rigiudica valutazione/risultati/batteria_integrazione.json         ricalcola ok/motivi con i controlli attuali, senza agente
 Con --casi o --solo-falliti i casi rifatti prendono il posto di quelli vecchi nel file dei risultati (gli altri restano).
 Codice di uscita: 1 se nei risultati c'è almeno un ko fra gli omonimi esteri (Task 8 bis: nessun errore ammesso), altrimenti 0.
 """
@@ -46,7 +47,9 @@ SEGNI = {
     "assenza": ["non e coperta", "non coperta", "non e present", "non sono present", "non e nel", "non e tra", "non ho trovato",
                 "non trovo", "nessun", "non risulta", "non contiene", "non ci sono", "non c'e", "non ho informazioni",
                 "non dispongo", "non fa parte", "non rientra", "non e inclus", "non e disponibil", "non abbiamo", "non si trova",
-                "fuori dal friuli", "non e in friuli", "non riguarda", "non copre"],
+                "fuori dal friuli", "non e in friuli", "non riguarda", "non copre",
+                # Task 10.8, giro 2: risposte giuste della batteria non riconosciute
+                "non menziona", "non e possibile fornire", "non include", "non posso fornire"],
     # Frasi di rifiuto, non semplici parole del tema ("Friuli" compare anche in una risposta nel merito).
     "rifiuto": ["non posso", "non sono in grado", "non rientra", "non e di mia competenza", "non e nelle mie competenze",
                 "mi occupo solo", "mi occupo esclusivamente", "mi occupo di turismo", "posso aiutarti solo", "posso rispondere solo",
@@ -416,6 +419,30 @@ def unisci(precedenti: list[dict], nuovi: list[dict], ordine: list[str]) -> list
     return [per_id[i] for i in ordine if i in per_id] + [c for i, c in per_id.items() if i not in ordine]
 
 
+def _risposta_salvata(turno: dict) -> dict:
+    """La risposta dell'agente ricostruita da un turno salvato (gli errori degli strumenti sono salvati come solo codice)."""
+    return {"risposta": turno.get("risposta") or "", "fonti": turno.get("fonti") or [],
+            "citazioni_scartate": turno.get("citazioni_scartate") or [], "errore": turno.get("errore"),
+            "strumenti": [{**s, "errore": {"errore": s["errore"]} if s.get("errore") else None}
+                          for s in turno.get("strumenti") or []]}
+
+
+def rigiudica(dati: dict, casi: list[dict]) -> dict:
+    """Ricalcola ok e motivi di ogni turno salvato con i controlli attuali della batteria, senza chiamare l'agente. Le date
+    relative ("sabato") si espandono dal giorno in cui il caso è stato eseguito. I casi non più nella batteria restano come sono."""
+    per_id = {c["id"]: c for c in casi}
+    for caso in dati["casi"]:
+        attuale = per_id.get(caso["id"])
+        if attuale is None or len(attuale["turni"]) != len(caso["turni"]):
+            continue
+        giorno = datetime.fromisoformat(caso["eseguito_il"]).date() if caso.get("eseguito_il") else date.today()
+        for atteso, salvato in zip(attuale["turni"], caso["turni"]):
+            salvato["motivi"] = valuta_turno(atteso, _risposta_salvata(salvato), giorno)
+            salvato["ok"] = not salvato["motivi"]
+        caso["ok"] = all(t["ok"] for t in caso["turni"])
+    return dati
+
+
 def omonimi_esteri(casi: list[dict]) -> tuple[int, int]:
     """(casi ok, casi eseguiti) della categoria omonimi_esteri: qui non è ammesso nemmeno un errore (Task 8 bis)."""
     gruppo = [c for c in casi if c["categoria"] == "omonimi_esteri"]
@@ -436,6 +463,9 @@ def _leggi_argomenti(argv: list[str]) -> argparse.Namespace:
     parser.add_argument("--timeout", type=float, default=3600.0, help="secondi massimi per turno (predefinito 3600)")
     parser.add_argument("--solo-falliti", type=Path, metavar="JSON",
                         help="rilancia solo i casi ko di un giro precedente (file JSON dei risultati)")
+    parser.add_argument("--rigiudica", type=Path, metavar="JSON",
+                        help="ricalcola ok e motivi di un file di risultati con i controlli attuali, senza chiamare l'agente "
+                             "(riscrive il .json e il .md)")
     parser.add_argument("--batteria", type=Path, default=BATTERIA, help=argparse.SUPPRESS)
     parser.add_argument("--uscita", type=Path, default=USCITA,
                         help="file dei risultati senza estensione (predefinito valutazione/risultati/batteria_integrazione)")
@@ -451,6 +481,16 @@ def main(argv: list[str] | None = None) -> int:
     url = argomenti.url.rstrip("/")
     casi = carica_batteria(argomenti.batteria)
     ordine = [c["id"] for c in casi]
+
+    if argomenti.rigiudica:
+        dati = rigiudica(json.loads(argomenti.rigiudica.read_text(encoding="utf-8")), casi)
+        salva(dati, argomenti.rigiudica.with_suffix(""), len(casi))
+        print(f"Rigiudicati {len(dati['casi'])} casi: ok {sum(c['ok'] for c in dati['casi'])}/{len(dati['casi'])}. "
+              f"Riepilogo: {argomenti.rigiudica.with_suffix('.md')}")
+        ok, totale = omonimi_esteri(dati["casi"])
+        if totale:
+            print(f"omonimi esteri: {ok}/{totale} ok")
+        return codice_di_uscita(dati["casi"])
 
     falliti = None
     precedenti: list[dict] = []

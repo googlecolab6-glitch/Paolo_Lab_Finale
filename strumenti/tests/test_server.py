@@ -59,6 +59,8 @@ async def test_descrizione_cerca_luoghi_dice_cos_e_la_localita_e_di_riprovare():
     descrizione = next(t for t in elenco if t.name == "cerca_luoghi").description
     assert "non un museo" in descrizione and "ometti «localita»" in descrizione
     assert "riprova" in descrizione
+    # giro 2 (casi c03/k01): con la località sottintesa il modello passava la regione
+    assert "Venzone" in descrizione and "non la regione" in descrizione
 
 
 @pytest.mark.anyio

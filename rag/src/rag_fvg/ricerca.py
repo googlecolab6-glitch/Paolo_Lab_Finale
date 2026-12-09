@@ -19,8 +19,8 @@ import numpy as np
 
 from rag_fvg.chunking import SEZIONE_EVENTI, Chunk
 from rag_fvg.corpus import PAGINA_REGIONALE, Corpus, normalizza
-from rag_fvg.domanda import (POCO_INDICATIVE, VUOTE, Analisi, Correttore, analizza_domanda, distanza_lettere, localita_scritta_male,
-                              luoghi_esterni, straniera)
+from rag_fvg.domanda import (POCO_INDICATIVE, VUOTE, Analisi, Correttore, analizza_domanda, distanza_lettere, fuori_dal_fvg,
+                              localita_scritta_male, luoghi_esterni, straniera)
 from rag_fvg.embedding import Embedder, Vettori, maxsim
 from rag_fvg.geo import distanza_km
 
@@ -41,6 +41,7 @@ _NOME_REGIONE = "friuli venezia giulia"
 MAX_CODIFICHE = 32  # vettori delle ultime domande ricordati dal Motore (la ricerca senza sezione dopo quella con la sezione)
 _log = logging.getLogger(__name__)
 ALIAS_FILTRO = Path(__file__).resolve().parents[2] / "dati" / "alias_filtro.txt"  # alias scritti a mano, solo per il filtro
+FUORI_DAL_FVG = "è fuori dal Friuli Venezia Giulia, la guida copre solo il FVG."
 RIPROVA_SENZA = " Se è il nome di un luogo (museo, monumento, locale) e non di un paese, ripeti la ricerca senza «{campo}» con il nome nella «query»."
 TIPI_RIPETUTI = {"chiesa", "chiesetta", "palazzo", "villa", "piazza", "porta", "museo", "parco", "casa", "stazione", "cappella"}
 SEZIONI_CHIUSE = {"Dove mangiare", "Dove alloggiare", SEZIONE_EVENTI}  # chieste in blocco e assenti = nessun risultato
@@ -473,6 +474,10 @@ class Motore:
             # un luogo che esiste fuori dalla guida (Villaco, Lubiana) non e' un refuso: i nomi simili sarebbero solo rumore, e
             # non si invita a riprovare senza filtro (e' davvero fuori dalla guida). Altrimenti puo' essere il nome di un museo o
             # di un locale passato come localita' (Task 10.8, "Casa di Primo Carnera"): il messaggio dice come riprovare
+            # Giro 2 (caso o03): un nome fuori dal FVG ("Ronchi in Veneto", "Arta, Grecia", Milano) lo dice e non invita a riprovare
+            # senza filtro, che riportava sull'omonimo nostro (Ronchi dei Legionari)
+            if fuori_dal_fvg(nome, self.corpus):
+                return errore("localita_non_coperta", f"La località '{nome}' non è nel corpus: {FUORI_DAL_FVG}")
             esterno = normalizza(nome) in luoghi_esterni()
             simili = [] if esterno else self.corpus.suggerisci(nome)
             return errore("localita_non_coperta", f"La località '{nome}' non è nel corpus."
@@ -500,6 +505,8 @@ class Motore:
             canonico = self.corpus.risolvi_esatto(nome)
             if canonico is None and campo == "localita":
                 canonico = self.alias_filtro.get(normalizza(nome))  # "Carso" -> "Carso triestino" (rag/dati/alias_filtro.txt)
+            if canonico is None and fuori_dal_fvg(nome, self.corpus):
+                return non_coperta(nome, campo)  # prima della correzione dei refusi: "Arta, Grecia" non e' "Forse: Arta Terme"
             if canonico is None:
                 correzione = localita_scritta_male(nome, self.corpus, self.correttore, nel_filtro=True)
                 if correzione.candidati:

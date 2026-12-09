@@ -308,3 +308,43 @@ def test_main_esce_con_1_se_un_omonimo_e_ko(tmp_path, monkeypatch, capsys):
     testi["musei a Ronchi in Veneto"] = "Ronchi in Veneto non è coperta dalla guida."
     assert b.main(["--batteria", str(batteria), "--uscita", str(uscita), "--url", "http://x"]) == 0
     assert "omonimi esteri: 1/1 ok" in capsys.readouterr().out
+
+
+# --- giro di correzioni 2 (Task 10.8, dalla batteria) ----------------------------------------------------------------------
+
+@pytest.mark.parametrize("testo", ["La guida Wikivoyage non menziona piscine a Gemona.",
+                                   "Mi dispiace, non è possibile fornire informazioni su spiagge a San Vito in Sicilia.",
+                                   "La regione Friuli Venezia Giulia non include località come Artà.",
+                                   "Non posso fornire informazioni su questo luogo."])
+def test_segni_di_assenza_dalla_batteria(testo):
+    assert b.valuta_turno({"domanda": "x", "esito": "assenza"}, risposta(testo), OGGI) == []
+
+
+def test_rigiudica_ricalcola_senza_chiamare_l_agente(tmp_path, monkeypatch, capsys):
+    batteria = tmp_path / "batteria.yaml"
+    batteria.write_text(
+        "- {id: o1, categoria: omonimi_esteri, turni: [{domanda: 'piscine a Gemona', esito: assenza,"
+        " errore_strumento: nessun_risultato}]}\n"
+        "- {id: s1, categoria: singola, turni: [{domanda: 'ciao', parole: [ciao]}]}\n", encoding="utf-8")
+    vecchio = {"avviato_il": "2026-12-09T08:29:00", "url": "http://x", "batteria": str(batteria), "casi": [
+        {"id": "o1", "categoria": "omonimi_esteri", "fonte": "", "ok": False, "secondi": 9.0, "eseguito_il": "2026-12-09T08:30:00",
+         "turni": [{"domanda": "piscine a Gemona",
+                    "strumenti": [{"nome": "cerca_luoghi", "argomenti": {"query": "piscine"}, "esito": "errore",
+                                   "errore": "nessun_risultato", "durata_ms": 5}],
+                    "risposta": "La guida Wikivoyage non menziona piscine a Gemona.", "fonti": [], "citazioni_scartate": [],
+                    "errore": None, "ok": False, "motivi": ["esito atteso «assenza»: la risposta non ne ha i segni"],
+                    "secondi": 9.0}]},
+        {"id": "s1", "categoria": "singola", "fonte": "", "ok": True, "secondi": 1.0, "eseguito_il": "2026-12-09T08:31:00",
+         "turni": [{"domanda": "ciao", "strumenti": [], "risposta": "Buongiorno!", "fonti": [], "citazioni_scartate": [],
+                    "errore": None, "ok": True, "motivi": [], "secondi": 1.0}]}]}
+    risultati = tmp_path / "r.json"
+    risultati.write_text(json.dumps(vecchio, ensure_ascii=False), encoding="utf-8")
+    monkeypatch.setattr(b, "chiedi_all_agente", lambda *a: pytest.fail("rigiudica non deve chiamare l'agente"))
+    assert b.main(["--batteria", str(batteria), "--rigiudica", str(risultati)]) == 0
+    nuovo = json.loads(risultati.read_text(encoding="utf-8"))
+    o1, s1 = nuovo["casi"]
+    assert o1["ok"] and o1["turni"][0]["ok"] and o1["turni"][0]["motivi"] == []
+    assert not s1["ok"] and "ciao" in s1["turni"][0]["motivi"][0]          # i controlli attuali valgono in tutte e due le direzioni
+    assert o1["turni"][0]["secondi"] == 9.0 and o1["eseguito_il"] == "2026-12-09T08:30:00"
+    assert "omonimi esteri: 1/1 ok" in capsys.readouterr().out
+    assert risultati.with_suffix(".md").exists()

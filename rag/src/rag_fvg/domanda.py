@@ -644,6 +644,32 @@ def _omonimo_senza_preposizione(testo: str, corpus: Corpus) -> tuple[int, int, s
     return None
 
 
+_SEPARATORE_AREA = re.compile(r"(?:\s*,\s*|\s*\(\s*|\s+(?:(?:in|nel|nella|nelle|nei|negli|a|ad)\s+|nell'\s*)?)$")
+
+
+def fuori_dal_fvg(nome: str, corpus: Corpus) -> bool:
+    """Il nome passato come filtro indica un posto fuori dal FVG (Task 10.8, batteria, caso o03), per decidere se invitare a riprovare.
+
+    Chi chiama lo usa solo per un nome che non e' una nostra localita'. Vero se il nome e':
+    - uno Stato o una regione esterni (`aree_esterne`: "Veneto", "Grecia");
+    - un luogo esterno che non e' un comune del FVG ("Milano", "Lubiana", "Bovec"; "Majano" e "Dignano" sono comuni FVG senza pagina);
+    - "<nome> <area>" con l'area in fondo, dopo una preposizione di luogo, una virgola, una parentesi o uno spazio ("Ronchi in Veneto",
+      "Arta, Grecia", "San Vito (Sicilia)", "Arta Grecia"). Se <nome> e' un nostro nome (`risolvi_esatto`), come per gli omonimi esteri
+      l'area deve contenere davvero un luogo con quel nome (`contenitori_esterni`): "Ronchi in Veneto" si', "Ronchi in Austria" e
+      "Udine in Veneto" no (restano nostri)."""
+    k = normalizza(nome).replace("’", "'").strip()
+    if k in aree_esterne() or (k in luoghi_esterni() and k not in carica_comuni()):
+        return True
+    t = k.rstrip(" )")
+    for m in _PAROLE.finditer(t):
+        if m.start() == 0 or t[m.start():] not in aree_esterne():
+            continue
+        prima = _SEPARATORE_AREA.sub("", t[:m.start()]).strip()
+        if prima and (corpus.risolvi_esatto(prima) is None or t[m.start():] in contenitori_esterni().get(prima, frozenset())):
+            return True
+    return False
+
+
 def _nome_nostro(nome: str, corpus: Corpus) -> bool:
     """Il nome e' quello di una nostra localita', intero o abbreviato in modo univoco ("moggio": Moggio Udinese). Non vale la
     somiglianza di `Corpus.risolvi`: "carinzia" non e' Carnia, "latina" non e' Latisana, "legnano" non e' Lignano."""

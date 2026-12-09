@@ -866,3 +866,13 @@ in `cerca_luoghi`). Test: RAG 574 veloci, colleghi 291, sito 56, batteria 31 (do
 esterni nel testo; riga senza "=" in `alias_filtro.txt` saltata con un avviso; la ricerca senza sezione riusa i vettori della domanda
 (`Motore._codifica`, ultime 32 domande; prima la ricodificava, tempo doppio su CPU). **Limite:** l'invito a riprovare senza `localita`
 c'è anche per un paese fuori regione che non è fra i luoghi esterni del dump: il modello potrebbe presentare passaggi di altri posti.
+**Giro 2 (dalla batteria in corso, 2026-12-09):** caso o03, "musei a Ronchi in Veneto" → `localita="Ronchi in Veneto"` →
+`localita_non_coperta` con l'invito a riprovare → il modello rifaceva "musei a Ronchi" e presentava Ronchi dei Legionari (errore
+negli omonimi esteri, dove non ne sono ammessi). Rimedio: `domanda.fuori_dal_fvg` (area esterna da `aree_esterne`; luogo esterno che
+non è un comune FVG; "nome + area" in fondo, con il nostro nome solo se l'area ne contiene uno omonimo secondo `contenitori_esterni`)
+→ "è fuori dal Friuli Venezia Giulia, la guida copre solo il FVG.", senza invito e senza suggerimenti, anche prima della correzione
+dei refusi ("Arta, Grecia" non diventa "Forse: Arta Terme"). Controllati: nessun titolo o alias del corpus vero preso per fuori; Ronchi
+dei Legionari, Arta Terme, San Vito al Tagliamento, Venezia Giulia, Dignano, "Udine centro" restano nostri o non fuori; "Casa di Primo
+Carnera" ha ancora l'invito. Descrizione: esempio della località sottintesa (Venzone, non la regione; casi c03/k01). Batteria: segni di
+assenza "non menziona", "non e possibile fornire", "non include", "non posso fornire" e opzione `--rigiudica` (ricalcola gli esiti dei
+turni salvati senza chiamare l'agente).

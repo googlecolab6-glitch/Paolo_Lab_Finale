@@ -491,3 +491,42 @@ def test_seconda_ricerca_riusa_i_vettori_della_domanda(tipo_indice):
     secondi, _ = m.cerca("duomo eretto", "Venzone", None)
     assert chiamate == ["duomo eretto"] and secondi
     assert [r.chunk.id for r in secondi] == [r.chunk.id for r in _motore(tipo_indice).cerca("duomo eretto", "Venzone", None)[0]]
+
+
+# Task 10.8, giro 2 (batteria, caso o03): "Ronchi in Veneto" come localita' dava l'invito a riprovare senza filtro, e il modello
+# ripresentava il museo di Ronchi dei Legionari. Un nome fuori dal FVG non riceve l'invito.
+FUORI = "è fuori dal Friuli Venezia Giulia"
+
+
+@pytest.mark.parametrize("nome", ["Ronchi in Veneto", "Arta, Grecia", "San Vito (Sicilia)", "Arta Grecia", "Veneto", "Milano",
+                                  "Lubiana", "Bovec", "Paperopoli in Lombardia"])
+def test_nome_fuori_dal_fvg_senza_invito_a_riprovare(motore, nome):
+    r = motore.cerca_luoghi("musei", localita=nome)
+    assert r["errore"] == "localita_non_coperta" and FUORI in r["messaggio"] and "senza «localita»" not in r["messaggio"]
+    assert "suggerimenti" not in r
+    assert motore.cerca_luoghi("musei", vicino_a=nome)["errore"] == "localita_non_coperta"
+
+
+@pytest.mark.parametrize("nome", ["Casa di Primo Carnera", "Udine in Veneto", "Majano"])
+def test_nome_non_coperto_ma_non_fuori_dal_fvg(motore, nome):
+    """Un museo, un nostro nome con una regione che non contiene un luogo con quel nome, un comune FVG senza pagina: niente
+    "fuori dal FVG" (per Majano, comune del FVG, nemmeno l'invito: e' un luogo esterno noto)."""
+    r = motore.cerca_luoghi("musei", localita=nome)
+    assert r["errore"] == "localita_non_coperta" and FUORI not in r["messaggio"]
+
+
+def test_fuori_dal_fvg_sul_corpus_vero():
+    """Nessun nome (titolo o alias) del corpus vero e' preso per fuori dal FVG; i casi della batteria si'. Legge solo localita.json."""
+    from pathlib import Path
+
+    from rag_fvg.corpus import Corpus
+    from rag_fvg.domanda import fuori_dal_fvg
+
+    corpus = Corpus.da_file(Path(__file__).resolve().parents[1] / "indice" / "localita.json")
+    presi = [c for c in corpus._chiavi() if fuori_dal_fvg(c, corpus)]
+    assert presi == []
+    for nome in ("Ronchi in Veneto", "Arta, Grecia", "San Vito (Sicilia)", "Arta Grecia", "Ronchi, Lombardia"):
+        assert fuori_dal_fvg(nome, corpus), nome
+    for nome in ("Ronchi dei Legionari", "Arta Terme", "San Vito al Tagliamento", "Venezia Giulia", "Ronchi in Austria",
+                 "Udine centro", "Casa di Primo Carnera", "Dignano"):
+        assert not fuori_dal_fvg(nome, corpus), nome

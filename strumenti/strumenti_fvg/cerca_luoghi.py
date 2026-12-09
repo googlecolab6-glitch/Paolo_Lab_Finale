@@ -5,8 +5,8 @@ Il finto (`CERCA_LUOGHI_FINTO` vero, predefinito) lavora sui passaggi dell'esemp
 
 Il finto imita il vero (Task 10.8): sezione come preferenza (`sezione_ignorata`), nome della regione come
 `localita` = nessun filtro (`localita_ignorata`), `nota`. Differenze volute: non conosce i luoghi esterni,
-quindi l'invito a riprovare senza «localita» c'è in ogni `localita_non_coperta` (anche per Milano; il vero lo
-toglie per i luoghi che esistono fuori dalla guida); non corregge i refusi del nome della regione. La query è
+quindi l'invito a riprovare senza «localita» c'è in ogni `localita_non_coperta` (anche per Milano o "Ronchi
+in Veneto"; il vero lo toglie per i nomi fuori dal FVG, `rag_fvg.domanda.fuori_dal_fvg`); non corregge i refusi del nome della regione. La query è
 ignorata, tranne un innesco per i test: se contiene «nessun risultato» la ricerca non trova nulla e la risposta
 è `nessun_risultato` (con «riprova senza «localita»» se c'è il filtro, come nel vero).
 """

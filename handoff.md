@@ -26,6 +26,9 @@ con i motivi e i passi successivi. Va aggiornato alla fine di ogni sessione.
   aggiornato (`docs/contratti.md`, `RisultatiCercaLuoghi`, esempio `cerca_luoghi_sezione_ignorata`). Da fare: rilanciare la batteria
   (servizi da ricostruire: `docker compose up -d --build`). Dubbio aperto: il prompt dell'agente dice di dichiarare non coperta la
   località a `localita_non_coperta`, il che può frenare il nuovo tentativo (file del ruolo 1, non toccato).
+  Revisione (193faa6) e giro 2 dalla batteria in corso: nome fuori dal FVG ("Ronchi in Veneto", caso o03) senza invito a riprovare
+  (`domanda.fuori_dal_fvg`); esempio "Venzone, non la regione" nella descrizione; segni di assenza in più e `--rigiudica` nella batteria
+  (da lanciare a batteria finita). Restano da lanciare con memoria libera: test lenti, `misure_ricerca.py`, schede 5 e 6, `misure_prodotto.py --refusi`.
 - **STATO AL 2026-12-09 (giorno): 10.6(b) e 10.7 fatte, batteria in corso.** Ramo `integrazione-e-avvio-con-docker`, commit locali,
   niente push. **10.6(b) verifiche in Docker** (portatile i7-1355U, solo CPU, Docker 29.5.3, LM Studio `qwen/qwen3-8b` contesto 8192):
   build 191 s (immagini strumenti/mcp 2,57 GB, agente 297 MB, web 221 MB); primo avvio sito 10 s, `cerca_luoghi` 94 s compreso il
@@ -38,7 +41,13 @@ con i motivi e i passi successivi. Va aggiornato alla fine di ogni sessione.
   "Friuli Venezia Giulia", sezione "Dove dormire"). **Decisione dell'utente:** 4 correzioni approvate, fatte in `f40fbbf` (spec §15.14):
   sezione come preferenza, regione = nessun filtro, alias Carso → Carso triestino, messaggi e descrizione che dicono come riprovare.
   L'utente ha fermato i container di `chatbot_langchain` per liberare memoria. Immagini ricostruite; **secondo giro in corso** sui 37
-  casi restanti (`--casi`, i risultati sostituiscono quelli vecchi), revisione delle correzioni in parallelo. Con poca RAM (LM Studio
+  casi restanti (`--casi`, i risultati sostituiscono quelli vecchi; avviato 13:11 sulle immagini di `f40fbbf`): i 4 ko rifatti per
+  primi (Lussari, Carnera, Carso, Barcolana) sono tutti ok. Revisione delle correzioni: ritocchi in `193faa6` (finto con
+  `nessun_risultato` raggiungibile, nomi e refusi della regione, campi segnalati in tutti gli errori, `Motore._codifica` che riusa i
+  vettori della domanda, lettura robusta di `alias_filtro.txt`), re-review approvata. **Decisioni dell'utente (13:20):** il prompt di
+  Giacomo resta com'è; nessuna domanda fino al resoconto finale (~17:30), tutto verificato come al Task 9. **Dopo la batteria:**
+  `docker compose up -d --build`, test lenti, `misure_ricerca.py`, schede 5/6, `misure_prodotto.py --refusi`, ripassare m03 (regione),
+  analisi dei ko, esiti nel README e spec §15.13, revisione finale del ramo, resoconto. Con poca RAM (LM Studio
   ~11,7 GB) una sola cosa pesante alla volta: test lenti e `misure_prodotto.py --refusi` vanno rilanciati DOPO la batteria. Dubbio
   per Giacomo: `agente/agente_fvg/prompt.py` dice di dichiarare `localita_non_coperta` all'utente, il che può impedire il nuovo tentativo. **10.7 documenti fatta:** README unico (le tre parti fuse: avvio, tempi misurati, configurazione, ingestion e cambio
   di modello, strumenti, agente, sito, contratti, 134 località, test, valutazione, sei nuove scelte tecniche del Task 10, limiti noti),
