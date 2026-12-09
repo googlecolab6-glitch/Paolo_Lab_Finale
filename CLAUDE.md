@@ -17,6 +17,13 @@ compose) vanno toccate solo se l'utente lo chiede.
 
 - `docs/claude/` — i `CLAUDE.md` dei colleghi (Agente e strumenti, Applicazione), spostati qui nell'unione dei rami (Task 10.1):
   valgono per le loro cartelle (`agente/`, `strumenti/`, `contratti/`, `app/`).
+- `agente/` (ruolo 1, Giacomo): servizio FastAPI dell'agente (`POST /chat`, `POST /chat/stream`), ciclo, citazioni, `valutazione/valuta.py`.
+  `strumenti/` (ruolo 1): server MCP con `cerca_luoghi` (innesto del RAG in `strumenti_fvg/rag.py`), `meteo`, `distanza`; immagine anche dell'ingestion.
+- `app/` (ruolo 3, Simone): sito FastAPI + pagina statica + SQLite. `contratti/`: pacchetto `contratti_fvg` (modelli dei contratti 1 e 2,
+  esempi, agente finto); descrizione in `docs/contratti.md`.
+- `docker-compose.yml` + `.env.example` (Task 10.6): compose unico; `rag/indice/` = indice pronto del prodotto (montato in `mcp`).
+- `valutazione/batteria_integrazione.py` (+ `.yaml`, risultati in `valutazione/risultati/batteria_integrazione.*`) e
+  `valutazione/prova_integrazione.md`: batteria del sistema intero e giro dal sito (Task 10.8).
 
 - `handoff.md` — stato del lavoro, decisioni prese con i motivi, prossimi passi. **Leggilo a inizio sessione e
   aggiornalo a fine sessione.**

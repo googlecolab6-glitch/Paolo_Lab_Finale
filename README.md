@@ -13,6 +13,22 @@ Esempio di richiesta che il sistema deve gestire dall'inizio alla fine:
 > «Sabato prevedo di visitare Cividale del Friuli e una seconda località nelle vicinanze: quali soluzioni
 > sono consigliate in caso di pioggia?»
 
+> **Avvio rapido**
+> 1. LM Studio: caricare `qwen/qwen3-8b` con contesto ≥ 8192 e avviare il server sulla porta 1234.
+> 2. Dalla cartella del progetto: `docker compose up -d` (la prima volta circa 5 minuti fra build e download).
+> 3. Aprire http://localhost:8000.
+
+**Capitoli:** [Come funziona](#come-funziona-in-breve) · [Architettura](#architettura) · [Gruppo](#gruppo) ·
+[Prerequisiti](#prerequisiti) · [Avvio](#avvio) · [Fermare e riavviare](#fermare-e-riavviare) · [Configurazione](#configurazione) ·
+[Indice e ingestion](#indice-e-ingestion-dei-documenti) · [Agente finto](#agente-finto-e-cerca_luoghi-finto) ·
+[Strumenti MCP](#strumenti-mcp) · [Agente](#agente) · [Interfaccia web](#interfaccia-web) ·
+[Contratti](#contratti-tra-i-componenti) · [Corpus e località](#corpus) · [Fonti e licenza](#fonti-e-licenza-dei-contenuti) ·
+[Test](#test) · [Scelte tecniche](#scelte-tecniche-e-motivazioni) · [Valutazione](#valutazione) · [Limiti noti](#limiti-noti)
+
+**Riga di comando.** I comandi sono scritti per Git Bash (o un'altra shell POSIX). In PowerShell le variabili d'ambiente si
+impostano prima del comando (`$env:NOME='valore'; comando`) e il Python del venv è `.venv\Scripts\python`; gli equivalenti sono
+indicati dove servono.
+
 ## Come funziona (in breve)
 
 - Un **modello linguistico locale** (LM Studio, API compatibile con OpenAI) guida un **agente** che alterna chiamate al
@@ -70,7 +86,7 @@ L'unione dei tre rami (`feature/agente-e-strumenti`, `feature_rag`, `feature_app
 
 ## Prerequisiti
 
-- **Docker Desktop** (o Docker con Docker Compose v2). Spazio su disco: circa 3 GB di immagini e 2,2 GB per il modello bge-m3.
+- **Docker Desktop** (o Docker con Docker Compose v2). Spazio su disco: circa 3,1 GB per le immagini del progetto più quella di Qdrant, e 2,2 GB per il modello bge-m3.
 - **[LM Studio](https://lmstudio.ai/)** sul computer, con:
   - un modello che supporta il **tool calling**: predefinito **`qwen/qwen3-8b`** (Qwen3 8B; alternative provate dal ruolo 1:
     Qwen2.5 7B Instruct, Llama 3.1 8B Instruct; con una GPU da almeno 16 GB Qwen3 14B o Mistral Small);
@@ -254,8 +270,13 @@ base al messaggio (un messaggio con «errore» dà un turno fallito, uno con «m
 AGENTE_URL=http://agente_finto:8001 docker compose --profile finto up -d     # oppure AGENTE_URL nel .env
 ```
 
+In PowerShell: `$env:AGENTE_URL='http://agente_finto:8001'; docker compose --profile finto up -d`.
+
 In alternativa `AGENTE_FINTO=1` fa rispondere con un testo d'esempio l'agente vero, senza usare il modello. `CERCA_LUOGHI_FINTO=1`
 fa restituire a `cerca_luoghi` gli esempi del contratto 1 (solo Cividale del Friuli e Udine) invece di interrogare l'indice.
+Attenzione ai due predefiniti diversi: nel compose `CERCA_LUOGHI_FINTO` vale `0` (il `cerca_luoghi` vero), mentre il codice degli
+strumenti, lanciato fuori da Docker senza la variabile, usa `1`, cioè il finto (`strumenti/strumenti_fvg/server.py`, funzione `main`, e
+`cerca_luoghi.py`): così i test degli strumenti girano senza indice né modello.
 
 ## Strumenti MCP
 
@@ -419,7 +440,10 @@ curl -s -X POST localhost:8001/chat -H "Content-Type: application/json" -d '{"id
 ## Contratti tra i componenti
 
 Descritti in [`docs/contratti.md`](docs/contratti.md), con esempi JSON di successo ed errore; nel codice, modelli Pydantic
-condivisi nel pacchetto `contratti/` (`contratti_fvg`). Un contratto cambia solo con una modifica esplicita segnalata al gruppo.
+condivisi nel pacchetto `contratti/` (`contratti_fvg`), scritto dal ruolo Applicazione (modelli del contratto 2, esempi, agente
+finto) con `strumenti.py` aggiunto dal ruolo 1 (contratto 1 e formato di errore unico). Un contratto cambia solo con una modifica
+esplicita segnalata al gruppo. Lo strumento `salva_itinerario` (salvare un itinerario dopo conferma dell'utente) è un'estensione
+prevista nei documenti iniziali del gruppo, non implementata.
 Principio: ogni strumento funziona in modo autonomo; i collegamenti tra strumenti sono miglioramenti successivi.
 
 - **Contratto 1 – risultati di `cerca_luoghi`** (documenti e retrieval → agente), con il formato di errore unico per tutti gli
@@ -537,7 +561,8 @@ python -m venv .venv
 .venv/Scripts/python -m pip install -e ./rag                                                                         # ruolo 2
 ```
 
-Comandi (dalla radice; `PYTHONIOENCODING=utf-8` serve su Windows per l'output con lettere accentate):
+Comandi (dalla radice, Git Bash; `PYTHONIOENCODING=utf-8` serve su Windows per l'output con lettere accentate). In PowerShell:
+`$env:PYTHONIOENCODING='utf-8'; .venv\Scripts\python -m pytest app/tests -q` (e così per gli altri).
 
 ```bash
 PYTHONIOENCODING=utf-8 .venv/Scripts/python -m pytest contratti/tests strumenti/tests agente/tests -q   # contratti, strumenti, agente: 286
@@ -1649,6 +1674,63 @@ risponde `indice_in_preparazione`. Riavvio: 21 s.
 **Limiti.** Se il download fallisce, `cerca_luoghi` resta in `indice_mancante` finché non si riavvia `mcp`. Il servizio `mcp` non ha
 un healthcheck: `docker compose ps` non dice quando `cerca_luoghi` è pronto (lo dice la prima ricerca o il log).
 
+### Compose unico, `.env` facoltativo, LM Studio sull'host (Task 10.6, spec §15.2–§15.3)
+
+**Problema.** La traccia chiede l'avvio con `docker compose up` su una macchina senza configurazioni preesistenti, con LM Studio come
+unico prerequisito esterno "se necessario". I rami dei colleghi avevano due compose provvisori diversi.
+**Tecnica.** Un solo `docker-compose.yml` con `web`, `agente`, `mcp`, `qdrant` e, nei profili, `ingestion` e `agente_finto`. Ogni
+variabile ha un valore predefinito (`${VAR:-valore}`), quindi nessun `.env` è obbligatorio; `.env.example` elenca cosa si può cambiare.
+Nome del progetto fisso (`name: assistente-fvg`), così volumi e conversazioni non dipendono dal nome della cartella.
+`CERCA_LUOGHI_FINTO` vale `0` nel compose: si usa sempre il `cerca_luoghi` vero. Nessun modello di chat in Docker: l'agente chiama
+LM Studio sull'host con `host.docker.internal` (più `extra_hosts: host-gateway` per Linux). Healthcheck di `web` e `agente` scritti
+in Python (`urllib`), perché le immagini slim non hanno `curl`. `web` non ha `depends_on` sull'agente.
+**Perché.** Un `env_file` obbligatorio farebbe fallire `up` su una macchina pulita. Il modello di chat in Docker richiederebbe GPU e
+configurazioni diverse per ogni macchina, mentre LM Studio lo sceglie e lo carica l'utente. Con `web` indipendente la pagina si apre
+anche con l'agente o LM Studio giù e mostra l'errore nella conversazione.
+**Alternative scartate.** `.env` obbligatorio copiato a mano; modello di chat in un container (Ollama o simili, contro la scelta di LM
+Studio della traccia); `web` che aspetta l'agente (con l'agente guasto non si aprirebbe nemmeno la pagina).
+**Risultato** (2026-12-09). `docker compose config` valido senza `.env`; primo avvio e riavvio come nella tabella di [Avvio](#avvio);
+con LM Studio spento o l'agente fermo la pagina resta usabile con il messaggio d'errore.
+**Limiti.** `mcp` non ha healthcheck: l'agente parte appena il container di `mcp` è avviato, non quando `cerca_luoghi` è pronto (lo
+copre `indice_in_preparazione`). Con un altro programma che usa la porta 8000, 8001 o 8002 dell'host, `up` fallisce.
+
+### Qdrant come servizio separato, versione fissata, porte (Task 10.6, spec §15.3 e §15.12)
+
+**Problema.** Nello sviluppo il RAG usava Qdrant incorporato (una cartella aperta da un solo processo); nel prodotto il database deve
+essere condiviso fra `mcp` e `ingestion` e sopravvivere ai riavvii.
+**Tecnica.** Servizio `qdrant` con immagine `qdrant/qdrant:v1.20.0`, della stessa serie del client `qdrant-client==1.20.0` fissato in
+`rag/pyproject.toml`, e volume `qdrant_dati`. La porta 6333 **non** è pubblicata: lo usano solo `mcp` e `ingestion` dentro la rete di
+Docker. Sono pubblicate invece la 8000 (sito), la 8001 (agente) e la 8002 (server MCP), le ultime due per gli script da riga di comando
+(batteria, valutazione di Giacomo, prove).
+**Perché.** Versione fissata: un `latest` potrebbe cambiare formato o API rispetto al client e rompere l'avvio senza nessuna modifica
+al codice. Porta di Qdrant chiusa: nessuno dall'esterno può modificare la collezione.
+**Alternative scartate.** Qdrant incorporato dentro `mcp` (l'ingestion non potrebbe scrivere mentre `mcp` è acceso); immagine
+`latest`; pubblicare la 6333 (utile solo per guardare la collezione a mano).
+**Risultato.** Il carico all'avvio e la ricerca funzionano in Docker (vedi le voci sopra); la batteria gira da riga di comando sulla
+porta 8001 pubblicata.
+**Limiti.** Per guardare la collezione dall'host bisogna pubblicare la porta a mano. Aggiornare Qdrant vuol dire cambiare insieme
+immagine e client.
+
+### Una sola immagine per `mcp` e `ingestion`; unione dei tre rami (Task 10.1 e 10.6, spec §15.7 e §15.12)
+
+**Problema.** L'ingestion ha bisogno degli stessi pacchetti del server MCP (torch, `rag_fvg`), che pesano diversi GB. I tre rami del
+gruppo andavano uniti senza perdere il lavoro di nessuno.
+**Tecnica.** `mcp` e `ingestion` usano lo stesso `strumenti/Dockerfile` e lo stesso nome d'immagine (`assistente-fvg-strumenti`),
+quindi l'immagine si costruisce una volta sola; cambia solo il comando (`strumenti-fvg` o `python -m rag_fvg.ingestion`). I rami
+`feature/agente-e-strumenti` e `feature_app` sono stati uniti nel ramo `integrazione-e-avvio-con-docker` (nato da `feature_rag`) con
+merge, così la storia dei colleghi resta visibile. `feature_rag` non ha commit in comune con i rami dei colleghi (`git merge-base`
+vuoto), quindi il merge si è fatto con `--allow-unrelated-histories`; i conflitti sui file con lo stesso nome (`docker-compose.yml`,
+`README.md`, `CLAUDE.md`, `.gitignore`, `.env.example`, `contratti/`) si sono risolti senza perdere il contenuto di nessuno: i
+`CLAUDE.md` dei colleghi sono in `docs/claude/`, i loro README sono stati fusi in questo.
+**Perché.** Un'immagine separata per l'ingestion rifarebbe lo stesso `pip install` da diversi GB. Il merge conserva autori e storia
+di ogni ruolo, utile per la consegna di gruppo.
+**Alternative scartate.** Immagine dedicata all'ingestion; rebase o copia dei file dei colleghi in un commit unico (si perderebbe la
+loro storia).
+**Risultato.** Build di tutte le immagini in 191 s (strumenti/mcp 2,57 GB, agente 297 MB, web 221 MB); dopo l'unione tutti i test dei
+tre pacchetti sono verdi.
+**Limiti.** L'immagine di `mcp` contiene anche il codice dell'ingestion, che il server non usa. Su Linux i file scritti dall'ingestion
+nelle cartelle montate appartengono a root.
+
 ## Valutazione
 
 Il set di domande è in `valutazione/domande.yaml` (68 domande, approvate; 16 senza risposta nel corpus). Ogni domanda riporta i filtri attesi,
@@ -1703,7 +1785,8 @@ chunking ed embedding, limiti noti._
 
 ### Valutazione dell'agente (ruolo 1)
 
-Script di Giacomo, contro l'agente vero (servizi avviati e LM Studio acceso con il modello caricato):
+Script di Giacomo, contro l'agente vero (servizi avviati e LM Studio acceso con il modello caricato; venv installato come nella
+sezione [Test](#test)):
 
 ```bash
 docker compose up -d
@@ -1732,6 +1815,9 @@ coprono domande singole su ogni dettaglio, conversazioni in più turni (memoria,
 senza senso e fuori tema, località non coperte, omonimi esteri del Task 8 bis, `meteo` con date relative, `distanza`, domande
 combinate. Per ogni turno registra domanda, strumenti chiamati con gli argomenti, risposta, fonti, esito (ok/ko con i motivi) e
 secondi, e riscrive `valutazione/risultati/batteria_integrazione.md` e `.json` dopo ogni caso.
+
+Serve il venv installato come nella sezione [Test](#test). In PowerShell:
+`$env:PYTHONIOENCODING='utf-8'; .venv\Scripts\python valutazione/batteria_integrazione.py`.
 
 ```bash
 PYTHONIOENCODING=utf-8 .venv/Scripts/python valutazione/batteria_integrazione.py                    # tutta: 1–3 ore con Qwen3 8B su CPU
