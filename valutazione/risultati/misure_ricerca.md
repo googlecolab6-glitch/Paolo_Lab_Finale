@@ -21,13 +21,13 @@ Generato da `valutazione/misure_ricerca.py`. R@1 = quota delle domande con rispo
 | conversazioni | finale | 0.964 | 0.935 | 0.982 | 28/28 | 2/2 | 0 | 1.5 |
 | luogo nel testo invece che nel filtro | prima (solo denso, domanda grezza) | 0.902 | 0.948 | 0.934 | 60/61 | 0/13 | 0 | 5.0 |
 | luogo nel testo invece che nel filtro | denso + parole esatte | 0.885 | 0.967 | 0.922 | 60/61 | 0/13 | 0 | 5.0 |
-| luogo nel testo invece che nel filtro | finale | 0.951 | 0.964 | 0.973 | 61/61 | 13/13 | 0 | 1.6 |
+| luogo nel testo invece che nel filtro | finale | 0.951 | 0.964 | 0.973 | 61/61 | 11/13 | 0 | 1.6 |
 | luogo nel testo con refusi | prima (solo denso, domanda grezza) | 0.738 | 0.875 | 0.811 | 281/305 | 0/0 | 0 | 5.0 |
 | luogo nel testo con refusi | denso + parole esatte | 0.764 | 0.887 | 0.822 | 279/305 | 0/0 | 0 | 5.0 |
 | luogo nel testo con refusi | finale | 0.905 | 0.939 | 0.937 | 298/305 | 0/0 | 5 | 1.6 |
 | luogo nel testo con refusi | finale senza la regola 8.8 (prima parola con refuso) | 0.905 | 0.939 | 0.937 | 298/305 | 0/0 | 5 | 1.6 |
 
-Tempo per ricerca (codifica compresa): mediana 0.32 s, p95 0.55 s.
+Tempo per ricerca (codifica compresa): mediana 0.33 s, p95 0.55 s.
 
 ## Errori rimasti: ufficiale, domanda grezza
 
@@ -71,6 +71,8 @@ Tempo per ricerca (codifica compresa): mediana 0.32 s, p95 0.55 s.
 
 ## Errori rimasti: luogo nel testo invece che nel filtro
 
+- b49 (doveva dire 'nessun risultato'): cosa vedere a Tarcento → Cavazzo_Carnico#Cosa_vedere#2, 0.511
+- c5.1 (doveva dire 'nessun risultato'): cosa vedere a Tarcento → Cavazzo_Carnico#Cosa_vedere#2, 0.511
 
 ## Errori rimasti: luogo nel testo con refusi
 

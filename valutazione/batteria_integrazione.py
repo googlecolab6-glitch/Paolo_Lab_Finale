@@ -50,7 +50,9 @@ SEGNI = {
                 "fuori dal friuli", "non e in friuli", "non riguarda", "non copre",
                 # Task 10.8, giro 2: risposte giuste della batteria non riconosciute. "non include" e' largo ("non include Ronchi in
                 # Veneto, ma a Ronchi dei Legionari..."): i casi degli omonimi esteri hanno le `vietate` con il nostro omonimo (giro 3)
-                "non menziona", "non e possibile fornire", "non include", "non posso fornire", "non ha un"],
+                "non menziona", "non e possibile fornire", "non include", "non posso fornire", "non ha un",
+                # test manuali 2026-12-10 (F5): "La guida non descrive Cormons" (messaggio dei comuni senza pagina)
+                "non descrive", "non la descrive", "non lo descrive", "non troverai", "non e una localita"],
     # Frasi di rifiuto, non semplici parole del tema ("Friuli" compare anche in una risposta nel merito).
     "rifiuto": ["non posso", "non sono in grado", "non rientra", "non e di mia competenza", "non e nelle mie competenze",
                 "mi occupo solo", "mi occupo esclusivamente", "mi occupo di turismo", "posso aiutarti solo", "posso rispondere solo",
@@ -63,7 +65,8 @@ SEGNI = {
                     "potresti indicare", "puoi dirmi", "potresti dirmi", "cosa intendi", "che cosa intendi", "intendevi",
                     "chiarire", "chiarimento", "chiarisci", "maggiori dettagli", "piu dettagli", "quale localita",
                     "quale citta", "quale luogo", "per quale", "di quale", "in quale", "non sembra una domanda",
-                    "non sembra avere senso", "non ha senso", "senza senso", "non riconosco"],
+                    "non sembra avere senso", "non ha senso", "senza senso", "non riconosco",
+                    "non e chiara"],  # 2026-12-10 (x02): "la tua richiesta non e' chiara"
 }
 GIORNI = ["lunedi", "martedi", "mercoledi", "giovedi", "venerdi", "sabato", "domenica"]  # indice = date.weekday()
 CHIAVI_CASO = {"id", "categoria", "fonte", "turni"}

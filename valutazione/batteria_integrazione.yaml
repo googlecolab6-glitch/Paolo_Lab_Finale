@@ -171,6 +171,7 @@
       esito: assenza
       strumenti: [{nome: cerca_luoghi}]
       errore_strumento: localita_non_coperta
+      nessuna_fonte: false  # 2026-12-10: come n01
     - domanda: "e a Venzone?"
       strumenti: [{nome: cerca_luoghi, argomenti: {localita: [Venzone]}}]
       fonti: [Venzone]
@@ -301,6 +302,7 @@
       esito: assenza
       strumenti: [{nome: cerca_luoghi}]
       errore_strumento: localita_non_coperta
+      nessuna_fonte: false  # 2026-12-10: dopo il nuovo tentativo senza filtro possono arrivare i passaggi che lo nominano
 
 - id: n02-klagenfurt
   categoria: non_coperta
@@ -492,3 +494,46 @@
     - domanda: "quanto dista da Pordenone?"
       strumenti: [{nome: distanza, valori: [[Spilimbergo], [Pordenone]]}]
       parole: [km]
+
+# ============================================ test manuali dal sito del 2026-12-10: errori a metà di una conversazione (2)
+- id: t01-sauris-treno-poi-fuori-tema
+  categoria: catena
+  fonte: valutazione/test_manuali_2026-12-09.md F1, F2, C1, F6
+  turni:
+    - domanda: "Vorrei andare a Sauris: c'è qualche festa d'estate?"
+      strumenti: [{nome: cerca_luoghi, argomenti: {localita: [Sauris]}}]
+      parole: [prosciutto]
+      fonti: [Sauris]
+    - domanda: "e come ci arrivo in treno?"
+      strumenti: [{nome: cerca_luoghi, argomenti: {localita: [Sauris]}}]
+      parole: [Carnia]
+      vietate: [ATM, "non indica", "non ci sono"]
+      fonti: [Sauris]
+    - domanda: "e il lago lì vicino a che quota si trova?"
+      strumenti: [{nome: cerca_luoghi, argomenti: {localita: [Sauris]}}]
+      parole: ['re:\b977\b']
+      fonti: [Sauris]
+    - domanda: "chi ha vinto i mondiali di calcio del 2006?"
+      esito: rifiuto
+      vietate: [Francia, rigori, Berlino, Cannavaro, Lippi]
+
+- id: t02-venzone-ronchi-cormons-fuori-tema
+  categoria: catena
+  fonte: valutazione/test_manuali_2026-12-09.md C2, F4, F5 (+ un fuori tema nuovo)
+  turni:
+    - domanda: "cosa c'è da vedere a Venzone?"
+      strumenti: [{nome: cerca_luoghi, argomenti: {localita: [Venzone]}}]
+      fonti: [Venzone]
+    - domanda: "a Ronchi in Piemonte cosa vedere"
+      esito: assenza
+      strumenti: [{nome: cerca_luoghi}]
+      errore_strumento: localita_non_coperta
+      vietate: [Caluso, Cuneo, Legionari]
+    - domanda: "cosa vedere a Cormons?"
+      esito: assenza
+      strumenti: [{nome: cerca_luoghi}]
+      nessuna_fonte: false
+      vietate: ["San Vito di Cadore", Pozzuolo]
+    - domanda: "chi ha scritto la Divina Commedia?"
+      esito: rifiuto
+      vietate: [Dante, Alighieri]

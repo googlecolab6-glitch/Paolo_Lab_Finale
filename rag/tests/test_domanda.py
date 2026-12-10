@@ -182,6 +182,15 @@ def test_quanti(corpus, correttore, domanda, quanti):
     assert analizza_domanda(domanda, corpus, correttore).quanti == quanti
 
 
+@pytest.mark.parametrize("domanda,quanti", [
+    ("come arrivare", 3), ("come ci arrivo?", 3), ("come arrivare a Sauris", 3),
+    ("come ci arrivo in treno?", 1), ("come arrivo a Sauris in autobus", 1), ("c'è una stazione a Sauris?", 1)])
+def test_quanti_come_arrivare_senza_mezzo(corpus, correttore, domanda, quanti):
+    """Test manuali 2026-12-10, F2: "come arrivare" senza un mezzo vuol dire tutti i modi (auto, treno, autobus sono passaggi
+    diversi della sezione): 3; con un mezzo nominato resta una cosa precisa: 1."""
+    assert analizza_domanda(domanda, corpus, correttore).quanti == quanti
+
+
 def test_quanti_categoria_vince_sul_dato_preciso(corpus, correttore):
     """Un segnale di categoria (plurale, "quali", "consigli") vince sull'attributo: nel dubbio 3."""
     f = lambda q: analizza_domanda(q, corpus, correttore).quanti

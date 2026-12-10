@@ -93,6 +93,9 @@ _FATTO = re.compile(r"\b(?:perche|cosa sono|che cosa sono|cos'e'?|che cos'e'?|co
 _CATEGORIA = set("qualche alcuni alcune dei delle degli quali consigli consiglia consigliate consigliami migliori tutti tutte altri altre".split())
 POCO_INDICATIVE: set[str] = VUOTE | ATTRIBUTI | {p for v in GENERICHE.values() for p in v.split()}
 _GENERICHE = {p: s for s, parole in GENERICHE.items() for p in parole.split()}
+# Mezzi della sezione "Come arrivare" (ognuno e' un passaggio a se': "In auto", "In treno", "In autobus"); senza un mezzo
+# "come arrivare" vuol dire tutti i modi, quindi 3 risultati
+_MEZZI = set(SPECIFICHE["Come arrivare"].split()) - {"arrivare", "arrivo", "arriva"}
 _SPECIFICHE = {p: s for s, parole in SPECIFICHE.items() for p in parole.split()}
 _PIOGGIA = re.compile(r"\b(?:piov\w*|pioggia|piogge|maltempo|al coperto|al chiuso|rain\w*)\b")
 # se la domanda chiede gia' una cosa precisa ("la cascata che si forma quando piove") la pioggia conta solo detta cosi'
@@ -586,6 +589,8 @@ def _quanti(parole: list[str], sezioni: list[str], pioggia: bool, straniera_: bo
     if straniera_ or generica or pioggia or len(set(sezioni)) > 1:
         return 3
     if any(p in _CATEGORIA or p in _GENERICHE for p in parole) or any(s != "Come arrivare" for s in sezioni):
+        return 3
+    if sezioni and not any(p in _MEZZI for p in parole):  # test manuali 2026-12-10 (F2): "come arrivare" senza mezzo = tutti i modi
         return 3
     return 1 if sezioni or fatto or any(p in _DATO_PRECISO for p in parole) else 3
 

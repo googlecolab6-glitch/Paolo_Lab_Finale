@@ -30,7 +30,7 @@ def chiamata(nome, errore=None, **argomenti):
 def test_la_batteria_vera_e_valida_e_copre_ogni_categoria():
     casi = b.carica_batteria()
     turni = sum(len(c["turni"]) for c in casi)
-    assert 40 <= turni <= 60
+    assert 40 <= turni <= 70  # 60 al Task 10.8, + 8 turni dei test manuali del 2026-12-10 (casi t01-t02)
     conteggi = {}
     for c in casi:
         conteggi[c["categoria"]] = conteggi.get(c["categoria"], 0) + 1
@@ -388,3 +388,18 @@ def test_rigiudica_salta_le_domande_cambiate_e_aggiorna_la_categoria():
     s1, s2 = b.rigiudica(dati, casi)["casi"]
     assert s1["categoria"] == "nuova" and not s1["ok"]
     assert s2["ok"] and s2["turni"][0]["motivi"] == []          # domanda cambiata: lasciato com'era
+
+
+# --- test manuali e batteria del 2026-12-10 ---------------------------------------------------------------------------------
+
+@pytest.mark.parametrize("testo", ["La guida Wikivoyage non descrive specificamente Cormons.",
+                                   "A Codroipo non troverai una descrizione specifica nei documenti.",
+                                   "Klagenfurt non è una località del Friuli Venezia Giulia."])
+def test_segni_di_assenza_2026_12_10(testo):
+    assert b.valuta_turno({"domanda": "x", "esito": "assenza"}, risposta(testo), OGGI) == []
+
+
+def test_segno_di_chiarimento_richiesta_non_chiara():
+    # x02: risposta giusta ("non è chiara ... riprova a formulare") non riconosciuta: "non e chiaro" non copre "chiara".
+    testo = "La tua richiesta non è chiara. Per favore, riprova a formulare la domanda in modo più specifico."
+    assert b.valuta_turno({"domanda": "x", "esito": "chiarimento"}, risposta(testo), OGGI) == []

@@ -13,6 +13,8 @@ class Config:
     timeout_modello_s: float
     mcp_url: str
     agente_finto: bool
+    controllo_fuori_tema: bool = True
+    revisione_bozza: bool = True
 
 
 def carica_config(env: Mapping[str, str] = os.environ) -> Config:
@@ -32,4 +34,8 @@ def carica_config(env: Mapping[str, str] = os.environ) -> Config:
         timeout_modello_s=float(env.get("TIMEOUT_MODELLO_S", "600")),
         mcp_url=env.get("MCP_URL", "http://mcp:8002/mcp"),
         agente_finto=env.get("AGENTE_FINTO", "0").strip().lower() in ("1", "true", "si"),
+        # Strada (b) del 2026-12-10: controllo del fuori tema prima del ciclo (una chiamata breve in piu' al modello)
+        controllo_fuori_tema=env.get("CONTROLLO_FUORI_TEMA", "1").strip().lower() in ("1", "true", "si"),
+        # Revisione della bozza (batteria mirata 2026-12-10): violazioni trovate dal codice -> una riscrittura del modello
+        revisione_bozza=env.get("REVISIONE_BOZZA", "1").strip().lower() in ("1", "true", "si"),
     )

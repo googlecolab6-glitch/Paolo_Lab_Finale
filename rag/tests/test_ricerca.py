@@ -155,7 +155,39 @@ def test_luogo_senza_pagina_ma_nominato_nella_guida(tipo_indice):
                Parametri(soglia=-1.0, coda=9.0))
     for domanda in ("feste a Cormons", "festa dell'uva a Cormons"):
         assert ["Cormons" in x["testo"] for x in m.cerca_luoghi(domanda)["risultati"]] == [True]
-    assert m.cerca_luoghi("cosa vedere a Cormons")["errore"] == "localita_non_coperta"
+
+
+def test_comune_senza_pagina_domanda_generica_da_i_passaggi_che_lo_nominano(tipo_indice):
+    """Test manuali 2026-12-10, F5: il filtro localita="Cormons" invita a ripetere la ricerca senza filtro col nome nella query, ma
+    "Cosa vedere a Cormons?" rispondeva di nuovo con l'errore (domanda generica fuori dalla sezione Eventi -> nessun passaggio),
+    anche se la guida nomina Cormons. Ora un comune del FVG senza pagina da' i passaggi che lo nominano, con una nota che dice
+    che la guida non lo descrive; un luogo fuori regione resta un errore."""
+    evento = _c("Gorizia", "Eventi e feste", "Festival Jazz and Wine of Peace - A Cormons in ottobre.", mesi=[10], fonte=REGIONE)
+    evento.luoghi_citati = ["Cormons"]
+    dintorni = _c("Gorizia", "Nei dintorni", "Cormons e il Collio, colline del vino.")
+    chunks = assegna_id([*CHUNKS, evento, dintorni])
+    emb = EmbedderFinto(dim=DIM_FINTA)
+    m = Motore(indice_finto(tipo_indice, chunks, emb.codifica_documenti([c.testo for c in chunks])), _corpus(), emb, Parametri())
+    for domanda in ("cosa vedere a Cormons", "Cosa vedere a Cormons?", "cosa c'è da vedere a Cormons"):
+        r = m.cerca_luoghi(domanda)
+        assert "errore" not in r, domanda
+        assert r["risultati"] and all("Cormons" in x["testo"] for x in r["risultati"]), domanda
+        assert COMUNE in r["nota"] and "'Cormons'" in r["nota"] and "nominano" in r["nota"], domanda
+    r = m.cerca_luoghi("cosa vedere a Bibione")
+    assert r["errore"] == "localita_non_coperta"
+
+
+def test_comune_senza_pagina_tiene_solo_le_righe_che_lo_nominano(tipo_indice):
+    """Batteria 2026-12-10 (n01): per Codroipo il passaggio era l'elenco regionale "Cosa vedere" e il modello ha presentato anche
+    Aquileia e Cividale come "nella zona". Di un elenco si danno solo l'intestazione e le righe che nominano il comune."""
+    elenco = _c("Gorizia", "Cosa vedere", "* Basilica di Aquileia, patrimonio UNESCO.\n* Villa Manin a Passariano di Codroipo, grande villa"
+                " veneta.\n* Cividale del Friuli, capitale longobarda.", fonte=REGIONE)
+    chunks = assegna_id([*CHUNKS, elenco])
+    emb = EmbedderFinto(dim=DIM_FINTA)
+    m = Motore(indice_finto(tipo_indice, chunks, emb.codifica_documenti([c.testo for c in chunks])), _corpus(), emb, Parametri())
+    (voce,) = m.cerca_luoghi("cosa vedere a Codroipo")["risultati"]
+    assert "Villa Manin a Passariano di Codroipo" in voce["testo"]
+    assert "Aquileia" not in voce["testo"] and "Cividale" not in voce["testo"]
 
 
 def test_k_automatico_limita_i_risultati(motore):

@@ -103,7 +103,9 @@ async def _turno(richiesta: RichiestaChat, config: Config, fabbrica_modello, fab
         # errori httpx o ExceptionGroup (task group di anyio), quindi si cattura Exception.
         async with fabbrica_strumenti() as strumenti:
             risposta = await esegui_turno(richiesta, fabbrica_modello(), strumenti,
-                                          config.max_iterazioni, oggi, eventi)
+                                          config.max_iterazioni, oggi, eventi,
+                                          controllo_fuori_tema=config.controllo_fuori_tema,
+                                          revisione_bozza=config.revisione_bozza)
     except Exception:
         # Se il turno era già concluso e fallisce solo la chiusura, il risultato resta valido.
         if risposta is None:

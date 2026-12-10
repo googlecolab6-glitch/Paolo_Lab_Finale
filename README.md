@@ -1796,6 +1796,119 @@ quando arriva `localita_non_coperta`, e Qwen3 8B può farlo invece di riprovare 
 `nessun_risultato` con l'invito, mentre in un giro precedente lo aveva fatto). Con la sezione
 ignorata possono arrivare passaggi di altre sezioni (la soglia di pertinenza resta). Gli alias del filtro si aggiungono a mano.
 
+### "Come arrivare" senza mezzo = 3 risultati; comune senza pagina = i passaggi che lo nominano (test manuali dal sito, 2026-12-10)
+
+**Problema.** Due ko dei test manuali dal sito venivano dal RAG. (1) "e come ci arrivo in treno?" su Sauris: l'agente ha cercato solo
+«come arrivare» e il k automatico (1 per "come arrivare", scelta del Task 8) dava il solo passaggio "In auto"; quello "In treno"
+(stazione di Carnia) restava fuori e la risposta diceva che la guida non parla di treni. (2) "cosa vedere a Cormons?": con il filtro
+`localita` il messaggio invita a ripetere la ricerca senza filtro con il nome nella query, ma la domanda generica senza filtro dava di
+nuovo errore (si tenevano solo gli eventi), anche se la guida nomina Cormons in 8 passaggi (Jazz & Wine of Peace, Festa dell'Uva,
+Collio…); senza passaggi il modello ha riempito la risposta con posti inventati.
+**Tecnica.** (1) Nella sezione "Come arrivare" ogni mezzo è un passaggio a sé: senza un mezzo nella domanda (treno, autobus, bus,
+corriera, stazione, autostrada, aeroporto) k automatico = 3, con un mezzo resta 1. (2) Per un **comune del FVG** senza pagina in una
+domanda generica si danno i passaggi che lo nominano (citato nel testo o nei `luoghi_citati` degli eventi), ordinati come gli elenchi e
+senza soglia di somiglianza con "cosa vedere", con la `nota` «'Cormons' è un comune del Friuli Venezia Giulia che la guida non
+descrive: questi passaggi lo nominano soltanto.» Un luogo fuori regione (Bibione, Lubiana) resta `localita_non_coperta`.
+**Alternative scartate.** Togliere l'invito a riprovare quando non ci sono passaggi: il messaggio sarebbe coerente ma la guida qualcosa
+su Cormons lo dice. k = 3 sempre per "come arrivare": con il mezzo nominato basta il suo passaggio.
+**Risultato.** Test nuovi (`test_quanti_come_arrivare_senza_mezzo`, `test_comune_senza_pagina_domanda_generica_da_i_passaggi_che_lo_nominano`);
+batteria mirata del 2026-12-10 (tre giri, nella sezione seguente): Sauris "e come ci arrivo in treno?" → stazione di Carnia [1], Codroipo → Villa
+Manin con la nota, Cormons → passaggi che lo nominano (nella risposta il modello ha però aggiunto il Tagliamento, non citato).
+**Effetto sulle misure.** `misure_ricerca.py` e schede: tutto invariato tranne i casi voluti: "cosa vedere a Tarcento" (b49, c5.1) dà
+`Cavazzo_Carnico#Cosa_vedere#2` invece di nessun risultato; "cosa vedere a Codroipo" (scheda 6 n. 18) dà l'elenco regionale con Villa
+Manin a Passariano di Codroipo. Refusi (misure 3–6), scheda 5 e test lenti invariati.
+**Limiti.** Un nome senza preposizione ("Cormons cosa c'è") non è riconosciuto come luogo senza pagina e passa dalla ricerca normale.
+Un passaggio può nominare il comune solo di sfuggita (Tarcento: "C. Boldi di Tarcento", il pittore di una chiesa di Cavazzo Carnico) o
+dentro un elenco regionale: nella batteria, per Codroipo, il modello ha presentato anche Aquileia e Cividale dello stesso elenco come
+"nella zona". Per questo, di un passaggio a elenco si danno solo l'intestazione e le voci che nominano il comune
+(`_righe_che_nominano`: per Codroipo resta "Villa Manin a Passariano di Codroipo", senza Aquileia e Cividale dello stesso elenco).
+I passaggi che nominano un comune non lo descrivono: dirlo all'utente resta compito dell'agente (la `nota` serve a questo). In batteria,
+per Tarcento, il modello ha detto che la guida non descrive Tarcento ma ha proposto la chiesa di Cavazzo Carnico "vicino" con una
+distanza inventata (tolta dalla verifica delle distanze): il passaggio nomina solo il pittore. I nuovi esiti attesi (b49, c5.1 Tarcento;
+scheda 6 n. 18 Codroipo) sono approvati dall'utente (2026-12-10).
+
+### Agente: prompt rinforzato e controllo del fuori tema prima del ciclo (test manuali dal sito, 2026-12-10)
+
+**Problema.** Nei test dal sito Qwen3 8B, a metà di una conversazione lunga, ha risposto nel merito a "chi ha vinto i mondiali del
+2006?" (in batteria la stessa regola passava, ma solo come primo turno), ha dichiarato "Ronchi in Piemonte" non coperta senza chiamare
+`cerca_luoghi` inventando "Ronchi di Caluso, provincia di Cuneo", e ha suggerito luoghi e aziende fuori dai risultati (San Vito di
+Cadore, in Veneto; "ATM Friuli Venezia Giulia").
+**Tecnica, strada (a): prompt** (`agente/agente_fvg/prompt.py`, ruolo 1, con l'ok dell'utente): il fuori tema si rifiuta "anche se
+conosci la risposta", a ogni messaggio "anche a metà conversazione"; `cerca_luoghi` sempre prima di dire che una località non è
+coperta, e nuovo tentativo se il messaggio lo chiede; la `nota` del risultato va riferita; in `localita` il nome come l'ha scritto
+l'utente, con regione o Stato ("Ronchi in Piemonte": il RAG risponde che è fuori dal FVG, mentre "Ronchi" da solo diventa Ronchi dei
+Legionari); niente località, luoghi, aziende o siti web fuori dai risultati.
+**Strada (b): controllo nel codice**, perché la (a) non bastava (batteria: "chi ha scritto la Divina Commedia?" a metà conversazione
+→ "non riguarda il turismo… è di Dante Alighieri"). Prima del ciclo una chiamata breve al modello, senza strumenti, con un prompt suo
+(ultimo messaggio + ultimo scambio) risponde FUORI oppure OK; FUORI → rifiuto fisso («Mi occupo solo di turismo in Friuli Venezia
+Giulia… riformula la domanda»), senza ciclo né strumenti. Nel dubbio OK: una risposta vuota o incerta fa proseguire il turno.
+Attivo di default, `CONTROLLO_FUORI_TEMA=0` lo spegne.
+**Correzione dopo il secondo giro di batteria: prompt con esempi e secondo voto.** Il primo prompt del filtro bloccava domande
+legittime: "musei a Ronchi in Veneto" (località fuori regione: deve rispondere `cerca_luoghi` che non è coperta), "e il lago lì vicino
+a che quota si trova?" e "cosa vedere a Cormons?" a metà conversazione. Il prompt ora dice esplicitamente che una domanda su un luogo,
+anche fuori regione o inesistente, e i seguiti della conversazione sono OK, con 8 esempi scelti **diversi dai casi della batteria**
+(Bassano in Veneto, Spilimbergo, la Gioconda…) per non tarare il filtro sulle domande con cui lo si misura. In più il rifiuto scatta
+solo se **due chiamate di fila** dicono FUORI; la seconda parte solo quando la prima dice FUORI, quindi le domande sul tema non pagano
+nulla in più. Misura diretta sul modello (20 frasi, 13 da far passare e 7 da rifiutare, ognuna 3 volte = 60 verdetti di una sola
+chiamata, 6 frasi dalla batteria e 14 nuove): primo prompt **12 errori su 60** (Ronchi in Veneto bloccata 3 volte su 3,
+"dkuawhduadka" 3 su 3, programmazione lasciata passare 2 su 3), prompt nuovo **5 su 60**: 2 blocchi sbagliati su 39 (Ronchi in
+Piemonte, dkuawhduadka, 1 volta su 3 ciascuna) e 3 fuori tema lasciati passare su 21 ("come si cucina la carbonara?" 2, "consigliami
+un film" 1: la carbonara è al confine, cibo). Il secondo voto abbassa ancora i blocchi sbagliati, l'errore più grave, al prezzo di
+qualche fuori tema in più lasciato al prompt principale. **Terzo passo (dopo il giro 4).** Il secondo voto non è bastato per "musei a Ronchi in Veneto"
+(due FUORI: le due chiamate hanno lo stesso prompt e sbagliano insieme). Causa: la prima riga del prompt del filtro diceva "assistente
+di turismo in Friuli Venezia Giulia", e una località di un'altra regione sembrava fuori tema. Ora dice "assistente di viaggio".
+Misura diretta (10 frasi × 4 = 40 verdetti): prompt precedente 5 errori, di cui 3 blocchi di località (Ronchi in Veneto 1/4, Ronchi in
+Piemonte 2/4); prompt nuovo 3 errori, nessuno sulle località (resta "dkuawhduadka" giudicata fuori tema 3/4: il rifiuto fisso invita
+comunque a riformulare).
+**Alternative scartate.** Controllo dopo la risposta (risposta senza strumenti che "parla di fatti" → nuovo tentativo): distinguere un
+fatto da un saluto o da una richiesta di chiarimento senza un altro giro del modello non è affidabile, e il giro in più costerebbe di
+più (la risposta intera invece di una parola). Elenco di parole fuori tema: non copre le domande nuove.
+**Costo.** Una chiamata in più per turno, con una risposta di una parola (due se la prima dice FUORI).
+**Risultato.** Test: agente +14 (fuori tema, prompt, secondo voto), 313 verdi con i colleghi. Batteria mirata (giro 1: 20 casi; giri 2–3: 15 casi, 28 turni: i ko del primo
+giro, i casi nuovi `t01`/`t02` e i seguiti che il filtro non deve bloccare): giro 1, solo prompt (a), 11/20 ok, mondiali e Divina
+Commedia a metà conversazione ancora risposti; giro 2, con il filtro primo prompt, 10/15, fuori tema rifiutati ma tre domande giuste
+bloccate (Ronchi in Veneto, Cormons, il lago di Sauris); giro 3, filtro con esempi e secondo voto, **11/15, nessuna domanda giusta
+bloccata**, tutti i fuori tema rifiutati, Ronchi in Piemonte e in Veneto passano da `cerca_luoghi` (`localita_non_coperta`), omonimi
+esteri 5/6. I 4 ko del giro 3: w01 il servizio meteo non rispondeva durante il giro (rilanciato da solo: ok); o05 Moggio e c03 Tarcento
+distanze inventate dal modello e tolte dalla verifica; t02 Cormons risposta senza i segni di "la guida non lo descrive". Il file
+`valutazione/risultati/batteria_integrazione.md` è cumulativo: i 32 casi non rilanciati vengono dal giro del 2026-12-09; la batteria
+intera sul codice finale resta da fare.
+**Limiti.** Il controllo usa lo stesso modello: può sbagliare in tutti e due i sensi (il prompt chiede OK nel dubbio, quindi lascia
+passare più che bloccare). Le invenzioni dentro una risposta sul tema (distanze, orari) restano compito delle verifiche esistenti
+(citazioni, distanze) e del prompt.
+
+### Agente: revisione della bozza, una riscrittura quando il codice trova una violazione (batteria mirata, 2026-12-10)
+
+**Problema.** Dopo le correzioni precedenti i ko della batteria mirata venivano tutti dal modello, nella risposta finale, e il RAG
+dava i passaggi giusti (verificato sul corpus: Cormons 3 passaggi + `nota`; Moggio "In auto" + scheda dell'aeroporto, mostrata sotto
+Moggio perché la stessa scheda è copiata in più pagine). Tre violazioni ricorrenti: distanze scritte senza chiamare `distanza` (o05
+"l'aeroporto dista…", c03 "Cavazzo Carnico a … da Tarcento"): la verifica le toglieva, ma restava «[distanza non verificata]» nel
+testo; nessuna etichetta di fonte pur avendo i passaggi (o05); la `nota` «la guida non descrive Cormons» non riferita (t02).
+**Tecnica.** Quando il modello dà la risposta finale, il codice (`_problemi_della_bozza` in `agente/agente_fvg/ciclo.py`) cerca le
+tre violazioni: distanze non verificabili (`distanze_non_verificate`, la stessa regola della verifica), passaggi ricevuti ma zero
+citazioni valide, nota "non descrive" senza "non descrive / non è descritta" nella risposta. Se ne trova, aggiunge la bozza alla
+conversazione e chiede **una sola** riscrittura con l'elenco dei problemi; il modello può anche chiamare strumenti (es. `distanza`).
+Sulla risposta che esce valgono comunque le verifiche di sempre (citazioni, distanze). Senza giri rimasti la revisione non parte, e se
+la riscrittura esaurisce i giri si restituisce la bozza verificata, non il messaggio di limite. In streaming la riscrittura non si
+trasmette (l'interfaccia accoderebbe il testo): arriva con l'evento `fine`, quando il sito rilegge la conversazione salvata.
+`REVISIONE_BOZZA=0` la spegne.
+**Perché nel codice e non nel prompt.** Le tre regole sono già nel prompt e il modello le viola lo stesso, a caso (temperatura 0,2):
+il codice le riconosce con certezza e chiedere la correzione costa una chiamata solo quando serve.
+**Alternative scartate.** Togliere soltanto (com'era): la risposta resta con il marcatore o senza fonti. Rifiutare la risposta: si
+perde una risposta quasi giusta. Un secondo modello che giudica la bozza: lento su CPU e anch'esso fallibile. Riscritture ripetute:
+possibili cicli lunghi; una basta per le violazioni casuali.
+**Costo.** Una chiamata in più (più eventuali strumenti) solo nei turni con una violazione.
+**Secondo passo (dopo il giro 4).** Tre controlli in più (`_altri_problemi`): «non è coperta» detto senza aver chiamato
+`cerca_luoghi` (t02, Ronchi in Piemonte); un errore di `cerca_luoghi` che chiede di ripetere la ricerca senza filtro e il modello che
+risponde subito (t02, Cormons); un sito, un'app o un indirizzo web con un nome che non compare in nessun risultato degli strumenti
+(t01, «il sito dell'ATM Friuli Venezia Giulia»; «app come Trenitalia»; Wikivoyage ammesso).
+**Risultato.** Test: `agente/tests/test_revisione.py` (20) + 1 in `test_distanze.py`; 334 verdi con i colleghi. Batteria: giro 4,
+con i primi tre controlli, **12/15** (prima 11): c03 Tarcento e o05 Moggio ora ok, in t01 il modello ha chiamato `distanza` da solo.
+Giro 5, con tutti i controlli: **14/15** (o03, t01, o05 ok). Unico ko t02: «a Ronchi in Piemonte cosa vedere» rifiutato senza `cerca_luoghi` con «non posso fornire informazioni… il mio database è limitato al Friuli Venezia Giulia», frase che il controllo «non coperta» non riconosce; «cosa vedere a Cormons» con la nuova ricerca fatta ma passaggi di Collio, Gorizia e Carso presentati come cose da vedere a Cormons (e "spiagge" nel Carso, inventate). Giro 6: **13/15**. c03: «c'è qualche festa in autunno?» dopo Venzone cercato senza il filtro `localita` (risposta però giusta, Festa della Zucca con fonte Venzone#Eventi_e_feste#2); t02: Ronchi in Piemonte ora con `cerca_luoghi` (la revisione ha funzionato) ma il modello propone Ronchi dei Legionari "in provincia di Udine" (è Gorizia); Cormons di nuovo con i passaggi vicini come se fossero suoi, il "Tagliamento" inventato e una distanza inventata nella riscrittura (tolta dalla verifica). Turni ok: 26/28 e 25/28; revisioni scattate 9 volte in 56 turni.
+**Limiti.** Riconosce solo violazioni verificabili nel codice: un'informazione inventata senza numeri né etichette (il "Tagliamento"
+nella risposta su Cormons) passa. Il controllo dei siti guarda solo la prima parola del nome: «il sito ufficiale del Comune di
+Venzone» passa perché "comune" compare quasi sempre nei risultati. La riscrittura è del modello e può sbagliare di nuovo: allora valgono le verifiche di sempre.
+
 ## Valutazione
 
 Il set di domande è in `valutazione/domande.yaml` (68 domande, approvate; 16 senza risposta nel corpus). Ogni domanda riporta i filtri attesi,
@@ -2026,6 +2139,11 @@ aver citato Moggio Udinese: ok per il controllo automatico (assenza e fonti gius
   passaggi, il modello può aggiungere descrizioni che nei passaggi non ci sono, accanto a una citazione vera: la verifica
   controlla che la fonte sia fra i risultati, non che ogni parola venga da lì. Caso visto il
   2026-12-09: domanda su Cividale del Friuli, con il Ponte del Diavolo e il Duomo (schede con solo il nome) ai posti 2–3.
+- **Orari e recapiti aggiunti dal modello.** Nella prova dal sito del 2026-12-09 ("Quanto costa la telecabina del Monte Lussari?") la
+  risposta aveva il prezzo giusto (14 €, dal passaggio) ma aggiungeva orari (09:00–17:15, giugno–settembre), un numero di telefono e
+  un sito che **nel passaggio non ci sono**: la consegna chiede orari, prezzi e recapiti solo se presenti nei passaggi. La verifica
+  dell'agente controlla che le citazioni [n] siano fra i risultati, non che ogni dato venga da lì; rimedio da concordare con il gruppo
+  (prompt dell'agente più severo sui recapiti, oppure un controllo di numeri di telefono, orari e indirizzi web sul testo dei passaggi).
 - **Località sottintesa nelle conversazioni lunghe.** Al terzo turno di una conversazione con cambi di luogo Qwen3 8B a volte passa a
   `cerca_luoghi` la regione invece del paese di cui si parla (batteria: Duino → Monfalcone → "qualche festival a giugno?"), e a volte
   indovina un paese sbagliato senza riprovare dopo `nessun_risultato` (Carnera con "Udine": ok in un giro, ko nel successivo).

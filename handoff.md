@@ -18,6 +18,71 @@ con i motivi e i passi successivi. Va aggiornato alla fine di ogni sessione.
 
 ## 2. Stato attuale
 
+- **2026-12-10 mattina: test manuali F1–F8 + catene C1–C4 fatti dall'utente** (esiti in `valutazione/test_manuali_2026-12-09.md`).
+  Ok: F1, F3, C1–C4, F7, F8 (dettagli C1/C2 verificati sui passaggi). **Ko e cause** (verificate rifacendo le chiamate nel container
+  `mcp` e leggendo `conversazioni.db`): **F6** risponde sui mondiali 2006 (regola fuori tema del prompt ignorata a metà di una
+  conversazione lunga; in batteria passava solo come primo turno); **F4** "Ronchi in Piemonte": nessuna chiamata a `cerca_luoghi`,
+  inventa "Ronchi di Caluso (Cuneo)"; **F2** treno per Sauris: l'agente toglie "treno" dalla query e il RAG con "come arrivare" dava
+  k=1 (solo "In auto"); **F5** Cormons: il messaggio invita a riprovare senza filtro ma la domanda generica senza filtro dava di nuovo
+  errore (nessun passaggio fuori da Eventi), e il modello riempie con posti inventati (San Vito di Cadore, in Veneto). Prova 3 (riavvio)
+  non riportata dall'utente. **Decisioni dell'utente:** correggere il RAG (F2, F5) e l'agente con la strada (a) = prompt di Giacomo
+  rinforzato (fuori tema a ogni turno, `cerca_luoghi` prima di dichiarare una località non coperta, niente posti fuori dai risultati);
+  se non basta, strada (b) = controllo nel codice. Lavoro sul ramo `integrazione-e-avvio-con-docker`, niente commit senza ok.
+  **Fatto (TDD):** `domanda.py` `_MEZZI`: "come arrivare" senza mezzo → k=3, con un mezzo → 1; `ricerca.py`: comune del FVG senza
+  pagina in una domanda generica → passaggi che lo nominano (elenco, senza soglia) + `nota` "'X' è un comune … che la guida non
+  descrive: questi passaggi lo nominano soltanto"; luoghi fuori regione invariati. 648 test veloci verdi. **Restano:** prova sul
+  corpus vero, misure (misure_ricerca, schede 5/6, refusi), test lenti, prompt (a) + test agente, rebuild, casi nuovi in batteria a
+  metà conversazione, revisione, recap (previsto ~13:00).
+  **Aggiornamento 10:40:** prova sul corpus vero ok (Sauris "come arrivare" → auto + treno; Cormons/Codroipo/Tarcento → passaggi che
+  li nominano + `nota`; Bibione, Ronchi in Piemonte, Majano restano errore). Prompt (a) fatto in `agente/agente_fvg/prompt.py` (+4 test,
+  298 verdi). Batteria: casi nuovi `t01`, `t02` (a metà conversazione), `nessuna_fonte: false` in n01/c03, segni "non descrive",
+  limite turni del test 60 → 70 (97 test sito+batteria verdi). Verifiche: lenti 9 + 1 xfail; refusi e scheda 5 invariati;
+  `misure_ricerca` e scheda 6 cambiano SOLO dove voluto (b49/c5.1 Tarcento → Cavazzo_Carnico#Cosa_vedere#2, che nomina solo il pittore
+  "C. Boldi di Tarcento"; scheda 6 n.18 Codroipo → Villa Manin): **decisione dell'utente** se approvare i nuovi esiti attesi. Immagini
+  ricostruite, stack riavviato 10:06. Batteria mirata (20 casi, 28 turni) in corso: a 15/20 → 9 ok, 6 ko (c03 regione invece di
+  Venzone, x02/x03 chiarimento non riconosciuto, n01 Codroipo "non troverai una descrizione" non riconosciuto + Aquileia/Cividale
+  presentati "nella zona" dall'elenco regionale, n02 "Klagenfurt nella regione del Carso", o03 modello passa "Ronchi di Calabria").
+  Poi: rilanciare i ko (variabilità con temperatura 0,2 o prompt?), segni mancanti, recap. Nuovo: `C:\Users\EliaMezzasalma\.claude\CLAUDE.md` con i comandi rapidi validi
+  in ogni progetto.
+  **Aggiornamento 15:25 (lavoro finito, in attesa dell'ok al commit):** giro 1 batteria 11/20 → la (a) non basta (mondiali, Divina
+  Commedia) → **strada (b)** in `agente/agente_fvg/ciclo.py`: filtro prima del ciclo (`_fuori_tema`, `PROMPT_FUORI_TEMA`,
+  `RISPOSTA_FUORI_TEMA`, `CONTROLLO_FUORI_TEMA=1` di default in config, compose, .env.example) + regola del prompt "località con regione
+  o Stato". Giro 2: 10/15, il filtro bloccava domande giuste (Ronchi in Veneto, Cormons, lago di Sauris) → prompt del filtro con 8
+  esempi diversi dai casi di batteria + **secondo voto** (rifiuto solo con due FUORI); misura diretta 60 verdetti: 12 → 5 errori.
+  Giro 3: **11/15**, nessuna domanda giusta bloccata, fuori tema tutti rifiutati, omonimi 5/6; ko: w01 meteo giù (rilanciato: ok),
+  o05/c03 distanze inventate (tolte dalla verifica), t02 Cormons senza segni di assenza (e "Tagliamento" aggiunto dal modello).
+  Test: agente+colleghi 313, sito+batteria 101, RAG veloci 650. `batteria_integrazione.json/.md` cumulativo (32 casi dal 2026-12-09).
+  **Decisione dell'utente:** nuovi esiti attesi Tarcento (b49, c5.1 → Cavazzo_Carnico#Cosa_vedere#2) e Codroipo (scheda 6 n.18 → Villa
+  Manin). **Poi:** commit (proposto "task 10 ter: correzioni dai test manuali dal sito"), ultime task RAG (refusi nel testo, soglia
+  Tolmezzo, batteria intera sul codice finale), poi ricordare la scelta embedding × chunk (Task 12–13).
+  **Aggiornamento 15:50, decisioni dell'utente:** nuovi esiti attesi di Tarcento e Codroipo **APPROVATI**; commit **NON ancora**;
+  prova 3 ignorata per ora (focus RAG e agente). **Obiettivo nuovo:** la batteria mirata deve sbagliare quasi mai. Indagine in corso
+  (debug sistematico): Cormons → `cerca_luoghi` corretto (3 passaggi + `nota`), l'errore è del modello (nota non riferita, Tagliamento
+  aggiunto); Tarcento → unico passaggio tangente (pittore), il modello aggiunge una distanza; o05/c03 → distanze scritte senza chiamare
+  `distanza` (la verifica le toglie ma la risposta resta brutta); **sospetto bug RAG**: per "Come arrivare" a Moggio il 2° passaggio ha
+  id `Laguna_di_Marano#Come_arrivare#1` ma testo di Moggio Udinese (da verificare). Poi correzioni con TDD e almeno due giri di batteria
+  mirata per misurare la stabilità; recap previsto 19:00–19:30.
+  **Aggiornamento 18:30:** il RAG dà risultati giusti in tutti i ko (Moggio: scheda dell'aeroporto copiata anche in Moggio, mostrata
+  sotto la località chiesta per scelta: non è un bug). Nuova **revisione della bozza** in `agente/agente_fvg/ciclo.py`
+  (`_problemi_della_bozza`, `_altri_problemi`, `REVISIONE_BOZZA=1`): violazioni trovate dal codice → UNA riscrittura del modello
+  (distanze non verificate, passaggi senza citazioni, nota "non descrive" non riferita, "non coperta" senza `cerca_luoghi`, invito a
+  ripetere la ricerca non seguito, siti/aziende non nei risultati). Giro 4 (con le prime tre): **12/15** (c03, o05 ora ok); ko: o03
+  bloccata dal filtro (due FUORI: i voti sono correlati), t01 "ATM", t02 Ronchi senza strumento e Cormons senza nuova ricerca → gli
+  ultimi tre controlli aggiunti (334 + 101 test verdi). In corso: prova del prompt del filtro senza "in Friuli Venezia Giulia"
+  (ipotesi: per questo il Veneto sembra fuori tema). Poi giri 5 e 6 (stabilità), **recap all'utente verso le 21:00**.
+  **Aggiornamento 19:50:** ipotesi confermata (40 verdetti: blocchi di località 3 → 0 con "assistente di viaggio" al posto di
+  "assistente di turismo in Friuli Venezia Giulia"; resta "dkuawhduadka" fuori tema 3/4) → prompt del filtro cambiato (+1 test,
+  334 + 101 verdi), immagine ricostruita, giri 5 e 6 in fila dalle 19:15 (log `batteria5.log`/`batteria6.log` e copie
+  `batteria_giro5/6.json` nella scratchpad). Giro 5 a 2/15: c02 e c03 ok. **Recap verso le 21:45.**
+  **Aggiornamento 21:40:** giro 5 **14/15** (ko solo t02: Ronchi in Piemonte rifiutato senza strumento con "non posso fornire informazioni… database limitato al FVG", non riconosciuto dal controllo; Cormons: nuova ricerca fatta ma Collio/Gorizia/Carso presentati come di Cormons, "spiagge" inventate). Giro 6 a 10/15: 9 ok, ko c03 (seguito "feste in autunno" senza filtro Venzone). Revisione scattata 6 volte nel giro 6 finora. Giro 6 finisce ~22:15, **recap ~22:35** con cause e correzioni proposte; codice non toccato finché l'utente non vede il recap; commit NON ancora.
+  **22:15:** giro 6 **13/15** (c03 seguito senza filtro ma risposta giusta con fonte Venzone; t02 Ronchi: strumento chiamato ma "Ronchi dei Legionari in provincia di Udine" proposto; Cormons: passaggi vicini come suoi, Tagliamento e distanza inventati). Cormons ko in t02 nei giri 4, 5, 6: punto debole sistematico. Correzioni proposte nel recap, in attesa dell'utente.
+- **2026-12-09 sera, dopo il push del ramo di integrazione su `gruppo` (3134702, ordine dell'utente; commit "task 10 bis" non creato
+  perché non c'era niente da committare, l'utente ha detto di lasciare così): test manuali dal sito, scheda
+  `valutazione/test_manuali_2026-12-09.md`.** Fatte le prove 1–2: prova 2 (LM Studio spento → errore, poi risposta su Udine) ok;
+  prova 1 (Lussari) **ko parziale**: prezzo giusto ma orari, telefono e sito inventati dal modello (non nel passaggio) → limite nel
+  README, rimedio da concordare col gruppo (prompt di Giacomo o controllo dei recapiti sul testo dei passaggi). **Alla prossima
+  sessione:** prova 3 (riavvio, conversazioni presenti) e domande F1–F8 della scheda; quando l'utente chiede di ristamparle, aggiungere
+  conversazioni concatenate riferite ai luoghi della domanda prima, con gli esiti verificati sulla guida.
 - **STATO FINALE AL 2026-12-09 (sera): Task 10 finito, revisione finale fatta.** Ramo `integrazione-e-avvio-con-docker`, solo commit
   locali, niente push. Commit di oggi: `dd6dadc` (stato a metà), `53c235b`, `dd64ead`, `de9d87f` (10.7 documenti e revisione), `f40fbbf`
   (filtri di `cerca_luoghi` più tolleranti dalla batteria), `193faa6` (revisione dei filtri), `a325f90` (omonimi esteri senza invito a

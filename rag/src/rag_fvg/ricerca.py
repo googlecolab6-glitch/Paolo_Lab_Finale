@@ -72,6 +72,16 @@ def alias_del_filtro(percorso: Path = ALIAS_FILTRO) -> dict[str, str]:
     return alias
 
 
+def _righe_che_nominano(testo: str, nome: str) -> str:
+    """Batteria 2026-12-10 (n01): di un passaggio a elenco che nomina un comune senza pagina restano l'intestazione e le voci che lo
+    nominano ("Villa Manin a Passariano di Codroipo" si', Aquileia e Cividale dello stesso elenco no). Se nessuna voce lo nomina
+    (solo nei `luoghi_citati` di un evento) il testo resta intero."""
+    intestazione, _, corpo = testo.partition("\n")
+    voci = [v.strip() for v in re.split(r"\n+|\s(?=\*\s)", corpo) if v.strip()]
+    tenute = [v for v in voci if re.search(rf"\b{re.escape(nome)}\b", normalizza(v))]
+    return intestazione + "\n" + "\n".join(tenute) if tenute and len(tenute) < len(voci) else testo
+
+
 def e_la_regione(nome: str, corpus: Corpus) -> bool:
     """Il nome indica tutta la regione ("Friuli Venezia Giulia", "FVG", "Regione autonoma Friuli-Venezia Giulia", "Friuli Venezia Giula")."""
     k = re.sub(r"^regione (?:autonoma )?", "", re.sub(r"[^a-z0-9]+", " ", normalizza(nome)).strip())
@@ -381,10 +391,16 @@ class Motore:
         if a.esterna:  # luogo senza pagina: valgono solo i passaggi che lo nominano (o, per "feste a Cormons", i suoi eventi)
             if a.omonimo:  # omonimo estero ("musei a Ronchi in Veneto", "chiese a San Vito in Sicilia"): i passaggi che nominano
                 return [], a  # "Ronchi" o "San Vito" parlano dei nostri (Ronchi dei Legionari, Resia), non di lui
-            if a.generica:
-                if a.sezione != SEZIONE_EVENTI:
-                    return [], a
+            if a.generica and a.sezione == SEZIONE_EVENTI:
                 maschera &= np.array([a.esterna in map(normalizza, c.luoghi_citati) for c in self.chunks])
+            elif a.generica:
+                # test manuali 2026-12-10 (F5): un comune del FVG senza pagina ("cosa vedere a Cormons") da' i passaggi che lo
+                # nominano (eventi della pagina regionale, "Nei dintorni"); cerca_luoghi aggiunge la nota che la guida non lo
+                # descrive. Un luogo fuori regione (Bibione) resta senza passaggi
+                if normalizza(a.esterna) not in carica_comuni():
+                    return [], a
+                maschera &= np.array([a.esterna in map(normalizza, c.luoghi_citati) or bool(re.search(rf"\b{re.escape(a.esterna)}\b", t))
+                                      for c, t in zip(self.chunks, self._testi)])
             else:
                 maschera &= np.array([bool(re.search(rf"\b{re.escape(a.esterna)}\b", t)) for t in self._testi])
         elenco = False  # domanda generica dentro una localita': si elenca la sezione, dalle schede piu' descritte
@@ -398,6 +414,8 @@ class Motore:
                     maschera = riparati if riparati.any() else maschera
             elif a.sezione in SEZIONI_CHIUSE:
                 return [], a  # "ristoranti a Pordenone": la pagina non ha "Dove mangiare"
+            elif a.esterna:
+                elenco = True  # comune senza pagina: i passaggi che lo nominano, senza soglia sulla somiglianza con "cosa vedere"
         if not maschera.any():
             return [], a
         punti, pura = self._ordina(a, maschera, elenco)
@@ -561,4 +579,11 @@ class Motore:
             # la localita' e' stata capita, manca l'informazione: chi chiama vede comunque quale localita' si e' cercata
             return (errore("nessun_risultato", f"Nessun passaggio pertinente{dove}: la guida non contiene questa informazione.{riprova}")
                     | intese | segnalati)
-        return {"risultati": [self._voce(r, luogo) for r in risultati]} | intese | segnalati
+        voci = [self._voce(r, luogo) for r in risultati]
+        if a.esterna and not a.omonimo and not risolte["localita"] and normalizza(a.esterna) in carica_comuni():
+            nome = _MAIUSCOLE.sub(lambda m: m.group(0).upper(), a.esterna)
+            note.append(f"'{nome}' {COMUNE_SENZA_PAGINA[:-1]}: questi passaggi lo nominano soltanto.")
+            segnalati["nota"] = " ".join(note)
+            for v in voci:
+                v["testo"] = _righe_che_nominano(v["testo"], a.esterna)
+        return {"risultati": voci} | intese | segnalati

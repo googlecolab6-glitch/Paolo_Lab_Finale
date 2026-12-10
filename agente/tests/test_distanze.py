@@ -80,3 +80,9 @@ def test_velocita_per_esteso_e_singolare():
     assert verifica_distanze("Raffiche fino a 40 km orari.", []) == "Raffiche fino a 40 km orari."
     assert verifica_distanze("Vento a 30 km / h.", []) == "Vento a 30 km / h."
     assert MARCATORE_DISTANZA in verifica_distanze("a 1 chilometro", [])
+
+
+def test_distanze_non_verificate_elenca_quelle_da_togliere():
+    from agente_fvg.distanze import distanze_non_verificate
+    assert distanze_non_verificate("Udine a 12 km, Trieste a circa 30 km, la SS 13 km 5.", [12.0]) == ["circa 30 km"]
+    assert distanze_non_verificate("Nessuna distanza.", []) == []

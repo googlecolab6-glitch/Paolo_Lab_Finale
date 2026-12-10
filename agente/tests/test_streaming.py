@@ -21,7 +21,8 @@ RICHIESTA = {"id_conversazione": "c1", "messaggio": "Cosa vedere a Cividale?", "
 
 def _config(**extra) -> Config:
     base = dict(lmstudio_url="http://x/v1", modello="m", temperatura=0.2, max_iterazioni=6,
-                timeout_modello_s=5.0, mcp_url="http://x/mcp", agente_finto=False)
+                timeout_modello_s=5.0, mcp_url="http://x/mcp", agente_finto=False,
+                controllo_fuori_tema=False)  # il copione dei modelli finti non prevede il controllo
     return Config(**{**base, **extra})
 
 

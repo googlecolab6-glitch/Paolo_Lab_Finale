@@ -46,6 +46,12 @@ def _verificata(valore: float, km_calcolati: list[float]) -> bool:
     return any(abs(valore - km) <= TOLLERANZA_KM for km in km_calcolati)
 
 
+def distanze_non_verificate(testo: str, km_calcolati: list[float]) -> list[str]:
+    """Le distanze del testo, come sono scritte, che `verifica_distanze` toglierebbe (per la revisione della bozza)."""
+    return [m.group(0) for m in _DISTANZA.finditer(testo)
+            if not all(_verificata(float(n.replace(",", ".")), km_calcolati) for n in re.findall(_NUMERO, m.group(1)))]
+
+
 def verifica_distanze(testo: str, km_calcolati: list[float]) -> str:
     """Lascia le distanze che tornano con `km_calcolati`, sostituisce le altre con MARCATORE_DISTANZA
     e, se ne ha sostituita almeno una, aggiunge la nota in fondo."""

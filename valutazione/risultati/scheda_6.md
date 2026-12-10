@@ -21,8 +21,8 @@ Due letture. **k = 5:** ✓ = risposta attesa al primo posto (o errore atteso); 
 | 15 | ✓ | 1° | ✓ k=3 | rifugi per camminare a Valbruna | Rifugio fratelli Grego, Pellarini, Stuparich | Malborghetto-Valbruna › Cosa fare |
 | 16 | ✓ |  |  | cosa vedere a Caporetto | Caporetto non è coperta (Slovenia), senza nomi simili | [localita_non_coperta] |
 | 17 | ✓ |  |  | ristoranti a Villach | Villach non è coperta (Austria) | [localita_non_coperta] |
-| 18 | ✓ |  |  | cosa vedere a Codroipo | Codroipo non ha una pagina nella guida | [localita_non_coperta] |
+| 18 | ✗ |  |  | cosa vedere a Codroipo | Codroipo non ha una pagina nella guida | 1 risultati: Cosa vedere |
 | 19 | ✓ |  |  | piscina a Gemona | nessun risultato | [nessun_risultato] |
 | 20 | ✓ |  |  | enoteca a Cividale | nessun risultato | [nessun_risultato] |
 
-Con risposta, k = 5: **primo posto 15/15**, nei risultati 15/15. k automatico: **atteso fra i mostrati 15/15**. Senza risposta: errore giusto 5/5.
+Con risposta, k = 5: **primo posto 15/15**, nei risultati 15/15. k automatico: **atteso fra i mostrati 15/15**. Senza risposta: errore giusto 4/5.

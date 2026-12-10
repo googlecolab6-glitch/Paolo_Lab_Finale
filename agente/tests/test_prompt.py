@@ -54,3 +54,36 @@ def test_prompt_sequenza_di_passi_per_giorno_e_visita():
     passi = ["1) `cerca_luoghi`", "2) ", "3) `distanza`", "4) `meteo`"]
     posizioni = [p.index(passo) for passo in passi]
     assert posizioni == sorted(posizioni)
+
+
+def test_prompt_fuori_tema_a_ogni_turno():
+    # Test manuali 2026-12-10, F6: a metà di una conversazione lunga sul turismo il modello ha risposto sui mondiali del 2006.
+    p = prompt_di_sistema(date(2026, 12, 5))
+    assert "anche a metà conversazione" in p
+    assert "anche se conosci la risposta" in p
+
+
+def test_prompt_localita_non_coperta_solo_dopo_cerca_luoghi():
+    # Test manuali 2026-12-10, F4: «Ronchi in Piemonte» dichiarata non coperta senza chiamare strumenti e con un comune inventato.
+    p = prompt_di_sistema(date(2026, 12, 5))
+    assert "Prima di dire che una località non è coperta chiama sempre `cerca_luoghi`" in p
+
+
+def test_prompt_niente_luoghi_o_servizi_fuori_dai_risultati():
+    # Test manuali 2026-12-10: F5 suggeriva San Vito di Cadore (Veneto), F2 un'«ATM Friuli Venezia Giulia», F4 «Ronchi di Caluso».
+    p = prompt_di_sistema(date(2026, 12, 5))
+    assert "Non nominare località, luoghi, aziende o siti web che non compaiono nei risultati degli strumenti" in p
+
+
+def test_prompt_riprova_e_nota():
+    # F5: il messaggio di localita_non_coperta può invitare a ripetere la ricerca; il risultato può avere una `nota` da riferire.
+    p = prompt_di_sistema(date(2026, 12, 5))
+    assert "se il messaggio invita a ripetere la ricerca, fallo" in p
+    assert "`nota`" in p
+
+
+def test_prompt_localita_con_regione_o_stato():
+    # Batteria 2026-12-10 (t02): per «a Ronchi in Piemonte» il modello passava localita="Ronchi" e il RAG trovava Ronchi dei
+    # Legionari; con «Ronchi in Piemonte» nel filtro il RAG risponde che è fuori dal FVG.
+    p = prompt_di_sistema(date(2026, 12, 5))
+    assert "con la regione o lo Stato se l'utente li ha nominati" in p

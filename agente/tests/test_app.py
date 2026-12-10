@@ -14,7 +14,8 @@ RICHIESTA = {"id_conversazione": "c1", "messaggio": "Ciao", "cronologia": []}
 
 def _config(**extra) -> Config:
     base = dict(lmstudio_url="http://x/v1", modello="m", temperatura=0.2, max_iterazioni=6,
-                timeout_modello_s=5.0, mcp_url="http://x/mcp", agente_finto=False)
+                timeout_modello_s=5.0, mcp_url="http://x/mcp", agente_finto=False,
+                controllo_fuori_tema=False)  # il copione dei modelli finti non prevede il controllo
     return Config(**{**base, **extra})
 
 
@@ -36,6 +37,21 @@ def test_chat_con_finti():
     assert r.status_code == 200
     risposta = RispostaChat.model_validate(r.json())
     assert risposta.errore is None and risposta.risposta == "Buongiorno"
+
+
+def test_chat_con_controllo_fuori_tema_acceso():
+    # Strada (b) del 2026-12-10: con il controllo acceso la prima chiamata al modello e' il filtro; due FUORI = rifiuto fisso.
+    from agente_fvg.ciclo import RISPOSTA_FUORI_TEMA
+
+    @asynccontextmanager
+    async def strumenti():
+        yield StrumentiFinti({})
+
+    app = crea_app(_config(controllo_fuori_tema=True),
+                   fabbrica_modello=lambda: ModelloFinto([RispostaModello(testo="FUORI", chiamate=[])] * 2),
+                   fabbrica_strumenti=strumenti)
+    r = TestClient(app).post("/chat", json={**RICHIESTA, "messaggio": "chi ha scritto la Divina Commedia?"})
+    assert RispostaChat.model_validate(r.json()).risposta == RISPOSTA_FUORI_TEMA
 
 
 def test_agente_finto():
