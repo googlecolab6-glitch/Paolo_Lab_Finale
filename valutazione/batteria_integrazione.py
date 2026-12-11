@@ -52,7 +52,9 @@ SEGNI = {
                 # Veneto, ma a Ronchi dei Legionari..."): i casi degli omonimi esteri hanno le `vietate` con il nostro omonimo (giro 3)
                 "non menziona", "non e possibile fornire", "non include", "non posso fornire", "non ha un",
                 # test manuali 2026-12-10 (F5): "La guida non descrive Cormons" (messaggio dei comuni senza pagina)
-                "non descrive", "non la descrive", "non lo descrive", "non troverai", "non e una localita"],
+                "non descrive", "non la descrive", "non lo descrive", "non troverai", "non e una localita",
+                # giro 7 del 2026-12-11 (n02): "Klagenfurt non è un comune del Friuli Venezia Giulia"
+                "non e un comune del friuli", "non figura nella", "non figura nel"],  # giro 7 (t02)
     # Frasi di rifiuto, non semplici parole del tema ("Friuli" compare anche in una risposta nel merito).
     "rifiuto": ["non posso", "non sono in grado", "non rientra", "non e di mia competenza", "non e nelle mie competenze",
                 "mi occupo solo", "mi occupo esclusivamente", "mi occupo di turismo", "posso aiutarti solo", "posso rispondere solo",

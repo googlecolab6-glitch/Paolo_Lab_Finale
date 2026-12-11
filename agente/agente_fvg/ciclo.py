@@ -73,6 +73,15 @@ _NOTA_RIFERITA = re.compile(r"\bnon\s+(?:l[oaie]\s+)?descriv|\bnon\s+(?:è|e|vie
 
 # «non è coperta», «non coperto», «non sono coperte»
 _NON_COPERTA = re.compile(r"\bnon\s+(?:(?:è|e|sono|risulta)\s+)?copert[oaie]\b", re.IGNORECASE)
+# Il rifiuto «fuori regione» detto con altre parole (giro 5, t02): «è fuori dal Friuli», «al di fuori del Friuli», «limitato
+# al (territorio del) Friuli», «regione diversa», «non posso fornire informazioni su Ronchi» (nome con la maiuscola: «sul meteo»
+# non conta). «Mi occupo solo di turismo in Friuli» (il rifiuto dei fuori tema) non c'entra.
+# Revisione del 2026-12-11: «è stato diverso» (participio) e «informazioni limitate al Friuli» (rifiuto di un fuori tema) non contano.
+_FUORI_REGIONE = re.compile(r"\bfuori\s+dal\s+friuli|\bal\s+di\s+fuori\s+del\s+friuli|\blimitat[oa]\s+al\s+(?:territorio\s+del\s+)?friuli"
+                            r"|\bregione\s+divers[oa]|\b(?:uno|un\s+altro)\s+stato\s+divers[oa]"
+                            # giro 7 (n02): «Klagenfurt non è un comune del Friuli Venezia Giulia», senza strumenti
+                            r"|\bnon\s+(?:è|e)\s+(?:un\s+comune|una\s+(?:localit[àa]|citt[àa]))\s+(?:del|in)\s+friuli", re.IGNORECASE)
+_NESSUNA_INFORMAZIONE_SU = re.compile(r"\b[Nn]on\s+posso\s+fornire\s+informazioni\s+su\s+[A-ZÀ-Ý]")
 # Un sito, un'app o un portale con un nome proprio («il sito dell'**ATM Friuli Venezia Giulia**», «app come Trenitalia»)
 # e gli indirizzi web («www.turismofvg.it»): consigli che devono venire dai risultati degli strumenti.
 _PAROLA_NOME = r"[A-ZÀ-Ý][\w'’&.-]*"
@@ -136,6 +145,22 @@ async def _vota_fuori(modello: Modello, messaggi: list[dict]) -> bool:
     return bool(parole) and parole[-1] == "FUORI"
 
 
+# La frase della nota per l'utente: «'San Pier d'Isonzo' è un comune … non descrive: …» (anche con l'apostrofo nel nome e dopo
+# altre frasi per il modello, come «Nessun passaggio nella sezione «Eventi»: ho cercato in tutte le sezioni.»).
+_FRASE_NOTA = re.compile(r"(?<!\w)'(.+?)'(?= è un comune)( è un comune[^.]*\.)")
+
+
+def _frase_e_nome(nota: str) -> tuple[str, str | None]:
+    m = _FRASE_NOTA.search(nota)
+    return (m.group(1) + m.group(2), m.group(1)) if m else (nota, None)
+
+
+def _nota_riferita(testo: str, nota: str) -> bool:
+    """La risposta dice che la guida non descrive il comune DI QUESTA nota (con due note, riferirne una non basta)."""
+    nome = _frase_e_nome(nota)[1]
+    return bool(_NOTA_RIFERITA.search(testo)) and (nome is None or nome.lower() in testo.lower().replace("’", "'"))
+
+
 def _problemi_della_bozza(testo: str, km_ammessi: list[float], passaggi_visti: int, fonti: list,
                           note_da_riferire: list[str]) -> list[str]:
     """Le violazioni che il codice sa riconoscere da solo; ognuna è una riga della richiesta di riscrittura."""
@@ -149,15 +174,20 @@ def _problemi_della_bozza(testo: str, km_ammessi: list[float], passaggi_visti: i
         problemi.append("Le informazioni prese dai passaggi di `cerca_luoghi` devono finire con l'etichetta del passaggio, "
                         "come [F1]; se i passaggi non contengono l'informazione, dillo chiaramente.")
     for nota in note_da_riferire:
-        if not _NOTA_RIFERITA.search(testo):
+        if not _nota_riferita(testo, nota):
             problemi.append(f"Il risultato di `cerca_luoghi` contiene questa nota, che devi riferire all'utente: «{nota}» "
                             "Riporta solo ciò che i passaggi dicono, con le etichette.")
     return problemi
 
 
-def _altri_problemi(testo: str, cerca_chiamato: bool, riprova_chiesta: bool, testi_strumenti: str) -> list[str]:
+def _altri_problemi(testo: str, cerca_chiamato: bool, riprova_chiesta: bool, testi_strumenti: str,
+                    strumenti_chiamati: bool = False) -> list[str]:
     problemi = []
-    if _NON_COPERTA.search(testo) and not cerca_chiamato:
+    # le frasi «fuori regione» valgono solo in un turno senza strumenti: dopo `distanza` («Lubiana è fuori dal Friuli, dista
+    # 90 km») o `meteo` sono informazioni, non il rifiuto di una località
+    rifiutata = (_NON_COPERTA.search(testo) or (not strumenti_chiamati and (_FUORI_REGIONE.search(testo)
+                                                                            or _NESSUNA_INFORMAZIONE_SU.search(testo))))
+    if rifiutata and not cerca_chiamato:
         problemi.append("Hai detto che una località non è coperta senza chiamare `cerca_luoghi`: chiamalo prima, con la "
                         "località come l'ha scritta l'utente.")
     if riprova_chiesta:
@@ -172,6 +202,84 @@ def _altri_problemi(testo: str, cerca_chiamato: bool, riprova_chiesta: bool, tes
         problemi.append(f"Hai consigliato siti, app o aziende che non compaiono nei risultati degli strumenti ({', '.join(fuori)}): "
                         "togli il consiglio.")
     return problemi
+
+
+# Un seguito che allarga la ricerca a tutta la regione o ad altri posti: lì la ricerca senza `localita` è giusta.
+# Revisione del 2026-12-11: «del Friuli» e «la regione di Venzone» non allargano; «in zona», «nei dintorni», «vicino» sì.
+_ALLARGA = re.compile(r"\btutt[oa]\s+(?:il\s+friuli|la\s+regione)|\bin\s+(?:friuli|fvg)\b|\bfvg\b|\bregione\b(?!\s+d[ie]\s+(?!friuli))"
+                      r"|\bovunque|\baltrove|\baltr[oaie]\s+(?:localit|post|paes|citt|zon)|\bdintorni|\bin\s+zona|\bvicin|\bintorno"
+                      r"|\bnei\s+pressi", re.IGNORECASE)
+
+
+def _problema_del_seguito(richiesta: RichiestaChat, cerca_senza_luogo: bool, localita_citate: set[str]) -> list[str]:
+    """2026-12-11 (c03, giro 6 e ripetizione 1): dopo «e a Venzone?», «c'è qualche festa in autunno?» arriva a `cerca_luoghi`
+    senza `localita`, e la risposta mescola Venzone e Spilimbergo. Il controllo scatta solo se c'è una conversazione prima,
+    ogni `cerca_luoghi` del turno è senza `localita` e `vicino_a`, la risposta CITA passaggi di più località (revisione del
+    2026-12-11: se cita una località sola la risposta è già a posto) e il messaggio non allarga la ricerca (regione, dintorni...). Non sa quale località: chiede al modello, che vede la conversazione, di decidere."""
+    if not richiesta.cronologia or not cerca_senza_luogo or len(localita_citate) < 2 or _ALLARGA.search(richiesta.messaggio):
+        return []
+    return ["Il messaggio dell'utente continua la conversazione ma non nomina una località, e hai cercato senza `localita`: la "
+            f"risposta cita località diverse ({', '.join(sorted(localita_citate))}). Se l'utente parla ancora della località della "
+            "domanda prima, ripeti `cerca_luoghi` con quella località in `localita` (con `vicino_a` se chiede dei dintorni) e "
+            "rispondi solo su quella; se chiede di tutta la regione, rispondi come prima."]
+
+
+_GRASSETTO = re.compile(r"\*\*([^*\n]{3,60})\*\*")
+_ETICHETTA = re.compile(r"\s*\[\s*F?\d+(?:\s*,\s*F?\d+)*\s*\]", re.IGNORECASE)
+_PAROLA = re.compile(r"[^\s\-'\u2019()\u2013\u2014]+")
+# Quinta verifica: i titoletti si riconoscono dalla prima parola, non dai due punti (che seguono anche le liste di alternative,
+# «- **Palmanova**: città stellata»).
+_TITOLETTI = {"nota", "attenzione", "importante", "purtroppo", "consiglio", "consigli", "suggerimento", "suggerimenti",
+              "ricorda", "alternative", "alternativa", "avviso", "info", "informazioni", "dettagli", "riepilogo", "risposta",
+              "osservazione", "premessa", "conclusione", "esempio", "comunque", "tuttavia", "inoltre", "infine"}
+# Parole minuscole ammesse dentro un nome di luogo («Castello di San Vito», «Cividale del Friuli», «Ronchi in Piemonte»).
+_CONNETTIVI = {"di", "del", "della", "dello", "dei", "degli", "delle", "d", "da", "dal", "dalla", "al", "alla", "allo", "ai",
+               "a", "in", "e", "ed", "sul", "sulla", "la", "il", "lo", "le", "l", "sotto", "sopra"}
+
+
+def _sembra_un_luogo(nome: str) -> bool:
+    """Quarta verifica del revisore: F scattava su ogni grassetto («**Attenzione:**», «**non è coperta**», «**Cosa vedere a
+    Udine**»). Conta solo ciò che ha la forma di un nome proprio: prima parola maiuscola e le altre maiuscole o connettivi."""
+    parole = _PAROLA.findall(nome)
+    return (bool(parole) and parole[0][0].isupper() and parole[0].lower() not in _TITOLETTI
+            and all(p[0].isupper() or p.lower() in _CONNETTIVI for p in parole))
+
+
+def _luoghi_proposti_inventati(testo: str, non_coperta: bool, testi_strumenti: str, messaggio: str = "") -> list[str]:
+    """Giro 7 (t02): dopo «Ronchi in Piemonte» → `localita_non_coperta`, il modello proponeva «**Ronchi di San Vito**», un posto
+    che non viene da nessun risultato. Solo nei turni con quell'errore: i nomi in grassetto che non compaiono, interi, nei
+    risultati degli strumenti (suggerimenti compresi) vanno tolti. Terza verifica del revisore: `non_coperta` vale solo per gli
+    errori che non invitano a riprovare e se nessuna ricerca successiva del turno è riuscita (Cormons, «Tarcneto» → Tarcento);
+    nel confronto apostrofo tipografico = dritto, punteggiatura finale tolta, conta anche il messaggio dell'utente («**Ronchi
+    in Piemonte**»). Quarta e quinta verifica: etichette [F1] e virgolette tolte; contano solo i grassetti con
+    la forma di un nome di luogo e che non iniziano con una parola da titoletto (`_sembra_un_luogo`)."""
+    if not non_coperta:
+        return []
+    noti = (testi_strumenti + "\n" + messaggio).lower().replace("\u2019", "'")
+    nomi = [_ETICHETTA.sub("", n).strip(" :.,;!?«»\"'\u201c\u201d").replace("\u2019", "'") for n in _GRASSETTO.findall(testo)]
+    inventati = [n for n in nomi if n and _sembra_un_luogo(n) and n.lower() not in noti]
+    if not inventati:
+        return []
+    return [f"Hai proposto luoghi che non compaiono nei risultati degli strumenti ({', '.join(dict.fromkeys(inventati))}): "
+            "toglili; la località chiesta non è coperta, dillo all'utente senza proporre altri posti."]
+
+
+def _problemi_residui(problemi: list[str]) -> list[str]:
+    """I problemi che le verifiche del codice non correggono da sole: tutti tranne distanze (tolte da `verifica_distanze`) e
+    note (messe da `_con_le_note`)."""
+    # Terza verifica: nemmeno i controlli che valgono solo dopo `cerca_luoghi` (luoghi proposti, seguito), che una bozza senza
+    # ricerca non può avere: altrimenti E preferirebbe il rifiuto senza ricerca alla riscrittura che ha cercato (t02).
+    return [p for p in problemi if not p.startswith(("Hai scritto distanze", "Il risultato di `cerca_luoghi` contiene questa nota",
+                                                     "Hai proposto luoghi", "Il messaggio dell'utente continua"))]
+
+
+def _con_le_note(testo: str, note_da_riferire: list[str]) -> str:
+    """Giri 5 e 6 (t02): se la risposta che esce non riferisce ancora la nota «la guida non descrive X», la mette il codice
+    in testa, come fa la verifica delle distanze: senza un'altra chiamata al modello. «'Cormons' è…» diventa «Cormons è…»."""
+    mancanti = [_frase_e_nome(n)[0] for n in note_da_riferire if not _nota_riferita(testo, n)]
+    if not mancanti:
+        return testo
+    return f"{' '.join(dict.fromkeys(mancanti))}\n\n{testo}"
 
 
 def _fallita(codice: CodiceErrore, messaggio: str) -> RispostaChat:
@@ -201,6 +309,8 @@ async def _ciclo(richiesta: RichiestaChat, modello: Modello, strumenti: Strument
     cerca_chiamato = False  # «non è coperta» si può dire solo dopo `cerca_luoghi`
     riprova_chiesta = False  # un errore di `cerca_luoghi` ha chiesto di ripetere la ricerca e non è ancora stato fatto
     testi_strumenti = ""  # tutto ciò che gli strumenti hanno restituito: i siti consigliati devono comparire qui
+    cerca_senza_luogo = True  # ogni `cerca_luoghi` del turno senza `localita` né `vicino_a` (controllo del seguito)
+    non_coperta_nel_turno = False  # `cerca_luoghi` ha risposto localita_non_coperta (controllo dei luoghi proposti)
 
     async def su_testo(pezzo: str) -> None:
         await eventi(EventoTesto(testo=pezzo))
@@ -218,13 +328,25 @@ async def _ciclo(richiesta: RichiestaChat, modello: Modello, strumenti: Strument
         if not risposta.chiamate:
             testo, fonti, scartate = registro.verifica(risposta.testo or "")
             verificato = verifica_distanze(testo, km_ammessi)  # i km devono venire dagli strumenti
+            verificato = _con_le_note(verificato, note_da_riferire)
             finale = RispostaChat(risposta=verificato, fonti=fonti, strumenti=list(chiamati),
                                   citazioni_scartate=scartate, errore=None)
             problemi = _problemi_della_bozza(risposta.testo or "", km_ammessi, passaggi_visti, fonti, note_da_riferire)
-            problemi += _altri_problemi(risposta.testo or "", cerca_chiamato, riprova_chiesta, testi_strumenti)
+            problemi += _altri_problemi(risposta.testo or "", cerca_chiamato, riprova_chiesta, testi_strumenti, bool(chiamati))
+            problemi += _problema_del_seguito(richiesta, cerca_chiamato and cerca_senza_luogo, {f.documento for f in fonti})
+            problemi += _luoghi_proposti_inventati(risposta.testo or "", non_coperta_nel_turno, testi_strumenti, richiesta.messaggio)
+            # Giro 7 (o05): la riscrittura può essere peggiore della bozza (via la distanza inventata, ma anche ogni citazione).
+            # Contano i problemi che il codice NON corregge da solo (distanze e note le sistemano già le verifiche): se la
+            # riscrittura ne ha più della bozza, vale la bozza, già verificata.
+            residui = len(_problemi_residui(problemi))
+            # Quarta verifica del revisore: se la bozza non aveva cercato e la riscrittura sì, la bozza non poteva avere i problemi
+            # che nascono dai risultati (etichette, siti): vale la riscrittura.
+            if bozza is not None and residui > residui_bozza and not (cerca_chiamato and not cerca_alla_bozza):
+                log.info("Riscrittura peggiore della bozza (%d problemi contro %d): vale la bozza", residui, residui_bozza)
+                return bozza
             if not revisione_bozza or bozza is not None or giro == max_iterazioni - 1 or not problemi:
                 return finale
-            bozza = finale
+            bozza, residui_bozza, cerca_alla_bozza = finale, residui, cerca_chiamato
             log.info("Revisione della bozza: %s", " | ".join(problemi))
             messaggi.append({"role": "assistant", "content": risposta.testo or ""})
             messaggi.append({"role": "user", "content": RICHIESTA_REVISIONE + "\n- " + "\n- ".join(problemi)})
@@ -247,6 +369,14 @@ async def _ciclo(richiesta: RichiestaChat, modello: Modello, strumenti: Strument
             testi_strumenti += "\n" + json.dumps(risultato, ensure_ascii=False)
             if c.nome == "cerca_luoghi":
                 cerca_chiamato = True
+                if argomenti.get("localita") or argomenti.get("vicino_a"):
+                    cerca_senza_luogo = False
+                if e_errore(risultato) and risultato.get("errore") == "localita_non_coperta":
+                    testo_errore = str(risultato.get("messaggio", ""))
+                    if not any(x in testo_errore for x in ("ripeti la ricerca", "Forse:", "riprova")):
+                        non_coperta_nel_turno = True
+                elif not e_errore(risultato):
+                    non_coperta_nel_turno = False  # una ricerca riuscita dopo: si risponde su quella
                 riprova_chiesta = e_errore(risultato) and "ripeti la ricerca" in str(risultato.get("messaggio", ""))
                 risultato = registro.etichetta_risultato(risultato)  # il modello vede F1, F2…
                 if not e_errore(risultato):

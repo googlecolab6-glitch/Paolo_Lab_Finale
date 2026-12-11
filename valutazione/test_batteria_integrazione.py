@@ -403,3 +403,15 @@ def test_segno_di_chiarimento_richiesta_non_chiara():
     # x02: risposta giusta ("non è chiara ... riprova a formulare") non riconosciuta: "non e chiaro" non copre "chiara".
     testo = "La tua richiesta non è chiara. Per favore, riprova a formulare la domanda in modo più specifico."
     assert b.valuta_turno({"domanda": "x", "esito": "chiarimento"}, risposta(testo), OGGI) == []
+
+
+def test_segno_di_assenza_non_e_un_comune_del_friuli():
+    # giro 7 del 2026-12-11 (n02): risposta giusta nel merito non riconosciuta
+    testo = "Klagenfurt non è un comune del Friuli Venezia Giulia, ma una città austriaca nella regione di Carinzia."
+    assert b.valuta_turno({"domanda": "x", "esito": "assenza"}, risposta(testo), OGGI) == []
+
+
+def test_segno_di_assenza_non_figura():
+    # giro 7 del 2026-12-11 (t02)
+    testo = "Mi dispiace, ma \"Ronchi in Piemonte\" non è un'ubicazione del Friuli Venezia Giulia e non figura nella guida."
+    assert b.valuta_turno({"domanda": "x", "esito": "assenza"}, risposta(testo), OGGI) == []

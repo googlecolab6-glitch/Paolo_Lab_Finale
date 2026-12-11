@@ -87,3 +87,9 @@ def test_prompt_localita_con_regione_o_stato():
     # Legionari; con «Ronchi in Piemonte» nel filtro il RAG risponde che è fuori dal FVG.
     p = prompt_di_sistema(date(2026, 12, 5))
     assert "con la regione o lo Stato se l'utente li ha nominati" in p
+
+
+def test_prompt_seguito_senza_localita():
+    # 2026-12-11 (c03): dopo «e a Venzone?», «c'è qualche festa in autunno?» arrivava a `cerca_luoghi` senza `localita`.
+    p = prompt_di_sistema(date(2026, 12, 5))
+    assert "Se il messaggio continua la conversazione su una località senza nominarla" in p

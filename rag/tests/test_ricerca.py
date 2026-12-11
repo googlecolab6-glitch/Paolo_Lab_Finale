@@ -539,6 +539,14 @@ def test_nome_fuori_dal_fvg_senza_invito_a_riprovare(motore, nome):
     assert motore.cerca_luoghi("musei", vicino_a=nome)["errore"] == "localita_non_coperta"
 
 
+def test_nome_fuori_dal_fvg_vieta_l_omonimo_del_fvg(motore):
+    """Batteria mirata, giro 6 (t02): con "Ronchi in Piemonte" il modello proponeva Ronchi dei Legionari. Il messaggio dice di
+    non proporre localita' del FVG con un nome simile: l'utente ha indicato un'altra regione."""
+    r = motore.cerca_luoghi("cosa vedere", localita="Ronchi in Piemonte")
+    assert r["errore"] == "localita_non_coperta" and FUORI in r["messaggio"]
+    assert "Non proporre località del Friuli Venezia Giulia con un nome simile" in r["messaggio"]
+
+
 @pytest.mark.parametrize("nome", ["Milano", "Lubiana", "Venezia", "Bovec", "Camporosso", "Santa Croce", "Sant'Andrea", "Pozzuolo",
                                   "Colloredo"])
 def test_luogo_esterno_messaggio_neutro(motore, nome):

@@ -41,7 +41,10 @@ _NOME_REGIONE = "friuli venezia giulia"
 MAX_CODIFICHE = 32  # vettori delle ultime domande ricordati dal Motore (la ricerca senza sezione dopo quella con la sezione)
 _log = logging.getLogger(__name__)
 ALIAS_FILTRO = Path(__file__).resolve().parents[2] / "dati" / "alias_filtro.txt"  # alias scritti a mano, solo per il filtro
-FUORI_DAL_FVG = "è fuori dal Friuli Venezia Giulia, la guida copre solo il FVG."
+# Batteria mirata, giro 6 (t02): con "Ronchi in Piemonte" il modello proponeva Ronchi dei Legionari; l'utente ha indicato
+# un'altra regione, quindi l'omonimo del FVG non e' quello che cerca.
+FUORI_DAL_FVG = ("è fuori dal Friuli Venezia Giulia, la guida copre solo il FVG. Non proporre località del Friuli Venezia Giulia "
+                 "con un nome simile: l'utente ne ha indicata una di un'altra regione o di un altro Stato.")
 NON_NELLA_GUIDA = "non è nella guida, che copre solo il Friuli Venezia Giulia."
 COMUNE_SENZA_PAGINA = "è un comune del Friuli Venezia Giulia che la guida non descrive."
 RIPROVA_COMUNE = " Altre pagine possono nominarlo: ripeti la ricerca senza «{campo}» con il nome nella «query»."

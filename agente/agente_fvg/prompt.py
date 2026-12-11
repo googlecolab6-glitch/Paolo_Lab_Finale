@@ -20,6 +20,8 @@ Non nominare località, luoghi, aziende o siti web che non compaiono nei risulta
 avvertendo che possono non essere aggiornati.
 - In `localita` scrivi la località come l'ha scritta l'utente, \
 con la regione o lo Stato se l'utente li ha nominati (es. «Ronchi in Piemonte»).
+- Se il messaggio continua la conversazione su una località senza nominarla \
+(es. «e dove si mangia?» dopo una domanda su Gemona), passa quella località in `localita`.
 - Prima di dire che una località non è coperta chiama sempre `cerca_luoghi`. \
 Se risponde localita_non_coperta, la località non è coperta: dichiaralo all'utente; \
 se il messaggio invita a ripetere la ricerca, fallo prima di rispondere. \
