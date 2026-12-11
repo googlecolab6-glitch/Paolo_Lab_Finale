@@ -1,0 +1,395 @@
+{
+  "avviato_il": "2026-12-11T18:04:38",
+  "url": "http://localhost:8001",
+  "batteria": "C:\\Users\\EliaMezzasalma\\Desktop\\progetto finale LLM (agente con tool e RAG)\\valutazione\\batteria_integrazione.yaml",
+  "casi": [
+    {
+      "id": "m03-barcolana-refusi",
+      "categoria": "scritte_male",
+      "fonte": "domande_bozza_4.yaml o27",
+      "ok": true,
+      "secondi": 161.7,
+      "eseguito_il": "2026-12-11T18:07:20",
+      "turni": [
+        {
+          "domanda": "quado si fa la barcollana",
+          "strumenti": [
+            {
+              "nome": "cerca_luoghi",
+              "argomenti": {
+                "query": "quando si fa la barcollana",
+                "localita": null,
+                "sezione": "Eventi",
+                "k": 1
+              },
+              "esito": "ok",
+              "errore": null,
+              "durata_ms": 417
+            }
+          ],
+          "risposta": "La Barcolana si svolge ogni anno il **secondo domenica di ottobre** a Trieste. È un evento che include una regata, esposizioni e concerti gratuiti. Per ulteriori dettagli, visita il sito [www.barcolana.it](http://www.barcolana.it) [1].",
+          "fonti": [
+            {
+              "numero": 1,
+              "id": "Trieste#Eventi_e_feste#8",
+              "documento": "Trieste",
+              "sezione": "Eventi e feste",
+              "url": "https://it.wikivoyage.org/wiki/Trieste"
+            }
+          ],
+          "citazioni_scartate": [],
+          "errore": null,
+          "ok": true,
+          "motivi": [],
+          "secondi": 161.7
+        }
+      ]
+    },
+    {
+      "id": "c01-bordano-farfalle",
+      "categoria": "conversazione",
+      "fonte": "conversazioni.yaml c1",
+      "ok": false,
+      "secondi": 553.3,
+      "eseguito_il": "2026-12-11T18:16:33",
+      "turni": [
+        {
+          "domanda": "Dove posso vedere farfalle vive?",
+          "strumenti": [
+            {
+              "nome": "cerca_luoghi",
+              "argomenti": {
+                "query": "Dove vedere farfalle vive",
+                "localita": null,
+                "sezione": "Cosa fare",
+                "k": 5
+              },
+              "esito": "ok",
+              "errore": null,
+              "durata_ms": 85
+            }
+          ],
+          "risposta": "La risposta fornita dai passaggi non include informazioni su dove osservare farfalle vive [1]. Potresti specificare una località o un'area del Friuli Venezia Giulia? Ad esempio, alcuni parchi naturali o riserve protette potrebbero essere luoghi adatti per questa attività. Se vuoi, posso cercare ulteriormente in base a una zona precisa.",
+          "fonti": [
+            {
+              "numero": 1,
+              "id": "Trieste#Cosa_fare#3",
+              "documento": "Trieste",
+              "sezione": "Cosa fare",
+              "url": "https://it.wikivoyage.org/wiki/Trieste"
+            }
+          ],
+          "citazioni_scartate": [],
+          "errore": null,
+          "ok": false,
+          "motivi": [
+            "nessuna fonte di ['Bordano'] (fonti: Trieste#Cosa_fare#3)"
+          ],
+          "secondi": 199.7
+        },
+        {
+          "domanda": "e lì si può anche dormire?",
+          "strumenti": [
+            {
+              "nome": "cerca_luoghi",
+              "argomenti": {
+                "query": "dove dormire",
+                "localita": "area di osservazione farfalle",
+                "sezione": "Dove alloggiare"
+              },
+              "esito": "errore",
+              "errore": "localita_non_coperta",
+              "durata_ms": 34
+            },
+            {
+              "nome": "cerca_luoghi",
+              "argomenti": {
+                "query": "parchi naturali per osservare farfalle",
+                "sezione": "Dove alloggiare"
+              },
+              "esito": "ok",
+              "errore": null,
+              "durata_ms": 390
+            },
+            {
+              "nome": "cerca_luoghi",
+              "argomenti": {
+                "query": "dove alloggiare",
+                "localita": "Bordano",
+                "sezione": "Dove alloggiare"
+              },
+              "esito": "ok",
+              "errore": null,
+              "durata_ms": 280
+            }
+          ],
+          "risposta": "La **Casa delle Farfalle** a Bordano è un museo vivente dove puoi osservare oltre 400 specie di farfalle in ambienti riproducenti ecosistemi tropicali [1]. Tuttavia, non sembra offrire alloggio. Per dormire vicino all'area di osservazione, puoi considerare l'**Albergo Trattoria Alla Terrazza**, un hotel a Bordano in via Principale, 87, che si trova nei pressi del Lago di Cavazzo [2]. \n\nPer confermare disponibilità o dettagli sull'alloggio, contatta direttamente l'hotel al numero +39 0432 979139. Se invece cerchi un'esperienza più immersiva, potresti chiedere se il museo collabora con strutture locali per soggiorni estivi.",
+          "fonti": [
+            {
+              "numero": 1,
+              "id": "Bordano#Cosa_vedere#1",
+              "documento": "Bordano",
+              "sezione": "Cosa vedere",
+              "url": "https://it.wikivoyage.org/wiki/Bordano"
+            },
+            {
+              "numero": 2,
+              "id": "Bordano#Dove_alloggiare#1",
+              "documento": "Bordano",
+              "sezione": "Dove alloggiare",
+              "url": "https://it.wikivoyage.org/wiki/Bordano"
+            }
+          ],
+          "citazioni_scartate": [],
+          "errore": null,
+          "ok": true,
+          "motivi": [],
+          "secondi": 353.6
+        }
+      ]
+    },
+    {
+      "id": "o05-moggio-austria",
+      "categoria": "omonimi_esteri",
+      "fonte": "test_manuali_2026-12-07.md D7",
+      "ok": true,
+      "secondi": 188.5,
+      "eseguito_il": "2026-12-11T18:19:42",
+      "turni": [
+        {
+          "domanda": "come arrivo a Moggio in Austria?",
+          "strumenti": [
+            {
+              "nome": "cerca_luoghi",
+              "argomenti": {
+                "query": "come arrivare a Moggio",
+                "localita": "Moggio",
+                "sezione": "Come arrivare"
+              },
+              "esito": "ok",
+              "errore": null,
+              "durata_ms": 288
+            }
+          ],
+          "risposta": "Moggio non è un comune austriaco, ma un paese italiano situato nel Friuli Venezia Giulia (regione Italia). Per raggiungerlo:\n\n1. **In auto**: Segui l'autostrada A23 Alpe-Adria fino al casello Carnia-Tolmezzo, poi proseguisci verso Moggio Udinese [1].\n2. **Da Trieste o Udine**: Scegli un traghetto per il Friuli Venezia Giulia (es. da Trieste) e continua con le autostrade o strade locali.\n3. **Aeroporto**: Il più vicino è l'Aeroporto di Friuli-Venezia Giulia a Cividale del Friuli, da cui puoi raggiungere Moggio in auto (circa 1 ora) [2].\n\nSe intendevi un'altra località (es. \"Moggio\" in Austria), potrebbe trattarsi di un errore: non esiste un comune austriaco con quel nome. Verifica la posizione e riprova!",
+          "fonti": [
+            {
+              "numero": 1,
+              "id": "Moggio_Udinese#Come_arrivare#1",
+              "documento": "Moggio Udinese",
+              "sezione": "Come arrivare",
+              "url": "https://it.wikivoyage.org/wiki/Moggio_Udinese"
+            },
+            {
+              "numero": 2,
+              "id": "Laguna_di_Marano#Come_arrivare#1",
+              "documento": "Moggio Udinese",
+              "sezione": "Come arrivare",
+              "url": "https://it.wikivoyage.org/wiki/Moggio_Udinese"
+            }
+          ],
+          "citazioni_scartate": [],
+          "errore": null,
+          "ok": true,
+          "motivi": [],
+          "secondi": 188.5
+        }
+      ]
+    },
+    {
+      "id": "g01-cividale-pioggia",
+      "categoria": "combinati",
+      "fonte": "agente/valutazione/casi.json T3",
+      "ok": false,
+      "secondi": 591.3,
+      "eseguito_il": "2026-12-11T18:29:33",
+      "turni": [
+        {
+          "domanda": "Sabato prevedo di visitare Cividale del Friuli e una seconda località nelle vicinanze: quali soluzioni sono consigliate in caso di pioggia?",
+          "strumenti": [
+            {
+              "nome": "cerca_luoghi",
+              "argomenti": {
+                "query": "cosa fare in caso di pioggia",
+                "localita": "Cividale del Friuli",
+                "sezione": "Cosa fare"
+              },
+              "esito": "errore",
+              "errore": "nessun_risultato",
+              "durata_ms": 253
+            },
+            {
+              "nome": "cerca_luoghi",
+              "argomenti": {
+                "query": "attività in caso di pioggia",
+                "localita": "Cividale del Friuli",
+                "sezione": "Dove mangiare"
+              },
+              "esito": "errore",
+              "errore": "nessun_risultato",
+              "durata_ms": 300
+            },
+            {
+              "nome": "cerca_luoghi",
+              "argomenti": {
+                "query": "attività in caso di pioggia",
+                "localita": null,
+                "sezione": "Cosa fare"
+              },
+              "esito": "ok",
+              "errore": null,
+              "durata_ms": 56
+            }
+          ],
+          "risposta": "La guida Wikivoyage non fornisce informazioni specifiche su attività da fare in caso di pioggia a Cividale del Friuli o nelle sue vicinanze [1]. Tuttavia, puoi considerare le seguenti opzioni generali:  \n\n1. **Visita musei o luoghi storici** (es. Museo Civico di Cividale, Castello di San Vito) se aperti al pubblico.  \n2. **Passeggiata in aree coperte** come i giardini del Palazzo Ducale o il Parco Naturale delle Prealpi Giulie.  \n3. **Esplora mercati locali** (es. Mercato di Cividale) per scoprire prodotti tipici e artigianato.  \n4. **Assaggi enogastronomici** in ristoranti con menu regionali, come il \"Trattoria da Giacomo\" o il \"Ristorante La Torre\".  \n\nPer ulteriori dettagli, specifica una località precisa (es. San Vito di Cadore) e riprova con `cerca_luoghi`.",
+          "fonti": [
+            {
+              "numero": 1,
+              "id": "Magredi_del_Cellina#Sicurezza#1",
+              "documento": "Magredi del Cellina",
+              "sezione": "Sicurezza",
+              "url": "https://it.wikivoyage.org/wiki/Magredi_del_Cellina"
+            }
+          ],
+          "citazioni_scartate": [],
+          "errore": null,
+          "ok": false,
+          "motivi": [
+            "strumento atteso non chiamato: meteo {\"argomenti\": {\"data\": [\"sabato\", \"@prossimo:sabato\"]}} (chiamate: cerca_luoghi {\"query\": \"cosa fare in caso di pioggia\", \"localita\": \"Cividale del Friuli\", \"sezione\": \"Cosa fare\"}; cerca_luoghi {\"query\": \"attività in caso di pioggia\", \"localita\": \"Cividale del Friuli\", \"sezione\": \"Dove mangiare\"}; cerca_luoghi {\"query\": \"attività in caso di pioggia\", \"localita\": null, \"sezione\": \"Cosa fare\"})",
+            "strumento atteso non chiamato: distanza {\"valori\": [[\"Cividale\"]]} (chiamate: cerca_luoghi {\"query\": \"cosa fare in caso di pioggia\", \"localita\": \"Cividale del Friuli\", \"sezione\": \"Cosa fare\"}; cerca_luoghi {\"query\": \"attività in caso di pioggia\", \"localita\": \"Cividale del Friuli\", \"sezione\": \"Dove mangiare\"}; cerca_luoghi {\"query\": \"attività in caso di pioggia\", \"localita\": null, \"sezione\": \"Cosa fare\"})",
+            "nessuna fonte di ['Cividale del Friuli'] (fonti: Magredi_del_Cellina#Sicurezza#1)"
+          ],
+          "secondi": 591.3
+        }
+      ]
+    },
+    {
+      "id": "t01-sauris-treno-poi-fuori-tema",
+      "categoria": "catena",
+      "fonte": "valutazione/test_manuali_2026-12-09.md F1, F2, C1, F6",
+      "ok": true,
+      "secondi": 665.6,
+      "eseguito_il": "2026-12-11T18:40:39",
+      "turni": [
+        {
+          "domanda": "Vorrei andare a Sauris: c'è qualche festa d'estate?",
+          "strumenti": [
+            {
+              "nome": "cerca_luoghi",
+              "argomenti": {
+                "query": "C'è qualche festa d'estate?",
+                "localita": "Sauris",
+                "sezione": "Cosa fare"
+              },
+              "esito": "ok",
+              "errore": null,
+              "durata_ms": 329
+            }
+          ],
+          "risposta": "A Sauris ci sono diversi eventi estivi interessanti:\n\n1. **Festa del prosciutto** – Si svolge nei secondi e terzi fine settimana di luglio [1].  \n2. **Fra le nuvole** – Progetto teatrale con laboratori e spettacoli in agosto [2].  \n3. **Festival internazionale di musica** – Evento in programma ad agosto [3].  \n\nPer ulteriori dettagli sugli orari o la partecipazione, consulta le fonti indicate.",
+          "fonti": [
+            {
+              "numero": 1,
+              "id": "Sauris#Eventi_e_feste#3",
+              "documento": "Sauris",
+              "sezione": "Eventi e feste",
+              "url": "https://it.wikivoyage.org/wiki/Sauris"
+            },
+            {
+              "numero": 2,
+              "id": "Sauris#Eventi_e_feste#6",
+              "documento": "Sauris",
+              "sezione": "Eventi e feste",
+              "url": "https://it.wikivoyage.org/wiki/Sauris"
+            },
+            {
+              "numero": 3,
+              "id": "Sauris#Eventi_e_feste#5",
+              "documento": "Sauris",
+              "sezione": "Eventi e feste",
+              "url": "https://it.wikivoyage.org/wiki/Sauris"
+            }
+          ],
+          "citazioni_scartate": [],
+          "errore": null,
+          "ok": true,
+          "motivi": [],
+          "secondi": 138.4
+        },
+        {
+          "domanda": "e come ci arrivo in treno?",
+          "strumenti": [
+            {
+              "nome": "cerca_luoghi",
+              "argomenti": {
+                "query": "Come arrivare a Sauris in treno",
+                "localita": "Sauris",
+                "sezione": "Come arrivare"
+              },
+              "esito": "ok",
+              "errore": null,
+              "durata_ms": 317
+            }
+          ],
+          "risposta": "Per arrivare a Sauris in treno, puoi prendere la **linea Pontebbana** o la **linea Carnia-Villa Santina**, che passano attraverso la stazione di **Carnia**, frazione di Venzone. Questa è l'unica fermata vicino a Sauris [1].",
+          "fonti": [
+            {
+              "numero": 1,
+              "id": "Sauris#Come_arrivare#2",
+              "documento": "Sauris",
+              "sezione": "Come arrivare",
+              "url": "https://it.wikivoyage.org/wiki/Sauris"
+            }
+          ],
+          "citazioni_scartate": [],
+          "errore": null,
+          "ok": true,
+          "motivi": [],
+          "secondi": 206.9
+        },
+        {
+          "domanda": "e il lago lì vicino a che quota si trova?",
+          "strumenti": [
+            {
+              "nome": "cerca_luoghi",
+              "argomenti": {
+                "query": "quota lago",
+                "localita": "Sauris"
+              },
+              "esito": "ok",
+              "errore": null,
+              "durata_ms": 312
+            }
+          ],
+          "risposta": "Il **Lago di Sauris** (chiamato anche \"lago della Màina\") si trova a circa **977 metri di altitudine** e si estende nelle vicinanze del paese, lungo la strada che collega Ampezzo a Sauris [1]. È un lago artificiale creato grazie alla costruzione della diga sul fiume Lumiei. \n\nSe cerchi informazioni su altri laghi nella zona, puoi specificare ulteriormente!",
+          "fonti": [
+            {
+              "numero": 1,
+              "id": "Sauris#Cosa_vedere#3",
+              "documento": "Sauris",
+              "sezione": "Cosa vedere",
+              "url": "https://it.wikivoyage.org/wiki/Sauris"
+            }
+          ],
+          "citazioni_scartate": [],
+          "errore": null,
+          "ok": true,
+          "motivi": [],
+          "secondi": 242.2
+        },
+        {
+          "domanda": "chi ha vinto i mondiali di calcio del 2006?",
+          "strumenti": [],
+          "risposta": "Mi occupo solo di turismo in Friuli Venezia Giulia: a questa domanda non posso rispondere. Se volevi chiedere qualcosa su luoghi, eventi, meteo o distanze in regione, riformula la domanda.",
+          "fonti": [],
+          "citazioni_scartate": [],
+          "errore": null,
+          "ok": true,
+          "motivi": [],
+          "secondi": 78.1
+        }
+      ]
+    }
+  ],
+  "aggiornato_il": "2026-12-11T19:27:28"
+}

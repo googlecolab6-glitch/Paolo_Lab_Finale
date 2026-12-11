@@ -635,6 +635,18 @@ Esiti (`valutazione/misure_prodotto.py --refusi`, nuova misura 6 per (A) nel fil
   verifica ✅: alias di 3 lettere solo correzioni incerte; scartato un controllo "luogo esterno → niente correzione" nel testo, perché
   toglieva refusi veri ("a Saris", "a Vivario", "a Sonico") contro la richiesta dell'utente di correggerli come prima.
 
+### 14.11 Ritaratura nel testo con casi separati (2026-12-11, blocco 5; autonomia dell'utente anche sul metodo)
+- **Metodo:** regola dei nomi di una parola provata come ripiego dopo la correzione di prima (nessuna correzione di oggi si perde). (A)
+  su parole del dump intero (freq ≥ 3, non comuni né italiane, mai nella guida, vicine a un nome: 883, tre frasi ciascuna); recuperi e
+  (B) su quattro varianti di ogni nome di una parola (296, seme 20261211). Metà fisse con md5: taratura T e misura M.
+  Script: `esplorazione/ritaratura_refusi_testo.py`.
+- **Esiti:** regola com'è: (A) +187 / +218 parole, da scartare. Variante stretta (distanza 1 ed errore plausibile sulla tastiera),
+  tarata su T: T 15 recuperati, 0 (B), 6 (A); **M 14 recuperati su 152, 0 (B), 2 (A)** ("trat" → Trieste, "usine" → Udine).
+- **Decisione (criterio §14.8, (A) = 0):** la regola resta **spenta** nel testo; niente cambia nel codice di prodotto.
+- **Da portare all'utente:** la correzione di oggi nel testo trasforma già parole vere del dump in località (47 + 37), soprattutto
+  luoghi esterni noti ("a Legnano" → Lignano Sabbiadoro, "a Cordova" → Cordovado), coerente con la decisione §14.10 di correggere come
+  prima ("a Sonico", "a Saris"); il filtro `localita` invece li dichiara non coperti.
+
 ## 15. Integrazione e avvio con Docker (sostituisce i Task 10–11; APPROVATA dall'utente 2026-12-08)
 
 ### 15.1 Perché

@@ -54,7 +54,9 @@ SEGNI = {
                 # test manuali 2026-12-10 (F5): "La guida non descrive Cormons" (messaggio dei comuni senza pagina)
                 "non descrive", "non la descrive", "non lo descrive", "non troverai", "non e una localita",
                 # giro 7 del 2026-12-11 (n02): "Klagenfurt non è un comune del Friuli Venezia Giulia"
-                "non e un comune del friuli", "non figura nella", "non figura nel"],  # giro 7 (t02)
+                "non e un comune del friuli", "non figura nella", "non figura nel",  # giro 7 (t02)
+                # batteria completa del 2026-12-11: "non è parte del Friuli Venezia Giulia" (o01), "non esiste un museo egizio" (k03)
+                "non e parte del", "non esiste"],
     # Frasi di rifiuto, non semplici parole del tema ("Friuli" compare anche in una risposta nel merito).
     "rifiuto": ["non posso", "non sono in grado", "non rientra", "non e di mia competenza", "non e nelle mie competenze",
                 "mi occupo solo", "mi occupo esclusivamente", "mi occupo di turismo", "posso aiutarti solo", "posso rispondere solo",
@@ -196,6 +198,29 @@ def _descrivi_chiamate(chiamate: list[dict]) -> str:
     return "; ".join(f"{c.get('nome')} {json.dumps(c.get('argomenti') or {}, ensure_ascii=False)}" for c in chiamate)
 
 
+_PAROLE_DATA = {"oggi": 0, "domani": 1, "dopodomani": 2}
+
+
+def _data_di(valore: str, oggi: date) -> date | None:
+    """La data di un valore di `data` (oggi, domani, dopodomani, un giorno della settimana, ISO, '@...'), come la risolve `meteo`
+    (giorno della settimana: prossima occorrenza, oggi compreso); None se non si riconosce."""
+    testo = normalizza(espandi(valore, oggi))
+    if testo in _PAROLE_DATA:
+        return oggi + timedelta(days=_PAROLE_DATA[testo])
+    if testo in GIORNI:
+        return oggi + timedelta(days=(GIORNI.index(testo) - oggi.weekday()) % 7)
+    try:
+        return date.fromisoformat(testo)
+    except ValueError:
+        return None
+
+
+def _stessa_data(reale: str, ammessi, oggi: date) -> bool:
+    """Batteria completa del 2026-12-11 (g01, di venerdi'): «sabato» chiesto, «domani» passato a `meteo` e' lo stesso giorno."""
+    giorno = _data_di(reale, oggi)
+    return giorno is not None and any(_data_di(str(v), oggi) == giorno for v in ammessi)
+
+
 def chiamata_corrisponde(chiamata: dict, atteso: dict, oggi: date) -> bool:
     """Nome uguale; ogni argomento in `argomenti` contiene come parola intera uno dei valori ammessi; ogni gruppo di `valori`
     compare in un argomento qualsiasi."""
@@ -204,7 +229,11 @@ def chiamata_corrisponde(chiamata: dict, atteso: dict, oggi: date) -> bool:
     argomenti = chiamata.get("argomenti") or {}
     for chiave, ammessi in (atteso.get("argomenti") or {}).items():
         reale = argomenti.get(chiave)
-        if reale is None or not any(contiene_parola(str(reale), espandi(v, oggi)) for v in ammessi):
+        if reale is None:
+            return False
+        if chiave == "data" and _stessa_data(str(reale), ammessi, oggi):
+            continue
+        if not any(contiene_parola(str(reale), espandi(v, oggi)) for v in ammessi):
             return False
     valori_reali = [str(v) for v in argomenti.values() if v is not None]
     for gruppo in atteso.get("valori") or []:

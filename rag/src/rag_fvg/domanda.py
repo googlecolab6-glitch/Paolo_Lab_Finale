@@ -46,7 +46,8 @@ SUFFISSI_ABITANTI = ("ano", "ani", "ana", "ane", "ese", "esi", "ino", "ini", "in
 # correzione di prima del Task 9 (`Corpus.risolvi` + regola 8.8, `_parola_scritta_male_come_prima`); il filtro non cambia.
 # SPENTA (decisione dell'utente 2026-12-08): la revisione del 9.5 ha trovato parole giuste trasformate in localita' con frasi nuove
 # (Ravel -> Raveo, Muggio -> Muggia, Undine -> Udine: soglia (A) = 0 non rispettata) e la taratura era stata fatta sugli stessi casi
-# della misura. Si ritara con casi di prova separati da quelli di misura dopo i Task 10-11, prima dei Task 12-13.
+# della misura. Ritarata il 2026-12-11 con casi separati (esplorazione/ritaratura_refusi_testo.py, spec §14.11): anche la variante
+# stretta (una lettera, errore da tastiera, come ripiego) trasforma parole vere in localita' ("trat" -> Trieste, "usine" -> Udine): resta spenta.
 NOMI_DI_UNA_PAROLA_NEL_TESTO = False
 
 # Parole che compongono la domanda ma non dicono che cosa si cerca.

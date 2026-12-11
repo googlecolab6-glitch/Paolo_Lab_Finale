@@ -415,3 +415,26 @@ def test_segno_di_assenza_non_figura():
     # giro 7 del 2026-12-11 (t02)
     testo = "Mi dispiace, ma \"Ronchi in Piemonte\" non è un'ubicazione del Friuli Venezia Giulia e non figura nella guida."
     assert b.valuta_turno({"domanda": "x", "esito": "assenza"}, risposta(testo), OGGI) == []
+
+
+def test_segno_di_assenza_non_e_parte_del_friuli():
+    # batteria completa del 2026-12-11 (o01): risposta giusta nel merito non riconosciuta
+    testo = ("La località \"San Vito\" menzionata non è parte del Friuli Venezia Giulia, ma si trova in Sicilia. "
+             "Non posso offrire dettagli su spiagge in San Vito.")
+    assert b.valuta_turno({"domanda": "x", "esito": "assenza"}, risposta(testo), OGGI) == []
+
+
+def test_segno_di_assenza_non_esiste():
+    # batteria completa del 2026-12-11 (k03, primo turno): risposta giusta nel merito non riconosciuta
+    testo = "Nel Friuli Venezia Giulia non esiste un museo egizio a Udine né in altre località della regione."
+    assert b.valuta_turno({"domanda": "x", "esito": "assenza"}, risposta(testo), OGGI) == []
+
+
+def test_data_del_meteo_confrontata_come_data():
+    # batteria completa del 2026-12-11 (g01, venerdi'): "sabato" chiesto, il modello passa "domani", che e' lo stesso giorno
+    venerdi = date(2026, 12, 11)
+    atteso = {"nome": "meteo", "argomenti": {"data": ["sabato", "@prossimo:sabato"]}}
+    assert b.chiamata_corrisponde({"nome": "meteo", "argomenti": {"localita": "Cividale", "data": "domani"}}, atteso, venerdi)
+    assert not b.chiamata_corrisponde({"nome": "meteo", "argomenti": {"localita": "Cividale", "data": "domani"}}, atteso,
+                                      date(2026, 12, 10))
+    assert b.chiamata_corrisponde({"nome": "meteo", "argomenti": {"data": "2026-12-12"}}, atteso, venerdi)

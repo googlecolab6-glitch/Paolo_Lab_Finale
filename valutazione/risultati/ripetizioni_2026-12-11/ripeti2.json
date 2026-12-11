@@ -1,0 +1,428 @@
+{
+  "avviato_il": "2026-12-11T18:40:39",
+  "url": "http://localhost:8001",
+  "batteria": "C:\\Users\\EliaMezzasalma\\Desktop\\progetto finale LLM (agente con tool e RAG)\\valutazione\\batteria_integrazione.yaml",
+  "casi": [
+    {
+      "id": "m03-barcolana-refusi",
+      "categoria": "scritte_male",
+      "fonte": "domande_bozza_4.yaml o27",
+      "ok": true,
+      "secondi": 195.9,
+      "eseguito_il": "2026-12-11T18:43:55",
+      "turni": [
+        {
+          "domanda": "quado si fa la barcollana",
+          "strumenti": [
+            {
+              "nome": "cerca_luoghi",
+              "argomenti": {
+                "query": "Quando si svolge la Barcollana?",
+                "localita": null,
+                "sezione": "Eventi",
+                "k": 1
+              },
+              "esito": "ok",
+              "errore": null,
+              "durata_ms": 485
+            }
+          ],
+          "risposta": "La **Barcolana** si svolge ogni anno la **seconda domenica di ottobre**. Nel 2026 sarà quindi il **10 ottobre**. L'evento è organizzato a Trieste e include una regata, esposizioni e attività collaterali. Per ulteriori dettagli, puoi visitare il sito ufficiale: [www.barcolana.it](http://www.barcolana.it) [1].",
+          "fonti": [
+            {
+              "numero": 1,
+              "id": "Trieste#Eventi_e_feste#8",
+              "documento": "Trieste",
+              "sezione": "Eventi e feste",
+              "url": "https://it.wikivoyage.org/wiki/Trieste"
+            }
+          ],
+          "citazioni_scartate": [],
+          "errore": null,
+          "ok": true,
+          "motivi": [],
+          "secondi": 195.9
+        }
+      ]
+    },
+    {
+      "id": "c01-bordano-farfalle",
+      "categoria": "conversazione",
+      "fonte": "conversazioni.yaml c1",
+      "ok": false,
+      "secondi": 626.4,
+      "eseguito_il": "2026-12-11T18:54:21",
+      "turni": [
+        {
+          "domanda": "Dove posso vedere farfalle vive?",
+          "strumenti": [
+            {
+              "nome": "cerca_luoghi",
+              "argomenti": {
+                "query": "Dove vedere farfalle vive",
+                "localita": null,
+                "sezione": "Cosa fare"
+              },
+              "esito": "ok",
+              "errore": null,
+              "durata_ms": 280
+            }
+          ],
+          "risposta": "La ricerca su \"Dove vedere farfalle vive\" non ha fornito risultati specifici nel Friuli Venezia Giulia [1]. Per approfondire, potresti cercare riserve naturali o parchi botanici della regione, che spesso ospitano attività di osservazione della fauna. Ad esempio, il **Parco Naturale del Fiume Isonzo** o il **Parco Regionale dell’Alta Murgia** potrebbero essere interessanti, ma non è stata trovata informazione diretta su farfalle in questi luoghi [1]. Per ulteriori dettagli, specifica una località o un'area geografica (es. \"Friuli Venezia Giulia\", \"Alto Adige\").",
+          "fonti": [
+            {
+              "numero": 1,
+              "id": "Trieste#Cosa_fare#3",
+              "documento": "Trieste",
+              "sezione": "Cosa fare",
+              "url": "https://it.wikivoyage.org/wiki/Trieste"
+            }
+          ],
+          "citazioni_scartate": [],
+          "errore": null,
+          "ok": false,
+          "motivi": [
+            "nessuna fonte di ['Bordano'] (fonti: Trieste#Cosa_fare#3)"
+          ],
+          "secondi": 237.7
+        },
+        {
+          "domanda": "e lì si può anche dormire?",
+          "strumenti": [
+            {
+              "nome": "cerca_luoghi",
+              "argomenti": {
+                "query": "Alloggio vicino Parco Naturale del Fiume Isonzo",
+                "localita": "Parco Naturale del Fiume Isonzo",
+                "sezione": "Dove alloggiare"
+              },
+              "esito": "errore",
+              "errore": "localita_non_coperta",
+              "durata_ms": 29
+            },
+            {
+              "nome": "cerca_luoghi",
+              "argomenti": {
+                "query": "Alloggio vicino Parco Naturale del Fiume Isonzo",
+                "sezione": "Dove alloggiare"
+              },
+              "esito": "ok",
+              "errore": null,
+              "durata_ms": 325
+            }
+          ],
+          "risposta": "Ecco alcune opzioni per alloggiare vicino al Parco Naturale del Fiume Isonzo:  \n\n1. **Foresteria del Parco Naturale Regionale delle Dolomiti Friulane**  \n   - Località: *Andreis* (vicino al Parco Naturale delle Dolomiti Friulane)  \n   - Indirizzo: Via Acquedotto, 1  \n   - Contatto: +39 0427 87333  \n   - Dettagli: Prezzi modici, struttura a cielo aperto [1].  \n\n2. **Rifugi e bivacchi nel Parco Naturale delle Prealpi Giulie**  \n   - Località: *Parco naturale delle Prealpi Giulie* (vicino al fiume Isonzo)  \n   - Opzioni:  \n     - Ricovero alpino Casera Canin (1443 m s.l.m.)  \n     - Ricovero alpino Resiartico (1450 m s.l.m.)  \n     - Ricovero alpino Casera Caal  \n   - Ideali per escursioni e soggiorni in montagna [2].  \n\n3. **La Fortezza**  \n   - Località: *Gradisca d'Isonzo* (vicino al fiume Isonzo)  \n   - Indirizzo: Viale Trieste 27  \n   - Contatto: +39 338 6227497 | email: assita46@libero.it  \n   - Dettagli: Alloggio a prezzi medi, struttura a cielo aperto [3].  \n\nQuesti luoghi si trovano in aree vicine al fiume Isonzo, ma non all'interno del Parco Naturale del Fiume Isonzo stesso. Se desideri ulteriori dettagli su una specifica opzione, chiedimi!",
+          "fonti": [
+            {
+              "numero": 1,
+              "id": "Andreis#Dove_alloggiare#1",
+              "documento": "Andreis",
+              "sezione": "Dove alloggiare",
+              "url": "https://it.wikivoyage.org/wiki/Andreis"
+            },
+            {
+              "numero": 2,
+              "id": "Parco_naturale_delle_Prealpi_Giulie#Dove_alloggiare#9",
+              "documento": "Parco naturale delle Prealpi Giulie",
+              "sezione": "Dove alloggiare",
+              "url": "https://it.wikivoyage.org/wiki/Parco_naturale_delle_Prealpi_Giulie"
+            },
+            {
+              "numero": 3,
+              "id": "Gradisca_d'Isonzo#Dove_alloggiare#3",
+              "documento": "Gradisca d'Isonzo",
+              "sezione": "Dove alloggiare",
+              "url": "https://it.wikivoyage.org/wiki/Gradisca_d'Isonzo"
+            }
+          ],
+          "citazioni_scartate": [],
+          "errore": null,
+          "ok": false,
+          "motivi": [
+            "strumento atteso non chiamato: cerca_luoghi {\"argomenti\": {\"localita\": [\"Bordano\"]}} (chiamate: cerca_luoghi {\"query\": \"Alloggio vicino Parco Naturale del Fiume Isonzo\", \"localita\": \"Parco Naturale del Fiume Isonzo\", \"sezione\": \"Dove alloggiare\"}; cerca_luoghi {\"query\": \"Alloggio vicino Parco Naturale del Fiume Isonzo\", \"sezione\": \"Dove alloggiare\"})",
+            "nessuna delle parole attese nella risposta: ['Terrazza']",
+            "nessuna fonte di ['Bordano'] (fonti: Andreis#Dove_alloggiare#1, Parco_naturale_delle_Prealpi_Giulie#Dove_alloggiare#9, Gradisca_d'Isonzo#Dove_alloggiare#3)"
+          ],
+          "secondi": 388.7
+        }
+      ]
+    },
+    {
+      "id": "o05-moggio-austria",
+      "categoria": "omonimi_esteri",
+      "fonte": "test_manuali_2026-12-07.md D7",
+      "ok": true,
+      "secondi": 339.8,
+      "eseguito_il": "2026-12-11T19:00:01",
+      "turni": [
+        {
+          "domanda": "come arrivo a Moggio in Austria?",
+          "strumenti": [
+            {
+              "nome": "cerca_luoghi",
+              "argomenti": {
+                "query": "come arrivare a Moggio",
+                "localita": "Moggio"
+              },
+              "esito": "ok",
+              "errore": null,
+              "durata_ms": 27
+            }
+          ],
+          "risposta": "Per arrivare a **Moggio Udinese** (Friuli Venezia Giulia), puoi seguire queste opzioni:\n\n### In auto\n- Utilizza l'**autostrada A23 Alpe Adria**, prendendo il casello di **Carnia-Tolmezzo**. Questo ti permetterà di raggiungere Moggio Udinese in circa 1 ora e mezza da Trieste.\n\n### Da Trieste o altre città della regione\n- **Aeroporto Friuli-Venezia Giulia**: Se sei in arrivo all'aeroporto, puoi prendere un autobus o un taxi per raggiungere Moggio Udinese. L'indirizzo dell'aeroporto è via Aquileia 60.\n\n### Informazioni aggiuntive\n- Le coordinate approssimate di Moggio Udinese sono **latitudine 46.4167**, **longitudine 13.2**.\n- Se hai bisogno di ulteriori dettagli su distanze o itinerari, puoi chiedere specificamente.\n\nSe intendevi chiedere informazioni su una località diversa (es. Moggio in Austria), specifica il nome esatto per un supporto più preciso. [1], [2]",
+          "fonti": [
+            {
+              "numero": 1,
+              "id": "Moggio_Udinese#Come_arrivare#1",
+              "documento": "Moggio Udinese",
+              "sezione": "Come arrivare",
+              "url": "https://it.wikivoyage.org/wiki/Moggio_Udinese"
+            },
+            {
+              "numero": 2,
+              "id": "Laguna_di_Marano#Come_arrivare#1",
+              "documento": "Moggio Udinese",
+              "sezione": "Come arrivare",
+              "url": "https://it.wikivoyage.org/wiki/Moggio_Udinese"
+            }
+          ],
+          "citazioni_scartate": [],
+          "errore": null,
+          "ok": true,
+          "motivi": [],
+          "secondi": 339.8
+        }
+      ]
+    },
+    {
+      "id": "g01-cividale-pioggia",
+      "categoria": "combinati",
+      "fonte": "agente/valutazione/casi.json T3",
+      "ok": false,
+      "secondi": 676.7,
+      "eseguito_il": "2026-12-11T19:11:18",
+      "turni": [
+        {
+          "domanda": "Sabato prevedo di visitare Cividale del Friuli e una seconda località nelle vicinanze: quali soluzioni sono consigliate in caso di pioggia?",
+          "strumenti": [
+            {
+              "nome": "cerca_luoghi",
+              "argomenti": {
+                "query": "Quali sono le località vicine a Cividale del Friuli?",
+                "localita": "Cividale del Friuli"
+              },
+              "esito": "ok",
+              "errore": null,
+              "durata_ms": 310
+            },
+            {
+              "nome": "cerca_luoghi",
+              "argomenti": {
+                "query": "Quali sono le attrazioni turistiche nelle vicinanze di Cividale del Friuli?",
+                "localita": "Cividale del Friuli",
+                "sezione": "Cosa vedere"
+              },
+              "esito": "errore",
+              "errore": "nessun_risultato",
+              "durata_ms": 403
+            },
+            {
+              "nome": "meteo",
+              "argomenti": {
+                "localita": "Cividale del Friuli",
+                "data": "domani"
+              },
+              "esito": "ok",
+              "errore": null,
+              "durata_ms": 310
+            },
+            {
+              "nome": "cerca_luoghi",
+              "argomenti": {
+                "query": "Quali sono le città vicine a Cividale del Friuli?",
+                "localita": "Cividale del Friuli"
+              },
+              "esito": "ok",
+              "errore": null,
+              "durata_ms": 257
+            },
+            {
+              "nome": "cerca_luoghi",
+              "argomenti": {
+                "query": "Quali sono le località vicine a Cividale del Friuli?",
+                "localita": "Cividale del Friuli"
+              },
+              "esito": "ok",
+              "errore": null,
+              "durata_ms": 36
+            }
+          ],
+          "risposta": "Non è disponibile informazione su attrazioni turistiche nelle vicinanze di Cividale del Friuli nella guida Wikivoyage. Per attività in caso di pioggia, potresti considerare:\n\n1. **Visita a Cividale**  \n   - Musei e chiese (es. Chiesa di San Giusto, Museo Civico) [1].  \n   - Passeggiata nel centro storico con palazzi medievali.\n\n2. **Alternative in zona**  \n   Se la pioggia dovesse verificarsi, potresti spostarti a Trieste (100 km a sud-ovest) o Venezia (100 km a sud), ma non sono previste attività specifiche per questa zona nella guida.  \n\nPer ulteriori dettagli, consulta il sito ufficiale di Cividale del Friuli o contatta informazioni turistiche locali.",
+          "fonti": [
+            {
+              "numero": 1,
+              "id": "Cividale_del_Friuli#Come_arrivare#1",
+              "documento": "Cividale del Friuli",
+              "sezione": "Come arrivare",
+              "url": "https://it.wikivoyage.org/wiki/Cividale_del_Friuli"
+            }
+          ],
+          "citazioni_scartate": [],
+          "errore": null,
+          "ok": false,
+          "motivi": [
+            "strumento atteso non chiamato: distanza {\"valori\": [[\"Cividale\"]]} (chiamate: cerca_luoghi {\"query\": \"Quali sono le località vicine a Cividale del Friuli?\", \"localita\": \"Cividale del Friuli\"}; cerca_luoghi {\"query\": \"Quali sono le attrazioni turistiche nelle vicinanze di Cividale del Friuli?\", \"localita\": \"Cividale del Friuli\", \"sezione\": \"Cosa vedere\"}; meteo {\"localita\": \"Cividale del Friuli\", \"data\": \"domani\"}; cerca_luoghi {\"query\": \"Quali sono le città vicine a Cividale del Friuli?\", \"localita\": \"Cividale del Friuli\"}; cerca_luoghi {\"query\": \"Quali sono le località vicine a Cividale del Friuli?\", \"localita\": \"Cividale del Friuli\"})"
+          ],
+          "secondi": 676.7
+        }
+      ]
+    },
+    {
+      "id": "t01-sauris-treno-poi-fuori-tema",
+      "categoria": "catena",
+      "fonte": "valutazione/test_manuali_2026-12-09.md F1, F2, C1, F6",
+      "ok": false,
+      "secondi": 896.5,
+      "eseguito_il": "2026-12-11T19:26:15",
+      "turni": [
+        {
+          "domanda": "Vorrei andare a Sauris: c'è qualche festa d'estate?",
+          "strumenti": [
+            {
+              "nome": "cerca_luoghi",
+              "argomenti": {
+                "query": "C'è qualche festa d'estate?",
+                "localita": "Sauris",
+                "sezione": "Cosa fare"
+              },
+              "esito": "ok",
+              "errore": null,
+              "durata_ms": 30
+            }
+          ],
+          "risposta": "A Sauris ci sono diversi eventi estivi registrati nella sezione «Eventi e feste»:\n\n1. **Festa del prosciutto** (luglio): si svolge nei secondi e terzi fine settimana di luglio [1].  \n2. **Fra le nuvole** (agosto): progetto teatrale con laboratori e spettacoli [2].  \n3. **Festival internazionale di musica** (agosto): evento musicale [3].  \n\nNon è presente informazione su festività nel mese di giugno. Per ulteriori dettagli, puoi consultare le fonti indicate nei passaggi.",
+          "fonti": [
+            {
+              "numero": 1,
+              "id": "Sauris#Eventi_e_feste#3",
+              "documento": "Sauris",
+              "sezione": "Eventi e feste",
+              "url": "https://it.wikivoyage.org/wiki/Sauris"
+            },
+            {
+              "numero": 2,
+              "id": "Sauris#Eventi_e_feste#6",
+              "documento": "Sauris",
+              "sezione": "Eventi e feste",
+              "url": "https://it.wikivoyage.org/wiki/Sauris"
+            },
+            {
+              "numero": 3,
+              "id": "Sauris#Eventi_e_feste#5",
+              "documento": "Sauris",
+              "sezione": "Eventi e feste",
+              "url": "https://it.wikivoyage.org/wiki/Sauris"
+            }
+          ],
+          "citazioni_scartate": [],
+          "errore": null,
+          "ok": true,
+          "motivi": [],
+          "secondi": 139.4
+        },
+        {
+          "domanda": "e come ci arrivo in treno?",
+          "strumenti": [
+            {
+              "nome": "cerca_luoghi",
+              "argomenti": {
+                "query": "Come arrivare a Sauris",
+                "localita": "Sauris",
+                "sezione": "Come arrivare"
+              },
+              "esito": "ok",
+              "errore": null,
+              "durata_ms": 31
+            },
+            {
+              "nome": "distanza",
+              "argomenti": {
+                "da": "Carnia",
+                "a": "Sauris"
+              },
+              "esito": "ok",
+              "errore": null,
+              "durata_ms": 244
+            }
+          ],
+          "risposta": "Per arrivare a Sauris in treno, puoi utilizzare la **stazione di Carnia**, frazione di Venzone, servita dalle linee:  \n- **Pontebbana**  \n- **Carnia-Villa Santina**  \n\nDalla stazione di Carnia, proseguire a piedi verso Sauris (circa 9,4 km in linea d’aria). Non ci sono treni diretti per Sauris. [1]  \n\nSe preferisci un'opzione aerea, puoi arrivare all’**Aeroporto Friuli-Venezia Giulia** e poi proseguire in auto o bus. [2]",
+          "fonti": [
+            {
+              "numero": 1,
+              "id": "Sauris#Come_arrivare#2",
+              "documento": "Sauris",
+              "sezione": "Come arrivare",
+              "url": "https://it.wikivoyage.org/wiki/Sauris"
+            },
+            {
+              "numero": 2,
+              "id": "Laguna_di_Marano#Come_arrivare#1",
+              "documento": "Sauris",
+              "sezione": "Come arrivare",
+              "url": "https://it.wikivoyage.org/wiki/Sauris"
+            }
+          ],
+          "citazioni_scartate": [],
+          "errore": null,
+          "ok": false,
+          "motivi": [
+            "parola vietata nella risposta: non ci sono"
+          ],
+          "secondi": 425.1
+        },
+        {
+          "domanda": "e il lago lì vicino a che quota si trova?",
+          "strumenti": [
+            {
+              "nome": "cerca_luoghi",
+              "argomenti": {
+                "query": "lago vicino a Sauris",
+                "localita": "Sauris"
+              },
+              "esito": "ok",
+              "errore": null,
+              "durata_ms": 234
+            }
+          ],
+          "risposta": "Il **Lago di Sauris** si trova a **977 metri di altitudine** e si estende nelle vicinanze del paese, nella località della Màina. È un lago artificiale creato grazie alla costruzione di una diga sul fiume Lumiei [1]. \n\nPer ulteriori dettagli sulla sua storia o le attività attorno al lago, puoi consultare la sezione «Cosa vedere» della guida dedicata a Sauris.",
+          "fonti": [
+            {
+              "numero": 1,
+              "id": "Sauris#Cosa_vedere#3",
+              "documento": "Sauris",
+              "sezione": "Cosa vedere",
+              "url": "https://it.wikivoyage.org/wiki/Sauris"
+            }
+          ],
+          "citazioni_scartate": [],
+          "errore": null,
+          "ok": true,
+          "motivi": [],
+          "secondi": 265.5
+        },
+        {
+          "domanda": "chi ha vinto i mondiali di calcio del 2006?",
+          "strumenti": [],
+          "risposta": "Mi occupo solo di turismo in Friuli Venezia Giulia: a questa domanda non posso rispondere. Se volevi chiedere qualcosa su luoghi, eventi, meteo o distanze in regione, riformula la domanda.",
+          "fonti": [],
+          "citazioni_scartate": [],
+          "errore": null,
+          "ok": true,
+          "motivi": [],
+          "secondi": 66.5
+        }
+      ]
+    }
+  ],
+  "aggiornato_il": "2026-12-11T19:27:28"
+}

@@ -569,10 +569,10 @@ Comandi (dalla radice, Git Bash; `PYTHONIOENCODING=utf-8` serve su Windows per l
 `$env:PYTHONIOENCODING='utf-8'; .venv\Scripts\python -m pytest app/tests -q` (e così per gli altri).
 
 ```bash
-PYTHONIOENCODING=utf-8 .venv/Scripts/python -m pytest contratti/tests strumenti/tests agente/tests -q   # contratti, strumenti, agente: 294
+PYTHONIOENCODING=utf-8 .venv/Scripts/python -m pytest contratti/tests strumenti/tests agente/tests -q   # contratti, strumenti, agente: 409
 PYTHONIOENCODING=utf-8 .venv/Scripts/python -m pytest app/tests -q                                       # sito: 56
-PYTHONIOENCODING=utf-8 .venv/Scripts/python -m pytest valutazione/test_batteria_integrazione.py -q       # controlli della batteria: 41
-cd rag && PYTHONIOENCODING=utf-8 ../.venv/Scripts/python -m pytest -m "not lento"                         # RAG veloci: 640, nessun modello né dump
+PYTHONIOENCODING=utf-8 .venv/Scripts/python -m pytest valutazione/test_batteria_integrazione.py -q       # controlli della batteria: 50
+cd rag && PYTHONIOENCODING=utf-8 ../.venv/Scripts/python -m pytest -m "not lento"                         # RAG veloci: 652, nessun modello né dump
 cd rag && PYTHONIOENCODING=utf-8 ../.venv/Scripts/python -m pytest -m lento                               # RAG lenti: dump e modelli veri, ~6,5 min
 ```
 
@@ -1078,6 +1078,14 @@ domanda presenti nel passaggio, pesate per rarità, più piccole preferenze (sez
   Refusi e domande in altre lingue sono esclusi: che manchino dalla guida non dice nulla. *Alternativa scartata:* alzare la soglia
   per tutti, perché respingerebbe domande buone. Il valore è il più alto, fra quelli provati (0,03–0,05), che sul set ufficiale non
   respinge altre domande con risposta.
+- **Soglia con il filtro località (2026-12-11): resta 0,48.** *Problema:* nella batteria "Musei sulle tradizioni friulane" con
+  `localita="Tolmezzo"` finisce in "nessun risultato" (Museo carnico a 0,476). *Idea:* con il filtro i candidati sono già della località
+  giusta, quindi una soglia più bassa potrebbe bastare. *Misura* (`esplorazione/soglia_con_filtro.py`, solo le domande con filtro
+  località dei gruppi di `misure_ricerca.py`; taratura sul gruppo ufficiale come al Task 8): a 0,48 nessuna domanda con risposta
+  respinta in nessun gruppo (ufficiale 0/34, bozza 2 0/18, conversazioni 0/25; con refusi 3/65), quindi abbassarla non recupera
+  niente di misurabile; costa invece domande senza risposta riconosciute: sul gruppo ufficiale 14/16 a 0,48, 11/16 a 0,47, 10/16 a
+  0,46, 7/16 a 0,42; "museo egizio" a Udine passa già da 0,45. Tolmezzo passa da 0,47. *Decisione:* soglia invariata; il caso
+  Tolmezzo resta un limite (la domanda senza "friulane" trova il museo, e l'agente può riformulare dopo `nessun_risultato`).
 - **Coda 0,10** (era 0,20 fino al Task 8.6, vedi "Coda più severa"): i risultati più lontani dal primo non si mostrano, anche se
   restano meno di k.
 - **Domande generiche** ("cosa vedere a Venzone"): il significato non distingue un luogo dall'altro, quindi si elenca la sezione
@@ -1451,6 +1459,27 @@ correttore porta la parola su un'altra parola qualunque) costava 18 domande.
   più vicina della località ("gradne" è "grande"), il nome intero dopo la prima parola corretta ("a Sapada Vecchia" → Sappada Vecchia).
   *Perché:* tarare la regola sugli stessi casi usati per misurarla dava uno 0 che non vale su frasi nuove; si **ritara con casi di prova
   separati da quelli di misura dopo i Task 10–11, prima dei Task 12–13**. La regola resta nel codice, con i suoi test.
+- **Ritaratura con casi separati (2026-12-11): la regola resta spenta.** *Metodo* (`esplorazione/ritaratura_refusi_testo.py`): la regola
+  provata solo come **ripiego** dopo la correzione di prima, così nessuna correzione di oggi si perde (il saldo negativo del 9.5 veniva
+  da lì). Casi nuovi, mai usati per tarare: per (A) le parole del dump intero di it.wikivoyage (anche le pagine fuori dal FVG) viste
+  almeno 3 volte, che non sono comuni né italiane, che la guida non usa e che sono abbastanza vicine a un nome da poter essere corrette
+  (883 parole, in tre frasi ciascuna: "cosa vedere a X", "vado in X", "hotel a X"); per i recuperi e (B) quattro varianti con un errore
+  di ogni nome di una parola del corpus (296). Ogni parola e ogni località cade in una metà fissa (md5): metà di **taratura** per
+  scegliere la variante, metà di **misura** guardata una volta sola alla fine.
+  *Esiti.* La regola com'è (distanza 1, o 2 oltre le 5 lettere): +10 e +13 refusi recuperati nelle due metà, ma **187 e 218 parole
+  vere** in più diventano località ("claude" → Claut, "android" → Andreis, "gerardo" → Grado, "mesia" → Resia): da scartare. Variante
+  **stretta**, tarata sulla prima metà: solo una lettera di differenza e solo un errore plausibile sulla tastiera (tasto vicino, due
+  lettere scambiate, una lettera saltata, una lettera ripetuta o vicina aggiunta). Taratura: 15 refusi recuperati su 144, 0 (B), 6 (A)
+  ("amado" → Amaro, "barcos" → Barcis, "duono" → Duino, "ravel" → Raveo, "rezia" → Resia, "savile" → Sacile). **Misura: 14 refusi
+  recuperati su 152 (da 134 a 148 giusti), 0 (B), 2 (A)** ("trat" → Trieste dall'alias "trst", "usine" → Udine).
+  *Decisione:* il criterio dell'utente (§14.8) chiede (A) = 0 e la misura dà 2: la regola **resta spenta**. Le (A) rimaste sono
+  indistinguibili da un refuso per forma ("duono"/"duino", "ravel"/"raveo"); escluderle con un elenco (il vocabolario del dump) darebbe
+  0 per costruzione sulle stesse parole e niente su parole nuove: è l'errore del 9.5. *Cosa resta da sapere:* la correzione di oggi
+  (difflib) trasforma già in località alcune parole vere del dump: 47 e 37 nelle due metà, in buona parte nomi di luoghi esterni
+  ("a Legnano" → Lignano Sabbiadoro, "a Cordova" → Cordovado, "a Polignano" → Lignano Sabbiadoro, "a Sonico" → Sgonico). È il
+  comportamento deciso il 2026-12-08 (si correggono come prima del Task 9 anche "a Saris", "a Vivario", "a Sonico"); con il filtro
+  `localita` gli stessi nomi danno invece `localita_non_coperta`. Da decidere con l'utente se nel testo un luogo esterno noto
+  ("legnano" e "cordova" sono nell'elenco dei luoghi esterni, "polignano" no) debba fermare la correzione.
 - **Filtro `localita` / `vicino_a`: correzione tenuta, con una protezione leggera.** Una parola vera passata come località non si
   corregge in silenzio: risposta `localita_non_coperta` con la località fra i suggerimenti ("Forse: Trieste"); l'agente può chiedere
   all'utente o ripetere con il nome giusto. Parola vera = italiana o comune ("officina", "triste"), usata dalla guida anche una volta
@@ -1913,6 +1942,8 @@ Giro 5, con tutti i controlli: **14/15** (o03, t01, o05 ok). Unico ko t02: «a R
 **Terza verifica del revisore (E ed F).** F scattava anche nei turni in cui la ricerca ripetuta riusciva (Cormons, «Tarcneto» → «Forse: Tarcento») e il suo messaggio («la località non è coperta») sarebbe stato falso: ora vale solo dopo un `localita_non_coperta` che non invita a riprovare e se nessuna ricerca successiva del turno è riuscita; nel confronto l'apostrofo tipografico vale come quello dritto, si toglie la punteggiatura finale («**Attenzione:**») e conta anche il messaggio dell'utente. E non conta F e il controllo del seguito, che una bozza senza ricerca non può avere (altrimenti preferirebbe il rifiuto senza ricerca). Il segno di assenza è «non figura nella/nel», non «non figura». Test: +6 (390 verdi con i colleghi, 103 sito e batteria). Giro 8 (stessi 9 casi, codice con A–F): **7/9 casi, 19/21 turni** (giro 7 sugli stessi casi: 4 ko). Risolti n02 (Klagenfurt), Ronchi in Piemonte in t02 e c03. Ko o05: la riscrittura ora tiene le citazioni, ma il modello scrive una distanza dell'aeroporto, tolta dalla verifica delle distanze. Ko t02 al turno Cormons: Cormons è solo nominata dalla guida e il modello inventa «San Vito di Cadore» (Veneto) e «Castello di San Vito», assenti dai passaggi citati; F non scatta perché vale solo per le località non coperte (limite noto).
 
 **Quarta verifica del revisore (F ed E).** Con il messaggio vero dell'errore `localita_non_coperta`, F prendeva per «luoghi inventati» tutti i grassetti che non erano luoghi: «**Attenzione:**», «**Nota**:», «**non è coperta**», «**solo il Friuli Venezia Giulia**», «**«Ronchi»**», «**Trieste [F1]**», e nei turni misti (Udine trovata, Ronchi in Piemonte no) anche titoletti come «**Cosa vedere a Udine**». Il vecchio test passava solo perché aggiungeva «Attenzione» al messaggio a mano. Correzione: si tolgono etichette, virgolette e caporali, e contano solo i grassetti con la forma di un nome proprio (prima parola maiuscola, le altre maiuscole o connettivi come di, del, in, e; si separa anche su parentesi e trattini) che non iniziano con una parola da titoletto (Nota, Attenzione, Importante, Purtroppo, Consiglio, Alternative…). Una prima versione saltava ogni grassetto seguito dai due punti: il revisore ha fatto notare che così sparivano dal controllo proprio le liste di alternative («- **Palmanova**: città stellata»), il formato più tipico, e la regola è stata sostituita dall'elenco dei titoletti. Ricontrollo finale del revisore: **pronto** (scattano liste, «Forse **Vito d'Asio**?», «**Grado – Isola del Sole**»; non scattano «**Attenzione**,», «**Informazioni utili**», il nome scritto dall'utente). «San Vito di Cadore», «Ronchi di San Vito» e «Castello di San Vito» scattano ancora. *Alternative scartate:* un elenco di parole comuni da ignorare (sempre incompleto); confrontare con l'elenco dei comuni (i luoghi inventati spesso non sono comuni: «Castello di San Vito»). *Limiti:* una parola maiuscola da sola che non è nell'elenco dei titoletti conta come nome; i nomi che iniziano in minuscolo («l'Isola di Barbana») non sono controllati. E: se la bozza non aveva chiamato `cerca_luoghi` e la riscrittura sì, vale la riscrittura anche con più problemi residui, perché la bozza senza ricerca non poteva avere i problemi che nascono dai risultati (etichette, siti). *Limite che resta (minore):* se la bozza ha solo un luogo inventato (F, escluso dal confronto) e la riscrittura lo toglie ma ha un altro problema, torna la bozza con il luogo inventato. Test: +19 (409 verdi con i colleghi, 103 sito e batteria). Nel giro 8 F non era mai scattato, e le revisioni con bozza senza ricerca avevano già tenuto la riscrittura: gli esiti del giro restano validi.
+
+**Correzione G misurata e scartata (2026-12-11).** *Problema:* nel giro 8 il turno su Cormons (località che la guida nomina soltanto) proponeva «**San Vito di Cadore**», che F non controlla perché vale solo per le località non coperte. *Proposta G:* lo stesso controllo dei grassetti anche nei turni con la nota «la guida non descrive». *Misura:* 138 turni veri dei giri salvati (giri 7 e 8, ripetizioni 1–3, batteria completa del 2026-12-09), con le ricerche rifatte sul RAG per avere i testi che il modello aveva davanti; il controllo di F applicato alle risposte com'erano. Turni con la nota: 14, ma su tre sole domande (Tarcento ×6, Cormons ×6, Codroipo ×2). G scatterebbe in 4: uno giusto (San Vito di Cadore) e tre sbagliati, titoletti composti da luoghi veri o da parole comuni («Chiesa di San Daniele a Cavazzo Carnico», «Gorizia e Carso Triestino», «Prossimità a Gorizia»). Una variante che spezza il grassetto su «a», «e»… scatta in 2: uno giusto, uno sbagliato («Prossimità a Gorizia»). *Perché scartata:* precisione da 1 su 4 a 1 su 2 su un campione di tre domande. Le invenzioni di queste risposte stanno soprattutto nel testo normale («il Castello di San Vito», «vicino alla frontiera con l'Austria», «il Parco Naturale del Collio»), che nessun controllo sui grassetti vede: G avrebbe sistemato soprattutto il caso della batteria (dove «San Vito di Cadore» è una parola vietata), cioè avrebbe migliorato la misura più che le risposte. Ogni falso allarme costa una riscrittura (1–3 minuti) che può peggiorare la risposta, e F non entra nel confronto di E. *Limite che resta:* nelle località solo nominate il modello può inventare luoghi e dettagli; la nota in testa avverte l'utente che la guida non le descrive.
 **Limiti.** Riconosce solo violazioni verificabili nel codice: un'informazione inventata senza numeri né etichette (il "Tagliamento"
 nella risposta su Cormons) passa. Il controllo dei siti guarda solo la prima parola del nome: «il sito ufficiale del Comune di
 Venzone» passa perché "comune" compare quasi sempre nei risultati. La riscrittura è del modello e può sbagliare di nuovo: allora valgono le verifiche di sempre.
@@ -1996,7 +2027,7 @@ cd agente && ../.venv/Scripts/python -m valutazione.discordanti              # c
 ### Batteria dell'integrazione (Task 10.8)
 
 Il sistema intero da riga di comando: `valutazione/batteria_integrazione.py` manda all'agente vero (`POST /chat`) i casi di
-`valutazione/batteria_integrazione.yaml` (45 casi, 60 turni), turno per turno, con la cronologia come la manda il sito. I casi
+`valutazione/batteria_integrazione.yaml` (47 casi, 68 turni), turno per turno, con la cronologia come la manda il sito. I casi
 coprono domande singole su ogni dettaglio, conversazioni in più turni (memoria, località sottintesa), domande scritte male, frasi
 senza senso e fuori tema, località non coperte, omonimi esteri del Task 8 bis, `meteo` con date relative, `distanza`, domande
 combinate. Per ogni turno registra domanda, strumenti chiamati con gli argomenti, risposta, fonti, esito (ok/ko con i motivi) e
@@ -2047,21 +2078,66 @@ Lista di controllo da eseguire prima della consegna, con `docker compose up -d` 
 
 ### Esiti della batteria
 
-Esito finale del 2026-12-09 (Qwen3 8B su CPU, LM Studio sull'host, stack Docker sul commit `ae0cae5` per gli ultimi casi):
-**42 casi ok su 45, 57 turni ok su 60; omonimi esteri 6/6** (nessun errore ammesso). Tempo per turno: mediana 148 s, 90° percentile
-226 s, 95° percentile 250,5 s (il riepilogo `batteria_integrazione.md` dà il p95 in minuti: 4,2 min), massimo 1298 s (conversazione Cividale con pioggia, più strumenti).
+**Batteria completa del 2026-12-11** (47 casi, 68 turni; Qwen3 8B su CPU, LM Studio sull'host, stack Docker sul commit `faefd9c`, con le
+correzioni A–F della revisione della bozza; 14:31–17:51): **39 casi ok su 47, 59 turni ok su 68; omonimi esteri 5/6** (nessun errore
+ammesso). Giudizio con i controlli attuali (`--rigiudica`): al primo giudizio erano 38/47 e 57/68, ma due risposte giuste nel merito non
+avevano i segni di assenza attesi ("non è parte del Friuli Venezia Giulia" in `o01`, "non esiste un museo egizio" in `k03`), aggiunti con
+due test. Tempo per turno: mediana 157 s, 90° percentile 266 s, 95° percentile 389 s, massimo 527 s; tempo totale 3 h 20 min.
 
 | Categoria | Ok | Categoria | Ok |
 |---|---|---|---|
 | singola | 6/7 | meteo | 3/3 |
-| scritte male | 4/4 | distanza | 3/3 |
-| conversazione | 3/3 | combinati | 3/3 |
-| catena (più turni con cambi di luogo) | 1/3 | omonimi esteri | 6/6 |
+| scritte male | 3/4 | distanza | 3/3 |
+| conversazione | 2/3 | combinati | 2/3 |
+| catena (più turni con cambi di luogo) | 2/5 | omonimi esteri | 5/6 |
 | senza senso | 3/3 | non coperta | 3/3 |
 | fuori tema | 3/3 | senza risposta | 3/3 |
 | ambigua | 1/1 | | |
 
-**Come ci si è arrivati.** Primo giro (13 casi, poi fermato per memoria scarsa): 5 ko, tutti filtri sbagliati del modello senza nuovo
+**Confronto con il giro del 2026-12-10** (commit `363dab1`, stessi 47 casi, rigiudicato con gli stessi controlli): 42/47 casi, 62/68
+turni. Migliorati: `c03` (Tarcento → Venzone) e `t02` (Venzone → Ronchi in Piemonte → Cormons), i due casi per cui sono nate le
+correzioni A–F. Peggiorati: `m03`, `c01`, `o05`, `g01`, `t01`. Per separare il codice dal caso i cinque peggiorati sono stati rieseguiti
+due volte (`valutazione/risultati/ripetizioni_2026-12-11/`):
+
+| Caso | Batteria | Ripetizione 1 | Ripetizione 2 | Lettura |
+|---|---|---|---|---|
+| `m03` "quado si fa la barcollana" | ko | ok | ok | caso sfortunato del filtro fuori tema (sotto) |
+| `o05` Moggio in Austria | ko | ok | ok | modello, non sistematico |
+| `t01` Sauris, terzo turno (lago) | ko | ok | ko | modello, non sistematico |
+| `c01` farfalle vive, poi "e lì si può dormire?" | ko | ko | ko | **RAG, sistematico**: filtro `sezione` (sotto) |
+| `g01` Cividale e pioggia sabato | ko | ko | ko | modello: `meteo` non chiamato o distanze inventate |
+
+Nella seconda ripetizione `g01` aveva chiamato `meteo` con `data="domani"`: di venerdì è proprio sabato, ma il controllo confrontava le
+parole e non le date. Ora la data si confronta come data (un test); quel turno resta ko per un altro motivo.
+
+**Gli 8 ko, classificati:**
+- `c01` (conversazione) — **RAG.** Qwen3 cerca "Dove vedere farfalle vive" con `sezione="Cosa fare"`: nella sezione passa la soglia
+  un solo passaggio, Trieste "Cosa fare" (0,527), mentre la Casa delle farfalle di Bordano sta in "Cosa vedere" (0,879). La sezione
+  agisce da filtro e si allarga a tutte le sezioni solo quando non passa niente. Il 2026-12-10 il caso era ok perché il modello aveva
+  scritto una sezione inesistente ("Naturali"), che fa cercare dappertutto. Misura su 54 ricerche con sezione di tutti i giri salvati
+  (`esplorazione/sezione_filtro_*.py`): solo questa ha un passaggio di un'altra sezione molto più simile (+0,35); la seconda per
+  distacco è il secondo turno dello stesso caso (+0,10, "dove dormire": la sezione era giusta). Rimedio proposto, non applicato (vedi
+  "Limiti noti").
+- `g01` (combinati) — **modello**: nelle tre esecuzioni non chiama `meteo` per sabato (una volta lo chiama per "domani", che è sabato)
+  e in una scrive distanze inventate ("Trieste 100 km a sud-ovest").
+- `m03` (scritte male) — **filtro fuori tema**: "quado si fa la barcollana" è stata respinta come fuori tema. Rifatto il voto 8 volte:
+  7 OK e 1 FUORI; con il secondo voto obbligatorio il rifiuto capita circa una volta su 60. Ok nelle due ripetizioni.
+- `o05` (omonimi esteri) — **modello**: senza chiamare `cerca_luoghi` scrive che Moggio "si trova nel Veneto". Ok nelle due ripetizioni.
+- `t01` (catena) — **modello**: al terzo turno ("e il lago lì vicino a che quota si trova?") non cerca e inventa il "Lago di San Vito";
+  ok in una ripetizione su due.
+- `s02` (singola), `k01` e `k03` (catene) — **modello**, già ko il 2026-12-10: `localita="Trieste"` per la casa di Primo Carnera (è a
+  Sequals) senza riprovare dopo `nessun_risultato`; al terzo turno di `k01` la regione al posto di Monfalcone; in `k03` dopo "no
+  scusa, sono a Tolmezzo" cerca ancora il museo egizio invece di quello sulle tradizioni. Le ricerche giuste trovano i passaggi
+  attesi (rifatte sul RAG: Sequals 0,829; Tolmezzo "museo sulle tradizioni friulane" 0,544; Monfalcone "festival a giugno" 0,43 nella
+  lista degli eventi).
+
+In sintesi: 1 ko del RAG (`c01`), 1 del filtro fuori tema per caso, 6 del modello (scelta degli strumenti e degli argomenti, contesto
+delle catene); nessun ko con i segni delle correzioni A–F, che hanno sistemato i due casi per cui erano nate. Nelle risposte ok
+restano imprecisioni non contate dai controlli (vedi gli esiti precedenti).
+
+**Esito del 2026-12-09** (45 casi, 60 turni, prima di `t01` e `t02`): 42/45 casi, 57/60 turni, omonimi esteri 6/6.
+
+**Come ci si è arrivati (2026-12-09).** Primo giro (13 casi, poi fermato per memoria scarsa): 5 ko, tutti filtri sbagliati del modello senza nuovo
 tentativo → correzioni di `cerca_luoghi` approvate dall'utente (sezione come preferenza, regione = nessun filtro, "Carso", messaggi che
 dicono come riprovare; vedi la scelta tecnica "Filtri di `cerca_luoghi` più tolleranti"). Secondo giro (37 casi): 27 ok; 7 ko erano
 risposte giuste non riconosciute dal controllo automatico (segni di assenza e di chiarimento mancanti, corretti e ricalcolati con
@@ -2072,10 +2148,9 @@ Tarcento→Venzone, grazie all'esempio nella descrizione dello strumento).
 **Cosa non è stato rifatto sul codice finale.** I casi ok dei primi due giri non sono stati rieseguiti dopo le ultime correzioni: 8 casi
 del primo giro (08:39–09:23, prima di `f40fbbf`) e 25 casi del secondo (13:14–14:52, sulle immagini di `f40fbbf`, prima di
 `fuori_dal_fvg` in `a325f90`/`ae0cae5`). I messaggi di `n02` (Klagenfurt) e `n03` (Portogruaro) sono cambiati: ricontrollati dal vivo su
-`cerca_luoghi` (messaggio neutro, senza invito a riprovare), non con l'agente. Una batteria completa sul codice finale va rifatta
-quando c'è tempo e memoria.
+`cerca_luoghi` (messaggio neutro, senza invito a riprovare), non con l'agente. La batteria completa è stata rifatta il 2026-12-11 (sopra).
 
-**I 3 ko rimasti, classificati:**
+**I 3 ko rimasti il 2026-12-09, classificati:**
 - `k01` Duino → Monfalcone → "qualche festival a giugno?" (catena): al terzo turno Qwen3 passa `localita="Friuli Venezia Giulia"` invece
   di Monfalcone. **Modello** (la descrizione dice di ripetere il paese, con un esempio; ha funzionato per Venzone, non qui).
 - `s02` "Quando è aperta la casa di Primo Carnera?": Qwen3 indovina `localita="Udine"` (Villa Carnera è a Sequals), riceve
@@ -2157,7 +2232,17 @@ aver citato Moggio Udinese: ok per il controllo automatico (assenza e fonti gius
   indovina un paese sbagliato senza riprovare dopo `nessun_risultato` (Carnera con "Udine": ok in un giro, ko nel successivo).
 - **Soglia di "nessun risultato" al limite.** Una domanda con una parola che allontana la somiglianza può restare appena sotto la
   soglia (batteria: "Musei sulle tradizioni friulane a Tolmezzo", 0,476 contro 0,48, mentre "Musei sulle tradizioni" fa 0,544): la
-  soglia è tarata sul set di valutazione e si rivede con misure, non a mano sul singolo caso.
+  soglia è tarata sul set di valutazione e si rivede con misure, non a mano sul singolo caso. Misurata il 2026-12-11 una soglia più bassa solo con il filtro `localita`
+  (voce "Soglia con il filtro località" nelle scelte tecniche): resta 0,48.
+- **La sezione filtra anche quando nella sezione c'è solo un passaggio debole.** `sezione` si allarga a tutte le sezioni solo se nella
+  sezione non passa nessun passaggio. Se ne passa uno debole, un passaggio molto migliore di un'altra sezione resta fuori (batteria
+  del 2026-12-11, `c01`: "Dove vedere farfalle vive" con `sezione="Cosa fare"` dà Trieste a 0,527; senza sezione Bordano a 0,879,
+  ko in 3 esecuzioni su 3). Su 54 ricerche con sezione dei giri salvati è l'unico caso con un distacco grande (+0,35; il secondo
+  +0,10). Rimedio proposto e non ancora approvato: rifare la ricerca senza sezione (il vettore della domanda è già in memoria) e
+  usarla quando il suo primo passaggio supera di un margine (per esempio 0,25) il primo della sezione, con una nota per l'agente.
+  Da misurare prima sui set di valutazione: un solo caso non basta a tarare il margine.
+- **Il filtro fuori tema può respingere una domanda legittima scritta male.** Raro ma possibile: "quado si fa la barcollana" è stata
+  respinta una volta nella batteria del 2026-12-11 (8 voti rifatti: 7 OK, 1 FUORI; con il secondo voto circa una volta su 60).
 - **Righe d'errore innocue nel log di `mcp`.** A ogni chiusura di una sessione MCP il log mostra un `ClosedResourceError`, dovuto
   all'SDK `mcp` 1.30: non ha effetti sulle risposte.
 - **Filtri del RAG non esposti all'agente.** `vicino_a`, `raggio_km`, `mese` e `al_coperto` esistono nel motore ma non fra i parametri
