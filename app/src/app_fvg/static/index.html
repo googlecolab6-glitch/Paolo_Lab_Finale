@@ -8,19 +8,51 @@
 </head>
 <body>
   <aside class="laterale">
-    <h1>Assistente di viaggio FVG</h1>
-    <button id="nuova" type="button">+ Nuova conversazione</button>
-    <ul id="elenco" class="elenco"></ul>
+    <div class="marchio">
+      <h1>Assistente di viaggio</h1>
+      <p>Friuli Venezia Giulia</p>
+    </div>
+    <button id="nuova" class="nuova" type="button">+ Nuova conversazione</button>
+    <ul id="elenco" class="elenco" aria-label="Conversazioni"></ul>
   </aside>
 
   <main class="chat">
     <div id="messaggi" class="messaggi">
-      <p class="vuoto">Chiedimi cosa vedere in Friuli Venezia Giulia, che tempo farà o quanto dista una località.</p>
+      <!-- Pagina d'accoglienza: si vede quando la conversazione aperta è vuota -->
+      <section class="benvenuto">
+        <!-- Profilo della regione: dalle Alpi alle colline fino al mare Adriatico -->
+        <svg class="profilo" viewBox="0 0 600 110" aria-hidden="true" focusable="false">
+          <path class="catena-lontana" d="M0 92 L28 58 L52 74 L86 34 L112 62 L140 44 L172 70 L206 56 L248 82 L300 86 L300 110 L0 110 Z"/>
+          <path class="catena" d="M0 98 L22 72 L44 86 L70 48 L96 80 L124 60 L150 86 L178 74 L214 94 L262 90 L318 98 L360 96 L392 101 L392 110 L0 110 Z"/>
+          <path class="neve" d="M64 56 L70 48 L77 57 L72 55 L68 58 Z M119 65 L124 60 L130 66 L125 64 Z"/>
+          <rect class="mare" x="388" y="101" width="212" height="9"/>
+          <path class="onda" d="M410 106 q8 -4 16 0 t16 0 M470 105 q8 -4 16 0 t16 0 M532 106 q8 -4 16 0 t16 0"/>
+        </svg>
+        <h2>Dove andiamo in Friuli Venezia Giulia?</h2>
+        <p>Chiedimi cosa vedere, che tempo farà o quanto dista una località. Le informazioni sui luoghi vengono
+          dalla guida di Wikivoyage e hanno sempre la loro fonte.</p>
+        <ul class="esempi">
+          <li><button type="button" data-domanda="Quando si fa la Barcolana a Trieste?" data-strumento="cerca_luoghi">
+            Quando si fa la Barcolana a Trieste?</button></li>
+          <li><button type="button" data-domanda="Sabato piove a Udine?" data-strumento="meteo">
+            Sabato piove a Udine?</button></li>
+          <li><button type="button" data-domanda="Quanti km ci sono tra Cividale del Friuli e Gorizia?" data-strumento="distanza">
+            Quanti km ci sono tra Cividale del Friuli e Gorizia?</button></li>
+          <li><button type="button" data-domanda="Qual è il vino tipico del Carso?" data-strumento="cerca_luoghi">
+            Qual è il vino tipico del Carso?</button></li>
+        </ul>
+      </section>
     </div>
-    <p id="attesa" class="attesa" hidden><span></span><span></span><span></span> L'assistente sta rispondendo…</p>
+    <div id="attesa" class="attesa" hidden>
+      <p><span class="puntini"><span></span><span></span><span></span></span>
+        L'assistente sta lavorando da <time id="cronometro">0:00</time></p>
+      <p id="nota-lenta" class="nota-lenta" hidden>Il modello gira su questo computer senza scheda grafica:
+        una risposta può richiedere alcuni minuti.</p>
+    </div>
 
     <form id="modulo" class="modulo">
-      <textarea id="testo" rows="2" placeholder="Scrivi un messaggio (Invio per inviare, Maiusc+Invio per andare a capo)"></textarea>
+      <textarea id="testo" rows="2" aria-label="Messaggio"
+        placeholder="Scrivi un messaggio (Invio per inviare, Maiusc+Invio per andare a capo)"></textarea>
       <button id="invia" type="submit">Invia</button>
     </form>
 

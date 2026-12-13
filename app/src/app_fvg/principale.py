@@ -7,14 +7,14 @@ from pathlib import Path
 
 import httpx
 from contratti_fvg.modelli import Evento, EventoFine, RichiestaChat, RispostaChat, evento_sse
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Response
 from fastapi.responses import FileResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.concurrency import run_in_threadpool
 
 from app_fvg import client_agente, db
 from app_fvg.config import Impostazioni
-from app_fvg.schemi import Conversazione, ConversazioneBreve, NuovoMessaggio
+from app_fvg.schemi import Conversazione, ConversazioneBreve, NuovoMessaggio, NuovoTitolo
 
 # Relativa al modulo (non alla directory corrente): funziona anche da pacchetto installato.
 CARTELLA_STATICA = Path(__file__).parent / "static"
@@ -51,6 +51,19 @@ def crea_app(
         if conversazione is None:
             raise HTTPException(status_code=404, detail="Conversazione non trovata")
         return conversazione
+
+    # Rinomina ed eliminazione: estensioni facoltative della traccia.
+    @app.patch("/api/conversazioni/{id_conversazione}")
+    def rinomina(id_conversazione: str, nuovo: NuovoTitolo) -> Conversazione:
+        if not db.rinomina_conversazione(impostazioni.db_percorso, id_conversazione, nuovo.titolo):
+            raise HTTPException(status_code=404, detail="Conversazione non trovata")
+        return db.leggi_conversazione(impostazioni.db_percorso, id_conversazione)
+
+    @app.delete("/api/conversazioni/{id_conversazione}", status_code=204)
+    def elimina(id_conversazione: str) -> Response:
+        if not db.elimina_conversazione(impostazioni.db_percorso, id_conversazione):
+            raise HTTPException(status_code=404, detail="Conversazione non trovata")
+        return Response(status_code=204)
 
     def prepara_turno(id_conversazione: str, nuovo: NuovoMessaggio) -> RichiestaChat:
         """Comune ai due endpoint dei messaggi: 404, cronologia, messaggio dell'utente salvato."""

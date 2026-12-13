@@ -1,8 +1,8 @@
 """Modelli Pydantic dell'API dell'applicazione (conversazioni e messaggi salvati)."""
-from typing import Literal
+from typing import Annotated, Literal
 
 from contratti_fvg.modelli import ChiamataStrumento, Fonte, TestoNonVuoto
-from pydantic import BaseModel
+from pydantic import BaseModel, StringConstraints
 
 
 class ConversazioneBreve(BaseModel):
@@ -31,3 +31,10 @@ class Conversazione(BaseModel):
 
 class NuovoMessaggio(BaseModel):
     messaggio: TestoNonVuoto
+
+
+LUNGHEZZA_MASSIMA_TITOLO = 100
+
+
+class NuovoTitolo(BaseModel):
+    titolo: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=LUNGHEZZA_MASSIMA_TITOLO)]

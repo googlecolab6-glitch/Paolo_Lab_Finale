@@ -1,13 +1,17 @@
-/* Colori in un solo punto: per cambiare tema basta modificare queste variabili. */
+/* Colori in un solo punto: per cambiare tema basta modificare queste variabili.
+   Tavolozza presa dalla bandiera del Friuli Venezia Giulia: il blu del campo e l'oro dell'aquila. */
 :root {
-  --sfondo: #f5f3ee;
+  --notte: #12305a;          /* blu scuro: colonna delle conversazioni, montagne */
+  --notte-chiaro: #1d4479;   /* voce sotto il mouse nella colonna */
+  --adriatico: #1f5fa8;      /* accento: link, pulsanti, messaggi dell'utente */
+  --adriatico-tenue: #e3edf8;
+  --oro: #e3b23c;            /* l'aquila: conversazione aperta, numeri delle fonti */
+  --oro-tenue: #fbf1d6;
+  --cielo: #eef3f7;          /* sfondo della pagina */
   --superficie: #ffffff;
-  --testo: #1f2a30;
-  --testo-tenue: #5d6a71;
-  --bordo: #dcd7cb;
-  --accento: #1d5d78;
-  --accento-tenue: #e2edf2;
-  --utente: #d8e9f0;
+  --testo: #1a2433;
+  --testo-tenue: #566273;
+  --bordo: #d5dde6;
   --avviso-sfondo: #fdf0d8;
   --avviso-bordo: #d39b35;
   --avviso-testo: #6a4810;
@@ -17,79 +21,131 @@
 
 * { box-sizing: border-box; }
 
+[hidden] { display: none !important; }
+
 body {
   margin: 0;
   height: 100vh;
   display: grid;
-  grid-template-columns: 17rem 1fr;
+  grid-template-columns: 18rem 1fr;
   grid-template-rows: minmax(0, 1fr); /* le colonne scorrono da sole, la pagina no */
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
   font-size: 15px;
-  line-height: 1.5;
+  line-height: 1.55;
   color: var(--testo);
-  background: var(--sfondo);
+  background: var(--cielo);
 }
 
-button, textarea { font: inherit; }
+button, textarea, input { font: inherit; }
 
-a { color: var(--accento); }
+a { color: var(--adriatico); }
 
-/* Colonna sinistra: pulsante ed elenco delle conversazioni */
-.laterale {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-  padding: 1rem;
-  border-right: 1px solid var(--bordo);
-  overflow-y: auto;
-}
-
-.laterale h1 { margin: 0; font-size: 1rem; color: var(--accento); }
+:focus-visible { outline: 2px solid var(--adriatico); outline-offset: 2px; }
 
 button {
   padding: 0.55rem 1rem;
   border: none;
   border-radius: var(--raggio);
-  background: var(--accento);
+  background: var(--adriatico);
   color: #fff;
   cursor: pointer;
 }
 
 button:disabled { opacity: 0.5; cursor: default; }
 
-.elenco { list-style: none; margin: 0; padding: 0; }
+/* --- Colonna sinistra: marchio, pulsante, elenco delle conversazioni -------------------------------------------- */
+.laterale {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 1.25rem 0.9rem;
+  background: var(--notte);
+  color: #fff;
+  overflow-y: auto;
+}
+
+.laterale :focus-visible { outline-color: var(--oro); }
+
+.marchio { padding: 0 0.4rem; border-left: 3px solid var(--oro); }
+.marchio h1 { margin: 0; font-size: 1.05rem; font-weight: 650; line-height: 1.25; }
+.marchio p { margin: 0; font-size: 0.85rem; color: #b9c8de; }
+
+.nuova {
+  background: var(--oro);
+  color: var(--notte);
+  font-weight: 600;
+}
+
+.nuova:hover { background: #ecc35a; }
+
+.elenco { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
 
 .elenco li {
+  display: flex;
+  align-items: center;
   border-left: 3px solid transparent;
   border-radius: 0 var(--raggio) var(--raggio) 0;
 }
 
-.elenco li button {
-  display: block;
-  width: 100%;
-  padding: 0.5rem 0.7rem;
-  border: 0;
+.elenco li:hover, .elenco li:focus-within { background: var(--notte-chiaro); }
+
+.elenco li.aperta { border-left-color: var(--oro); background: rgba(255, 255, 255, 0.12); }
+.elenco li.aperta .apri { font-weight: 600; }
+
+.elenco .apri {
+  flex: 1;
+  min-width: 0;
+  padding: 0.5rem 0.6rem;
   background: transparent;
   color: inherit;
-  font: inherit;
   text-align: left;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  cursor: pointer;
 }
 
-.elenco li button:focus-visible { outline: 2px solid var(--accento); outline-offset: -2px; }
-
-.elenco li:hover { background: var(--superficie); }
-
-.elenco li.aperta {
-  border-left-color: var(--accento);
-  background: var(--accento-tenue);
-  font-weight: 600;
+/* Rinomina ed elimina: visibili sulla voce aperta, sotto il mouse o col fuoco da tastiera */
+.elenco .azione {
+  display: grid;
+  place-items: center;
+  width: 1.9rem;
+  height: 1.9rem;
+  padding: 0;
+  background: transparent;
+  color: #b9c8de;
+  opacity: 0;
 }
 
-/* Colonna destra: messaggi, attesa, campo di testo, piè di pagina */
+.elenco li:hover .azione, .elenco li:focus-within .azione, .elenco li.aperta .azione { opacity: 1; }
+.elenco .azione:hover { color: #fff; background: rgba(255, 255, 255, 0.12); }
+.elenco li:is(:hover, :focus-within, .aperta) .azione:disabled { opacity: 0.3; } /* bloccato durante un turno */
+.elenco .azione svg { width: 1rem; height: 1rem; }
+
+.elenco .modulo-titolo { flex: 1; padding: 0.25rem; }
+
+.elenco .modulo-titolo input {
+  width: 100%;
+  padding: 0.35rem 0.5rem;
+  border: 1px solid var(--oro);
+  border-radius: 6px;
+  background: var(--superficie);
+  color: var(--testo);
+}
+
+.elenco li.conferma {
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  padding: 0.5rem 0.6rem;
+  background: rgba(255, 255, 255, 0.12);
+  border-left-color: var(--oro);
+}
+
+.elenco li.conferma span { flex-basis: 100%; font-size: 0.9rem; }
+.elenco li.conferma button { padding: 0.3rem 0.7rem; font-size: 0.85rem; }
+.elenco li.conferma .si { background: #c8503f; }
+.elenco li.conferma .no { background: transparent; color: #fff; border: 1px solid #6f87ab; }
+
+/* --- Colonna destra: messaggi, attesa, campo di testo, piè di pagina -------------------------------------------- */
 .chat {
   display: flex;
   flex-direction: column;
@@ -101,23 +157,80 @@ button:disabled { opacity: 0.5; cursor: default; }
   flex: 1;
   display: flex;
   flex-direction: column;
-  gap: 0.9rem;
+  gap: 1rem;
   padding: 1.5rem;
   overflow-y: auto;
 }
 
-.vuoto { margin: auto; color: var(--testo-tenue); text-align: center; }
+/* Pagina d'accoglienza: il profilo dalle Alpi al mare e le domande d'esempio */
+.benvenuto {
+  margin: auto;
+  width: min(40rem, 100%);
+  text-align: center;
+}
 
+.profilo { display: block; width: 100%; height: auto; margin-bottom: 1.25rem; }
+.profilo .catena-lontana { fill: #9fb6d3; }
+.profilo .catena { fill: var(--notte); }
+.profilo .neve { fill: #fff; }
+.profilo .mare { fill: var(--adriatico); }
+.profilo .onda { fill: none; stroke: #cfe0f3; stroke-width: 1.5; stroke-linecap: round; }
+
+.benvenuto h2 {
+  margin: 0 0 0.5rem;
+  font-family: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+  font-size: clamp(1.5rem, 1.1rem + 1.4vw, 2.1rem);
+  font-weight: 650;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+  color: var(--notte);
+}
+
+.benvenuto > p { margin: 0 auto 1.5rem; max-width: 30rem; color: var(--testo-tenue); }
+
+.esempi {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  gap: 0.6rem;
+  text-align: left;
+}
+
+.esempi button {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  width: 100%;
+  height: 100%;
+  padding: 0.75rem 0.9rem;
+  border: 1px solid var(--bordo);
+  background: var(--superficie);
+  color: var(--testo);
+  text-align: left;
+}
+
+.esempi button:hover { border-color: var(--adriatico); background: var(--adriatico-tenue); }
+.esempi .icona { flex: none; margin-top: 0.1rem; color: var(--adriatico); }
+.esempi .strumento { display: block; font-size: 0.8rem; color: var(--testo-tenue); }
+
+.icona { display: inline-grid; place-items: center; width: 1.15rem; height: 1.15rem; }
+.icona svg { width: 100%; height: 100%; }
+
+/* Messaggi */
 .messaggio {
   max-width: min(46rem, 85%);
-  padding: 0.7rem 1rem;
+  padding: 0.75rem 1rem;
   border-radius: var(--raggio);
   overflow-wrap: anywhere;
 }
 
 .messaggio.utente {
   align-self: flex-end;
-  background: var(--utente);
+  background: var(--adriatico);
+  color: #fff;
   white-space: pre-wrap; /* mantiene gli a capo scritti con Maiusc+Invio */
 }
 
@@ -141,26 +254,88 @@ button:disabled { opacity: 0.5; cursor: default; }
 .markdown > :last-child { margin-bottom: 0; }
 .markdown table { display: block; overflow-x: auto; border-collapse: collapse; margin: 0.5rem 0; }
 .markdown th, .markdown td { border: 1px solid var(--bordo); padding: 0.3rem 0.6rem; text-align: left; }
-.markdown th { background: var(--sfondo); }
+.markdown th { background: var(--cielo); }
 
+/* Rimandi [n] nel testo: numeri d'oro che portano alla fonte */
+a.cit {
+  display: inline-block;
+  min-width: 1.25em;
+  padding: 0 0.3em;
+  margin: 0 0.05em;
+  border-radius: 0.6em;
+  background: var(--oro-tenue);
+  color: var(--notte);
+  font-size: 0.75em;
+  font-weight: 700;
+  line-height: 1.5;
+  text-align: center;
+  text-decoration: none;
+  vertical-align: 0.25em;
+}
+
+a.cit:hover { background: var(--oro); }
+
+/* Fonti: una scheda per ogni passaggio della guida usato nella risposta */
 .fonti, .strumenti {
-  margin-top: 0.7rem;
-  padding-top: 0.5rem;
+  margin-top: 0.8rem;
+  padding-top: 0.6rem;
   border-top: 1px solid var(--bordo);
   font-size: 0.9em;
 }
 
-.fonti ul, .strumenti ul { margin: 0.3rem 0 0; padding-left: 1.2rem; }
+.fonti h3 { margin: 0 0 0.4rem; font-size: 0.9rem; color: var(--testo-tenue); font-weight: 600; }
+
+.fonti ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
+  gap: 0.5rem;
+}
+
+.fonte a {
+  display: flex;
+  gap: 0.55rem;
+  height: 100%;
+  padding: 0.5rem 0.65rem;
+  border: 1px solid var(--bordo);
+  border-radius: 8px;
+  color: var(--testo);
+  text-decoration: none;
+  transition: background-color 0.6s, border-color 0.6s;
+}
+
+.fonte a:hover { border-color: var(--adriatico); }
+.fonte .numero {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 50%;
+  background: var(--oro);
+  color: var(--notte);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+.fonte .documento { display: block; font-weight: 600; color: var(--adriatico); }
+.fonte .sezione { display: block; font-size: 0.85em; color: var(--testo-tenue); }
+
+/* Scheda appena raggiunta da un rimando: si illumina per un attimo */
+.fonte.evidenziata a { background: var(--oro-tenue); border-color: var(--oro); transition: none; }
 
 .strumenti summary { cursor: pointer; color: var(--testo-tenue); }
-.strumenti li { margin-bottom: 0.3rem; }
-.strumenti code { font-size: 0.9em; color: var(--testo-tenue); }
-.esito.ok { color: var(--accento); }
+.strumenti ul { margin: 0.4rem 0 0; padding: 0; list-style: none; }
+.strumenti li { display: flex; gap: 0.5rem; margin-bottom: 0.45rem; }
+.strumenti .icona { flex: none; color: var(--adriatico); margin-top: 0.15rem; }
+.strumenti code { display: block; font-size: 0.85em; color: var(--testo-tenue); overflow-wrap: anywhere; }
+.esito.ok { color: var(--adriatico); }
 .esito.errore, .errore-strumento { color: var(--errore-strumento); }
 .scartate { margin: 0.4rem 0 0; color: var(--testo-tenue); }
 
 /* Turno in corso (streaming): passi degli strumenti e bozza del testo, poi sostituiti dalla versione verificata */
-.messaggio.in-corso { border-style: dashed; }
+.messaggio.in-corso { border-style: dashed; border-color: #a9bdd6; }
 
 /* Finché non arriva il primo evento il riquadro vuoto non si mostra (resta l'indicatore di attesa) */
 .messaggio.in-corso:has(.passi[hidden]):has(.bozza:empty) { display: none; }
@@ -169,39 +344,47 @@ button:disabled { opacity: 0.5; cursor: default; }
   margin: 0;
   padding: 0;
   list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
   font-size: 0.9em;
   color: var(--testo-tenue);
 }
 
-.passo:not([data-esito])::before { content: "→ "; } /* strumento ancora in esecuzione */
+.passo { display: flex; align-items: flex-start; gap: 0.5rem; }
+.passo .icona { flex: none; margin-top: 0.15rem; color: var(--adriatico); }
+.passo:not([data-esito]) .icona { animation: pulsa 1.2s infinite ease-in-out; } /* strumento ancora in esecuzione */
 .passo .esito-passo { white-space: nowrap; }
-.passo.ok .esito-passo { color: var(--accento); }
+.passo.ok .esito-passo { color: var(--adriatico); }
 .passo.errore .esito-passo { color: var(--errore-strumento); }
 
 .passi:not([hidden]) + .bozza:not(:empty) {
-  margin-top: 0.5rem;
-  padding-top: 0.5rem;
+  margin-top: 0.6rem;
+  padding-top: 0.6rem;
   border-top: 1px solid var(--bordo);
 }
 
 /* Testo semplice (non Markdown): gli a capo del modello restano visibili */
 .bozza { white-space: pre-wrap; color: var(--testo-tenue); }
 
-/* Indicatore di attesa: tre puntini che pulsano */
+/* Indicatore di attesa: tre puntini che pulsano e il cronometro del turno */
 .attesa { margin: 0 1.5rem 0.5rem; color: var(--testo-tenue); }
+.attesa p { margin: 0; }
+.attesa time { font-variant-numeric: tabular-nums; font-weight: 600; color: var(--notte); }
+.nota-lenta { font-size: 0.85rem; }
 
-.attesa span {
+.puntini span {
   display: inline-block;
   width: 0.45rem;
   height: 0.45rem;
   margin-right: 0.15rem;
   border-radius: 50%;
-  background: var(--accento);
+  background: var(--oro);
   animation: pulsa 1s infinite ease-in-out;
 }
 
-.attesa span:nth-child(2) { animation-delay: 0.15s; }
-.attesa span:nth-child(3) { animation-delay: 0.3s; }
+.puntini span:nth-child(2) { animation-delay: 0.15s; }
+.puntini span:nth-child(3) { animation-delay: 0.3s; }
 
 @keyframes pulsa {
   0%, 100% { opacity: 0.25; }
@@ -209,7 +392,8 @@ button:disabled { opacity: 0.5; cursor: default; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .attesa span { animation: none; }
+  .puntini span, .passo .icona { animation: none; }
+  .fonte a { transition: none; }
 }
 
 /* Campo di testo e pulsante Invia */
@@ -219,6 +403,7 @@ button:disabled { opacity: 0.5; cursor: default; }
   align-items: flex-end;
   padding: 0.8rem 1.5rem;
   border-top: 1px solid var(--bordo);
+  background: var(--superficie);
 }
 
 .modulo textarea {
@@ -228,22 +413,25 @@ button:disabled { opacity: 0.5; cursor: default; }
   padding: 0.6rem 0.8rem;
   border: 1px solid var(--bordo);
   border-radius: var(--raggio);
-  background: var(--superficie);
+  background: var(--cielo);
   color: var(--testo);
 }
 
-.modulo textarea:focus { outline: 2px solid var(--accento); outline-offset: -1px; }
+.modulo textarea:focus { outline: 2px solid var(--adriatico); outline-offset: -1px; background: var(--superficie); }
 
 .piede {
   padding: 0 1.5rem 0.8rem;
   font-size: 0.8rem;
   color: var(--testo-tenue);
+  background: var(--superficie);
 }
 
 /* Finestra stretta: l'elenco va sopra la chat invece che a fianco */
 @media (max-width: 700px) {
   body { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); }
-  .laterale { max-height: 30vh; border-right: none; border-bottom: 1px solid var(--bordo); }
+  .laterale { max-height: 32vh; padding: 0.9rem; }
+  .elenco .azione { opacity: 1; } /* niente mouse sui telefoni: le azioni restano visibili */
   .messaggi { padding: 1rem; }
   .messaggio { max-width: 92%; }
+  .profilo { margin-bottom: 0.75rem; }
 }

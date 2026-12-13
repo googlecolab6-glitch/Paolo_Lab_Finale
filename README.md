@@ -428,12 +428,25 @@ curl -s -X POST localhost:8001/chat -H "Content-Type: application/json" -d '{"id
 - Elenco delle conversazioni a sinistra, dalla più recente, con titolo (i primi 50 caratteri del primo messaggio) e voce aperta
   evidenziata; conversazione aperta a destra, messaggi dell'utente e dell'assistente distinguibili; campo di testo con pulsante
   Invia e tasto Invio.
-- **Durante il turno** un riquadro mostra i passi in diretta ("Cerco nella guida", "Controllo il meteo", "Calcolo la distanza",
-  con i parametri, poi esito e durata) e il testo che il modello sta scrivendo, parola per parola; l'invio resta bloccato fino
-  alla fine. Il testo di un giro che poi chiama uno strumento si cancella.
+- **Rinomina ed eliminazione** delle conversazioni (estensioni facoltative della traccia): icone a matita e cestino su ogni voce.
+  La rinomina si fa sul posto (Invio o clic altrove salvano, Esc annulla) e non cambia l'ordine dell'elenco; un titolo scelto
+  non viene più sostituito dal primo messaggio. L'eliminazione chiede conferma dentro la voce (il pulsante con il fuoco è
+  «Annulla») ed è bloccata durante un turno; se una conversazione sparisce mentre l'agente risponde, la risposta si scarta.
+  API: `PATCH /api/conversazioni/{id}` (`{"titolo": …}`, 1–100 caratteri) e `DELETE /api/conversazioni/{id}` (204), 404 se
+  la conversazione non esiste.
+- **Pagina d'accoglienza** per la conversazione vuota: cosa sa fare l'assistente e quattro domande d'esempio cliccabili, una per
+  strumento (guida, meteo, distanza), scelte tra i casi riusciti della batteria. «Nuova conversazione» non crea doppioni se
+  quella aperta è ancora vuota.
+- **Durante il turno** un riquadro mostra i passi in diretta con un'icona per strumento ("Cerco nella guida", "Controllo il
+  meteo", "Calcolo la distanza", con i parametri, poi esito e durata) e il testo che il modello sta scrivendo, parola per parola;
+  l'invio resta bloccato fino alla fine. Il testo di un giro che poi chiama uno strumento si cancella. Un **cronometro** mostra da
+  quanto dura il turno e dopo 45 s una nota spiega che su CPU una risposta può richiedere alcuni minuti.
 - **A fine turno** il testo viene sostituito dalla versione verificata (citazioni controllate e rinumerate), con le **fonti** sotto
-  la risposta (documento, sezione, link) e il pannello «Strumenti utilizzati» (argomenti, esito, durata). Nel database si salva
-  solo questa versione finale.
+  la risposta, una scheda per fonte (numero, documento, sezione, link a Wikivoyage), e il pannello «Strumenti utilizzati»
+  (riga leggibile, argomenti esatti, esito, durata). I rimandi `[n]` nel testo diventano numeri cliccabili che portano alla
+  scheda della fonte, solo per i numeri presenti nelle fonti verificate. Nel database si salva solo questa versione finale.
+- Grafica: colori della bandiera del Friuli Venezia Giulia (blu e oro), font di sistema (niente si scarica a runtime), adatta
+  anche a finestre strette e con il movimento ridotto se il sistema lo chiede.
 - Risposte in Markdown (tabelle comprese) rese con `marked` e ripulite con `DOMPurify` (niente script iniettati).
 - Errori (agente non raggiungibile, timeout, LM Studio spento, streaming interrotto) come avviso nella conversazione, salvato;
   la pagina resta usabile.

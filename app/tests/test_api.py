@@ -156,3 +156,40 @@ def test_librerie_servite(tmp_path):
     for percorso in ["/static/vendor/marked.min.js", "/static/vendor/purify.min.js",
                      "/static/app.js", "/static/stile.css"]:
         assert client.get(percorso).status_code == 200, percorso
+
+
+# --- Rinomina ed eliminazione ------------------------------------------------------------------------------------
+
+def test_rinomina(tmp_path):
+    client, _ = _client(tmp_path)
+    id_conv = _nuova(client)
+    risposta = client.patch(f"/api/conversazioni/{id_conv}", json={"titolo": "  Gita a Grado  "})
+    assert risposta.status_code == 200
+    assert risposta.json()["titolo"] == "Gita a Grado"
+    assert client.get("/api/conversazioni").json()[0]["titolo"] == "Gita a Grado"
+
+
+@pytest.mark.parametrize("titolo", ["", "   ", "x" * 101])
+def test_rinomina_con_titolo_non_valido_422(tmp_path, titolo):
+    client, _ = _client(tmp_path)
+    id_conv = _nuova(client)
+    assert client.patch(f"/api/conversazioni/{id_conv}", json={"titolo": titolo}).status_code == 422
+
+
+def test_rinomina_inesistente_404(tmp_path):
+    client, _ = _client(tmp_path)
+    assert client.patch("/api/conversazioni/inesistente", json={"titolo": "X"}).status_code == 404
+
+
+def test_elimina(tmp_path):
+    client, _ = _client(tmp_path)
+    id_conv = _nuova(client)
+    _scrivi(client, id_conv, "Cosa vedere a Cividale?")
+    assert client.delete(f"/api/conversazioni/{id_conv}").status_code == 204
+    assert client.get(f"/api/conversazioni/{id_conv}").status_code == 404
+    assert client.get("/api/conversazioni").json() == []
+
+
+def test_elimina_inesistente_404(tmp_path):
+    client, _ = _client(tmp_path)
+    assert client.delete("/api/conversazioni/inesistente").status_code == 404

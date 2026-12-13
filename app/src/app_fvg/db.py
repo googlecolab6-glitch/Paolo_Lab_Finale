@@ -153,8 +153,9 @@ def salva_messaggio_utente(percorso: Path, id_conversazione: str, testo: str) ->
             ).fetchone()[0] == 0
             _inserisci_messaggio(connessione, id_conversazione, "utente", testo)
             if primo:
-                connessione.execute("UPDATE conversazioni SET titolo = ? WHERE id = ?",
-                                    (titolo_da_messaggio(testo), id_conversazione))
+                # Solo se il titolo è ancora quello iniziale: un titolo scelto dall'utente non si tocca.
+                connessione.execute("UPDATE conversazioni SET titolo = ? WHERE id = ? AND titolo = ?",
+                                    (titolo_da_messaggio(testo), id_conversazione, TITOLO_INIZIALE))
     finally:
         connessione.close()
 
@@ -163,6 +164,10 @@ def salva_risposta(percorso: Path, id_conversazione: str, risposta: RispostaChat
     connessione = _connetti(percorso)
     try:
         with connessione:
+            # La conversazione può essere stata eliminata mentre l'agente rispondeva: la risposta si scarta
+            # (inserirla violerebbe la chiave esterna e interromperebbe lo streaming con un errore).
+            if connessione.execute("SELECT 1 FROM conversazioni WHERE id = ?", (id_conversazione,)).fetchone() is None:
+                return
             if risposta.errore is None:
                 _inserisci_messaggio(
                     connessione, id_conversazione, "assistente", risposta.risposta,
@@ -173,3 +178,25 @@ def salva_risposta(percorso: Path, id_conversazione: str, risposta: RispostaChat
                 _inserisci_messaggio(connessione, id_conversazione, "errore", risposta.errore.messaggio)
     finally:
         connessione.close()
+
+
+def rinomina_conversazione(percorso: Path, id_conversazione: str, titolo: str) -> bool:
+    """Cambia il titolo; `aggiornata_il` resta com'è, così l'ordine dell'elenco non cambia. False se non esiste."""
+    connessione = _connetti(percorso)
+    try:
+        with connessione:
+            cursore = connessione.execute("UPDATE conversazioni SET titolo = ? WHERE id = ?", (titolo, id_conversazione))
+    finally:
+        connessione.close()
+    return cursore.rowcount == 1
+
+
+def elimina_conversazione(percorso: Path, id_conversazione: str) -> bool:
+    """Elimina la conversazione; i messaggi se ne vanno con lei (ON DELETE CASCADE). False se non esiste."""
+    connessione = _connetti(percorso)
+    try:
+        with connessione:
+            cursore = connessione.execute("DELETE FROM conversazioni WHERE id = ?", (id_conversazione,))
+    finally:
+        connessione.close()
+    return cursore.rowcount == 1

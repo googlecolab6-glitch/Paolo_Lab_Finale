@@ -84,3 +84,51 @@ def test_dati_presenti_dopo_riapertura(percorso_db):
 
 def test_conversazione_inesistente(percorso_db):
     assert db.leggi_conversazione(percorso_db, "no") is None
+
+
+# --- Rinomina ed eliminazione (estensioni facoltative della traccia) ---------------------------------------------
+
+def test_rinomina_cambia_il_titolo_senza_spostare_la_conversazione(percorso_db):
+    a = db.crea_conversazione(percorso_db)
+    b = db.crea_conversazione(percorso_db)
+    db.salva_messaggio_utente(percorso_db, a.id, "Ciao")  # a è la più recente
+    assert db.rinomina_conversazione(percorso_db, b.id, "Gita a Grado") is True
+    assert db.leggi_conversazione(percorso_db, b.id).titolo == "Gita a Grado"
+    # Rinominare non è "attività": l'ordine dell'elenco resta quello dei messaggi.
+    assert [c.id for c in db.elenco_conversazioni(percorso_db)] == [a.id, b.id]
+
+
+def test_rinomina_di_una_conversazione_inesistente(percorso_db):
+    assert db.rinomina_conversazione(percorso_db, "inesistente", "Titolo") is False
+
+
+def test_titolo_scelto_non_viene_sovrascritto_dal_primo_messaggio(percorso_db):
+    conv = db.crea_conversazione(percorso_db)
+    db.rinomina_conversazione(percorso_db, conv.id, "Weekend in Carnia")
+    db.salva_messaggio_utente(percorso_db, conv.id, "Cosa vedere a Tolmezzo?")
+    assert db.leggi_conversazione(percorso_db, conv.id).titolo == "Weekend in Carnia"
+
+
+def test_elimina_toglie_conversazione_e_messaggi(percorso_db):
+    conv = db.crea_conversazione(percorso_db)
+    altra = db.crea_conversazione(percorso_db)
+    db.salva_messaggio_utente(percorso_db, conv.id, "Ciao")
+    db.salva_messaggio_utente(percorso_db, altra.id, "Resto qui")
+    assert db.elimina_conversazione(percorso_db, conv.id) is True
+    assert db.leggi_conversazione(percorso_db, conv.id) is None
+    assert [c.id for c in db.elenco_conversazioni(percorso_db)] == [altra.id]
+    assert db.leggi_cronologia(percorso_db, conv.id, 20) == []  # i messaggi sono stati cancellati con lei
+    assert len(db.leggi_conversazione(percorso_db, altra.id).messaggi) == 1
+
+
+def test_elimina_una_conversazione_inesistente(percorso_db):
+    assert db.elimina_conversazione(percorso_db, "inesistente") is False
+
+
+def test_risposta_di_una_conversazione_eliminata_nel_frattempo_viene_ignorata(percorso_db):
+    # Turno in corso, l'utente elimina la conversazione: la risposta che arriva dopo non deve dare errori.
+    esempio = RispostaChat.model_validate(carica_esempio("risposta_riuscita"))
+    conv = db.crea_conversazione(percorso_db)
+    db.elimina_conversazione(percorso_db, conv.id)
+    db.salva_risposta(percorso_db, conv.id, esempio)
+    assert db.leggi_conversazione(percorso_db, conv.id) is None
