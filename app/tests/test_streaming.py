@@ -3,6 +3,7 @@ import asyncio
 import json
 import threading
 
+import anyio
 import httpx
 import pytest
 from contratti_fvg.esempi import carica_esempio
@@ -191,7 +192,12 @@ def test_browser_disconnesso_niente_salvato_e_agente_chiuso(percorso_db):
 
 
 def test_nel_threadpool_chiude_il_generatore_se_la_risposta_e_cancellata():
-    """Starlette cancella la risposta quando il browser se ne va, ma da solo non chiude il generatore sincrono."""
+    """Starlette cancella la risposta quando il browser se ne va, ma da solo non chiude il generatore sincrono.
+
+    La cancellazione è fatta come in `StreamingResponse` di Starlette: un task group di anyio e
+    `cancel_scope.cancel()`. Non con `asyncio.Task.cancel()`: quella non aspetta il thread che sta eseguendo
+    `next()` e `close()` arriverebbe a generatore ancora in esecuzione ("generator already executing").
+    """
     chiuso, sblocca = [], threading.Event()
 
     def generatore():
@@ -203,27 +209,28 @@ def test_nel_threadpool_chiude_il_generatore_se_la_risposta_e_cancellata():
         finally:
             chiuso.append(True)
 
+    # Il test tiene un riferimento al generatore: così non può chiuderlo il garbage collector, solo `_nel_threadpool`.
+    sincrono = generatore()
+
     async def prova():
         ricevuti = []
 
         async def consuma():
-            async for elemento in _nel_threadpool(generatore()):
+            async for elemento in _nel_threadpool(sincrono):
                 ricevuti.append(elemento)
 
-        compito = asyncio.create_task(consuma())
-        while not ricevuti:
-            await asyncio.sleep(0.01)
-        compito.cancel()
-        sblocca.set()
-        with pytest.raises(asyncio.CancelledError) as eccezione:
-            await compito
-        # Il server tiene viva l'eccezione (e con il traceback i frame) dopo la cancellazione: il generatore va
-        # chiuso esplicitamente, non quando il garbage collector libera i frame.
-        assert eccezione.value.__traceback__ is not None
-        assert chiuso == [True]
+        async with anyio.create_task_group() as gruppo:
+            gruppo.start_soon(consuma)
+            while not ricevuti:
+                await anyio.sleep(0.01)
+            gruppo.cancel_scope.cancel()  # il browser si è disconnesso
+            sblocca.set()  # l'agente manda l'evento che il thread stava aspettando
         return ricevuti
 
-    assert asyncio.run(prova()) == ["a"]
+    ricevuti = anyio.run(prova)
+    assert chiuso == [True]
+    # Il `next` già in corso finisce ("b"), poi il generatore si chiude: "c" non viene mai chiesto.
+    assert ricevuti[0] == "a" and "c" not in ricevuti
 
 
 def test_nel_threadpool_inoltra_tutto():
