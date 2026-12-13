@@ -6,15 +6,43 @@
 
 | | |
 |---|---|
-| **Ultimo aggiornamento** | 2026-12-13 |
-| **Dove sta il codice del sito oggi** | Ramo **`integrazione-e-avvio-con-docker`** (Elia; ultimo commit `d69c934` del 2026-12-13, la nostra correzione del test dello streaming): contiene il sito unito ad agente, strumenti e RAG, con lo streaming aggiunto da Elia. `feature_app` è la **versione vecchia** (senza streaming), utile solo come storia |
-| **Funzioni nuove e grafica** | Ramo **`sito-funzioni-e-grafica`** (creato il 2026-12-13 da `integrazione-e-avvio-con-docker`): rinomina/eliminazione, pagina d'accoglienza, cronometro, schede delle fonti, nuova grafica (§ 12). Pushato e **unito** (avanti veloce) in `integrazione-e-avvio-con-docker` il 2026-12-13, su richiesta di Simone |
-| **Questo file** | Copia aggiornata su `sito-funzioni-e-grafica` e sul ramo d'integrazione; la versione su `feature_app` è ferma a prima del § 12 |
-| **Stato** | Sistema completo avviato e provato il 2026-12-13 con Docker e LM Studio: **il sito funziona**. Test dello streaming corretto il 2026-12-13 con l'ok di Elia (§ 6.1); la domanda d'esempio della traccia esce male, ma per cause di agente e RAG (§ 6.2) |
-| **Test** | `pytest contratti/tests app/tests` → **101 passati** su `sito-funzioni-e-grafica` e sul ramo d'integrazione |
+| **Ultimo aggiornamento** | 2026-12-13 sera |
+| **Dove sta il codice del sito** | Ramo **`integrazione-e-avvio-con-docker`**, commit `bf6932b` (pushato): sito unito ad agente, strumenti e RAG, con lo streaming di Elia **e** le funzioni nuove e la grafica del 13/12 (§ 12). `sito-funzioni-e-grafica` è allo stesso commit ed è chiuso: non serve più. `feature_app` è la versione vecchia, solo storia |
+| **Questo file** | Aggiornato sul ramo d'integrazione; la copia su `feature_app` è ferma a prima del § 12 |
+| **Stato** | Sistema completo avviato con Docker e LM Studio: **il sito funziona** e su http://localhost:8000 gira la versione nuova (contenitore `web` ricostruito il 13/12). La domanda d'esempio della traccia esce male, ma per cause di agente e RAG (§ 6.2) |
+| **Test** | `pytest contratti/tests app/tests` → **101 passati** |
 | **`main`** | Ancora fermo al 24/11: l'unione finale è da decidere col gruppo |
-| **Consegna** | **16 dicembre 2026** |
-| **Repository** | `https://github.com/googlecolab6-glitch/Paolo_Lab_Finale` |
+| **Consegna** | **16 dicembre 2026**, con presentazione ai professori |
+| **Repository** | `https://github.com/googlecolab6-glitch/Paolo_Lab_Finale` (pubblica; in questa cartella il remoto si chiama `origin`) |
+
+## 0. Ripartire da qui (2026-12-13 sera)
+
+**Fatto oggi:**
+- Test dello streaming corretto con l'ok di Elia (`d69c934`, § 6.1).
+- Funzioni nuove e grafica per la presentazione (§ 12): rinomina ed eliminazione delle conversazioni, pagina
+  d'accoglienza con 4 domande d'esempio cliccabili, cronometro e nota durante l'attesa, icone degli strumenti, fonti
+  come schede con i `[n]` cliccabili, colori della bandiera FVG. Commit `6cc58c5`, `da45112`, `bf6932b`.
+- Su indicazione di Simone il ramo è stato **unito nel ramo d'integrazione** (avanti veloce, senza conflitti) e
+  pushato, senza aspettare Elia.
+
+**Da fare, in ordine:**
+1. **Avvisare Elia e Giacomo** che il ramo d'integrazione ha il sito nuovo (devono fare `git pull` prima di lavorarci).
+2. **Giro dal browser** della lista «Verifica manuale» del README col sistema vero (§ 11 punto 2), più le funzioni
+   nuove: rinomina, eliminazione con conferma, domanda d'esempio dalla pagina d'accoglienza, `[n]` → scheda.
+3. **Preparare la demo per i professori:** scegliere 2–3 domande che riescono (quelle della pagina d'accoglienza
+   sono casi ok della batteria) e farle partire **prima** di spiegare, perché ogni risposta dura 4–12 minuti su CPU;
+   intanto mostrare passi degli strumenti, cronometro e conversazioni salvate.
+4. **Ripassare** streaming (§ 3) e funzioni nuove (§ 12) per saperli spiegare alla lavagna.
+5. **Unione finale su `main`** col gruppo (§ 11 punto 4).
+
+**Da sapere:**
+- `.impeccable/` nella radice è la configurazione di uno strumento di controllo della grafica usato da Claude: non
+  va committata.
+- L'estensione di Chrome per Claude non era collegata: le prove sono state fatte con un Chrome senza finestra
+  pilotato da uno script temporaneo (non nel progetto). Per rifarle, collegare l'estensione o provare a mano.
+- Per provare il sito senza toccare il database vero: copiarlo con
+  `docker cp assistente-fvg-web-1:/dati/conversazioni.db <cartella>/`, poi
+  `DB_PERCORSO=<cartella>/conversazioni.db AGENTE_URL=http://localhost:8001 .venv/Scripts/python -m uvicorn --factory app_fvg.principale:crea_app --port 8010`.
 
 ## 1. Provare tutto in 10 minuti
 
@@ -86,13 +114,13 @@ contratti/src/contratti_fvg/
   agente_finto.py   FastAPI finta (POST /chat, GET /health)
 app/src/app_fvg/
   config.py         Impostazioni da variabili d'ambiente
-  db.py             SQLite: conversazioni e messaggi (fonti/strumenti come JSON validato)
+  db.py             SQLite: conversazioni e messaggi (fonti/strumenti come JSON validato), rinomina, eliminazione
   client_agente.py  chiedi() e chiedi_in_streaming(): mai eccezioni, guasti -> errori del contratto
-  schemi.py         modelli dell'API dell'app verso il browser
-  principale.py     crea_app(): /, /health, /api/conversazioni (GET, POST), /api/conversazioni/{id} (GET),
-                    /api/conversazioni/{id}/messaggi (POST) e .../messaggi/stream (POST, SSE)
+  schemi.py         modelli dell'API dell'app verso il browser (NuovoTitolo: 1–100 caratteri)
+  principale.py     crea_app(): /, /health, /api/conversazioni (GET, POST), /api/conversazioni/{id} (GET, PATCH
+                    rinomina, DELETE), /api/conversazioni/{id}/messaggi (POST) e .../messaggi/stream (POST, SSE)
   static/           index.html, app.js, stile.css, vendor/ (marked + DOMPurify copiati nel repo)
-app/tests/          test db, client (httpx.MockTransport), API (TestClient), streaming
+app/tests/          test db, client (httpx.MockTransport), API (TestClient), streaming — 101 con contratti/tests
 docs/claude/CLAUDE-applicazione.md   il CLAUDE.md del nostro ruolo (spostato lì da Elia nell'unione)
 ```
 
@@ -197,6 +225,10 @@ stata rimossa» (3 citazioni scartate).
 > 4. **`main`** è ancora vuoto: quando facciamo l'unione finale?
 
 **Risposte:** punto 2 → Elia ha dato l'ok, test corretto (§ 6.1). Punti 1, 3 e 4: in attesa.
+
+Da aggiungere al prossimo messaggio: «Ho unito nel ramo d'integrazione il sito nuovo (rinomina/eliminazione delle
+conversazioni, pagina d'accoglienza, cronometro, fonti come schede, grafica nuova). Fate `git pull` prima di lavorarci;
+per vederlo: `docker compose up -d --build web`.»
 
 ## 11. Prossimi passi
 
