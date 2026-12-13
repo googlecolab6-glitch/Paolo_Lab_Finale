@@ -8,10 +8,10 @@
 |---|---|
 | **Ultimo aggiornamento** | 2026-12-13 |
 | **Dove sta il codice del sito oggi** | Ramo **`integrazione-e-avvio-con-docker`** (Elia; ultimo commit `d69c934` del 2026-12-13, la nostra correzione del test dello streaming): contiene il sito unito ad agente, strumenti e RAG, con lo streaming aggiunto da Elia. `feature_app` è la **versione vecchia** (senza streaming), utile solo come storia |
-| **Funzioni nuove e grafica** | Ramo **`sito-funzioni-e-grafica`** (creato il 2026-12-13 da `integrazione-e-avvio-con-docker`): rinomina/eliminazione, pagina d'accoglienza, cronometro, schede delle fonti, nuova grafica (§ 12). Commit locale, **push da decidere** |
-| **Questo file** | Copia aggiornata su `sito-funzioni-e-grafica`; la versione su `feature_app` è ferma a prima del § 12 |
+| **Funzioni nuove e grafica** | Ramo **`sito-funzioni-e-grafica`** (creato il 2026-12-13 da `integrazione-e-avvio-con-docker`): rinomina/eliminazione, pagina d'accoglienza, cronometro, schede delle fonti, nuova grafica (§ 12). Pushato e **unito** (avanti veloce) in `integrazione-e-avvio-con-docker` il 2026-12-13, su richiesta di Simone |
+| **Questo file** | Copia aggiornata su `sito-funzioni-e-grafica` e sul ramo d'integrazione; la versione su `feature_app` è ferma a prima del § 12 |
 | **Stato** | Sistema completo avviato e provato il 2026-12-13 con Docker e LM Studio: **il sito funziona**. Test dello streaming corretto il 2026-12-13 con l'ok di Elia (§ 6.1); la domanda d'esempio della traccia esce male, ma per cause di agente e RAG (§ 6.2) |
-| **Test** | `pytest contratti/tests app/tests` → **101 passati** su `sito-funzioni-e-grafica` (88 sul ramo d'integrazione) |
+| **Test** | `pytest contratti/tests app/tests` → **101 passati** su `sito-funzioni-e-grafica` e sul ramo d'integrazione |
 | **`main`** | Ancora fermo al 24/11: l'unione finale è da decidere col gruppo |
 | **Consegna** | **16 dicembre 2026** |
 | **Repository** | `https://github.com/googlecolab6-glitch/Paolo_Lab_Finale` |
@@ -209,8 +209,9 @@ stata rimossa» (3 citazioni scartate).
 4. **Unione finale su `main`** insieme al gruppo, dopo l'unione dei commit di Giacomo: rilanciare i test e
    `docker compose up -d --build` sul risultato prima di consegnare.
 5. ✅ Rinomina ed eliminazione delle conversazioni + grafica (§ 12), sul ramo `sito-funzioni-e-grafica`.
-6. **Decidere** come portare `sito-funzioni-e-grafica` nel ramo d'integrazione (push del ramo e unione, d'accordo con Elia),
-   poi `docker compose up -d --build web` e un giro dal browser vero (con l'estensione di Chrome o a mano).
+6. ✅ `sito-funzioni-e-grafica` pushato e unito nel ramo d'integrazione (avanti veloce, 2026-12-13); contenitore `web`
+   ricostruito con `docker compose up -d --build web` e sito aperto nel browser. Resta da avvisare Elia e Giacomo
+   che il ramo d'integrazione ha il sito nuovo.
 
 ## 12. Funzioni nuove e grafica (2026-12-13 sera)
 
