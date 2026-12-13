@@ -1,200 +1,205 @@
-# Handoff – ruolo Applicazione
+# Handoff – ruolo Applicazione (sito web)
 
-> Passaggio di consegne per il ruolo **Applicazione** (interfaccia web, database delle conversazioni, integrazione
-> con l'agente, Docker Compose). Chi riprende il lavoro (persona o nuova sessione di Claude) parte da qui.
-> Aggiornarlo a ogni passo importante. Lo stato generale del gruppo è in `docs/HANDOFF.md` (fermo al 2026-11-24).
+> Passaggio di consegne per il ruolo **Applicazione**: interfaccia web, database delle conversazioni, integrazione
+> con l'agente, Docker Compose. Chi riprende il lavoro (persona o nuova sessione di Claude) parte da qui.
+> Aggiornarlo a ogni passo importante.
 
 | | |
 |---|---|
-| **Ultimo aggiornamento** | 2026-12-04 |
-| **Branch** | `feature_app`, pubblicato su `origin/feature_app` (non ancora in `main`, nessuna pull request) |
+| **Ultimo aggiornamento** | 2026-12-13 |
+| **Dove sta il codice del sito oggi** | Ramo **`integrazione-e-avvio-con-docker`** (Elia, ultimo commit `1590b1b` dell'11/12): contiene il sito unito ad agente, strumenti e RAG, con lo streaming aggiunto da Elia. `feature_app` è la **versione vecchia** (senza streaming), utile solo come storia |
+| **Questo file** | Sta su `feature_app`; descrive però il sito com'è sul ramo d'integrazione |
+| **Stato** | Sistema completo avviato e provato il 2026-12-13 con Docker e LM Studio: **il sito funziona**. Un test dello streaming fallisce (§ 6.1); la domanda d'esempio della traccia esce male, ma per cause di agente e RAG (§ 6.2) |
+| **Test (ramo d'integrazione)** | `pytest contratti/tests app/tests` → **87 passati, 1 fallito** (§ 6.1) |
+| **`main`** | Ancora fermo al 24/11: l'unione finale è da decidere col gruppo |
+| **Consegna** | **16 dicembre 2026** |
 | **Repository** | `https://github.com/googlecolab6-glitch/Paolo_Lab_Finale` |
-| **Stato** | Task 1–7 del piano completati e verificati nel browser. **In attesa dei colleghi**: messaggio sul contratto 2 inviato il 2026-12-04 (§ 10), si aspetta l'agente del collega 1 prima del Task 8; **su `main` non va niente per ora** |
-| **Test** | `pytest contratti/tests app/tests` → 50 passati, senza rete né LM Studio |
-| **Consegna** | 16 dicembre 2026 |
 
-## 1. Ripartire in 5 minuti
+## 1. Provare tutto in 10 minuti
 
-Dalla radice del repository (Git Bash su Windows: `.venv/Scripts/python` al posto di `python`):
+Prerequisiti: **Docker Desktop acceso** e **LM Studio** con `qwen/qwen3-8b` caricato (contesto ≥ 8192) e il server
+avviato sulla porta 1234.
 
 ```bash
-git switch feature_app && git pull
-python -m venv .venv && source .venv/Scripts/activate        # solo la prima volta
-pip install -e "./contratti[finto,test]" -e "./app[test]"    # solo la prima volta
-python -m pytest contratti/tests app/tests                   # deve dare 50 passati
-docker compose up --build                                    # http://localhost:8000 (web + agente finto)
-docker compose down                                          # MAI con -v: cancella le conversazioni
+git fetch
+git switch integrazione-e-avvio-con-docker        # la prima volta: git switch -c integrazione-e-avvio-con-docker --track origin/integrazione-e-avvio-con-docker
+git pull
+docker compose up -d --build     # build ~3-5 min la prima volta
+docker compose ps                # qdrant, mcp, agente, web devono essere "Up"
+# aprire http://localhost:8000
+docker compose down              # MAI con -v: cancella conversazioni, modello bge-m3 e Qdrant
 ```
 
-Per provare l'interfaccia con l'agente finto: un messaggio qualsiasi → risposta riuscita (Cividale, tabella, fonte);
-un messaggio con «meteo» → errore dello strumento `meteo`; un messaggio con «errore» → turno fallito.
+- Il sito risponde subito. `cerca_luoghi` è pronto solo dopo che il servizio `mcp` ha caricato l'indice e scaricato
+  bge-m3 (2,2 GB): il 13/12 ci sono voluti **~4,5 minuti** al primo avvio. Prima risponde `indice_in_preparazione`;
+  `meteo` e `distanza` funzionano già.
+- Le risposte sono **lente su CPU**: 4 minuti per una distanza, **12 minuti** per la domanda d'esempio della traccia.
+  Mentre aspetti la pagina mostra i passi (strumenti) e la bozza del testo.
+- Sito da solo, senza LM Studio: `AGENTE_URL=http://agente_finto:8001 docker compose --profile finto up -d web agente_finto`.
 
-## 2. Documenti da leggere
+Test senza rete né LM Studio (dalla radice, Git Bash; su Windows `.venv/Scripts/python`):
 
-- `docs/traccia.md` – traccia completa (requisiti dell'interfaccia, persistenza, contratti, test, consegna).
-- `docs/contratti.md` – **contratto 2 (interfaccia ↔ agente)**, scritto dal ruolo Applicazione, da far confermare.
-- `docs/superpowers/specs/2026-12-01-applicazione-design.md` – design approvato del ruolo.
-- `docs/superpowers/plans/2026-12-01-applicazione.md` – piano: Task 1–7 spuntati, Task 8 da fare.
-- `README.md` – avvio, configurazione, contratti, lista «Verifica manuale», fonti e licenze.
-- Branch `origin/feature_rag` (collega 2, Documenti e retrieval): `README.md` (formato di `cerca_luoghi`,
-  § Interfacce), `handoff.md`, `docs/superpowers/specs/2026-11-28-modulo-rag-design.md`.
-
-## 3. Mappa del codice
-
-```
-contratti/                      condiviso tra i ruoli (unico punto di definizione dei contratti)
-  src/contratti_fvg/modelli.py    modelli Pydantic del contratto 2 (RichiestaChat, RispostaChat, Fonte, ...)
-  src/contratti_fvg/esempi/*.json esempi ufficiali: richiesta, riuscita, errore di strumento, turno fallito
-  src/contratti_fvg/esempi.py     carica_esempio(nome)
-  src/contratti_fvg/agente_finto.py  FastAPI finta: POST /chat restituisce gli esempi, GET /health
-  tests/                          test di contratto (modelli, esempi, agente finto via HTTP)
-  Dockerfile                      immagine dell'agente finto (porta 8001)
-app/                            ruolo Applicazione
-  src/app_fvg/config.py           Impostazioni da variabili d'ambiente
-  src/app_fvg/db.py               SQLite: conversazioni e messaggi (fonti/strumenti come JSON validato)
-  src/app_fvg/client_agente.py    chiedi(): POST all'agente, trasforma timeout/connessione in errori del contratto
-  src/app_fvg/schemi.py           modelli dell'API dell'app verso il browser
-  src/app_fvg/principale.py       crea_app(): GET /, /health, /api/conversazioni (GET, POST),
-                                  /api/conversazioni/{id} (GET), /api/conversazioni/{id}/messaggi (POST)
-  src/app_fvg/static/             index.html, app.js, stile.css, vendor/ (marked + DOMPurify copiati nel repo)
-  tests/                          test db, client (httpx.MockTransport), API (TestClient)
-  Dockerfile                      immagine web (porta 8000)
-docker-compose.yml              fase 1: web + agente_finto, volume `conversazioni`, nome progetto fisso
-.env.example                    AGENTE_URL, AGENTE_TIMEOUT_S, CRONOLOGIA_MAX_MESSAGGI, DB_PERCORSO
+```bash
+pip install -e "./contratti[finto,test]" -e "./app[test]"
+python -m pytest contratti/tests app/tests
 ```
 
-## 4. Decisioni prese (ruolo Applicazione)
+## 2. Cosa è successo dal 2026-12-04
 
-| # | Decisione | Scelta | Motivo |
-|---|---|---|---|
-| 1 | Confine app ↔ agente | **Agente = servizio HTTP separato, senza memoria** (`POST /chat`, `GET /health`) | Confine netto tra ruoli, mock banale, coincide col servizio "agente" del compose; la cronologia resta nell'app |
-| 2 | Streaming | **No**: un JSON a fine turno. Estensione eventuale: eventi di avanzamento (strumento iniziato/finito), mai streaming dei token | Il revisore verifica le citazioni a fine turno: lo streaming dei token mostrerebbe citazioni poi scartate |
-| 3 | Contratto 2 | Vedi `docs/contratti.md` e § 5 | — |
-| 4 | Stack dell'app | **FastAPI + HTML/JS/CSS semplici serviti da FastAPI**, Markdown con `marked` + `DOMPurify` copiati nel repo | Un container, un linguaggio col gruppo, modelli Pydantic condivisi, niente build/npm; React sovradimensionato, Streamlit/Gradio scomodi per layout a due colonne e blocco invio |
-| 5 | Database conversazioni | **SQLite su volume, modulo `sqlite3`, due tabelle**: `conversazioni(id uuid, titolo, creata_il, aggiornata_il)` e `messaggi(id, id_conversazione, tipo utente\|assistente\|errore, testo, fonti JSON, strumenti JSON, citazioni_scartate JSON, creato_il)`. Titolo «Nuova conversazione» poi i primi 50 caratteri del primo messaggio; elenco per `aggiornata_il`; messaggio utente salvato prima di chiamare l'agente; date UTC ISO | Fonti e strumenti si leggono/scrivono sempre col messaggio e non si interrogano da soli: JSON validato coi modelli Pydantic del contratto = meno tabelle e niente join. Scartati: schema normalizzato (4 tabelle senza vantaggi), Postgres (container in più) |
-| 6 | Struttura repo e compose | Cartelle `contratti/` (condiviso), `rag/`, `agente/`, `app/`. Servizi: `qdrant` (volume `qdrant_dati`) → `mcp` (volume `modelli`) → `agente` (porta 8001, `LMSTUDIO_URL=http://host.docker.internal:1234/v1` + `extra_hosts: host-gateway`); `web` (porta 8000, volume `conversazioni`) **non aspetta** l'agente. Build con `context: .` per copiare `contratti/` | Stessa forma di `feature_rag`; `web` indipendente così con agente o LM Studio giù l'interfaccia si apre e mostra l'errore; un'unica definizione dei contratti installata da tutti |
-| 7 | Ingestion nell'avvio | Servizio compose `ingestion` in un **profilo**: `docker compose run --rm ingestion` una volta, poi `docker compose up`. Senza indice `cerca_luoghi` dà `indice_mancante` e l'app resta utilizzabile | Decisione già presa dal ruolo RAG (comando separato) e dalla traccia; l'ingestion automatica in `up` richiederebbe rete e minuti di embedding a ogni primo avvio |
-| 8 | Agente finto | Piccola FastAPI in `contratti/` che restituisce gli esempi JSON del contratto 2; servizio compose `agente_finto`: nella fase 1 è attivo di default; nella fase 2 passa al profilo `finto`. Nei test automatici dell'app: `httpx.MockTransport`, nessun servizio | L'app usa sempre lo stesso client HTTP (timeout ed errori provati davvero); vive coi contratti come chiede il `CLAUDE.md` e serve anche al collega 1. Scartato: interruttore interno all'app (non prova la parte HTTP) |
+- Giacomo (ruolo 1) ha adeguato agente e strumenti al **contratto 2** scritto da noi (porta 8001, `POST /chat`,
+  `GET /health`, `fonti` costruite dall'agente, codici di errore minuscoli). Il server MCP è nella cartella
+  `strumenti/`, porta 8002. Le tre domande del messaggio del 2026-12-04 sono quindi chiuse nei fatti.
+- Elia (ruolo 2) ha fatto l'**integrazione** (il nostro «Task 8», da lui chiamato Task 10) sul ramo
+  `integrazione-e-avvio-con-docker`: ha unito `feature_app`, `feature_rag` e il ramo dell'agente, scritto il compose
+  unico e aggiunto lo **streaming** nel sito e nell'agente. Ha poi fatto una batteria di 47 casi end-to-end:
+  39/47 ok (README del ramo, «Esiti della batteria»).
+- Restano fuori dal ramo d'integrazione gli **ultimi 4 commit di Giacomo** su `feature/agente-e-strumenti`
+  (meteo ICON 2i, «in linea d'aria», geocoding di `Cividale_del_Friuli`): l'unione ha conflitti in `README.md`,
+  `strumenti_fvg/cerca_luoghi.py`, `strumenti_fvg/server.py`, `contratti/tests/test_strumenti.py`. Tocca a loro.
 
-## 5. Contratto 2 in breve (dettagli in `docs/contratti.md`)
+## 3. Cosa ha cambiato Elia nella nostra parte
 
-- Richiesta: `id_conversazione`, `messaggio`, `cronologia` = lista `{ruolo: utente|assistente, testo}`, **solo testo**,
-  ultimi `CRONOLOGIA_MAX_MESSAGGI` (default 20). I messaggi di errore non vanno nella cronologia.
-- Risposta: `risposta` (Markdown con marcatori `[n]`), `fonti` (`numero, id, documento, sezione, url`, verificate),
-  `strumenti` (`nome, argomenti, esito, errore, durata_ms`), `citazioni_scartate`, `errore` (`null` o `{codice, messaggio}`).
-- Sempre HTTP 200 con questo JSON; 422 per richiesta non valida.
+Da conoscere bene: alla lavagna lo streaming lo possono chiedere a noi.
+
+| File | Modifica |
+|---|---|
+| `contratti/src/contratti_fvg/modelli.py` | **Estensione del contratto 2**: eventi dello streaming `EventoTesto`, `EventoStrumentoInizio`, `EventoStrumentoFine`, `EventoFine` (discriminati da `tipo`), più `evento_sse()` e `leggi_evento()`. L'ultimo evento è sempre `fine` e contiene la stessa `RispostaChat` di `POST /chat` |
+| `app/src/app_fvg/client_agente.py` | `chiedi_in_streaming()`: `POST /chat/stream` all'agente, legge le righe `data:` e restituisce gli eventi. Come `chiedi`, **non solleva mai eccezioni**: ogni guasto diventa un `EventoFine` con `errore`. Connessione: timeout di 10 s; `AGENTE_TIMEOUT_S` vale **fra un evento e il successivo**, non per tutto il turno |
+| `app/src/app_fvg/config.py` | `AGENTE_TIMEOUT_S` predefinito da 120 a **660 s** (chiamata lenta del modello, 600 s, più un margine) |
+| `app/src/app_fvg/principale.py` | Nuovo endpoint **`POST /api/conversazioni/{id}/messaggi/stream`** (server-sent events). `prepara_turno()` è in comune con l'endpoint normale: 404, cronologia letta prima, messaggio dell'utente salvato. Il generatore gira nel threadpool con `_nel_threadpool()`, che **chiude sempre il generatore** quando il browser si disconnette, così si chiude anche la connessione con l'agente. La risposta di `fine` viene salvata nel database |
+| `app/src/app_fvg/static/app.js`, `stile.css` | Riquadro «turno in corso»: passi degli strumenti con durata e una **bozza di testo semplice** (mai HTML), svuotata a ogni `strumento_inizio`. A `fine` la bozza sparisce e la conversazione viene riletta dal server, che mostra la versione verificata con fonti e «Strumenti utilizzati». `fetch` con lettore dello stream, perché `EventSource` fa solo GET |
+| `app/tests/test_streaming.py` | 23 test nuovi dello streaming (client, endpoint, chiusura del generatore) |
+| `docker-compose.yml` | Compose unico: `web` (8000), `agente` (8001), `mcp` (8002, immagine `assistente-fvg-strumenti`), `qdrant` (v1.20.0), `ingestion` nel profilo `ingestion`, `agente_finto` nel profilo `finto`. Volumi `conversazioni`, `modelli`, `qdrant_dati`. Funziona **senza `.env`** (tutti i valori predefiniti nel compose; elenco commentato in `.env.example`) |
+
+**Decisione 2 superata.** Il 2026-12-01 avevamo scelto «niente streaming dei token», per non mostrare citazioni poi
+scartate. La soluzione di Elia lo rispetta comunque: la bozza è provvisoria, senza Markdown né fonti, e alla fine
+viene sostituita dalla risposta verificata.
+
+## 4. Mappa del codice del sito (ramo d'integrazione)
+
+```
+contratti/src/contratti_fvg/
+  modelli.py        contratto 2 (RichiestaChat, RispostaChat, Fonte, ...) + eventi dello streaming
+  strumenti.py      contratto 1 (cerca_luoghi, formato di errore unico), aggiunto dal ruolo 1
+  esempi/*.json     esempi ufficiali dei due contratti
+  agente_finto.py   FastAPI finta (POST /chat, GET /health)
+app/src/app_fvg/
+  config.py         Impostazioni da variabili d'ambiente
+  db.py             SQLite: conversazioni e messaggi (fonti/strumenti come JSON validato)
+  client_agente.py  chiedi() e chiedi_in_streaming(): mai eccezioni, guasti -> errori del contratto
+  schemi.py         modelli dell'API dell'app verso il browser
+  principale.py     crea_app(): /, /health, /api/conversazioni (GET, POST), /api/conversazioni/{id} (GET),
+                    /api/conversazioni/{id}/messaggi (POST) e .../messaggi/stream (POST, SSE)
+  static/           index.html, app.js, stile.css, vendor/ (marked + DOMPurify copiati nel repo)
+app/tests/          test db, client (httpx.MockTransport), API (TestClient), streaming
+docs/claude/CLAUDE-applicazione.md   il CLAUDE.md del nostro ruolo (spostato lì da Elia nell'unione)
+```
+
+## 5. Verifica del 2026-12-13 (sistema vero, Docker 29.6.1, LM Studio con qwen/qwen3-8b, solo CPU)
+
+- `docker compose up -d --build`: build e avvio ok, i 4 servizi "Up", `web` e `agente` "healthy".
+- **Distanza**: «Quanto dista Cividale del Friuli da Udine?» → «**14,9 km** in linea d'aria», strumento `distanza`
+  ok in 286 ms; turno intero **255 s**.
+- **Streaming**: la domanda d'esempio della traccia via `/messaggi/stream` → 280 eventi (275 `testo`, 2 strumenti,
+  1 `fine`), turno di **720 s**; la risposta finale è salvata nel database.
+- **Persistenza**: le conversazioni nuove compaiono in `GET /api/conversazioni` insieme a quelle del 2026-12-01.
+- **Da fare dal browser** (non ancora rifatta col sistema vero): la lista «Verifica manuale» del README
+  (pannello strumenti, fonti cliccabili, LM Studio spento, `docker compose stop agente`, nessun errore in console).
+
+## 6. Problemi aperti
+
+### 6.1 Test dello streaming che fallisce (nella nostra cartella, scritto da Elia)
+
+`app/tests/test_streaming.py::test_nel_threadpool_chiude_il_generatore_se_la_risposta_e_cancellata` fallisce
+**sempre**: `ValueError: generator already executing`. Succede su Windows con Python 3.13/3.14 e anche in un
+container `python:3.12-slim` su Linux; cambiare la versione di anyio (4.12, 4.15, 4.16) non cambia niente.
+
+**Causa (verificata):** il test simula la disconnessione con `asyncio` puro (`compito.cancel()`). Quella
+cancellazione non aspetta il thread che sta eseguendo `next()`, quindi `generatore.close()` arriva mentre il
+generatore è ancora in esecuzione. Starlette invece, quando il browser si disconnette, cancella con
+`task_group.cancel_scope.cancel()` di **anyio**: `run_sync` gira in un cancel scope schermato, il thread finisce il
+suo `next()` e poi `close()` funziona. Riprodotto il caso come fa Starlette (task group di anyio + `cancel_scope.cancel()`):
+**il generatore si chiude correttamente**. Quindi il codice di `_nel_threadpool` è giusto e il test è sbagliato.
+
+**Correzione proposta (non ancora fatta):** riscrivere il test con `anyio.create_task_group()` e
+`tg.cancel_scope.cancel()` al posto di `asyncio.create_task()` e `compito.cancel()`. Va solo cambiato il test, non
+il codice. **Da concordare con Elia** prima di toccare il suo ramo.
+
+### 6.2 Domanda d'esempio della traccia (non è del sito)
+
+«Sabato prevedo di visitare Cividale del Friuli e una seconda località nelle vicinanze: quali soluzioni sono
+consigliate in caso di pioggia?» (caso `g01` della batteria di Elia, già ko 2 volte su 2):
+- `meteo` non viene chiamato e il modello inventa posti («Castello di San Vito», «San Vito di Cadore»…) → Giacomo;
+- `cerca_luoghi` con Cividale e `sezione="Cosa fare"` dà `nessun_risultato`; l'unica fonte mostrata è
+  «Magredi del Cellina» → Elia;
+- il RAG ha il filtro `al_coperto` (`rag/src/rag_fvg/ricerca.py`), ma lo strumento MCP `cerca_luoghi` non lo offre
+  all'agente → Giacomo ed Elia.
+
+Il sito fa il suo lavoro: mostra la risposta, la fonte verificata e l'avviso «Una citazione non verificabile è
+stata rimossa» (3 citazioni scartate).
+
+## 7. Decisioni del ruolo (aggiornate)
+
+| # | Decisione | Scelta |
+|---|---|---|
+| 1 | Confine app ↔ agente | Agente = servizio HTTP separato **senza memoria**; la cronologia la tiene l'app |
+| 2 | Streaming | ~~Niente streaming~~ → **streaming con bozza provvisoria**, sostituita a fine turno dalla risposta verificata (Elia, 2026-12-08) |
+| 3 | Contratto 2 | `docs/contratti.md` + estensione degli eventi (§ 3) |
+| 4 | Stack | FastAPI + HTML/JS/CSS semplici, `marked` + `DOMPurify` copiati nel repo, niente npm |
+| 5 | Database | SQLite su volume, modulo `sqlite3`, tabelle `conversazioni` e `messaggi` (fonti/strumenti in JSON validato) |
+| 6 | Compose | Unico; `web` **non aspetta** l'agente, così la pagina si apre anche con agente o LM Studio giù |
+| 7 | Ingestion | Non serve all'avvio: l'indice pronto è nella repo (`rag/indice/`); il servizio `ingestion` resta nel profilo `ingestion` |
+| 8 | Agente finto | In `contratti/`, servizio `agente_finto` nel profilo `finto` |
+
+## 8. Contratto 2 in breve
+
+- `POST /chat`: richiesta `id_conversazione`, `messaggio`, `cronologia` (solo testo, ultimi `CRONOLOGIA_MAX_MESSAGGI`,
+  predefinito 20; i messaggi di errore non vanno nella cronologia). Risposta sempre HTTP 200: `risposta` (Markdown
+  con `[n]`), `fonti` verificate, `strumenti`, `citazioni_scartate`, `errore` (`null` o `{codice, messaggio}`).
+- `POST /chat/stream`: gli stessi dati come eventi SSE (`testo`, `strumento_inizio`, `strumento_fine`, `fine`).
 - Codici di errore: `modello_non_raggiungibile`, `errore_interno` (agente); `agente_non_raggiungibile`,
-  `timeout_agente` (app, timeout `AGENTE_TIMEOUT_S` default 120 s). L'app restituisce all'interfaccia lo stesso formato.
-- Errori degli strumenti e limite di iterazioni **non** sono errori del turno.
-- Un contratto cambia solo con una modifica esplicita segnalata al gruppo, che aggiorna insieme documento,
-  modelli in `contratti/`, esempi e test.
+  `timeout_agente` (app). Errori degli strumenti e limite di iterazioni **non** sono errori del turno.
+- Un contratto cambia solo con una modifica esplicita, segnalata al gruppo, che aggiorna insieme documento,
+  modelli, esempi e test.
 
-## 6. Verifica manuale (2026-12-01, `docker compose up --build`, agente finto, Chrome)
+## 9. Trappole note
 
-Tutti i punti della lista del README superati:
-- requisiti 1–7 dell'interfaccia: elenco dalla più recente con voce aperta evidenziata, messaggi distinguibili,
-  indicatore «L'assistente sta rispondendo…» con invio bloccato, fonti, pannello strumenti, Invio e pulsante;
-- tabella Markdown resa; fonte `[1]` con link a Wikivoyage funzionante (HTTP 200);
-- messaggio con «meteo» → pannello con `meteo` in errore («Open-Meteo non ha risposto entro 10 s.») e
-  «Citazioni scartate dal controllo: 1»;
-- messaggio con «errore» → avviso «LM Studio non risponde all'indirizzo configurato.», Invio di nuovo attivo;
-- `docker compose stop agente_finto` → avviso «non raggiungibile», pagina usabile;
-- XSS: `<img src=x onerror=...>` e `<script>` nell'esempio → DOMPurify li neutralizza, nessun alert (esempio ripristinato);
-- persistenza: conversazioni presenti dopo `docker compose restart` e dopo `down` + `up --build`;
-- nessun errore nella console del browser.
+- `docker compose down -v` **cancella** conversazioni, bge-m3 e Qdrant: sempre `down` senza `-v`.
+- **Fermare lo stack dal ramo giusto**: i comandi `docker compose` leggono il `docker-compose.yml` del ramo in uso.
+  Con lo stack d'integrazione acceso e `feature_app` aperto, il compose vecchio non conosce `agente`, `mcp` e
+  `qdrant`. Prima di `down`, tornare su `integrazione-e-avvio-con-docker`.
+- Sul ramo d'integrazione il `CLAUDE.md` in radice è **quello di Elia** (dice «l'utente ha il ruolo Documenti e
+  retrieval»): non vale per noi. Il nostro è `docs/claude/CLAUDE-applicazione.md`.
+- `curl` da Git Bash manda male le lettere accentate scritte nel comando («località» → `There was an error parsing
+  the body`): per provare l'API, scrivere il JSON in un file UTF-8 e usare `--data-binary @file.json`. Non è un
+  difetto del sito.
+- Con l'agente spento l'avviso arriva dopo qualche secondo (timeout di connessione di 10 s): normale.
+- Il nome del progetto Compose è fisso (`assistente-fvg`): i volumi restano gli stessi anche cambiando cartella.
 
-## 7. Attenzione (trappole note)
+## 10. Messaggio per il gruppo (preparato il 2026-12-13)
 
-- `docker compose down -v` **cancella il volume delle conversazioni**: usare sempre `down` senza `-v`.
-- Con l'agente spento l'avviso arriva dopo alcuni secondi (non misurato con precisione): probabilmente la
-  risoluzione del nome del container fermato nel DNS di Docker, non un problema dell'app. In demo è normale.
-- L'agente finto risponde sempre con gli stessi esempi (Cividale), qualunque sia la domanda: non è un bug.
-- Su Windows git avvisa «LF will be replaced by CRLF»: innocuo.
-- Il nome del progetto Compose è fisso (`assistente-fvg`): cambiando cartella del checkout il volume resta lo stesso.
-
-## 8. Da concordare / segnalare al gruppo
-
-- **Contratto 2**: chiesta conferma il 2026-12-04 (messaggio in § 10), in particolare al collega 1: cronologia solo
-  testuale; il revisore numera le citazioni `[n]` e costruisce `fonti`; `GET /health` non dipende da LM Studio.
-  **Risposta: in attesa.**
-- **Collega 1**: il server MCP sta in una cartella propria o dentro `agente/`? (il servizio compose `mcp` resta separato).
-  Chiesto il 2026-12-04. **Risposta: in attesa.**
-- **Date di caricamento** di Dockerfile, server MCP e agente: chiesto il 2026-12-04, proposta entro il **10–11 dicembre**
-  per avere margine di integrazione e test prima del 16. **Risposta: in attesa.**
-- **Portare `feature_app` su `main` subito**: **deciso di no** (2026-12-04). Per ora su `main` non va niente;
-  `feature_app` resta sul suo branch finché non arriva l'agente del collega 1.
-- **Contratto 1**: il formato di `cerca_luoghi` è definito su `feature_rag`; per il contratto 2 servono solo l'`id`
-  del passaggio e il formato di errore unico `{errore, messaggio, suggerimenti}`.
-- **Desideri del collega 2** (handoff su `feature_rag`, §6b): streaming e strumenti visibili. Gli strumenti visibili
-  sono coperti dal pannello «Strumenti utilizzati»; lo streaming dei token è escluso (decisione 2).
-- **Stack di gruppo** su `main` (`docs/HANDOFF.md`): ancora "proposta"; la parte Applicazione la adotta.
-- **Due `CLAUDE.md` diversi**: quello di gruppo su `main` e quello del collega 2 su `feature_rag`. Al merge vanno
-  riconciliati, non sovrascritti.
-- **Permessi GitHub**: il 2026-12-01 `simonetamagno25-blip` è stato aggiunto come collaboratore. `docs/HANDOFF.md`
-  segnala lo stesso errore 403 per `GiacomoCapone`: anche lui va invitato dal proprietario (`googlecolab6-glitch`).
-
-## 9. Prossimi passi
-
-1. ✅ Messaggio del § 10 inviato ai colleghi il 2026-12-04. **Ora: attendere le risposte** alle domande del § 8.
-   Quando arrivano: aggiornare § 8, e se qualcuno chiede modifiche al contratto 2 applicarle come modifica esplicita
-   (documento + modelli + esempi + test insieme) e segnalarla al gruppo.
-   Stato di `origin` al 2026-12-04 (`git fetch`): `feature_rag` fermo all'ultimo commit del 2026-12-01 (`e7d54b7`,
-   ancora senza Dockerfile né server MCP); nessun branch dell'agente; `main` con solo README, CLAUDE.md e traccia.
-   Test locali al 2026-12-04: 50 passati.
-2. **Niente su `main` per ora** (decisione del 2026-12-04): si aspetta l'agente del collega 1. Nessuna pull request
-   finché l'agente non è disponibile; quando si farà, rilanciare prima i test e scrivere la descrizione in italiano.
-3. **Task 8 – integrazione** (piano, § Task 8), appena `rag/` e `agente/` sono su `main` (o su un branch) con i loro
-   Dockerfile. Lavoro da fare:
-   - in `docker-compose.yml` aggiungere `qdrant` (immagine con versione fissata, volume `qdrant_dati`), `mcp`
-     (volume `modelli`, `depends_on: qdrant`), `agente` (porta 8001, `LMSTUDIO_URL` con default
-     `http://host.docker.internal:1234/v1`, `extra_hosts: ["host.docker.internal:host-gateway"]`, `depends_on: mcp`
-     sano), `ingestion` nel profilo `ingestion`;
-   - spostare `agente_finto` nel profilo `finto`; riportare il default di `AGENTE_URL` a `http://agente:8001`;
-     `web` resta senza `depends_on`;
-   - aggiornare `.env.example`, `README.md`, `CLAUDE.md` (comandi);
-   - verificare: `docker compose config`; `docker compose run --rm ingestion`; domanda d'esempio con LM Studio acceso;
-     LM Studio spento → `modello_non_raggiungibile`; `docker compose stop agente` → `agente_non_raggiungibile`.
-4. Dopo il Task 8: ripetere la lista «Verifica manuale» del README con l'agente reale e LM Studio, poi PR
-   dell'integrazione verso `main`.
-5. Facoltativo nell'attesa o se avanza tempo (13–15 dic): rinomina/eliminazione delle conversazioni, supporto allo
-   script di valutazione end-to-end.
-
-## 10. Messaggio inviato ai colleghi (2026-12-04)
-
-Testo effettivamente inviato, per sapere cosa è stato chiesto e promesso:
-
-> Ciao! Ho scritto il **contratto 2**, cioè come si parlano interfaccia e agente. Lo trovate in `docs/contratti.md`
-> sul branch **`feature_app`**, già su GitHub. Vi chiedo di confermarlo, soprattutto a chi fa l'agente.
+> Ciao ragazzi, ho provato il ramo d'integrazione: si avvia e il sito funziona. Da sistemare prima del 16:
 >
-> **In breve:**
-> - L'agente è un servizio HTTP **senza memoria** sulla porta 8001, con `POST /chat` e `GET /health`. A ogni messaggio
->   l'app gli manda `id_conversazione`, `messaggio` e `cronologia` (solo testo, ultimi 20 messaggi).
-> - La risposta è **sempre HTTP 200** con questo JSON:
->   - `risposta`: testo Markdown con i rimandi `[1]`, `[2]`…
->   - `fonti`: le costruisce e numera **l'agente**, partendo dagli id dei chunk che `cerca_luoghi` ha restituito
->     davvero nel turno. L'interfaccia non legge le fonti dal testo del modello.
->   - `strumenti`: nome, argomenti, esito, errore e durata di ogni strumento chiamato.
->   - `citazioni_scartate`: le citazioni del modello che non corrispondono a nessuna fonte reale.
->   - `errore`: `null`, oppure `{codice, messaggio}` se il turno fallisce, per esempio `modello_non_raggiungibile`
->     o `errore_interno`.
-> - Se uno strumento va in errore o si arriva al limite di iterazioni, il turno **non** fallisce: l'errore va in
->   `strumenti` e la risposta arriva lo stesso.
-> - `GET /health` deve rispondere anche con LM Studio spento.
->
-> I modelli Pydantic sono in `contratti/src/contratti_fvg/modelli.py` e gli esempi JSON in
-> `contratti/src/contratti_fvg/esempi/`. Usate quelli invece di riscriverli: così abbiamo una sola definizione per
-> tutti. C'è anche un agente finto (`contratti/src/contratti_fvg/agente_finto.py`) per provare.
->
-> **Dal contratto 1 (`cerca_luoghi`)** mi servono solo l'`id` del chunk e il formato di errore unico
-> `{errore, messaggio, suggerimenti}`.
->
-> **Per provarla:** fate `docker compose up --build` su `feature_app` e aprite http://localhost:8000. Gira con
-> l'agente finto, che risponde sempre su Cividale.
->
-> **Domande:**
-> 1. Quando pensate di caricare su GitHub i vostri Dockerfile, il server MCP e l'agente? Mi servono per collegare
->    tutto nel `docker-compose.yml`, e l'integrazione la faccio io. La consegna è il 16, quindi servirebbero entro
->    il 10–11 dicembre.
-> 2. Per chi fa l'agente: il server MCP lo mettete in una cartella a parte o dentro `agente/`? Nel compose resterebbe
->    comunque un servizio separato.
-> 3. Va bene se porto `feature_app` su `main` adesso? Così la cartella `contratti/` è disponibile a tutti da subito.
+> 1. **Domanda d'esempio della traccia (pioggia a Cividale) esce male:** `meteo` non viene chiamato e il modello
+>    inventa posti (Giacomo). `cerca_luoghi` con Cividale + «Cosa fare» non trova niente (Elia). Il filtro
+>    `al_coperto` c'è nel RAG ma lo strumento MCP non lo offre all'agente (Giacomo + Elia).
+> 2. **Test streaming** (`test_streaming.py`) fallisce sempre: il codice è giusto, è il test che cancella in modo
+>    diverso da Starlette. Elia, se ti va bene lo correggo io.
+> 3. **Ultimi 4 commit di Giacomo** (meteo ICON, Cividale_del_Friuli) non sono nel ramo d'integrazione: unendoli ci
+>    sono conflitti in 4 file.
+> 4. **`main`** è ancora vuoto: quando facciamo l'unione finale?
+
+**Risposte: in attesa.**
+
+## 11. Prossimi passi
+
+1. **Aspettare la risposta di Elia** sul test dello streaming; con il suo ok, correggere il test (§ 6.1) sul ramo
+   d'integrazione con un commit, rilanciare `pytest contratti/tests app/tests` (deve dare 88 passati) e pushare.
+2. **Rifare dal browser la lista «Verifica manuale»** del README con il sistema vero: pannello strumenti con durate,
+   fonti cliccabili, bozza che sparisce a fine turno, LM Studio spento → avviso, `docker compose stop agente` →
+   avviso «non raggiungibile», conversazioni dopo `down` + `up`, console senza errori. Annotare l'esito qui (§ 5).
+3. **Ripassare lo streaming** (§ 3) per saperlo spiegare alla lavagna: `chiedi_in_streaming`, `_nel_threadpool`,
+   riquadro «turno in corso» in `app.js`.
+4. **Unione finale su `main`** insieme al gruppo, dopo l'unione dei commit di Giacomo: rilanciare i test e
+   `docker compose up -d --build` sul risultato prima di consegnare.
+5. Facoltativo se avanza tempo: eliminazione/rinomina delle conversazioni (non richieste dalla traccia).
