@@ -26,7 +26,7 @@ NOTA_CORMONS = ("'Cormons' è un comune del Friuli Venezia Giulia che la guida n
                 "questi passaggi lo nominano soltanto.")
 
 
-def _richiesta(messaggio="Cosa vedere?"):
+def _richiesta(messaggio="Cosa vedere a Cividale?"):
     return RichiestaChat(id_conversazione="c1", messaggio=messaggio, cronologia=[])
 
 
@@ -168,7 +168,7 @@ async def test_non_coperta_senza_cerca_luoghi_chiede_di_chiamarlo():
         _testo("Ronchi in Piemonte non è coperta dalla guida."),
     ])
     err = {"errore": "localita_non_coperta", "messaggio": "'Ronchi' in Piemonte è fuori dal Friuli Venezia Giulia."}
-    r = await _turno(modello, StrumentiFinti({"cerca_luoghi": [err]}))
+    r = await _turno(modello, StrumentiFinti({"cerca_luoghi": [err, err]}))  # la prima risposta va alla verifica del codice (bozza senza strumenti, 2026-12-12)
     assert "`cerca_luoghi`" in _richiesta_di_revisione(modello, 1)
     assert [s.nome for s in r.strumenti] == ["cerca_luoghi"]
 
@@ -311,6 +311,10 @@ async def _turno_seguito(modello, strumenti, messaggio="c'è qualche festa in au
     return await esegui_turno(_seguito(messaggio, cronologia), modello, strumenti, 6, OGGI, None, revisione_bozza=True)
 
 
+# 2026-12-13: la località del discorso la cerca prima il codice (`ricerche.py`); la revisione resta per quando non la riconosce.
+NON_RICONOSCIUTA = [{"errore": "nessun_risultato", "messaggio": "Nessun passaggio pertinente."}] * 2
+
+
 async def test_seguito_senza_localita_con_passaggi_di_piu_localita_chiede_la_localita():
     modello = ModelloFinto([
         _chiamata("a", "cerca_luoghi", {"query": "feste in autunno", "sezione": "Eventi"}),
@@ -318,11 +322,11 @@ async def test_seguito_senza_localita_con_passaggi_di_piu_localita_chiede_la_loc
         _chiamata("b", "cerca_luoghi", {"query": "feste in autunno", "sezione": "Eventi", "localita": "Venzone"}),
         _testo("A Venzone c'è la Festa della Zucca [F3]."),
     ])
-    strumenti = StrumentiFinti({"cerca_luoghi": [_passaggi_di("Venzone", "Spilimbergo"), _passaggi_di("Venzone")]})
+    strumenti = StrumentiFinti({"cerca_luoghi": [_passaggi_di("Venzone", "Spilimbergo"), *NON_RICONOSCIUTA, _passaggi_di("Venzone")]})
     r = await _turno_seguito(modello, strumenti)
     richiesta = _richiesta_di_revisione(modello, 2)
     assert "`localita`" in richiesta and "conversazione" in richiesta
-    assert strumenti.chiamate[1][1]["localita"] == "Venzone"
+    assert strumenti.chiamate[-1][1]["localita"] == "Venzone"
     assert r.risposta.startswith("A Venzone c'è la Festa della Zucca")
 
 
@@ -552,8 +556,8 @@ async def test_e_non_preferisce_la_bozza_che_rifiuta_senza_cercare():
         _chiamata("a", "cerca_luoghi", {"query": "x", "localita": "Ronchi in Piemonte"}),
         _testo("Ronchi in Piemonte non è coperta. Forse **Ronchi di San Vito**?"),
     ])
-    r = await _turno(modello, StrumentiFinti({"cerca_luoghi": [NON_COPERTA_PIEMONTE]}))
-    assert r.risposta.startswith("Ronchi in Piemonte non è coperta")
+    r = await _turno(modello, StrumentiFinti({"cerca_luoghi": [NON_COPERTA_PIEMONTE] * 2}))  # la prima risposta va alla verifica del codice (bozza senza strumenti, 2026-12-12)
+    assert r.risposta == "Ronchi in Piemonte non è coperta."  # senza il posto inventato (2026-12-12)
 
 
 # ---------------------------------------------------------------- quarta verifica del revisore: F solo sui nomi di luogo
@@ -590,14 +594,16 @@ async def test_f_toglie_le_etichette_prima_del_confronto():
 
 @pytest.mark.parametrize("nome", ["San Vito di Cadore", "Ronchi di San Vito", "Castello di San Vito", "Caluso"])
 async def test_f_scatta_ancora_sui_nomi_di_luogo_inventati(nome):
+    # Turno misto: se tutto il turno è fuori guida risponde il codice (2026-12-12, test_fuori_guida.py).
     modello = ModelloFinto([
+        _chiamata("z", "cerca_luoghi", {"query": "musei", "localita": "Cividale del Friuli"}),
         _chiamata("a", "cerca_luoghi", {"query": "x", "localita": "Ronchi in Piemonte"}),
         _testo(f"Ronchi in Piemonte non è coperta. Prova **{nome}**."),
         _testo("Ronchi in Piemonte non è coperta dalla guida."),
     ])
-    await _turno(modello, StrumentiFinti({"cerca_luoghi": [NON_COPERTA_VERA]}))
-    assert len(modello.chiamate_ricevute) == 3
-    assert nome in _richiesta_di_revisione(modello, 2)
+    await _turno(modello, StrumentiFinti({"cerca_luoghi": [_passaggi(), NON_COPERTA_VERA]}))
+    assert len(modello.chiamate_ricevute) == 4
+    assert nome in _richiesta_di_revisione(modello, 3)
 
 
 async def test_e_vale_la_riscrittura_che_cerca_se_la_bozza_non_aveva_cercato():
@@ -608,7 +614,7 @@ async def test_e_vale_la_riscrittura_che_cerca_se_la_bozza_non_aveva_cercato():
         _chiamata("a", "cerca_luoghi", {"query": "musei", "localita": "Cividale del Friuli"}),
         _testo("A Cividale c'è il Tempietto longobardo: vedi www.sito-inventato-xyz.it."),
     ])
-    r = await _turno(modello, StrumentiFinti({"cerca_luoghi": [_passaggi()]}))
+    r = await _turno(modello, StrumentiFinti({"cerca_luoghi": [_passaggi(), _passaggi()]}))  # la prima risposta va alla verifica del codice (bozza senza strumenti, 2026-12-12)
     assert "Tempietto" in r.risposta
 
 
@@ -619,14 +625,16 @@ async def test_e_vale_la_riscrittura_che_cerca_se_la_bozza_non_aveva_cercato():
     ("Ronchi in Piemonte non è coperta. Prova **Piancavallo (Aviano)**.", "Piancavallo"),
 ])
 async def test_f_scatta_sulle_liste_di_alternative(risposta, nome):
+    # Turno misto: se tutto il turno è fuori guida risponde il codice (2026-12-12, test_fuori_guida.py).
     modello = ModelloFinto([
+        _chiamata("z", "cerca_luoghi", {"query": "musei", "localita": "Cividale del Friuli"}),
         _chiamata("a", "cerca_luoghi", {"query": "x", "localita": "Ronchi in Piemonte"}),
         _testo(risposta),
         _testo("Ronchi in Piemonte non è coperta dalla guida."),
     ])
-    await _turno(modello, StrumentiFinti({"cerca_luoghi": [NON_COPERTA_VERA]}))
-    assert len(modello.chiamate_ricevute) == 3
-    assert nome in _richiesta_di_revisione(modello, 2)
+    await _turno(modello, StrumentiFinti({"cerca_luoghi": [_passaggi(), NON_COPERTA_VERA]}))
+    assert len(modello.chiamate_ricevute) == 4
+    assert nome in _richiesta_di_revisione(modello, 3)
 
 
 @pytest.mark.parametrize("risposta", [

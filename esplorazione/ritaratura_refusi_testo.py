@@ -35,13 +35,12 @@ import misure_refusi as mr  # noqa: E402
 
 from rag_fvg import domanda as D  # noqa: E402
 from rag_fvg.config import NOME_DUMP  # noqa: E402
+from rag_fvg.domanda import errore_da_tastiera as plausibile  # noqa: E402
 
 VOCABOLARIO = RADICE / "data" / "interim" / "vocabolario_dump.pkl"
 ESITI = RADICE / "data" / "interim" / "ritaratura_refusi.json"
 SEME = 20261211
 FRASI = ["cosa vedere a {}", "vado in {}", "hotel a {}"]
-RIGHE = ["qwertyuiop", "asdfghjkl", "zxcvbnm"]
-POS = {c: (r, i) for r, riga in enumerate(RIGHE) for i, c in enumerate(riga)}
 
 
 def vocabolario() -> collections.Counter:
@@ -63,29 +62,6 @@ def vocabolario() -> collections.Counter:
 
 def meta(s: str) -> str:
     return "T" if int(hashlib.md5(s.encode()).hexdigest(), 16) % 2 == 0 else "M"
-
-
-def vicini(x: str, y: str) -> bool:
-    if x not in POS or y not in POS or x == y:
-        return False
-    (r1, i1), (r2, i2) = POS[x], POS[y]
-    return abs(r1 - r2) <= 1 and abs(i1 - i2) <= 1
-
-
-def plausibile(a: str, b: str) -> bool:
-    """`a` (scritta) viene da `b` (giusta) con un errore da tastiera."""
-    if len(a) == len(b):
-        d = [i for i in range(len(a)) if a[i] != b[i]]
-        if len(d) == 1:
-            return vicini(a[d[0]], b[d[0]])
-        return len(d) == 2 and d[1] == d[0] + 1 and a[d[0]] == b[d[1]] and a[d[1]] == b[d[0]]
-    if len(a) == len(b) - 1:
-        return any(a == b[:i] + b[i + 1:] for i in range(len(b)))
-    if len(a) == len(b) + 1:
-        for i in range(len(a)):
-            if a[:i] + a[i + 1:] == b and any(a[i] == a[j] or vicini(a[i], a[j]) for j in (i - 1, i + 1) if 0 <= j < len(a)):
-                return True
-    return False
 
 
 def main() -> None:

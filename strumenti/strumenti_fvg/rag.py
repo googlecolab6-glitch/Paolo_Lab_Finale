@@ -21,6 +21,9 @@ MESSAGGIO_IN_PREPARAZIONE = (
 SCADENZA_QDRANT_S = 60.0
 PAUSA_QDRANT_S = 2.0
 
+K_LARGO = 20  # il massimo di cerca_luoghi: da qui si prendono i posti che sostituiscono quelli all'aperto
+SOLO_APERTO = "Per questa ricerca ci sono solo posti all'aperto: con la pioggia non sono adatti."
+
 
 class QdrantNonRaggiungibile(Exception):
     """Qdrant non risponde (connessione rifiutata o caduta): un errore transitorio, da ritentare."""
@@ -72,13 +75,24 @@ class MotoreRag:
     def stato(self) -> str:
         return self._stato
 
-    def cerca(self, query: str, localita: str | None, sezione: str | None, k: int | None) -> dict:
+    def cerca(self, query: str, localita: str | None, sezione: str | None, k: int | None,
+              al_coperto: bool | None = None) -> dict:
         stato = self._stato
         if stato == "in_preparazione":
             return errore_strumento("indice_in_preparazione", MESSAGGIO_IN_PREPARAZIONE)
         if stato == "guasto":
             return errore_strumento("indice_mancante", self._motivo)
-        return self._motore.cerca_luoghi(query, localita=localita, sezione=sezione, k=k)
+        risposta = self._motore.cerca_luoghi(query, localita=localita, sezione=sezione, k=k)
+        trovati = risposta.get("risultati") or []
+        if not al_coperto or all(p.get("al_coperto") != "no" for p in trovati):
+            return risposta
+        # Si tolgono solo i posti sicuramente all'aperto («no»), non i «non so»: il filtro rigido del RAG (`al_coperto="sì"`) a Cividale
+        # terrebbe il solo Duomo, senza Tempietto, Ipogeo e Palazzo Pretorio. I posti tolti lasciano il posto ai successivi.
+        larga = self._motore.cerca_luoghi(query, localita=localita, sezione=sezione, k=K_LARGO)
+        riparati = [p for p in larga.get("risultati") or [] if p.get("al_coperto") != "no"][:len(trovati)]
+        if riparati:
+            return {**larga, "risultati": riparati}
+        return {**risposta, "nota": " ".join(filter(None, [risposta.get("nota"), SOLO_APERTO]))}
 
 
 def prepara_vero() -> object:

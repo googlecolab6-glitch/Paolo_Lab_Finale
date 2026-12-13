@@ -43,6 +43,10 @@ class RegistroFonti:
         self._etichetta_per_id: dict[str, str] = {}  # id passaggio -> "F<n>"
         self._passaggio_per_etichetta: dict[str, dict] = {}  # "F<n>" -> passaggio
 
+    def passaggi(self) -> dict[str, dict]:
+        """I passaggi visti finora nel turno, per etichetta («F1»)."""
+        return dict(self._passaggio_per_etichetta)
+
     def etichetta_risultato(self, risultato: dict) -> dict:
         """Restituisce una copia del risultato con "etichetta" su ogni passaggio.
         Risultati d'errore (o senza passaggi) tornano invariati."""

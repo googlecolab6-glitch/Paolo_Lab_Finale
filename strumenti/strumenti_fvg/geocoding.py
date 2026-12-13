@@ -33,7 +33,8 @@ def crea_client(timeout_s: float) -> httpx.Client:
 
 
 def trova_luogo(nome: str, client: httpx.Client) -> Luogo:
-    nome_pulito = nome.strip()
+    # «_» come spazio: il modello a volte copia il nome dall'id di un passaggio (Cividale_del_Friuli#...).
+    nome_pulito = nome.replace("_", " ").strip()
     parametri = {
         "name": nome_pulito,
         "count": 10,  # più candidati: il primo può essere un omonimo fuori regione

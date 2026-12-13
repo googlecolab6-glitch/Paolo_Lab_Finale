@@ -116,7 +116,7 @@ app/src/app_fvg/
   config.py         Impostazioni da variabili d'ambiente
   db.py             SQLite: conversazioni e messaggi (fonti/strumenti come JSON validato), rinomina, eliminazione
   client_agente.py  chiedi() e chiedi_in_streaming(): mai eccezioni, guasti -> errori del contratto
-  schemi.py         modelli dell'API dell'app verso il browser (NuovoTitolo: 1–100 caratteri)
+  schemi.py         modelli dell'API dell'app verso il browser (ModificaConversazione: titolo di 1–100 caratteri e/o fissata)
   principale.py     crea_app(): /, /health, /api/conversazioni (GET, POST), /api/conversazioni/{id} (GET, PATCH
                     rinomina, DELETE), /api/conversazioni/{id}/messaggi (POST) e .../messaggi/stream (POST, SSE)
   static/           index.html, app.js, stile.css, vendor/ (marked + DOMPurify copiati nel repo)

@@ -18,7 +18,7 @@ DISTANZA_OK = {"km": 12}
 
 
 def _richiesta(cronologia=None):
-    return RichiestaChat(id_conversazione="c1", messaggio="Cosa vedere?", cronologia=cronologia or [])
+    return RichiestaChat(id_conversazione="c1", messaggio="Cosa vedere a Cividale?", cronologia=cronologia or [])
 
 
 def _chiamata(id_, nome, argomenti):
@@ -47,7 +47,7 @@ async def test_risposta_diretta():
     assert r.errore is None and r.risposta == "Ecco." and r.strumenti == [] and r.citazioni_scartate == []
     messaggi = modello.chiamate_ricevute[0]
     assert [m["role"] for m in messaggi] == ["system", "user", "assistant", "user"]
-    assert messaggi[-1] == {"role": "user", "content": "Cosa vedere?"}
+    assert messaggi[-1] == {"role": "user", "content": "Cosa vedere a Cividale?"}
 
 
 async def test_sequenza_cividale():
@@ -81,7 +81,7 @@ async def test_testo_con_chiamate_non_e_finale():
         _con_chiamate(_chiamata("a", "meteo", {"localita": "Udine"}), testo="Controllo il meteo"),
         _solo_testo("Sereno."),
     ])
-    strumenti = StrumentiFinti({"meteo": [METEO_OK]})
+    strumenti = StrumentiFinti({"meteo": [METEO_OK | {"localita": "Udine"}]})
     r = await _turno(modello, strumenti)
     assert len(strumenti.chiamate) == 1
     assert r.risposta == "Sereno."
@@ -132,7 +132,7 @@ async def test_strumento_inesistente(caplog):
     strumenti = StrumentiFinti({})
     with caplog.at_level("WARNING", logger="agente_fvg"):
         r = await _turno(modello, strumenti)
-    assert strumenti.chiamate == []
+    assert all(n == "cerca_luoghi" for n, _ in strumenti.chiamate)  # solo la verifica della domanda, non lo strumento inventato
     # Il modello riceve l'errore e si corregge...
     tool = [m for m in modello.chiamate_ricevute[1] if m["role"] == "tool"][0]
     assert json.loads(tool["content"])["errore"] == "parametri_non_validi"

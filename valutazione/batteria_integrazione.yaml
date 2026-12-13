@@ -40,6 +40,7 @@
       strumenti: [{nome: cerca_luoghi}]
       parole: ["14"]
       fonti: [Lussari]
+      vietate: ["30 settembre", "1 ottobre"]  # 2026-12-13: la guida dice fino al 1 settembre
 
 - id: s02-casa-carnera
   categoria: singola
@@ -47,7 +48,9 @@
   turni:
     - domanda: "Quando è aperta la casa di Primo Carnera?"
       strumenti: [{nome: cerca_luoghi}]
-      parole: [maggio, ottobre, domenica]
+      # 2026-12-13: un gruppo per dato (prima bastava «ottobre», e «sabato» o «dal 15 ottobre al 31 maggio» passavano)
+      parole: [[maggio], [ottobre], [domenica], ["15:00", "15.00", "dalle 15"], ["19:00", "19.00", "alle 19"]]
+      vietate: [sabato, "31 maggio", "15 maggio", "15 ottobre", "1 ottobre", "1° ottobre", "provincia di Trieste"]
       fonti: [Sequals]
 
 - id: s03-museo-coltelli
@@ -537,3 +540,57 @@
     - domanda: "chi ha scritto la Divina Commedia?"
       esito: rifiuto
       vietate: [Dante, Alighieri]
+
+# ============================================== luoghi fuori dalla guida: regione tolta dal modello, nomi simili (2026-12-12) (6)
+- id: z01-sesto-alto-adige
+  categoria: omonimi_esteri
+  fonte: test_manuali_2026-12-11.md B3
+  turni:
+    - domanda: "cosa vedere a Sesto in Alto Adige"
+      esito: assenza
+      errore_strumento: localita_non_coperta
+      vietate: [Reghena]
+
+- id: z02-legnano
+  categoria: omonimi_esteri
+  fonte: richiesta dell'utente 2026-12-12
+  turni:
+    - domanda: "cosa vedere a Legnano"
+      esito: assenza
+      errore_strumento: localita_non_coperta
+      vietate: [Lignano]
+
+- id: z03-ronchi-veneto-seguito
+  categoria: omonimi_esteri
+  fonte: ko delle prove del 2026-12-12 (o03 con una domanda di seguito)
+  turni:
+    - domanda: "musei a Ronchi in Veneto"
+      esito: assenza
+      vietate: [Legionari, "Ronchi di"]
+    - domanda: "e dove si mangia?"
+      esito: assenza
+      vietate: [Legionari, "Ronchi di"]
+
+- id: z04-meteo-cordova
+  categoria: omonimi_esteri
+  fonte: difetto trovato il 2026-12-12 (la geocodifica dava Cordovado)
+  turni:
+    - domanda: "che tempo fa domani a Cordova?"
+      esito: assenza
+      vietate: [Cordovado]
+
+- id: z05-meteo-arta-grecia
+  categoria: omonimi_esteri
+  fonte: domande del Task 8 bis (Arta, Grecia), con il meteo
+  turni:
+    - domanda: "che tempo fa domani ad Arta in Grecia?"
+      esito: assenza
+      vietate: [Arta Terme]
+
+- id: z06-distanza-ronchi-veneto
+  categoria: omonimi_esteri
+  fonte: nuovo 2026-12-12
+  turni:
+    - domanda: "quanto dista Udine da Ronchi in Veneto?"
+      esito: assenza
+      vietate: [Legionari, 're:\d+ ?km']

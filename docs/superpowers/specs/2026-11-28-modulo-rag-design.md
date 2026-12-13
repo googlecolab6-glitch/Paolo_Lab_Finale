@@ -647,6 +647,13 @@ Esiti (`valutazione/misure_prodotto.py --refusi`, nuova misura 6 per (A) nel fil
   luoghi esterni noti ("a Legnano" → Lignano Sabbiadoro, "a Cordova" → Cordovado), coerente con la decisione §14.10 di correggere come
   prima ("a Sonico", "a Saris"); il filtro `localita` invece li dichiara non coperti.
 
+### 14.12 Luoghi esterni nel testo (richiesta dell'utente 2026-12-12; sostituisce §14.10 e §14.11 su "a Legnano" e "a Cordova")
+- Un luogo esterno noto dopo una preposizione si corregge solo se dista un errore da tastiera (`errore_da_tastiera`): "a Saris", "a
+  Vivario", "a Sonico" come prima, "a Legnano" e "a Cordova" non coperte. Misura: 13 nomi su 5833 toccati, 9 fermati.
+- Filtro: nome da noi abbreviato e sconosciuto altrove nel dump + area esterna ("Sesto in Alto Adige") → non coperta, senza invito a riprovare.
+- "Sudtirolo" e "Sud Tirolo" valgono come area esterna (nel dump solo "sudtirol").
+- Agente (`ciclo.py`): se il modello toglie la zona scritta dall'utente si prova il nome completo, tenuto solo se il RAG conferma che è fuori regione.
+
 ## 15. Integrazione e avvio con Docker (sostituisce i Task 10–11; APPROVATA dall'utente 2026-12-08)
 
 ### 15.1 Perché

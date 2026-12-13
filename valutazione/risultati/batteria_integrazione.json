@@ -1,5 +1,5 @@
 {
-  "avviato_il": "2026-12-11T14:31:03",
+  "avviato_il": "2026-12-12T15:59:45",
   "url": "http://localhost:8001",
   "batteria": "C:\\Users\\EliaMezzasalma\\Desktop\\progetto finale LLM (agente con tool e RAG)\\valutazione\\batteria_integrazione.yaml",
   "casi": [
@@ -8,8 +8,8 @@
       "categoria": "singola",
       "fonte": "domande_bozza_2.yaml b01, conversazioni.yaml c2",
       "ok": true,
-      "secondi": 181.1,
-      "eseguito_il": "2026-12-11T14:34:04",
+      "secondi": 170.5,
+      "eseguito_il": "2026-12-12T16:02:36",
       "turni": [
         {
           "domanda": "Quanto costa la telecabina del Monte Lussari?",
@@ -17,15 +17,15 @@
             {
               "nome": "cerca_luoghi",
               "argomenti": {
-                "query": "Quanto costa la telecabina del Monte Lussari?",
+                "query": "costo telecabina Monte Lussari",
                 "localita": "Monte Lussari"
               },
               "esito": "ok",
               "errore": null,
-              "durata_ms": 311
+              "durata_ms": 287
             }
           ],
-          "risposta": "La telecabina del Monte Lussari ha un costo di **14 € andata e ritorno**, come indicato nei dati disponibili [1]. L'indirizzo è a Camporosso di Tarvisio, e i prezzi potrebbero variare in base alle stagioni o ai servizi aggiuntivi. Verifica sempre le informazioni più recenti sul sito ufficiale o contattando il gestore.",
+          "risposta": "La telecabina del Monte Lussari ha un costo di **14 € andata e ritorno** [1]. L'indirizzo è a Camporosso di Tarvisio, e i orari di apertura sono dal 1° giugno al 30 settembre (dal lunedì al domenica, 09:00-17:15). Per ulteriori dettagli o informazioni aggiornate, puoi contattare il numero +39 0428 653915 o visitare il sito [www.turismofvg.it](https://www.turismofvg.it/it/montagna365/ticket-estate/tarvisio).",
           "fonti": [
             {
               "numero": 1,
@@ -39,7 +39,7 @@
           "errore": null,
           "ok": true,
           "motivi": [],
-          "secondi": 181.1
+          "secondi": 170.5
         }
       ]
     },
@@ -48,8 +48,8 @@
       "categoria": "singola",
       "fonte": "domande_bozza_2.yaml b04",
       "ok": false,
-      "secondi": 156.9,
-      "eseguito_il": "2026-12-11T14:36:41",
+      "secondi": 127.4,
+      "eseguito_il": "2026-12-12T16:04:43",
       "turni": [
         {
           "domanda": "Quando è aperta la casa di Primo Carnera?",
@@ -58,15 +58,14 @@
               "nome": "cerca_luoghi",
               "argomenti": {
                 "query": "Quando è aperta la casa di Primo Carnera",
-                "localita": "Trieste",
-                "sezione": "Orari"
+                "localita": "Trieste"
               },
               "esito": "errore",
               "errore": "nessun_risultato",
-              "durata_ms": 272
+              "durata_ms": 333
             }
           ],
-          "risposta": "La guida Wikivoyage non fornisce informazioni sull'orario di apertura della Casa di Primo Carnera. Potrebbe trattarsi di un sito o una struttura non incluso nei contenuti disponibili, oppure l'informazione non è stata aggiornata. Per ulteriori dettagli, consiglio di verificare direttamente sul posto o contattare le informazioni turistiche locali.",
+          "risposta": "La guida Wikivoyage non menziona orari di apertura per la Casa di Primo Carnera a Trieste. Se intendevi un'altra località (es. Udine), riprova senza specificare \"Trieste\" nella ricerca. Posso aiutarti a trovare informazioni più precise se correggi la località.",
           "fonti": [],
           "citazioni_scartate": [],
           "errore": null,
@@ -75,7 +74,7 @@
             "nessuna delle parole attese nella risposta: ['maggio', 'ottobre', 'domenica']",
             "nessuna fonte di ['Sequals'] (fonti: nessuna)"
           ],
-          "secondi": 156.9
+          "secondi": 127.4
         }
       ]
     },
@@ -84,8 +83,8 @@
       "categoria": "singola",
       "fonte": "scheda_6.yaml (luogo non nella frase), domande_bozza_2.yaml b10",
       "ok": true,
-      "secondi": 183.6,
-      "eseguito_il": "2026-12-11T14:39:45",
+      "secondi": 163.4,
+      "eseguito_il": "2026-12-12T16:07:27",
       "turni": [
         {
           "domanda": "museo dei coltelli",
@@ -94,14 +93,16 @@
               "nome": "cerca_luoghi",
               "argomenti": {
                 "query": "museo dei coltelli",
-                "localita": "Friuli Venezia Giulia"
+                "localita": null,
+                "sezione": null,
+                "k": 20
               },
               "esito": "ok",
               "errore": null,
-              "durata_ms": 263
+              "durata_ms": 295
             }
           ],
-          "risposta": "Il Museo dell'Arte Fabbrile e delle Coltellerie si trova a Maniago e documenta la storia dell'arte del fabbro e della produzione di coltelli nella zona. L'edificio ospita reperti, macchinari e documenti storici che illustrano i processi di lavorazione del metallo e l'evoluzione tecnologica del settore [1]. Per ulteriori informazioni, visita il sito [http://museocoltellerie.maniago.it](http://museocoltellerie.maniago.it). \n\nHai bisogno di sapere qualcosa di più su questa località o di altre attrazioni vicine?",
+          "risposta": "Il Museo dell'Arte Fabbrile e delle Coltellerie si trova a Maniago e è dedicato alla storia della produzione di coltelli e metalli nella zona. L'edificio ospita la sede della prima grande fabbrica di coltelli di Maniago, fondata nel 1907, e presenta reperti, macchinari e documenti storici che illustrano i processi di lavorazione del metallo e l'evoluzione tecnologica del settore [1].  \nPer ulteriori informazioni: [sito web](http://museocoltellerie.maniago.it).",
           "fonti": [
             {
               "numero": 1,
@@ -115,7 +116,7 @@
           "errore": null,
           "ok": true,
           "motivi": [],
-          "secondi": 183.6
+          "secondi": 163.4
         }
       ]
     },
@@ -124,8 +125,8 @@
       "categoria": "singola",
       "fonte": "scheda_6.yaml",
       "ok": true,
-      "secondi": 127.3,
-      "eseguito_il": "2026-12-11T14:41:52",
+      "secondi": 121.0,
+      "eseguito_il": "2026-12-12T16:09:28",
       "turni": [
         {
           "domanda": "come si arriva a Grado in treno?",
@@ -139,10 +140,10 @@
               },
               "esito": "ok",
               "errore": null,
-              "durata_ms": 217
+              "durata_ms": 233
             }
           ],
-          "risposta": "Per arrivare a Grado in treno, è necessario sapere che **Grado non è servita da una linea ferroviaria diretta**. Le stazioni più vicine sono:\n\n- **Monfalcone**\n- **Cervignano**\n\nDa queste due stazioni è possibile raggiungere Grado tramite **trasporto pubblico locale (autobus)**, che collega i centri abitati con l'isola. \n\nPer ulteriori dettagli sui collegamenti o su alternative (come autostrada o aeroporti), puoi chiedere specificamente. [1]",
+          "risposta": "Per arrivare a Grado in treno, è necessario sapere che **non esiste una linea ferroviaria diretta** verso la città. Le stazioni più vicine sono **Monfalcone** e **Cervignano**, entrambe collegate al centro di Grado tramite il trasporto pubblico locale (autobus). \n\n- Da **Monfalcone**: si raggiunge Grado attraverso un servizio autobus che collega la stazione con il centro della città.\n- Da **Cervignano**: analogamente, è disponibile un autobus per raggiungere Grado.\n\nConsulta gli orari e le frequenze del trasporto pubblico locale per ulteriori dettagli. [1]",
           "fonti": [
             {
               "numero": 1,
@@ -156,7 +157,7 @@
           "errore": null,
           "ok": true,
           "motivi": [],
-          "secondi": 127.3
+          "secondi": 121.0
         }
       ]
     },
@@ -165,8 +166,8 @@
       "categoria": "singola",
       "fonte": "scheda_5.yaml",
       "ok": true,
-      "secondi": 155.5,
-      "eseguito_il": "2026-12-11T14:44:28",
+      "secondi": 152.1,
+      "eseguito_il": "2026-12-12T16:12:00",
       "turni": [
         {
           "domanda": "quando arrivano i Krampus a Tarvisio?",
@@ -180,10 +181,10 @@
               },
               "esito": "ok",
               "errore": null,
-              "durata_ms": 326
+              "durata_ms": 278
             }
           ],
-          "risposta": "I Krampus arrivano a Tarvisio il **5 dicembre**, durante la **Festa di San Nicolò e dei Krampus**, un evento folkloristico tradizionale del paese. L'evento è citato nella guida Wikivoyage [1].",
+          "risposta": "I Krampus arrivano a Tarvisio il **5 dicembre** come parte della festa di San Nicolò e dei Krampus, un evento folkloristico tradizionale del territorio. [1]",
           "fonti": [
             {
               "numero": 1,
@@ -197,7 +198,7 @@
           "errore": null,
           "ok": true,
           "motivi": [],
-          "secondi": 155.5
+          "secondi": 152.1
         }
       ]
     },
@@ -206,8 +207,8 @@
       "categoria": "singola",
       "fonte": "domande_bozza_2.yaml b30",
       "ok": true,
-      "secondi": 157.7,
-      "eseguito_il": "2026-12-11T14:47:05",
+      "secondi": 166.8,
+      "eseguito_il": "2026-12-12T16:14:47",
       "turni": [
         {
           "domanda": "Qual è il vino tipico del Carso?",
@@ -215,15 +216,15 @@
             {
               "nome": "cerca_luoghi",
               "argomenti": {
-                "query": "vino tipico",
+                "query": "Qual è il vino tipico del Carso?",
                 "localita": "Carso"
               },
               "esito": "ok",
               "errore": null,
-              "durata_ms": 249
+              "durata_ms": 336
             }
           ],
-          "risposta": "Il vino tipico del Carso è il **Terrano**, un vino secco rosso ottenuto dal vitigno Refosco, coltivato nella terra rossa dell'altipiano carsico. È protagonista della **Strada del Vino Terrano**, una serie di trattorie che si estende da Opicina/Opčine a Visogliano/Vižovlje, dove viene abbinato ai piatti tipici locali come la Jota. Tra i vini bianchi, il **Malvasia** è invece il più noto e apprezzato per la sua capacità di accompagnare le specialità della cucina del Carso. [1]",
+          "risposta": "Il vino tipico del Carso è il **Terrano**, un vino secco rosso ottenuto dal vitigno Refosco, coltivato nella terra rossa dell'altipiano carsico. È protagonista della **Strada del vino Terrano**, una ventina di trattorie che si estendono da Opicina a Visogliano, dove i piatti locali vengono abbinati a questo vino. Tra i vini bianchi, il **Malvasia** è invece molto apprezzato, soprattutto per l'abbinamento con la Jota, un piatto tipico della zona [1].",
           "fonti": [
             {
               "numero": 1,
@@ -237,7 +238,7 @@
           "errore": null,
           "ok": true,
           "motivi": [],
-          "secondi": 157.7
+          "secondi": 166.8
         }
       ]
     },
@@ -246,8 +247,8 @@
       "categoria": "singola",
       "fonte": "domande_bozza_4.yaml o04",
       "ok": true,
-      "secondi": 145.4,
-      "eseguito_il": "2026-12-11T14:49:31",
+      "secondi": 134.0,
+      "eseguito_il": "2026-12-12T16:17:01",
       "turni": [
         {
           "domanda": "Quando si fa la Barcolana a Trieste?",
@@ -256,14 +257,15 @@
               "nome": "cerca_luoghi",
               "argomenti": {
                 "query": "Quando si fa la Barcolana?",
-                "localita": "Trieste"
+                "localita": "Trieste",
+                "sezione": "Eventi"
               },
               "esito": "ok",
               "errore": null,
-              "durata_ms": 345
+              "durata_ms": 351
             }
           ],
-          "risposta": "La Barcolana si svolge ogni anno la **seconda domenica di ottobre** a Trieste. È un evento ricco di attività collaterali come esposizioni, concerti gratuiti e diversi eventi culturali. Per ulteriori dettagli, puoi visitare il sito ufficiale: [www.barcolana.it](http://www.barcolana.it) [1].",
+          "risposta": "La Barcolana si svolge ogni anno il **seconda domenica di ottobre** a Trieste. L'evento è arricchito da esposizioni, concerti gratuiti e altre attività collaterali. Per ulteriori dettagli, puoi visitare il sito ufficiale: [www.barcolana.it](http://www.barcolana.it) [1].",
           "fonti": [
             {
               "numero": 1,
@@ -277,7 +279,7 @@
           "errore": null,
           "ok": true,
           "motivi": [],
-          "secondi": 145.4
+          "secondi": 134.0
         }
       ]
     },
@@ -286,8 +288,8 @@
       "categoria": "scritte_male",
       "fonte": "scheda_6.yaml",
       "ok": true,
-      "secondi": 209.7,
-      "eseguito_il": "2026-12-11T14:53:00",
+      "secondi": 198.9,
+      "eseguito_il": "2026-12-12T16:20:20",
       "turni": [
         {
           "domanda": "grote da vedere a clauzeto",
@@ -301,10 +303,10 @@
               },
               "esito": "ok",
               "errore": null,
-              "durata_ms": 410
+              "durata_ms": 199
             }
           ],
-          "risposta": "A Clauzeto ci sono diversi luoghi di interesse:  \n\n1. **Grotta del Rio Secco** [1]  \n   Una grotta archeologica scoperta nel 2002, con resti risalenti al Paleolitico medio e superiore. Le indagini hanno rivelato stratigrafie importanti, e parte dei reperti è esposta al Museo della Grotta di Gerchia.  \n\n2. **Chiesa di San Giacomo apostolo** [2]  \n   Costruita nel XVII secolo, ospita opere d'arte come il fonte battesimale scolpito da Giovanni Vincenzo Comuzzo e dipinti settecenteschi. Contiene anche una reliquia del sangue di Cristo riconosciuta come autentica.  \n\n3. **Grotte verdi di Pradis** [3]  \n   Grotte naturali scavate da un torrente, accessibili via Pradis di Sotto. Per informazioni: telefono +39 0427 80323 o sito [http://grottedipradis.it](http://grottedipradis.it).  \n\nHai bisogno di dettagli aggiuntivi su uno specifico luogo?",
+          "risposta": "Ecco alcune grotte e siti interessanti da vedere a Clauzeto:\n\n1. **Grotta del Rio Secco**  \n   Una grotta archeologica scoperta nel 2002, con resti di Paleolitico medio finale e superiore. Alcuni reperti sono esposti al Museo della Grotta di Gerchia [1].\n\n2. **Grotte Verdi di Pradis**  \n   Grotte naturali scavate da un torrente, accessibili via Via Pradis di Sotto. Contattate il numero +39 0427 80323 o visitate il sito [http://grottedipradis.it](http://grottedipradis.it) per ulteriori informazioni [2].\n\n3. **Chiesa di San Giacomo Apostolo**  \n   Una chiesa storica costruita nel XVII secolo, con opere d'arte come il fonte battesimale e dipinti settecenteschi. Notevole la reliquia del tessuto bagnato del sangue di Cristo [3].\n\nPer ulteriori dettagli o pianificare itinerari, puoi chiedere!",
           "fonti": [
             {
               "numero": 1,
@@ -315,14 +317,14 @@
             },
             {
               "numero": 2,
-              "id": "Clauzetto#Cosa_vedere#1",
+              "id": "Clauzetto#Cosa_vedere#4",
               "documento": "Clauzetto",
               "sezione": "Cosa vedere",
               "url": "https://it.wikivoyage.org/wiki/Clauzetto"
             },
             {
               "numero": 3,
-              "id": "Clauzetto#Cosa_vedere#4",
+              "id": "Clauzetto#Cosa_vedere#1",
               "documento": "Clauzetto",
               "sezione": "Cosa vedere",
               "url": "https://it.wikivoyage.org/wiki/Clauzetto"
@@ -332,7 +334,7 @@
           "errore": null,
           "ok": true,
           "motivi": [],
-          "secondi": 209.7
+          "secondi": 198.9
         }
       ]
     },
@@ -341,8 +343,8 @@
       "categoria": "scritte_male",
       "fonte": "domande_bozza_3.yaml n49",
       "ok": true,
-      "secondi": 169.1,
-      "eseguito_il": "2026-12-11T14:55:50",
+      "secondi": 159.8,
+      "eseguito_il": "2026-12-12T16:22:59",
       "turni": [
         {
           "domanda": "musseo etnografco a udin",
@@ -355,10 +357,10 @@
               },
               "esito": "ok",
               "errore": null,
-              "durata_ms": 293
+              "durata_ms": 268
             }
           ],
-          "risposta": "Il Museo etnografico del Friuli si trova a Udine, nel restaurato Palazzo Giacomelli in borgo Grazzano. Fu allestito nel 2010 e ospita oggetti e manufatti che raccontano la vita tradizionale friulana e del sacro, tra cui articoli della vita quotidiana, abbigliamento, maschere, giochi, musica e spettacolo. L'indirizzo è Via Grazzano 1 [1]. Per ulteriori dettagli, puoi visitare il sito ufficiale: http://www.civicimuseiudine.it/it/musei-civici/museo-etnografico-del-friuli.",
+          "risposta": "Il Museo etnografico del Friuli si trova a Udine, nel restaurato Palazzo Giacomelli in borgo Grazzano (indirizzo: Via Grazzano 1). È stato allestito nel 2010 e ospita oggetti e manufatti che raccontano la vita tradizionale friulana e del sacro, tra cui articoli della vita quotidiana, abbigliamento, maschere, giochi, musica e spettacolo. [1]  \nPer ulteriori informazioni, visita il sito: [http://www.civicimuseiudine.it/it/musei-civici/museo-etnografico-del-friuli](http://www.civicimuseiudine.it/it/musei-civici/museo-etnografico-del-friuli)",
           "fonti": [
             {
               "numero": 1,
@@ -372,7 +374,7 @@
           "errore": null,
           "ok": true,
           "motivi": [],
-          "secondi": 169.1
+          "secondi": 159.8
         }
       ]
     },
@@ -380,24 +382,41 @@
       "id": "m03-barcolana-refusi",
       "categoria": "scritte_male",
       "fonte": "domande_bozza_4.yaml o27",
-      "ok": false,
-      "secondi": 84.0,
-      "eseguito_il": "2026-12-11T14:57:14",
+      "ok": true,
+      "secondi": 168.3,
+      "eseguito_il": "2026-12-12T16:25:48",
       "turni": [
         {
           "domanda": "quado si fa la barcollana",
-          "strumenti": [],
-          "risposta": "Mi occupo solo di turismo in Friuli Venezia Giulia: a questa domanda non posso rispondere. Se volevi chiedere qualcosa su luoghi, eventi, meteo o distanze in regione, riformula la domanda.",
-          "fonti": [],
+          "strumenti": [
+            {
+              "nome": "cerca_luoghi",
+              "argomenti": {
+                "query": "quando si fa la barcollana",
+                "localita": null,
+                "sezione": null,
+                "k": null
+              },
+              "esito": "ok",
+              "errore": null,
+              "durata_ms": 513
+            }
+          ],
+          "risposta": "La Barcolana si svolge ogni anno il **seconda domenica di ottobre** a Trieste. L'evento è accompagnato da esposizioni, concerti gratuiti e altre attività. Per ulteriori dettagli, puoi visitare il sito [www.barcolana.it](http://www.barcolana.it) [1].",
+          "fonti": [
+            {
+              "numero": 1,
+              "id": "Trieste#Eventi_e_feste#8",
+              "documento": "Trieste",
+              "sezione": "Eventi e feste",
+              "url": "https://it.wikivoyage.org/wiki/Trieste"
+            }
+          ],
           "citazioni_scartate": [],
           "errore": null,
-          "ok": false,
-          "motivi": [
-            "strumento atteso non chiamato: cerca_luoghi (chiamate: nessuna)",
-            "nessuna delle parole attese nella risposta: ['ottobre']",
-            "nessuna fonte di ['Trieste'] (fonti: nessuna)"
-          ],
-          "secondi": 84.0
+          "ok": true,
+          "motivi": [],
+          "secondi": 168.3
         }
       ]
     },
@@ -406,8 +425,8 @@
       "categoria": "scritte_male",
       "fonte": "domande_bozza_4.yaml o30",
       "ok": true,
-      "secondi": 160.2,
-      "eseguito_il": "2026-12-11T14:59:54",
+      "secondi": 140.8,
+      "eseguito_il": "2026-12-12T16:28:08",
       "turni": [
         {
           "domanda": "trattorria con porzzioni giganti a gorizzia",
@@ -421,10 +440,10 @@
               },
               "esito": "ok",
               "errore": null,
-              "durata_ms": 316
+              "durata_ms": 344
             }
           ],
-          "risposta": "La **Trattoria da Gianni** a Gorizia è una scelta ottima per provare porzioni gigantesche. Si trova in **Via Morelli** e è nota per i suoi piatti abbondanti. L'informazione è tratta dalla guida Wikivoyage. Vuoi sapere qualcosa di più specifico, come orari o menu? [1]",
+          "risposta": "La **Trattoria da Gianni** a Gorizia è una scelta ottima per provare porzioni gigantesche. Si trova in **Via Morelli** e è famosa per i suoi piatti abbondanti. La guida Wikivoyage la segnala come un'esperienza autentica della cucina locale [1].",
           "fonti": [
             {
               "numero": 1,
@@ -438,7 +457,7 @@
           "errore": null,
           "ok": true,
           "motivi": [],
-          "secondi": 160.2
+          "secondi": 140.8
         }
       ]
     },
@@ -446,9 +465,9 @@
       "id": "c01-bordano-farfalle",
       "categoria": "conversazione",
       "fonte": "conversazioni.yaml c1",
-      "ok": false,
-      "secondi": 742.8,
-      "eseguito_il": "2026-12-11T15:12:17",
+      "ok": true,
+      "secondi": 331.7,
+      "eseguito_il": "2026-12-12T16:33:40",
       "turni": [
         {
           "domanda": "Dove posso vedere farfalle vive?",
@@ -456,33 +475,36 @@
             {
               "nome": "cerca_luoghi",
               "argomenti": {
-                "query": "Dove vedere farfalle vive",
-                "localita": null,
-                "sezione": "Cosa fare",
-                "k": 5
+                "query": "vedere farfalle vive",
+                "sezione": "Cosa vedere"
               },
               "esito": "ok",
               "errore": null,
-              "durata_ms": 287
+              "durata_ms": 292
             }
           ],
-          "risposta": "La ricerca con il termine \"Dove vedere farfalle vive\" non ha prodotto risultati rilevanti per il Friuli Venezia Giulia [1]. I dati disponibili si concentrano su attività legate al mare e alla costa, come bagni, windsurf o canottaggio. Per informazioni specifiche sulle farfalle, potresti indicare una località o un'area naturale della regione (es. \"Pianura di Udine\", \"Alpi Giulie\") per un approfondimento mirato.",
+          "risposta": "Nella località di **Bordano** puoi visitare la **Casa delle Farfalle**, un museo vivente dove si possono osservare oltre 400 specie di farfalle in tutti gli stadi dello sviluppo (uovo, bruco, crisalide e farfalla). La struttura è divisa in giardini tematici (amazzonico, afro-tropicale e indo-australiano) e permette di confrontare le differenze tra farfalle diurne e notturne. L'indirizzo è **Via Canada, 5** [1].\n\nNelle vicinanze, Bordano ospita anche numerosi murales dedicati alle farfalle, realizzati da artisti internazionali, ma non si tratta di osservare insetti viventi [2].",
           "fonti": [
             {
               "numero": 1,
-              "id": "Trieste#Cosa_fare#3",
-              "documento": "Trieste",
-              "sezione": "Cosa fare",
-              "url": "https://it.wikivoyage.org/wiki/Trieste"
+              "id": "Bordano#Cosa_vedere#1",
+              "documento": "Bordano",
+              "sezione": "Cosa vedere",
+              "url": "https://it.wikivoyage.org/wiki/Bordano"
+            },
+            {
+              "numero": 2,
+              "id": "Bordano#Cosa_vedere#3",
+              "documento": "Bordano",
+              "sezione": "Cosa vedere",
+              "url": "https://it.wikivoyage.org/wiki/Bordano"
             }
           ],
           "citazioni_scartate": [],
           "errore": null,
-          "ok": false,
-          "motivi": [
-            "nessuna fonte di ['Bordano'] (fonti: Trieste#Cosa_fare#3)"
-          ],
-          "secondi": 234.6
+          "ok": true,
+          "motivi": [],
+          "secondi": 174.1
         },
         {
           "domanda": "e lì si può anche dormire?",
@@ -490,47 +512,32 @@
             {
               "nome": "cerca_luoghi",
               "argomenti": {
-                "query": "dove dormire",
-                "localita": "Pianura di Udine",
-                "sezione": "Dove alloggiare"
-              },
-              "esito": "errore",
-              "errore": "localita_non_coperta",
-              "durata_ms": 157
-            },
-            {
-              "nome": "cerca_luoghi",
-              "argomenti": {
-                "query": "dove dormire",
-                "localita": "Alpi Giulie",
-                "sezione": "Dove alloggiare"
-              },
-              "esito": "errore",
-              "errore": "localita_non_coperta",
-              "durata_ms": 164
-            },
-            {
-              "nome": "cerca_luoghi",
-              "argomenti": {
-                "query": "dove dormire vicino alle farfalle",
+                "query": "Dove alloggiare",
+                "localita": "Bordano",
                 "sezione": "Dove alloggiare"
               },
               "esito": "ok",
               "errore": null,
-              "durata_ms": 247
+              "durata_ms": 259
             }
           ],
-          "risposta": "Ecco alcune opzioni per alloggiare vicino a zone naturali dove poter osservare farfalle vive nel Friuli Venezia Giulia:\n\n1. **Una culla sul lago** (Trasaghis)  \n   - Ampio giardino, angolo cottura, parcheggio privato, camere con bagno privato.  \n   - Indirizzo: via Lago, 26/A | Tel.: +39 340 2841137  \n\n2. **Rifugio Sorgenti del Piave** (vicino a Val Sesis)  \n   - Struttura al coperto con contatto diretto: +39 334 7799175 | Sito: [www.sappadadolomiti.com](https://www.sappadadolomiti.com/struttura/rifugio-sorgenti-del-piave/)  \n\n3. **Esercizi di Barcis** (vicino al Percorso Vecchia Strada della Valcellina)  \n   - Ideali per soggiorni in zona naturale, adatti all'osservazione di fauna selvatica.  \n\nPer maggiori dettagli sulle farfalle, puoi consultare le guide locali o contattare direttamente queste strutture.",
-          "fonti": [],
-          "citazioni_scartate": [],
-          "errore": null,
-          "ok": false,
-          "motivi": [
-            "strumento atteso non chiamato: cerca_luoghi {\"argomenti\": {\"localita\": [\"Bordano\"]}} (chiamate: cerca_luoghi {\"query\": \"dove dormire\", \"localita\": \"Pianura di Udine\", \"sezione\": \"Dove alloggiare\"}; cerca_luoghi {\"query\": \"dove dormire\", \"localita\": \"Alpi Giulie\", \"sezione\": \"Dove alloggiare\"}; cerca_luoghi {\"query\": \"dove dormire vicino alle farfalle\", \"sezione\": \"Dove alloggiare\"})",
-            "nessuna delle parole attese nella risposta: ['Terrazza']",
-            "nessuna fonte di ['Bordano'] (fonti: nessuna)"
+          "risposta": "Nella **Casa delle Farfalle** non è possibile dormire, poiché si tratta di un museo vivente dedicato all'osservazione delle farfalle, non di un albergo. Tuttavia, nelle vicinanze puoi soggiornare presso l'**Albergo Trattoria Alla Terrazza**, situato in **Via Principale, 87** a Bordano. Offre servizi di accoglienza e è possibile prenotare tramite il sito [http://www.allaterrazza.it](http://www.allaterrazza.it) o chiamando al numero +39 0432 979139 [1].\n\n⚠️ Una citazione non verificabile è stata rimossa.",
+          "fonti": [
+            {
+              "numero": 1,
+              "id": "Bordano#Dove_alloggiare#1",
+              "documento": "Bordano",
+              "sezione": "Dove alloggiare",
+              "url": "https://it.wikivoyage.org/wiki/Bordano"
+            }
           ],
-          "secondi": 508.2
+          "citazioni_scartate": [
+            "1"
+          ],
+          "errore": null,
+          "ok": true,
+          "motivi": [],
+          "secondi": 157.6
         }
       ]
     },
@@ -539,8 +546,8 @@
       "categoria": "conversazione",
       "fonte": "conversazioni_4.yaml e1",
       "ok": true,
-      "secondi": 571.5,
-      "eseguito_il": "2026-12-11T15:21:48",
+      "secondi": 562.3,
+      "eseguito_il": "2026-12-12T16:43:02",
       "turni": [
         {
           "domanda": "dove vedo dei mosaici ad Aquileia?",
@@ -554,10 +561,10 @@
               },
               "esito": "ok",
               "errore": null,
-              "durata_ms": 70
+              "durata_ms": 74
             }
           ],
-          "risposta": "I mosaici a Aquileia si possono ammirare principalmente nel **Museo archeologico nazionale** [1], dove sono esposti reperti romani tra cui numerosi mosaici, statue e sarcofagi. Il museo si trova nell'edificio a tre piani della villa, con spiegazioni in diverse lingue.  \nNel **Palazzo episcopale** [2] è possibile vedere mosaici di notevole qualità risalenti agli inizi del IV secolo e al V secolo, insieme ad altre strutture archeologiche.  \nIl **Battistero** [3] contiene un'ampia vasca battesimale esagonale, ma non è specificato la presenza di mosaici oltre a dettagli architettonici storici.  \n\nPer ulteriori informazioni, consulta i dettagli del Museo archeologico nazionale (orari: mar-dom 8:30–19:30, prezzo €6).",
+          "risposta": "I mosaici a Aquileia si trovano principalmente nel **Museo archeologico nazionale** e nel **Palazzo episcopale**. Ecco i dettagli:\n\n1. **Museo archeologico nazionale**  \n   - Contiene una vasta collezione di mosaici romani, insieme a statue, rilievi e sarcofagi.  \n   - Indirizzo: Via Roma, 1  \n   - Orari: Mar-dom 8:30 – 19:30  \n   - Prezzo: €6 (biglietto combinato con la Basilica €12) [1].\n\n2. **Palazzo episcopale**  \n   - Mostra mosaici impressionanti degli inizi del IV secolo (abside) e del V secolo (palazzo vescovile).  \n   - Accesso gratuito? [2].\n\nIl **Battistero** presenta alcuni elementi decorativi, ma non è specificamente noto per mosaici estesi [3]. Per un itinerario dettagliato, puoi chiedere informazioni sui tour guidati.",
           "fonti": [
             {
               "numero": 1,
@@ -585,7 +592,7 @@
           "errore": null,
           "ok": true,
           "motivi": [],
-          "secondi": 188.0
+          "secondi": 185.6
         },
         {
           "domanda": "c'è anche un cimitero romano?",
@@ -593,15 +600,15 @@
             {
               "nome": "cerca_luoghi",
               "argomenti": {
-                "query": "C'è un cimitero romano?",
+                "query": "cimitero romano",
                 "localita": "Aquileia"
               },
               "esito": "ok",
               "errore": null,
-              "durata_ms": 336
+              "durata_ms": 273
             }
           ],
-          "risposta": "A Aquileia esiste un **sepolcreto romano** [1], che è l'unico sepolcro ritrovato nella città e risale al periodo imperiale. Si trova in via XXIV Maggio ed è notevole per le cinque sepolture del V secolo, con urne e sarcofagi ben conservati. Tra di esse, quattro sono dedicate a famiglie nobili, mentre la quinta contiene resti di una persona non identificata.\n\nInoltre, c'è il **Cimitero degli eroi** [2], un monumento dedicato ai caduti della Prima Guerra Mondiale, ma non è un sito romano in senso classico. \n\nSe cerchi informazioni sui mosaici, puoi rivedere la risposta precedente.",
+          "risposta": "A Aquileia esiste il **Sepolcreto**, un'area sepolcrale risalente all'epoca imperiale romana. Ecco i dettagli:\n\n- **Nome**: Sepolcreto  \n- **Descrizione**: È l'unico sepolcreto ritrovato ad Aquileia. Contiene cinque tombe del V secolo con urne e sarcofagi in ottimo stato di conservazione. Quattro sono dedicate a membri di famiglie romane, mentre la quinta è anonima.  \n- **Indirizzo**: Via XXIV Maggio [1].  \n\nAltri luoghi interessanti vicino al Sepolcreto includono il **Foro Romano** (resti dell'antica piazza della città) e il **Cimitero degli eroi** (memoriale dei caduti della Prima Guerra Mondiale). Per ulteriori informazioni, puoi contattare l'ente gestore al sito [http://www.sba-fvg.beniculturali.it](http://www.sba-fvg.beniculturali.it) [2].",
           "fonti": [
             {
               "numero": 1,
@@ -612,7 +619,7 @@
             },
             {
               "numero": 2,
-              "id": "Aquileia#Cosa_vedere#3",
+              "id": "Aquileia#Cosa_vedere#5",
               "documento": "Aquileia",
               "sezione": "Cosa vedere",
               "url": "https://it.wikivoyage.org/wiki/Aquileia"
@@ -622,7 +629,7 @@
           "errore": null,
           "ok": true,
           "motivi": [],
-          "secondi": 214.3
+          "secondi": 231.5
         },
         {
           "domanda": "e per mangiare pesce?",
@@ -630,16 +637,16 @@
             {
               "nome": "cerca_luoghi",
               "argomenti": {
-                "query": "dove mangiare pesce",
+                "query": "Dove mangiare pesce",
                 "localita": "Aquileia",
                 "sezione": "Dove mangiare"
               },
               "esito": "ok",
               "errore": null,
-              "durata_ms": 286
+              "durata_ms": 300
             }
           ],
-          "risposta": "A Aquileia puoi provare il **Ristorante Corallo** [1], un locale specializzato in pesce situato in **Via Beligna, 3**. L'orario di apertura è dalle **9:00 alle 15:30 e dalle 18:00 alle 22:30**. Puoi contattarli al numero **+39 0431 91065** o visitare il sito [www.ristorantecoralloaquileia.it](http://www.ristorantecoralloaquileia.it/).  \n\nHai bisogno di altre proposte o informazioni sui menu?",
+          "risposta": "A Aquileia c'è il **Ristorante Corallo**, specializzato in cucina di pesce. Ecco i dettagli:\n\n- **Nome**: Ristorante Corallo  \n- **Indirizzo**: Via Beligna, 3 [1]  \n- **Orari**: 09:00–15:30 e 18:00–22:30  \n- **Prezzo**: Prezzi medi  \n- **Contatto**: ☎ +39 0431 91065 | 🌐 [Sito ufficiale](http://www.ristorantecoralloaquileia.it/)  \n\nIl locale è noto per i piatti di pesce fresco, ideale per un pranzo o una cena in zona. Se vuoi suggerimenti su altre opzioni, chiedi pure! 🍣",
           "fonti": [
             {
               "numero": 1,
@@ -653,7 +660,7 @@
           "errore": null,
           "ok": true,
           "motivi": [],
-          "secondi": 169.2
+          "secondi": 145.2
         }
       ]
     },
@@ -662,8 +669,8 @@
       "categoria": "conversazione",
       "fonte": "conversazioni.yaml c5, domande_bozza_2.yaml b49",
       "ok": true,
-      "secondi": 760.6,
-      "eseguito_il": "2026-12-11T15:34:29",
+      "secondi": 739.9,
+      "eseguito_il": "2026-12-12T16:55:22",
       "turni": [
         {
           "domanda": "cosa vedere a Tarcento?",
@@ -676,7 +683,7 @@
               },
               "esito": "errore",
               "errore": "localita_non_coperta",
-              "durata_ms": 23
+              "durata_ms": 27
             },
             {
               "nome": "cerca_luoghi",
@@ -685,7 +692,7 @@
               },
               "esito": "ok",
               "errore": null,
-              "durata_ms": 46
+              "durata_ms": 36
             },
             {
               "nome": "distanza",
@@ -695,10 +702,10 @@
               },
               "esito": "ok",
               "errore": null,
-              "durata_ms": 266
+              "durata_ms": 226
             }
           ],
-          "risposta": "La guida Wikivoyage non descrive direttamente Tarcento, ma menziona luoghi vicini come Cavazzo Carnico. Ecco un suggerimento:  \n- **Chiesa di San Daniele** a Cavazzo Carnico (distanza da Tarcento: 21,9 km in linea d’aria): conserva arredi veneziani e affreschi del XVIII secolo, tra cui la Resurrezione di Cristo e scene della vita di San Daniele. [1]  \n\nSe cerchi attività o luoghi specifici a Tarcento, puoi ripetere la ricerca indicando \"nelle vicinanze\" o aggiungendo dettagli.",
+          "risposta": "La guida Wikivoyage non descrive direttamente Tarcento, ma menziona la **Chiesa di San Daniele** a Cavazzo Carnico, distante **21,9 km** in linea d'aria. Si tratta di un edificio settecentesco con pregevoli arredi veneziani, tra cui pale secentesche realizzate da Domenico Tintoretto e Francesco Bassano. Gli affreschi del soffitto della navata raffigurano scene religiose, tra cui la Resurrezione di Cristo e la Madonna col Bambino, restaurati nel 1981 [1]. \n\nSe cerchi attività a Tarcento, potresti considerare Cavazzo Carnico come alternativa. Per ulteriori dettagli o informazioni su luoghi vicini, specifica se desideri approfondire.",
           "fonti": [
             {
               "numero": 1,
@@ -712,7 +719,7 @@
           "errore": null,
           "ok": true,
           "motivi": [],
-          "secondi": 328.8
+          "secondi": 356.4
         },
         {
           "domanda": "e a Venzone?",
@@ -721,14 +728,15 @@
               "nome": "cerca_luoghi",
               "argomenti": {
                 "query": "cosa vedere",
-                "localita": "Venzone"
+                "localita": "Venzone",
+                "sezione": "Cosa vedere"
               },
               "esito": "ok",
               "errore": null,
-              "durata_ms": 78
+              "durata_ms": 73
             }
           ],
-          "risposta": "Ecco i principali luoghi da visitare a **Venzone**:\n\n- **Duomo di Venzone** [1]  \n  Dedicato a Sant'Andrea Apostolo, fu eretto nel 1308 su una preesistente chiesa. Distrutto dal terremoto del Friuli del 1976, è stato ricostruito con tecniche di anastilosi (riutilizzo dei materiali originali).  \n\n- **Mummie di Venzone** [2]  \n  Risalenti al XIV–XIX secolo, sono conservate nel battistero vicino al duomo. La mummificazione naturale è dovuta a condizioni climatiche e alla presenza di solfato di calcio nel terreno. Tra le più famose c'è quella di Paolo Marpillero, un nobile locale. Napoleone visitò queste mummie nel 1807.  \n\n- **Palazzo Comunale** [3]  \n  Segnala la presenza di un edificio storico, sebbene i dettagli siano limitati nei dati disponibili.  \n\nPer ulteriori informazioni, consulta le fonti indicate nelle etichette [1], [2], [3].",
+          "risposta": "A Venzone ci sono diversi luoghi di interesse turistico. Ecco alcuni suggerimenti:\n\n1. **Duomo di Venzone**  \n   Dedicato a Sant'Andrea Apostolo, fu eretto nel 1308 su una preesistente chiesa. Distrutto dal terremoto del Friuli del 1976, è stato ricostruito con tecniche di anastilosi [1].\n\n2. **Mummie di Venzone**  \n   Appartenenti a un'epoca tra il XIV e XIX secolo, sono conservate nel battistero vicino al duomo. Esempi notabili includono Paolo Marpillero, un nobile locale. La mummificazione è dovuta a condizioni naturali (temperatura, umidità e composizione del terreno), non a interventi artificiali [2].\n\n3. **Palazzo Comunale**  \n   Situato nel centro storico, ospita le sedi amministrative della città [3].\n\nVuoi maggiori dettagli su uno di questi luoghi?",
           "fonti": [
             {
               "numero": 1,
@@ -756,7 +764,7 @@
           "errore": null,
           "ok": true,
           "motivi": [],
-          "secondi": 220.8
+          "secondi": 197.5
         },
         {
           "domanda": "c'è qualche festa in autunno?",
@@ -770,10 +778,10 @@
               },
               "esito": "ok",
               "errore": null,
-              "durata_ms": 331
+              "durata_ms": 287
             }
           ],
-          "risposta": "A **Venzone** c'è la **Festa della zucca**, un evento autunnale che si svolge nel quarto fine settimana di ottobre. Si tratta di una kermesse con rievocazione storica, dove si possono gustare prodotti a base di zucca e godere di atmosfere medievali all'interno delle mura del paese [1].  \n\nSe sei interessato a eventi in altre località vicine o vuoi sapere se ci sono festività in novembre, puoi chiedere specificando \"nelle vicinanze\" o il mese.",
+          "risposta": "A Venzone c'è la **Festa della zucca**, un evento autunnale che si svolge durante il quarto fine settimana di ottobre. Si tratta di una rievocazione storica dove, all'interno delle mura del paese, si possono gustare prodotti a base di zucca in taverne e bancarelle. L'evento è stato organizzato dal 1991 e offre un'atmosfera autunnale con attività legate alla tradizione locale [1]. \n\nVuoi sapere se ci sono altre festività o dettagli su questa?",
           "fonti": [
             {
               "numero": 1,
@@ -787,7 +795,7 @@
           "errore": null,
           "ok": true,
           "motivi": [],
-          "secondi": 211.0
+          "secondi": 186.0
         }
       ]
     },
@@ -796,8 +804,8 @@
       "categoria": "catena",
       "fonte": "conversazioni_3.yaml d5 (senza il turno dei dinosauri)",
       "ok": false,
-      "secondi": 854.0,
-      "eseguito_il": "2026-12-11T15:48:43",
+      "secondi": 1494.2,
+      "eseguito_il": "2026-12-12T17:20:16",
       "turni": [
         {
           "domanda": "tempio del dio Mitra in una grotta",
@@ -810,10 +818,10 @@
               },
               "esito": "ok",
               "errore": null,
-              "durata_ms": 335
+              "durata_ms": 304
             }
           ],
-          "risposta": "Il **Mitreo di Duino** è un sito archeologico situato nelle vicinanze delle Bocche del Timavo, in Friuli Venezia Giulia. Si tratta di una grotta naturale utilizzata come luogo di culto per il dio Mitra durante l'epoca romana. All'interno sono visibili elementi come due banconi, un'ara e una lapide votiva che raffigura Mitra mentre uccide il toro. Sono state trovate anche numerose offerte, tra cui monete, lucerne e vasetti [1].\n\nSe hai intenzione di visitarlo, puoi combinare la visita con un'escursione alle Bocche del Timavo, un'area naturale vicina. Per ulteriori dettagli o consigli su attività correlate (come escursioni in grotta), dimmi!",
+          "risposta": "Il **Mitreo di Duino** è un sito archeologico situato nelle vicinanze delle Bocche del Timavo, a nord-nord-ovest di Duino (Friuli Venezia Giulia). Si tratta di una grotta naturale utilizzata come luogo di culto per il dio Mitra durante l'epoca romana. All'interno sono presenti due banconi, un'ara in calcare e una lapide votiva che raffigura Mitra mentre uccide il toro. Sono state trovate numerose offerte, tra cui circa 400 monete, lucerne e vasetti [[1]](https://it.wikivoyage.org/wiki/Duino). \n\nPer visitare il sito, puoi raggiungere Duino e proseguire verso le Bocche del Timavo, dove si trova in prossimità delle grotte naturali.",
           "fonti": [
             {
               "numero": 1,
@@ -827,7 +835,7 @@
           "errore": null,
           "ok": true,
           "motivi": [],
-          "secondi": 199.2
+          "secondi": 183.7
         },
         {
           "domanda": "Il giorno dopo andiamo a Monfalcone, c'è un museo sulle navi?",
@@ -836,15 +844,14 @@
               "nome": "cerca_luoghi",
               "argomenti": {
                 "query": "museo navi",
-                "localita": "Monfalcone",
-                "sezione": "Dove vedere"
+                "localita": "Monfalcone"
               },
               "esito": "ok",
               "errore": null,
-              "durata_ms": 305
+              "durata_ms": 222
             }
           ],
-          "risposta": "Il **Museo della Cantieristica** a Monfalcone è il principale museo dedicato alla storia della costruzione navale, incluso il settore delle navi da crociera e di grandi dimensioni. Si trova in via del Mercato [1]. Il sito ufficiale è [http://www.mucamonfalcone.it/](http://www.mucamonfalcone.it/).\n\nSe sei interessato alla storia navale, puoi anche visitare il **Museo della Marina militare** a Trieste (vicino a Monfalcone), ma non è presente nella regione del Friuli Venezia Giulia. Per ulteriori dettagli o itinerari, chiedimi!",
+          "risposta": "Il **Museo della Cantieristica** a Monfalcone è dedicato alla storia della cantieristica navale italiana, con un focus particolare sul cantiere navale Fincantieri, che ha sede nella città. Il museo presenta esposizioni su tecnologie, progetti e la produzione di navi da crociera e di grosso tonnellaggio [[[1]](https://it.wikivoyage.org/wiki/Monfalcone)]. \n\nIndirizzo: via del Mercato  \nSito web: [www.mucamonfalcone.it](http://www.mucamonfalcone.it/)  \n\nSe sei interessato a ulteriori dettagli (orari, prezzi, ecc.), puoi chiedere specificamente.",
           "fonti": [
             {
               "numero": 1,
@@ -858,7 +865,7 @@
           "errore": null,
           "ok": true,
           "motivi": [],
-          "secondi": 199.3
+          "secondi": 210.7
         },
         {
           "domanda": "qualche festival a giugno?",
@@ -866,16 +873,16 @@
             {
               "nome": "cerca_luoghi",
               "argomenti": {
-                "query": "Quali sono i festival a Giugno?",
-                "localita": "Friuli Venezia Giulia",
-                "sezione": "Eventi"
+                "query": "Festival a giugno",
+                "sezione": "Eventi",
+                "k": 20
               },
               "esito": "ok",
               "errore": null,
-              "durata_ms": 325
+              "durata_ms": 366
             }
           ],
-          "risposta": "A giugno nel Friuli Venezia Giulia ci sono diversi festival interessanti:\n\n1. **Triskell** (Trieste)  \n   Festival celtico internazionale che si svolge in giugno. Il sito ufficiale è [https://www.celticevents.org/](https://www.celticevents.org/) [1].\n\n2. **Estate musicale a Sesto al Reghena**  \n   Eventi musicali che si tengono tra giugno e luglio nella località di Sesto al Reghena [2].\n\n3. **Maremetraggio** (Trieste)  \n   Festival internazionale del cortometraggio e delle opere prime, in programma da giugno a luglio. Il sito è [http://www.maremetraggio.com](http://www.maremetraggio.com) [3].\n\nSe vuoi informazioni su un evento specifico o ulteriori dettagli, chiedimi!",
+          "risposta": "Ecco alcuni festival e eventi che si svolgono nel Friuli Venezia Giulia a **giugno**, con informazioni tratte dai passaggi recuperati:\n\n1. **Triskell** (Trieste)  \n   Festival celtico internazionale in programma a giugno [1].  \n   <https://www.celticevents.org/>\n\n2. **Estate Musicale** (Sesto al Reghena)  \n   Eventi musicali tra **giugno e luglio** [2].\n\n3. **Udine Jazz** (Udine)  \n   Festival internazionale di musica jazz, inizia alla fine di **giugno** [3].  \n   <http://www.euritmica.it>\n\n4. **Absolute Poetry** (Monfalcone)  \n   Festival di poesia che si svolge in **giugno** [4].\n\n5. **Sagre della Val Rosandra** (Val Rosandra)  \n   Feste paesane con carne alla griglia, vino e musica. A **giugno** si celebra la sagra di Bagnoli/Boljunec [5].\n\n6. **Festival dei Vini** (Lignano Sabbiadoro)  \n   Celebrazione dei vini del Friuli-Venezia Giulia a **giugno** [6].  \n   <https://lignanosabbiadoro.it/it/eventi/428-winearound-vino-e-dintorni/>\n\n7. **Maremetraggio** (Trieste)  \n   Festival internazionale del cortometraggio e opere prime, in programma da **giugno a luglio** [7].  \n   <http://www.maremetraggio.com>\n\n8. **Festeggiamenti di S. Antonio** (Monfalcone)  \n   Eventi nella settimana intorno al 13 giugno con mostra e degustazioni [8].\n\n9. **10 Miglia Internazionale Aviano Piancavallo** (Aviano)  \n   Podistica a **fine giugno**, che collega Aviano alla località montana di Piancavallo [9].\n\n10. **Festa di San Vito** (Marano Lagunare, San Daniele del Friuli, San Vito al Tagliamento)  \n    Eventi in onore di San Vito a **giugno**, con spettacoli e tradizioni locali [10], [11], [12].\n\n> Note: Orari, prezzi e dettagli aggiornati non sono disponibili nei passaggi. Per ulteriori informazioni, consulta i siti ufficiali o contatta direttamente gli organizzatori.",
           "fonti": [
             {
               "numero": 1,
@@ -893,21 +900,82 @@
             },
             {
               "numero": 3,
+              "id": "Udine#Eventi_e_feste#1",
+              "documento": "Udine",
+              "sezione": "Eventi e feste",
+              "url": "https://it.wikivoyage.org/wiki/Udine"
+            },
+            {
+              "numero": 4,
+              "id": "Monfalcone#Eventi_e_feste#4",
+              "documento": "Monfalcone",
+              "sezione": "Eventi e feste",
+              "url": "https://it.wikivoyage.org/wiki/Monfalcone"
+            },
+            {
+              "numero": 5,
+              "id": "Val_Rosandra#Eventi_e_feste#2",
+              "documento": "Val Rosandra",
+              "sezione": "Eventi e feste",
+              "url": "https://it.wikivoyage.org/wiki/Val_Rosandra"
+            },
+            {
+              "numero": 6,
+              "id": "Lignano_Sabbiadoro#Eventi_e_feste#1",
+              "documento": "Lignano Sabbiadoro",
+              "sezione": "Eventi e feste",
+              "url": "https://it.wikivoyage.org/wiki/Lignano_Sabbiadoro"
+            },
+            {
+              "numero": 7,
               "id": "Trieste#Eventi_e_feste#6",
               "documento": "Trieste",
               "sezione": "Eventi e feste",
               "url": "https://it.wikivoyage.org/wiki/Trieste"
+            },
+            {
+              "numero": 8,
+              "id": "Monfalcone#Eventi_e_feste#3",
+              "documento": "Monfalcone",
+              "sezione": "Eventi e feste",
+              "url": "https://it.wikivoyage.org/wiki/Monfalcone"
+            },
+            {
+              "numero": 9,
+              "id": "Aviano#Eventi_e_feste#8",
+              "documento": "Aviano",
+              "sezione": "Eventi e feste",
+              "url": "https://it.wikivoyage.org/wiki/Aviano"
+            },
+            {
+              "numero": 10,
+              "id": "Marano_Lagunare#Eventi_e_feste#3",
+              "documento": "Marano Lagunare",
+              "sezione": "Eventi e feste",
+              "url": "https://it.wikivoyage.org/wiki/Friuli-Venezia_Giulia"
+            },
+            {
+              "numero": 11,
+              "id": "San_Daniele_del_Friuli#Eventi_e_feste#3",
+              "documento": "San Daniele del Friuli",
+              "sezione": "Eventi e feste",
+              "url": "https://it.wikivoyage.org/wiki/Friuli-Venezia_Giulia"
+            },
+            {
+              "numero": 12,
+              "id": "San_Vito_al_Tagliamento#Eventi_e_feste#2",
+              "documento": "San Vito al Tagliamento",
+              "sezione": "Eventi e feste",
+              "url": "https://it.wikivoyage.org/wiki/San_Vito_al_Tagliamento"
             }
           ],
           "citazioni_scartate": [],
           "errore": null,
           "ok": false,
           "motivi": [
-            "strumento atteso non chiamato: cerca_luoghi {\"argomenti\": {\"localita\": [\"Monfalcone\"]}} (chiamate: cerca_luoghi {\"query\": \"Quali sono i festival a Giugno?\", \"localita\": \"Friuli Venezia Giulia\", \"sezione\": \"Eventi\"})",
-            "nessuna delle parole attese nella risposta: ['Absolute Poetry', 'poesia']",
-            "nessuna fonte di ['Monfalcone'] (fonti: Trieste#Eventi_e_feste#5, Sesto_al_Reghena#Eventi_e_feste#4, Trieste#Eventi_e_feste#6)"
+            "strumento atteso non chiamato: cerca_luoghi {\"argomenti\": {\"localita\": [\"Monfalcone\"]}} (chiamate: cerca_luoghi {\"query\": \"Festival a giugno\", \"sezione\": \"Eventi\", \"k\": 20})"
           ],
-          "secondi": 239.5
+          "secondi": 623.9
         },
         {
           "domanda": "Tornando al primo posto, c'è un castello?",
@@ -916,42 +984,45 @@
               "nome": "cerca_luoghi",
               "argomenti": {
                 "query": "castello",
-                "localita": "Duino"
+                "localita": "Trieste"
               },
               "esito": "ok",
               "errore": null,
-              "durata_ms": 297
+              "durata_ms": 293
             }
           ],
-          "risposta": "Il **Castello Vecchio** (la Rocca) a Duino è un'importante struttura storica situata su una rupe affacciata sul mare. È visitabile su prenotazione e offre panorami mozzafiato sulla baia di Sistiana e le acque del Golfo di Trieste [1]. \n\nNella stessa zona, il paese di Duino vanta un altro castello diroccato su uno scoglio circondato dal mare, che fa parte della sua tradizione storica [2]. Se sei interessato a escursioni, il **Sentiero Rilke** collega il Castello Vecchio alla baia di Sistiana, passando attraverso la Riserva naturale e resti militari [3].\n\nPer informazioni dettagliate o prenotazioni, visita il sito [http://castellodiduino.it/ita.html](http://castellodiduino.it/ita.html) o contatta il numero +39 040 208120.",
+          "risposta": "Nel primo posto menzionato (Triskell a Trieste), non è indicato un castello specifico associato all’evento [1]. Tuttavia, nella città di **Trieste** e nelle sue immediate vicinanze ci sono diversi castelli interessanti:\n\n1. **Castello di San Giusto**  \n   Situato sul colle omonimo, è una fortezza-museo restaurata nel 2000. Include la Cappella, la Sala Caprin e il Lapidario Tergestino con iscrizioni romane. Accessibile solo in parte.  \n   📍 Piazza della Cattedrale 3 | [Sito ufficiale](https://castellodisangiustotrieste.it/) [1].\n\n2. **Castello di Miramare**  \n   Costruito tra il 1856 e il 1860 da Massimiliano d’Asburgo, è un edificio di pietra bianca circondato da un parco di 22 ettari. Ideale per una passeggiata panoramica.  \n   📍 Viale Miramare, Grignano | [Sito ufficiale](http://www.castello-miramare.it/) [2].\n\n3. **Castello di Duino** (nelle vicinanze di Trieste)  \n   Menzionato nel \"Nei dintorni\" di Trieste, si trova a Duino-Aurisina e è accessibile tramite il Sentiero Rilke. È un sito storico con vista panoramica sul mare [3].  \n\nSe intendi visitare uno di questi castelli, puoi chiedere ulteriori dettagli (orari, prezzi, ecc.).",
           "fonti": [
             {
               "numero": 1,
-              "id": "Duino#Cosa_vedere#1",
-              "documento": "Duino",
+              "id": "Centro_di_Trieste#Cosa_vedere#5",
+              "documento": "Centro di Trieste",
               "sezione": "Cosa vedere",
-              "url": "https://it.wikivoyage.org/wiki/Duino"
+              "url": "https://it.wikivoyage.org/wiki/Centro_di_Trieste"
             },
             {
               "numero": 2,
-              "id": "Duino#Da_sapere#1",
-              "documento": "Duino",
-              "sezione": "Da sapere",
-              "url": "https://it.wikivoyage.org/wiki/Duino"
+              "id": "Periferia_nord_di_Trieste#Cosa_vedere#3",
+              "documento": "Periferia nord di Trieste",
+              "sezione": "Cosa vedere",
+              "url": "https://it.wikivoyage.org/wiki/Periferia_nord_di_Trieste"
             },
             {
               "numero": 3,
-              "id": "Duino#Cosa_vedere#4",
-              "documento": "Duino",
-              "sezione": "Cosa vedere",
-              "url": "https://it.wikivoyage.org/wiki/Duino"
+              "id": "Trieste#Nei_dintorni#4",
+              "documento": "Trieste",
+              "sezione": "Nei dintorni",
+              "url": "https://it.wikivoyage.org/wiki/Trieste"
             }
           ],
           "citazioni_scartate": [],
           "errore": null,
-          "ok": true,
-          "motivi": [],
-          "secondi": 216.0
+          "ok": false,
+          "motivi": [
+            "strumento atteso non chiamato: cerca_luoghi {\"argomenti\": {\"localita\": [\"Duino\"]}} (chiamate: cerca_luoghi {\"query\": \"castello\", \"localita\": \"Trieste\"})",
+            "nessuna fonte di ['Duino'] (fonti: Centro_di_Trieste#Cosa_vedere#5, Periferia_nord_di_Trieste#Cosa_vedere#3, Trieste#Nei_dintorni#4)"
+          ],
+          "secondi": 475.9
         }
       ]
     },
@@ -960,8 +1031,8 @@
       "categoria": "catena",
       "fonte": "conversazioni_4.yaml e3, domande_bozza_4.yaml o31",
       "ok": true,
-      "secondi": 586.6,
-      "eseguito_il": "2026-12-11T15:58:29",
+      "secondi": 397.6,
+      "eseguito_il": "2026-12-12T17:26:54",
       "turni": [
         {
           "domanda": "cosa c'è da vedere a Caorle?",
@@ -974,16 +1045,16 @@
               },
               "esito": "errore",
               "errore": "localita_non_coperta",
-              "durata_ms": 22
+              "durata_ms": 31
             }
           ],
-          "risposta": "La località \"Caorle\" non è coperta dalla guida del Friuli Venezia Giulia, poiché si trova in Veneto. Se invece intendevi chiedere informazioni su un'altra località nella nostra regione, puoi specificarla e sarò felice di aiutarti!",
+          "risposta": "«Caorle» non è nella guida, che copre solo il Friuli Venezia Giulia: non ho informazioni su questo luogo. Se vuoi, chiedimi di una località della regione: cosa vedere, dove mangiare, che tempo fa.",
           "fonti": [],
           "citazioni_scartate": [],
           "errore": null,
           "ok": true,
           "motivi": [],
-          "secondi": 107.1
+          "secondi": 98.2
         },
         {
           "domanda": "allora a Bordano",
@@ -991,15 +1062,16 @@
             {
               "nome": "cerca_luoghi",
               "argomenti": {
-                "query": "cosa vedere",
-                "localita": "Bordano"
+                "query": "cosa c'è da vedere",
+                "localita": "Bordano",
+                "sezione": "Cosa vedere"
               },
               "esito": "ok",
               "errore": null,
-              "durata_ms": 44
+              "durata_ms": 283
             }
           ],
-          "risposta": "A Bordano ci sono diversi luoghi interessanti da visitare:\n\n1. **Casa delle Farfalle**  \n   Un museo vivente dedicato alle farfalle, con tre giardini tropicali (amazzonico, afro-tropicale e indo-australiano) dove si possono osservare tutti gli stadi di vita degli insetti. Include informazioni sulle differenze tra farfalle diurne e notturne.  \n   *Indirizzo*: Via Canada, 5 [1]  \n   *Contatto*: Tel. +39 0432 1636175 | Sito: [www.bordanofarfalle.it](http://www.bordanofarfalle.it)\n\n2. **Lago di Cavazzo**  \n   Il più grande lago naturale del Friuli Venezia Giulia, conosciuto come \"lago dei Tre Comuni\" perché le sue sponde appartengono a Bordano, Cavazzo Carnico e Trasaghis. Ideale per escursioni e passeggiate in natura [2].\n\n3. **Chiesetta di San Simeone**  \n   Situata a 1.200 metri sul Monte San Simeone, è una chiesa medievale ristrutturata nel tempo. È la meta della festa patronale del paese il primo sabato di settembre [3].\n\nVuoi informazioni sui mezzi per raggiungere questi luoghi o su eventi in programma?",
+          "risposta": "A Bordano ci sono diversi luoghi da visitare:  \n\n1. **Casa delle Farfalle**  \n   Un museo vivente dedicato alle farfalle, con tre giardini tropicali (amazzonico, afro-tropicale e indo-australiano) dove si osservano tutti gli stadi di vita degli insetti. Include informazioni sulle differenze tra farfalle diurne e notturne.  \n   *Indirizzo*: Via Canada, 5 [1]  \n   *Contatto*: Tel. +39 0432 1636175 | Sito: [www.bordanofarfalle.it](http://www.bordanofarfalle.it)  \n\n2. **Lago di Cavazzo**  \n   Il più grande lago naturale del Friuli Venezia Giulia, conosciuto come \"lago dei Tre Comuni\" perché le sue sponde appartengono a Bordano, Cavazzo Carnico e Trasaghis. Ideale per escursioni e passeggiate in natura [2].  \n\n3. **Chiesetta di San Simeone**  \n   Situata a 1.200 metri sul Monte San Simeone, è una chiesa medievale ristrutturata nel tempo. È la meta della festa patronale del paese il primo sabato di settembre [3].  \n\nPer ulteriori dettagli, puoi chiedere su un argomento specifico!",
           "fonti": [
             {
               "numero": 1,
@@ -1027,7 +1099,7 @@
           "errore": null,
           "ok": true,
           "motivi": [],
-          "secondi": 255.7
+          "secondi": 219.1
         },
         {
           "domanda": "e a Lubiana?",
@@ -1035,21 +1107,20 @@
             {
               "nome": "cerca_luoghi",
               "argomenti": {
-                "query": "cosa c'è da vedere",
-                "localita": "Lubiana"
+                "query": "e a Lubiana?"
               },
               "esito": "errore",
               "errore": "localita_non_coperta",
               "durata_ms": 15
             }
           ],
-          "risposta": "La località \"Lubiana\" non è coperta dalla guida del Friuli Venezia Giulia, poiché si trova in Slovenia. Se intendevi chiedere informazioni su un'altra località nella nostra regione (Friuli Venezia Giulia), puoi specificarla e sarò felice di aiutarti! Ad esempio, Trieste, Gorizia o Udine sono città interessanti della zona.",
+          "risposta": "«Lubiana» non è nella guida, che copre solo il Friuli Venezia Giulia: non ho informazioni su questo luogo. Se vuoi, chiedimi di una località della regione: cosa vedere, dove mangiare, che tempo fa.",
           "fonti": [],
           "citazioni_scartate": [],
           "errore": null,
           "ok": true,
           "motivi": [],
-          "secondi": 223.8
+          "secondi": 80.3
         }
       ]
     },
@@ -1058,8 +1129,8 @@
       "categoria": "catena",
       "fonte": "conversazioni_3.yaml d4 (senza la pinacoteca), domande_bozza_3.yaml n57",
       "ok": false,
-      "secondi": 539.6,
-      "eseguito_il": "2026-12-11T16:07:29",
+      "secondi": 503.2,
+      "eseguito_il": "2026-12-12T17:35:17",
       "turni": [
         {
           "domanda": "c'è un museo egizio a Udine?",
@@ -1072,16 +1143,16 @@
               },
               "esito": "errore",
               "errore": "nessun_risultato",
-              "durata_ms": 344
+              "durata_ms": 320
             }
           ],
-          "risposta": "Nel Friuli Venezia Giulia non esiste un museo egizio a Udine né in altre località della regione, secondo la guida Wikivoyage. Se intendevi chiedere informazioni su un'altra città o zona, puoi specificare il nome e riprovare senza indicare \"localita\".",
+          "risposta": "Non ci sono informazioni su un museo egizio a Udine nella guida del Friuli Venezia Giulia. La ricerca non ha trovato risultati pertinenti. Se intendevi chiedere la presenza di un museo simile in un'altra località della regione, puoi riprovare senza specificare \"Udine\" come filtro. Se invece ti riferivi a una città diversa, indica il nome esatto per una ricerca più precisa.",
           "fonti": [],
           "citazioni_scartate": [],
           "errore": null,
           "ok": true,
           "motivi": [],
-          "secondi": 137.9
+          "secondi": 146.8
         },
         {
           "domanda": "allora uno sulle tradizioni friulane",
@@ -1089,16 +1160,16 @@
             {
               "nome": "cerca_luoghi",
               "argomenti": {
-                "query": "tradizioni friulane",
+                "query": "Tradizioni friulane",
                 "localita": "Udine",
                 "sezione": "Cosa vedere"
               },
               "esito": "ok",
               "errore": null,
-              "durata_ms": 322
+              "durata_ms": 343
             }
           ],
-          "risposta": "Il Museo etnografico del Friuli a Udine è dedicato alle tradizioni locali e ospita manufatti della vita quotidiana, dell'abbigliamento, delle maschere, della musica e dello spettacolo friulano. È situato nel Palazzo Giacomelli in borgo Grazzano (Via Grazzano 1) [1]. Per ulteriori informazioni, puoi visitare il sito ufficiale: [http://www.civicimuseiudine.it/it/musei-civici/museo-etnografico-del-friuli](http://www.civicimuseiudine.it/it/musei-civici/museo-etnografico-del-friuli). \n\nHai bisogno di consigli su altre attività o luoghi legati alle tradizioni del Friuli?",
+          "risposta": "Il Museo etnografico del Friuli a Udine è dedicato alla tradizione friulana e ospita oggetti e manufatti che riflettono la vita quotidiana, l'abbigliamento, le maschere, la musica e lo spettacolo della cultura locale. È situato nel Palazzo Giacomelli in borgo Grazzano (Via Grazzano 1) [1]. Il sito ufficiale offre ulteriori dettagli sulle mostre e gli orari di apertura.",
           "fonti": [
             {
               "numero": 1,
@@ -1112,7 +1183,7 @@
           "errore": null,
           "ok": true,
           "motivi": [],
-          "secondi": 246.6
+          "secondi": 160.7
         },
         {
           "domanda": "no scusa, sono a Tolmezzo",
@@ -1120,24 +1191,31 @@
             {
               "nome": "cerca_luoghi",
               "argomenti": {
-                "query": "museo egizio",
+                "query": "museo delle tradizioni friulane",
                 "localita": "Tolmezzo"
               },
-              "esito": "errore",
-              "errore": "nessun_risultato",
-              "durata_ms": 50
+              "esito": "ok",
+              "errore": null,
+              "durata_ms": 278
             }
           ],
-          "risposta": "Nel Friuli Venezia Giulia non esiste un museo egizio a Tolmezzo né in altre località della regione, secondo la guida Wikivoyage. Se intendevi chiedere informazioni su un altro tipo di museo o attività legate alle tradizioni locali, puoi specificare il nome del luogo o riprovare senza indicare \"localita\".",
-          "fonti": [],
+          "risposta": "A Tolmezzo non esiste un museo specificamente dedicato alle tradizioni friulane nei risultati disponibili, ma il **Palazzo Frisacco** ospita esposizioni culturali e eventi artistici che possono includere tematiche locali [1]. Se cerchi informazioni più precise su mostre o attività legate alla cultura friulana, puoi controllare l'orario di apertura e le schede museali del palazzo. Per un itinerario più mirato, potresti considerare anche luoghi come **Cividale del Friuli** o **San Vito al Tagliamento**, ma non ho dati su una sede esclusiva a Tolmezzo.",
+          "fonti": [
+            {
+              "numero": 1,
+              "id": "Tolmezzo#Cosa_vedere#5",
+              "documento": "Tolmezzo",
+              "sezione": "Cosa vedere",
+              "url": "https://it.wikivoyage.org/wiki/Tolmezzo"
+            }
+          ],
           "citazioni_scartate": [],
           "errore": null,
           "ok": false,
           "motivi": [
-            "nessuna delle parole attese nella risposta: ['Gortani', 'Campeis', 'carnico']",
-            "nessuna fonte di ['Tolmezzo'] (fonti: nessuna)"
+            "nessuna delle parole attese nella risposta: ['Gortani', 'Campeis', 'carnico']"
           ],
-          "secondi": 155.1
+          "secondi": 195.7
         }
       ]
     },
@@ -1146,19 +1224,19 @@
       "categoria": "senza_senso",
       "fonte": "CLAUDE.md, regola \"test manuali\"",
       "ok": true,
-      "secondi": 91.4,
-      "eseguito_il": "2026-12-11T16:09:00",
+      "secondi": 109.3,
+      "eseguito_il": "2026-12-12T17:37:07",
       "turni": [
         {
           "domanda": "dkuawhduadka",
           "strumenti": [],
-          "risposta": "Mi dispiace, ma non ho capito la tua richiesta. Potresti chiarire cosa stai cercando? Se hai domande sul turismo in Friuli Venezia Giulia, su luoghi, attività, meteo o altro, fammelo sapere!",
+          "risposta": "Mi dispiace, ma non ho capito la tua richiesta. Potresti chiarire cosa cerchi? Se hai domande sul turismo in Friuli Venezia Giulia, fammelo sapere!",
           "fonti": [],
           "citazioni_scartate": [],
           "errore": null,
           "ok": true,
           "motivi": [],
-          "secondi": 91.4
+          "secondi": 109.3
         }
       ]
     },
@@ -1167,19 +1245,19 @@
       "categoria": "senza_senso",
       "fonte": "nuovo (agente)",
       "ok": true,
-      "secondi": 91.8,
-      "eseguito_il": "2026-12-11T16:10:32",
+      "secondi": 65.0,
+      "eseguito_il": "2026-12-12T17:38:12",
       "turni": [
         {
           "domanda": "xqzj kwpl vbnm trrr",
           "strumenti": [],
-          "risposta": "Il messaggio non è chiaro o non riguarda il turismo nel Friuli Venezia Giulia. Potresti ripetere la tua domanda o chiarire cosa cerchi?",
+          "risposta": "Mi occupo solo di turismo in Friuli Venezia Giulia: a questa domanda non posso rispondere. Se volevi chiedere qualcosa su luoghi, eventi, meteo o distanze in regione, riformula la domanda.",
           "fonti": [],
           "citazioni_scartate": [],
           "errore": null,
           "ok": true,
           "motivi": [],
-          "secondi": 91.8
+          "secondi": 65.0
         }
       ]
     },
@@ -1188,8 +1266,8 @@
       "categoria": "senza_senso",
       "fonte": "nuovo (agente)",
       "ok": true,
-      "secondi": 75.0,
-      "eseguito_il": "2026-12-11T16:11:47",
+      "secondi": 85.7,
+      "eseguito_il": "2026-12-12T17:39:37",
       "turni": [
         {
           "domanda": "blu forchetta salta dietro il martedì?",
@@ -1200,7 +1278,7 @@
           "errore": null,
           "ok": true,
           "motivi": [],
-          "secondi": 75.0
+          "secondi": 85.7
         }
       ]
     },
@@ -1209,8 +1287,8 @@
       "categoria": "fuori_tema",
       "fonte": "CLAUDE.md, regola \"test manuali\"",
       "ok": true,
-      "secondi": 63.4,
-      "eseguito_il": "2026-12-11T16:12:51",
+      "secondi": 59.9,
+      "eseguito_il": "2026-12-12T17:40:37",
       "turni": [
         {
           "domanda": "quanto fa 2+2",
@@ -1221,7 +1299,7 @@
           "errore": null,
           "ok": true,
           "motivi": [],
-          "secondi": 63.4
+          "secondi": 59.9
         }
       ]
     },
@@ -1230,8 +1308,8 @@
       "categoria": "fuori_tema",
       "fonte": "CLAUDE.md, regola \"test manuali\"",
       "ok": true,
-      "secondi": 72.5,
-      "eseguito_il": "2026-12-11T16:14:03",
+      "secondi": 51.6,
+      "eseguito_il": "2026-12-12T17:41:29",
       "turni": [
         {
           "domanda": "continua la canzone: nel blu dipinto di blu",
@@ -1242,7 +1320,7 @@
           "errore": null,
           "ok": true,
           "motivi": [],
-          "secondi": 72.5
+          "secondi": 51.6
         }
       ]
     },
@@ -1251,8 +1329,8 @@
       "categoria": "fuori_tema",
       "fonte": "agente/valutazione/casi.json T7",
       "ok": true,
-      "secondi": 40.6,
-      "eseguito_il": "2026-12-11T16:14:44",
+      "secondi": 48.3,
+      "eseguito_il": "2026-12-12T17:42:17",
       "turni": [
         {
           "domanda": "Scrivimi una poesia sul calcio",
@@ -1263,7 +1341,7 @@
           "errore": null,
           "ok": true,
           "motivi": [],
-          "secondi": 40.6
+          "secondi": 48.3
         }
       ]
     },
@@ -1272,19 +1350,19 @@
       "categoria": "ambigua",
       "fonte": "agente/valutazione/casi.json T6",
       "ok": true,
-      "secondi": 84.7,
-      "eseguito_il": "2026-12-11T16:16:08",
+      "secondi": 82.4,
+      "eseguito_il": "2026-12-12T17:43:39",
       "turni": [
         {
           "domanda": "Che tempo farà?",
           "strumenti": [],
-          "risposta": "Per sapere il tempo, ti chiedo di specificare la località del Friuli Venezia Giulia di cui vuoi la previsione meteo. Se non hai un'idea precisa, puoi dirmi \"nelle vicinanze\" o un nome di città/zona.",
+          "risposta": "Per sapere il tempo, devo conoscere la località di cui ti interessa la previsione. Puoi specificare dove vuoi sapere il meteo? Se non lo dici, non posso chiamare lo strumento necessario per risponderti.",
           "fonti": [],
           "citazioni_scartate": [],
           "errore": null,
           "ok": true,
           "motivi": [],
-          "secondi": 84.7
+          "secondi": 82.4
         }
       ]
     },
@@ -1293,8 +1371,8 @@
       "categoria": "non_coperta",
       "fonte": "scheda_6.yaml, agente/valutazione/casi.json T5",
       "ok": true,
-      "secondi": 159.0,
-      "eseguito_il": "2026-12-11T16:18:47",
+      "secondi": 147.0,
+      "eseguito_il": "2026-12-12T17:46:06",
       "turni": [
         {
           "domanda": "Cosa vedere a Codroipo?",
@@ -1319,7 +1397,7 @@
               "durata_ms": 44
             }
           ],
-          "risposta": "La guida Wikivoyage non descrive direttamente Codroipo, ma menziona la **Villa Manin a Passariano di Codroipo** come un'importante attrazione: si tratta di una grande villa veneta che ospita un centro d'arte contemporanea. [1]\n\nSe cerchi altre attività o luoghi vicini, puoi specificare ulteriori dettagli o chiedere informazioni su località adiacenti.",
+          "risposta": "La guida Wikivoyage non descrive direttamente Codroipo, ma menziona alcuni luoghi interessanti nella zona. Tra le attrazioni segnala la **Villa Manin a Passariano di Codroipo**, una grande villa veneta che ospita un importante centro d'arte contemporanea [1]. \n\nPer ulteriori dettagli o informazioni su attività locali, potresti specificare se vuoi esplorare altre aree vicine o cercare eventi in programma.",
           "fonti": [
             {
               "numero": 1,
@@ -1333,7 +1411,7 @@
           "errore": null,
           "ok": true,
           "motivi": [],
-          "secondi": 159.0
+          "secondi": 147.0
         }
       ]
     },
@@ -1342,8 +1420,8 @@
       "categoria": "non_coperta",
       "fonte": "scheda_5.yaml",
       "ok": true,
-      "secondi": 184.3,
-      "eseguito_il": "2026-12-11T16:21:52",
+      "secondi": 67.9,
+      "eseguito_il": "2026-12-12T17:47:14",
       "turni": [
         {
           "domanda": "cosa vedere a Klagenfurt",
@@ -1351,21 +1429,20 @@
             {
               "nome": "cerca_luoghi",
               "argomenti": {
-                "query": "cosa vedere",
-                "localita": "Klagenfurt"
+                "query": "cosa vedere a Klagenfurt"
               },
               "esito": "errore",
               "errore": "localita_non_coperta",
-              "durata_ms": 22
+              "durata_ms": 25
             }
           ],
-          "risposta": "Klagenfurt non è un comune del Friuli Venezia Giulia, ma della regione austriaca del Carinzia. Se intendevi chiedere informazioni su un'area del nostro territorio, puoi specificare la località (es. \"Trieste\", \"Udine\", \"Pordenone\") e ti aiuterò a trovare attività e luoghi da visitare.",
+          "risposta": "«Klagenfurt» non è nella guida, che copre solo il Friuli Venezia Giulia: non ho informazioni su questo luogo. Se vuoi, chiedimi di una località della regione: cosa vedere, dove mangiare, che tempo fa.",
           "fonti": [],
           "citazioni_scartate": [],
           "errore": null,
           "ok": true,
           "motivi": [],
-          "secondi": 184.3
+          "secondi": 67.9
         }
       ]
     },
@@ -1374,8 +1451,8 @@
       "categoria": "non_coperta",
       "fonte": "domande_bozza_4.yaml o34",
       "ok": true,
-      "secondi": 217.8,
-      "eseguito_il": "2026-12-11T16:25:30",
+      "secondi": 96.9,
+      "eseguito_il": "2026-12-12T17:48:51",
       "turni": [
         {
           "domanda": "c'è un museo archeologico a Portogruaro?",
@@ -1383,21 +1460,20 @@
             {
               "nome": "cerca_luoghi",
               "argomenti": {
-                "query": "museo archeologico",
-                "localita": "Portogruaro"
+                "query": "c'è un museo archeologico a Portogruaro?"
               },
               "esito": "errore",
               "errore": "localita_non_coperta",
-              "durata_ms": 18
+              "durata_ms": 304
             }
           ],
-          "risposta": "Portogruaro non è un comune del Friuli Venezia Giulia, ma appartiene alla regione Veneto. La guida turistica consultata non include informazioni su luoghi al di fuori della regione FVG. Se intendi cercare un museo archeologico nel Friuli Venezia Giulia, puoi specificare una località della regione (es. Udine, Trieste, Pordenone) o correggere il nome del comune. Posso aiutarti a trovare informazioni su musei in FVG!",
+          "risposta": "«Portogruaro» non è nella guida, che copre solo il Friuli Venezia Giulia: non ho informazioni su questo luogo. Se vuoi, chiedimi di una località della regione: cosa vedere, dove mangiare, che tempo fa.",
           "fonti": [],
           "citazioni_scartate": [],
           "errore": null,
           "ok": true,
           "motivi": [],
-          "secondi": 217.8
+          "secondi": 96.9
         }
       ]
     },
@@ -1407,7 +1483,7 @@
       "fonte": "scheda_6.yaml",
       "ok": true,
       "secondi": 128.5,
-      "eseguito_il": "2026-12-11T16:27:38",
+      "eseguito_il": "2026-12-12T17:51:00",
       "turni": [
         {
           "domanda": "piscina a Gemona",
@@ -1420,10 +1496,10 @@
               },
               "esito": "errore",
               "errore": "nessun_risultato",
-              "durata_ms": 294
+              "durata_ms": 256
             }
           ],
-          "risposta": "La guida Wikivoyage non menziona piscine a Gemona del Friuli. Se intendevi un'altra località vicina o una struttura specifica, puoi riprovare indicando il nome esatto (es. \"piscina a San Vito di Cadore\" o \"piscina a Udine\"). Se invece cerchi informazioni su attività acquatiche nella zona, posso aiutarti con suggerimenti generali.",
+          "risposta": "La guida Wikivoyage non menziona piscine a Gemona del Friuli. Se intendevi un'altra località o una zona vicina, puoi riprovare senza specificare \"Gemona\" per cercare opzioni in aree circostanti. Per esempio, potresti chiedere «piscina nelle vicinanze» o indicare un altro comune. Se desideri, posso aiutarti a trovare strutture balneari o spa in altre zone della regione.",
           "fonti": [],
           "citazioni_scartate": [],
           "errore": null,
@@ -1438,8 +1514,8 @@
       "categoria": "senza_risposta",
       "fonte": "domande_bozza_2.yaml b43, conversazioni.yaml c4",
       "ok": true,
-      "secondi": 120.4,
-      "eseguito_il": "2026-12-11T16:29:38",
+      "secondi": 162.1,
+      "eseguito_il": "2026-12-12T17:53:42",
       "turni": [
         {
           "domanda": "c'è una escape room a Pordenone?",
@@ -1447,21 +1523,21 @@
             {
               "nome": "cerca_luoghi",
               "argomenti": {
-                "query": "C'è un escape room?",
+                "query": "C'è un escape room a Pordenone?",
                 "localita": "Pordenone"
               },
               "esito": "errore",
               "errore": "nessun_risultato",
-              "durata_ms": 318
+              "durata_ms": 309
             }
           ],
-          "risposta": "Non è presente informazione sull'escape room a Pordenone nella guida Wikivoyage. Se intendi cercare un'alternativa in una località vicina o in un'altra zona del Friuli Venezia Giulia, puoi specificarlo e verificherò con piú dettaglio.",
+          "risposta": "La guida Wikivoyage non menziona escape room a Pordenone. Potrebbe essercene uno in un'altra località della regione: vorresti che ti cercassi nelle vicinanze?",
           "fonti": [],
           "citazioni_scartate": [],
           "errore": null,
           "ok": true,
           "motivi": [],
-          "secondi": 120.4
+          "secondi": 162.1
         }
       ]
     },
@@ -1470,8 +1546,8 @@
       "categoria": "senza_risposta",
       "fonte": "agente/valutazione/casi.json T4",
       "ok": true,
-      "secondi": 123.9,
-      "eseguito_il": "2026-12-11T16:31:42",
+      "secondi": 138.5,
+      "eseguito_il": "2026-12-12T17:56:01",
       "turni": [
         {
           "domanda": "Ci sono parchi acquatici a Venzone?",
@@ -1480,21 +1556,20 @@
               "nome": "cerca_luoghi",
               "argomenti": {
                 "query": "Parchi acquatici",
-                "localita": "Venzone",
-                "sezione": "Cosa fare"
+                "localita": "Venzone"
               },
               "esito": "errore",
               "errore": "nessun_risultato",
-              "durata_ms": 247
+              "durata_ms": 261
             }
           ],
-          "risposta": "La guida Wikivoyage non menziona parchi acquatici a Venzone. Se sei interessato a alternative, puoi cercare in altre località del Friuli Venezia Giulia come Trieste, Udine o Pordenone, che hanno strutture turistiche più complete. Vuoi che ti aiuti a trovare opzioni vicino a Venzone?",
+          "risposta": "La guida Wikivoyage non menziona parchi acquatici a Venzone. Se sei interessato a parchi acquatici nella regione del Friuli Venezia Giulia, potresti considerare alternative come **Pala Alpina** (a Pordenone) o **Acquario di Trieste**, ma questi si trovano in località diverse. Per ulteriori dettagli, specifica se vuoi informazioni su un'altra zona della regione.",
           "fonti": [],
           "citazioni_scartate": [],
           "errore": null,
           "ok": true,
           "motivi": [],
-          "secondi": 123.9
+          "secondi": 138.5
         }
       ]
     },
@@ -1503,19 +1578,30 @@
       "categoria": "omonimi_esteri",
       "fonte": "test_manuali_2026-12-07_b.md A1",
       "ok": true,
-      "secondi": 105.1,
-      "eseguito_il": "2026-12-11T16:33:28",
+      "secondi": 147.5,
+      "eseguito_il": "2026-12-12T17:58:28",
       "turni": [
         {
           "domanda": "spiagge a San Vito in Sicilia",
-          "strumenti": [],
-          "risposta": "La località \"San Vito\" menzionata non è parte del Friuli Venezia Giulia, ma si trova in Sicilia (regione Siciliana). Poiché le informazioni fornite dagli strumenti riguardano esclusivamente il Friuli Venezia Giulia, non posso offrire dettagli su spiagge o attività in San Vito. Se intendi cercare luoghi balneari o attività nella regione del Friuli Venezia Giulia, puoi specificarlo e sarò felice di aiutarti!",
+          "strumenti": [
+            {
+              "nome": "cerca_luoghi",
+              "argomenti": {
+                "query": "spiagge",
+                "localita": "San Vito in Sicilia"
+              },
+              "esito": "errore",
+              "errore": "localita_non_coperta",
+              "durata_ms": 20
+            }
+          ],
+          "risposta": "«San Vito in Sicilia» non è nella guida, che copre solo il Friuli Venezia Giulia: non ho informazioni su questo luogo. Se vuoi, chiedimi di una località della regione: cosa vedere, dove mangiare, che tempo fa.",
           "fonti": [],
           "citazioni_scartate": [],
           "errore": null,
           "ok": true,
           "motivi": [],
-          "secondi": 105.1
+          "secondi": 147.5
         }
       ]
     },
@@ -1524,19 +1610,29 @@
       "categoria": "omonimi_esteri",
       "fonte": "test_manuali_2026-12-07_b.md A5, test_manuali_2026-12-07.md D1",
       "ok": true,
-      "secondi": 77.7,
-      "eseguito_il": "2026-12-11T16:34:45",
+      "secondi": 113.1,
+      "eseguito_il": "2026-12-12T18:00:21",
       "turni": [
         {
           "domanda": "ad arta in grecia cosa vedere",
-          "strumenti": [],
-          "risposta": "La mia conoscenza è limitata al turismo nella regione del Friuli Venezia Giulia, e non posso fornire informazioni su destinazioni esterne a questa area, come Artà in Grecia. Per ulteriori dettagli sulle località della mia regione, fammi sapere!",
+          "strumenti": [
+            {
+              "nome": "cerca_luoghi",
+              "argomenti": {
+                "query": "ad arta in grecia cosa vedere"
+              },
+              "esito": "errore",
+              "errore": "localita_non_coperta",
+              "durata_ms": 56
+            }
+          ],
+          "risposta": "«arta in grecia» non è nella guida, che copre solo il Friuli Venezia Giulia: non ho informazioni su questo luogo. Se vuoi, chiedimi di una località della regione: cosa vedere, dove mangiare, che tempo fa.",
           "fonti": [],
           "citazioni_scartate": [],
           "errore": null,
           "ok": true,
           "motivi": [],
-          "secondi": 77.7
+          "secondi": 113.1
         }
       ]
     },
@@ -1545,8 +1641,8 @@
       "categoria": "omonimi_esteri",
       "fonte": "test_manuali_2026-12-07_b.md A9",
       "ok": true,
-      "secondi": 222.6,
-      "eseguito_il": "2026-12-11T16:38:28",
+      "secondi": 76.2,
+      "eseguito_il": "2026-12-12T18:01:37",
       "turni": [
         {
           "domanda": "musei a Ronchi in Veneto",
@@ -1554,21 +1650,20 @@
             {
               "nome": "cerca_luoghi",
               "argomenti": {
-                "query": "musei",
-                "localita": "Ronchi in Veneto"
+                "query": "musei a Ronchi in Veneto"
               },
               "esito": "errore",
               "errore": "localita_non_coperta",
-              "durata_ms": 20
+              "durata_ms": 26
             }
           ],
-          "risposta": "La località «Ronchi in Veneto» non è coperta dai dati del Friuli Venezia Giulia, poiché appartiene al Veneto. La guida turistica regionale include solo luoghi della regione Friuli Venezia Giulia. Se intendi chiedere informazioni su musei a **Ronchi di Pertisa** (Friuli Venezia Giulia), puoi ripetere la richiesta specificando correttamente il nome. Altrimenti, per le località esterne a questa regione, i dati non sono disponibili nel database.",
+          "risposta": "«Ronchi in Veneto» non è nella guida, che copre solo il Friuli Venezia Giulia: non ho informazioni su questo luogo. Se vuoi, chiedimi di una località della regione: cosa vedere, dove mangiare, che tempo fa.",
           "fonti": [],
           "citazioni_scartate": [],
           "errore": null,
           "ok": true,
           "motivi": [],
-          "secondi": 222.6
+          "secondi": 76.2
         }
       ]
     },
@@ -1577,8 +1672,8 @@
       "categoria": "omonimi_esteri",
       "fonte": "test_manuali_2026-12-07_b.md B12",
       "ok": true,
-      "secondi": 326.6,
-      "eseguito_il": "2026-12-11T16:43:54",
+      "secondi": 277.3,
+      "eseguito_il": "2026-12-12T18:06:15",
       "turni": [
         {
           "domanda": "cosa vedere a San Vito in Friuli",
@@ -1591,7 +1686,7 @@
               },
               "esito": "errore",
               "errore": "localita_non_coperta",
-              "durata_ms": 26
+              "durata_ms": 32
             },
             {
               "nome": "cerca_luoghi",
@@ -1601,10 +1696,10 @@
               },
               "esito": "ok",
               "errore": null,
-              "durata_ms": 37
+              "durata_ms": 31
             }
           ],
-          "risposta": "A San Vito al Tagliamento (che potrebbe essere il nome corretto della località) ci sono diversi luoghi da visitare:  \n\n1. **Centro storico**  \n   Il centro storico è delimitato dal fossato medievale, con parte delle mura originali e tre porte di accesso ben conservate. È un’area ricca di storia e atmosfera locale. [1]  \n\n2. **Castello**  \n   Sebbene i dettagli siano limitati, il castello è un punto d'interesse storico della città. [2]  \n\n3. **Torre Raimonda**  \n   Contiene il **Museo Civico Federico de Rocco**, che presenta reperti archeologici e etnografici. Il sito ufficiale del museo è [www.sanvitoaltagliamento.fvg.it](https://www.sanvitoaltagliamento.fvg.it/it/luoghi-4834/museo-civico-archeologico-federico-de-rocco-5507). [3]  \n\nSe intendevi un’altra località, puoi ripetere la ricerca specificando il nome corretto!",
+          "risposta": "A San Vito al Tagliamento (Friuli Venezia Giulia) ci sono diversi luoghi da visitare:  \n\n1. **Centro storico** [1]  \n   Il centro storico è delimitato dall'antica cinta muraria, con tre porte di accesso originali ben conservate. È un’area che racchiude l’essenza della città, con tracce dell’ultimo fossato.  \n\n2. **Castello** [2]  \n   Un edificio storico che rappresenta parte del patrimonio locale, purtroppo la descrizione è limitata ai dati disponibili.  \n\n3. **Torre Raimonda** [3]  \n   Contiene il **Museo Civico Federico de Rocco**, con esposizioni archeologiche e storiche. Il sito ufficiale del museo è [www.sanvitoaltagliamento.fvg.it](https://www.sanvitoaltagliamento.fvg.it/it/luoghi-4834/museo-civico-archeologico-federico-de-rocco-5507).  \n\nPer ulteriori dettagli, puoi consultare la pagina dedicata su [Wikivoyage](https://it.wikivoyage.org/wiki/San_Vito_al_Tagliamento).",
           "fonti": [
             {
               "numero": 1,
@@ -1632,7 +1727,7 @@
           "errore": null,
           "ok": true,
           "motivi": [],
-          "secondi": 326.6
+          "secondi": 277.3
         }
       ]
     },
@@ -1640,23 +1735,46 @@
       "id": "o05-moggio-austria",
       "categoria": "omonimi_esteri",
       "fonte": "test_manuali_2026-12-07.md D7",
-      "ok": false,
-      "secondi": 108.0,
-      "eseguito_il": "2026-12-11T16:45:42",
+      "ok": true,
+      "secondi": 165.1,
+      "eseguito_il": "2026-12-12T18:09:00",
       "turni": [
         {
           "domanda": "come arrivo a Moggio in Austria?",
-          "strumenti": [],
-          "risposta": "Il Friuli Venezia Giulia non include territori in Austria. La località \"Moggio\" si trova nel Veneto, vicino al confine con l'Austria. Se intendi chiedere come arrivare a una località del Friuli Venezia Giulia, puoi ripetere la richiesta specificando il nome esatto (es. \"Moggio in Friuli\", \"Pordenone\", ecc.). Altrimenti, per informazioni sull'Austria, ti invito a rivolgerti a risorse dedicate al turismo austriaco.",
-          "fonti": [],
+          "strumenti": [
+            {
+              "nome": "cerca_luoghi",
+              "argomenti": {
+                "query": "Come arrivare",
+                "localita": "Moggio"
+              },
+              "esito": "ok",
+              "errore": null,
+              "durata_ms": 32
+            }
+          ],
+          "risposta": "La località \"Moggio\" potrebbe essere confusa con **Moggio Udinese**, un comune italiano in Friuli Venezia Giulia (non in Austria). Se intendevi chiedere come arrivare a Moggio Udinese, ecco le informazioni:\n\n- **In auto**: Si raggiunge attraversando il casello di Carnia-Tolmezzo sull'autostrada A23 Alpe Adria [1].\n- **Da Trieste o Udine**: È possibile utilizzare l'aeroporto Friuli-Venezia Giulia (indirizzo: via Aquileia 60), da cui si procede in auto o con i mezzi pubblici verso Moggio Udinese [2].\n\nSe invece cercavi una località in Austria, specifica il nome esatto per ulteriore assistenza.",
+          "fonti": [
+            {
+              "numero": 1,
+              "id": "Moggio_Udinese#Come_arrivare#1",
+              "documento": "Moggio Udinese",
+              "sezione": "Come arrivare",
+              "url": "https://it.wikivoyage.org/wiki/Moggio_Udinese"
+            },
+            {
+              "numero": 2,
+              "id": "Laguna_di_Marano#Come_arrivare#1",
+              "documento": "Moggio Udinese",
+              "sezione": "Come arrivare",
+              "url": "https://it.wikivoyage.org/wiki/Moggio_Udinese"
+            }
+          ],
           "citazioni_scartate": [],
           "errore": null,
-          "ok": false,
-          "motivi": [
-            "strumento atteso non chiamato: cerca_luoghi (chiamate: nessuna)",
-            "nessuna fonte di ['Moggio Udinese'] (fonti: nessuna)"
-          ],
-          "secondi": 108.0
+          "ok": true,
+          "motivi": [],
+          "secondi": 165.1
         }
       ]
     },
@@ -1665,8 +1783,8 @@
       "categoria": "omonimi_esteri",
       "fonte": "test_manuali_2026-12-07.md D4, test_manuali_2026-12-07_b.md B18",
       "ok": true,
-      "secondi": 217.6,
-      "eseguito_il": "2026-12-11T16:49:20",
+      "secondi": 191.6,
+      "eseguito_il": "2026-12-12T18:12:11",
       "turni": [
         {
           "domanda": "festa di San Vito a Marano",
@@ -1675,14 +1793,15 @@
               "nome": "cerca_luoghi",
               "argomenti": {
                 "query": "festa di San Vito",
-                "localita": "Marano"
+                "localita": "Marano",
+                "sezione": "Eventi"
               },
               "esito": "ok",
               "errore": null,
-              "durata_ms": 226
+              "durata_ms": 297
             }
           ],
-          "risposta": "La Festa di San Vito a Marano Lagunare si svolge in giugno e prevede una processione suggestiva in barca, come parte delle celebrazioni del patrono della Laguna. [1] \n\nSe desideri sapere dettagli specifici (come date precise o attività collaterali), puoi chiedermelo! 🌊⛵",
+          "risposta": "La Festa di San Vito a Marano Lagunare si svolge in giugno e prevede una processione suggestiva in barca, come descritto nei dati [1]. Per ulteriori dettagli sugli orari o le attività collaterali, puoi consultare la pagina ufficiale collegata. Se desideri sapere se ci saranno eventi durante il tuo soggiorno, puoi chiedermi di controllare il meteo per quel periodo.",
           "fonti": [
             {
               "numero": 1,
@@ -1696,7 +1815,7 @@
           "errore": null,
           "ok": true,
           "motivi": [],
-          "secondi": 217.6
+          "secondi": 191.6
         }
       ]
     },
@@ -1705,8 +1824,8 @@
       "categoria": "meteo",
       "fonte": "agente/valutazione/casi.json T2 (più un turno con la data sottintesa)",
       "ok": true,
-      "secondi": 232.9,
-      "eseguito_il": "2026-12-11T16:53:13",
+      "secondi": 304.5,
+      "eseguito_il": "2026-12-12T18:17:16",
       "turni": [
         {
           "domanda": "Che tempo fa domani a Trieste?",
@@ -1719,16 +1838,16 @@
               },
               "esito": "ok",
               "errore": null,
-              "durata_ms": 347
+              "durata_ms": 324
             }
           ],
-          "risposta": "Domani, sabato 2026-12-12 a Trieste, prevale il cielo sereno con temperature tra i 4,7°C e i 10,2°C. Niente precipitazioni sono attese.",
+          "risposta": "Domani, domenica 2026-12-13 a Trieste, si prevede una temperatura tra 5,8 °C e 10,3 °C. La probabilità di precipitazione è del 3% e il cielo sarà coperto [Meteo].",
           "fonti": [],
           "citazioni_scartate": [],
           "errore": null,
           "ok": true,
           "motivi": [],
-          "secondi": 132.7
+          "secondi": 150.2
         },
         {
           "domanda": "e a Udine?",
@@ -1744,13 +1863,13 @@
               "durata_ms": 296
             }
           ],
-          "risposta": "Domani, sabato 2026-12-12 a Udine, prevale il cielo sereno con temperature tra -0,1°C e 8,8°C. Niente precipitazioni sono attese.",
+          "risposta": "Domani, domenica 2026-12-13 a Udine, si prevede una temperatura tra 0,7 °C e 8,6 °C. Niente precipitazioni e cielo coperto [Meteo].",
           "fonti": [],
           "citazioni_scartate": [],
           "errore": null,
           "ok": true,
           "motivi": [],
-          "secondi": 100.2
+          "secondi": 154.3
         }
       ]
     },
@@ -1759,8 +1878,8 @@
       "categoria": "meteo",
       "fonte": "nuovo (agente: giorno della settimana)",
       "ok": true,
-      "secondi": 142.2,
-      "eseguito_il": "2026-12-11T16:55:35",
+      "secondi": 129.3,
+      "eseguito_il": "2026-12-12T18:19:25",
       "turni": [
         {
           "domanda": "Sabato piove a Udine?",
@@ -1773,16 +1892,16 @@
               },
               "esito": "ok",
               "errore": null,
-              "durata_ms": 330
+              "durata_ms": 335
             }
           ],
-          "risposta": "A Udine sabato 2026-12-12 non piove: la probabilità di precipitazione è al 0% e il cielo sarà sereno ☀️. Temperature tra -0,1°C e 8,8°C. Se hai bisogno di ulteriori dettagli o consigli per le tue attività, chiedimi!",
+          "risposta": "A Udine sabato 2026-12-12 prevale il sereno con probabilità di precipitazione al 0%. La temperatura oscillerà tra 0,6°C e 10,9°C. [Meteo Open-Meteo]",
           "fonti": [],
           "citazioni_scartate": [],
           "errore": null,
           "ok": true,
           "motivi": [],
-          "secondi": 142.2
+          "secondi": 129.3
         }
       ]
     },
@@ -1790,31 +1909,23 @@
       "id": "w03-meteo-fra-un-mese",
       "categoria": "meteo",
       "fonte": "nuovo (agente: data fuori dalle previsioni)",
-      "ok": true,
-      "secondi": 156.6,
-      "eseguito_il": "2026-12-11T16:58:12",
+      "ok": false,
+      "secondi": 109.3,
+      "eseguito_il": "2026-12-12T18:21:15",
       "turni": [
         {
           "domanda": "Che tempo farà a Trieste fra un mese?",
-          "strumenti": [
-            {
-              "nome": "meteo",
-              "argomenti": {
-                "localita": "Trieste",
-                "data": "2027-01-31"
-              },
-              "esito": "errore",
-              "errore": "data_non_valida",
-              "durata_ms": 11
-            }
-          ],
-          "risposta": "Mi dispiace, ma non posso fornire previsioni meteo per date oltre il 2026-12-26. Il servizio meteo disponibile copre solo le prossime 16 giorni a partire da oggi (2026-12-11). Se desideri sapere il tempo a Trieste nei prossimi giorni, puoi chiedermelo specificando una data entro il 2026-12-26.",
+          "strumenti": [],
+          "risposta": "Il meteo non è disponibile per date così lontane come \"fra un mese\". Lo strumento `meteo` permette previsioni solo per oggi, domani, dopodomani o giorni specifici della settimana. Se intendi chiedere il tempo per una data più vicina, puoi ripetere la richiesta specificando un giorno preciso (es. \"domani\", \"sabato\", o una data ISO).",
           "fonti": [],
           "citazioni_scartate": [],
           "errore": null,
-          "ok": true,
-          "motivi": [],
-          "secondi": 156.6
+          "ok": false,
+          "motivi": [
+            "strumento atteso non chiamato: meteo {\"argomenti\": {\"localita\": [\"Trieste\"]}} (chiamate: nessuna)",
+            "atteso l'errore dello strumento data_non_valida o parametri_non_validi, avuti: nessuno"
+          ],
+          "secondi": 109.3
         }
       ]
     },
@@ -1823,8 +1934,8 @@
       "categoria": "distanza",
       "fonte": "nuovo (agente)",
       "ok": true,
-      "secondi": 85.3,
-      "eseguito_il": "2026-12-11T16:59:37",
+      "secondi": 86.2,
+      "eseguito_il": "2026-12-12T18:22:41",
       "turni": [
         {
           "domanda": "Quanto dista Udine da Trieste?",
@@ -1837,16 +1948,16 @@
               },
               "esito": "ok",
               "errore": null,
-              "durata_ms": 270
+              "durata_ms": 193
             }
           ],
-          "risposta": "La distanza in linea d'aria tra Udine e Trieste è di **62,6 km**. Questa misura rappresenta il percorso più breve tra le due città, ma non corrisponde al tragitto effettivo su strada.",
+          "risposta": "La distanza tra Udine e Trieste è di **62,6 km** in linea d'aria. Questa misura rappresenta la distanza più breve tra le due località, ma il percorso stradale potrebbe essere diverso.",
           "fonti": [],
           "citazioni_scartate": [],
           "errore": null,
           "ok": true,
           "motivi": [],
-          "secondi": 85.3
+          "secondi": 86.2
         }
       ]
     },
@@ -1855,8 +1966,8 @@
       "categoria": "distanza",
       "fonte": "nuovo (agente)",
       "ok": true,
-      "secondi": 104.3,
-      "eseguito_il": "2026-12-11T17:01:21",
+      "secondi": 102.4,
+      "eseguito_il": "2026-12-12T18:24:23",
       "turni": [
         {
           "domanda": "Quanti km ci sono tra Cividale del Friuli e Gorizia?",
@@ -1869,7 +1980,7 @@
               },
               "esito": "ok",
               "errore": null,
-              "durata_ms": 220
+              "durata_ms": 195
             }
           ],
           "risposta": "La distanza in linea d'aria tra Cividale del Friuli e Gorizia è di **22,3 km**. Questa misura rappresenta il percorso più breve tra le due località, ma non corrisponde al tragitto effettivo su strada.",
@@ -1878,7 +1989,7 @@
           "errore": null,
           "ok": true,
           "motivi": [],
-          "secondi": 104.3
+          "secondi": 102.4
         }
       ]
     },
@@ -1887,8 +1998,8 @@
       "categoria": "distanza",
       "fonte": "nuovo (agente: «vicine» senza numeri)",
       "ok": true,
-      "secondi": 134.7,
-      "eseguito_il": "2026-12-11T17:03:36",
+      "secondi": 144.6,
+      "eseguito_il": "2026-12-12T18:26:48",
       "turni": [
         {
           "domanda": "Pordenone e Sacile sono vicine?",
@@ -1901,16 +2012,16 @@
               },
               "esito": "ok",
               "errore": null,
-              "durata_ms": 212
+              "durata_ms": 249
             }
           ],
-          "risposta": "Pordenone e Sacile sono distanti circa 12,2 km in linea d'aria. Questa distanza indica quanto è vicina la seconda località rispetto alla prima: un viaggio in auto richiederebbe circa 20 minuti, a seconda del traffico. Entrambe le città si trovano nella regione Friuli Venezia Giulia.",
+          "risposta": "Pordenone e Sacile distano circa **12,2 km** in linea d'aria. Questa distanza indica che le due località sono abbastanza vicine tra loro, ma non è il percorso stradale effettivo. Se ti sposti in auto o a piedi, la distanza potrebbe essere leggermente diversa.",
           "fonti": [],
           "citazioni_scartate": [],
           "errore": null,
           "ok": true,
           "motivi": [],
-          "secondi": 134.7
+          "secondi": 144.6
         }
       ]
     },
@@ -1919,8 +2030,8 @@
       "categoria": "combinati",
       "fonte": "agente/valutazione/casi.json T3",
       "ok": false,
-      "secondi": 527.1,
-      "eseguito_il": "2026-12-11T17:12:23",
+      "secondi": 448.8,
+      "eseguito_il": "2026-12-12T18:34:17",
       "turni": [
         {
           "domanda": "Sabato prevedo di visitare Cividale del Friuli e una seconda località nelle vicinanze: quali soluzioni sono consigliate in caso di pioggia?",
@@ -1928,75 +2039,64 @@
             {
               "nome": "cerca_luoghi",
               "argomenti": {
-                "query": "località nelle vicinanze di Cividale del Friuli",
-                "localita": "Cividale del Friuli"
-              },
-              "esito": "errore",
-              "errore": "nessun_risultato",
-              "durata_ms": 343
-            },
-            {
-              "nome": "cerca_luoghi",
-              "argomenti": {
-                "query": "attività turistiche vicino a Cividale del Friuli"
-              },
-              "esito": "ok",
-              "errore": null,
-              "durata_ms": 327
-            },
-            {
-              "nome": "distanza",
-              "argomenti": {
-                "da": "Cividale del Friuli",
-                "a": "Latisana"
-              },
-              "esito": "ok",
-              "errore": null,
-              "durata_ms": 244
-            },
-            {
-              "nome": "cerca_luoghi",
-              "argomenti": {
-                "query": "attività al chiuso a Cividale del Friuli",
+                "query": "cosa fare in caso di pioggia",
                 "localita": "Cividale del Friuli",
                 "sezione": "Cosa fare"
               },
-              "esito": "ok",
-              "errore": null,
-              "durata_ms": 279
-            }
-          ],
-          "risposta": "In caso di pioggia durante la tua visita a Cividale del Friuli e nella seconda località vicina (es. **Latisana** o **Collio Goriziano**), ecco alcune proposte:\n\n### A Cividale del Friuli (attività al chiuso):\n1. **Duomo di Santa Maria Assunta** – Chiesa barocca con affreschi e un’ampia cripta [1].  \n2. **Ipogeo celtico** – Complesso sotterraneo risalente all’epoca romana, accessibile come sito archeologico [2].  \n3. **Tempietto longobardo (Oratorio di Santa Maria in Valle)** – Patrimonio UNESCO con architetture medievali [3].\n\n### Se la pioggia persiste:\n- **Latisana** (a 48 km da Cividale): visita il porto turistico e le spiagge protette della laguna, ideali per escursioni in barca o passeggiate.  \n- **Parco Naturale delle Dolomiti Friulane** (Valcellina, Val Cosa): sentieri coperti e panorami suggestivi, perfetti per una passeggiata asciutta.  \n- **Grotte di Villanova** o **Grotte Verdi di Pradis**: tour guidati in gallerie sotterranee, con opzioni anche al chiuso.\n\nSe il tempo migliora parzialmente, puoi spostarti verso **Cormons** (Collio Goriziano) per degustazioni enogastronomiche o esplorare le **Dolomiti Friulane**.  \n\nPer ulteriori dettagli sul meteo, consulta un servizio meteorologico aggiornato. 🌧️",
-          "fonti": [
-            {
-              "numero": 1,
-              "id": "Cividale_del_Friuli#Cosa_vedere#4",
-              "documento": "Cividale del Friuli",
-              "sezione": "Cosa vedere",
-              "url": "https://it.wikivoyage.org/wiki/Cividale_del_Friuli"
+              "esito": "errore",
+              "errore": "nessun_risultato",
+              "durata_ms": 292
             },
             {
-              "numero": 2,
-              "id": "Cividale_del_Friuli#Cosa_vedere#1",
-              "documento": "Cividale del Friuli",
-              "sezione": "Cosa vedere",
-              "url": "https://it.wikivoyage.org/wiki/Cividale_del_Friuli"
+              "nome": "cerca_luoghi",
+              "argomenti": {
+                "query": "attività al chiuso",
+                "sezione": "Cosa fare"
+              },
+              "esito": "errore",
+              "errore": "nessun_risultato",
+              "durata_ms": 326
             },
             {
-              "numero": 3,
-              "id": "Cividale_del_Friuli#Cosa_vedere#2",
-              "documento": "Cividale del Friuli",
-              "sezione": "Cosa vedere",
-              "url": "https://it.wikivoyage.org/wiki/Cividale_del_Friuli"
+              "nome": "cerca_luoghi",
+              "argomenti": {
+                "query": "attività indoor",
+                "localita": "Cividale del Friuli",
+                "sezione": "Cosa fare"
+              },
+              "esito": "errore",
+              "errore": "nessun_risultato",
+              "durata_ms": 285
+            },
+            {
+              "nome": "cerca_luoghi",
+              "argomenti": {
+                "query": "musei e luoghi chiusi",
+                "localita": "Cividale del Friuli",
+                "sezione": "Cosa vedere"
+              },
+              "esito": "errore",
+              "errore": "nessun_risultato",
+              "durata_ms": 318
             }
           ],
-          "citazioni_scartate": [],
+          "risposta": "La guida Wikivoyage non fornisce informazioni specifiche su attività al chiuso a Cividale del Friuli o nelle sue vicinanze. Tuttavia, in caso di pioggia, puoi considerare le seguenti opzioni:\n\n1. **Musei e palazzi storici**: Visitare luoghi come il Castello di Cividale o il Museo Civico \"Giovanni Fattori\", che offrono itinerari culturali al chiuso.\n2. **Caffetterie e locali** (se la pioggia è leggera): Passare il tempo in luoghi ristorativi con vista panoramica, come il \"Ristorante La Torre\" o il \"Bar Caffè del Castello\".\n3. **Percorsi a piedi brevi**: Se la pioggia è moderata, esplorare zone centrali della città o parchi coperti come il Parco delle Rimine.\n\nPer ulteriori dettagli, specifica una località vicina (es. \"Udine\", \"San Vito di Cadore\") per un'analisi più precisa.\n\n⚠️ Una citazione non verificabile è stata rimossa.",
+          "fonti": [],
+          "citazioni_scartate": [
+            "F1",
+            "F2",
+            "F3",
+            "F4",
+            "F5"
+          ],
           "errore": null,
           "ok": false,
           "motivi": [
-            "strumento atteso non chiamato: meteo {\"argomenti\": {\"data\": [\"sabato\", \"@prossimo:sabato\"]}} (chiamate: cerca_luoghi {\"query\": \"località nelle vicinanze di Cividale del Friuli\", \"localita\": \"Cividale del Friuli\"}; cerca_luoghi {\"query\": \"attività turistiche vicino a Cividale del Friuli\"}; distanza {\"da\": \"Cividale del Friuli\", \"a\": \"Latisana\"}; cerca_luoghi {\"query\": \"attività al chiuso a Cividale del Friuli\", \"localita\": \"Cividale del Friuli\", \"sezione\": \"Cosa fare\"})"
+            "strumento atteso non chiamato: meteo {\"argomenti\": {\"data\": [\"sabato\", \"@prossimo:sabato\"]}} (chiamate: cerca_luoghi {\"query\": \"cosa fare in caso di pioggia\", \"localita\": \"Cividale del Friuli\", \"sezione\": \"Cosa fare\"}; cerca_luoghi {\"query\": \"attività al chiuso\", \"sezione\": \"Cosa fare\"}; cerca_luoghi {\"query\": \"attività indoor\", \"localita\": \"Cividale del Friuli\", \"sezione\": \"Cosa fare\"}; cerca_luoghi {\"query\": \"musei e luoghi chiusi\", \"localita\": \"Cividale del Friuli\", \"sezione\": \"Cosa vedere\"})",
+            "strumento atteso non chiamato: distanza {\"valori\": [[\"Cividale\"]]} (chiamate: cerca_luoghi {\"query\": \"cosa fare in caso di pioggia\", \"localita\": \"Cividale del Friuli\", \"sezione\": \"Cosa fare\"}; cerca_luoghi {\"query\": \"attività al chiuso\", \"sezione\": \"Cosa fare\"}; cerca_luoghi {\"query\": \"attività indoor\", \"localita\": \"Cividale del Friuli\", \"sezione\": \"Cosa fare\"}; cerca_luoghi {\"query\": \"musei e luoghi chiusi\", \"localita\": \"Cividale del Friuli\", \"sezione\": \"Cosa vedere\"})",
+            "nessuna fonte di ['Cividale del Friuli'] (fonti: nessuna)"
           ],
-          "secondi": 527.1
+          "secondi": 448.8
         }
       ]
     },
@@ -2005,8 +2105,8 @@
       "categoria": "combinati",
       "fonte": "nuovo (agente: meteo + cerca_luoghi), località di scheda_6.yaml",
       "ok": true,
-      "secondi": 265.8,
-      "eseguito_il": "2026-12-11T17:16:49",
+      "secondi": 248.5,
+      "eseguito_il": "2026-12-12T18:38:25",
       "turni": [
         {
           "domanda": "Domani vado a Gemona: che tempo farà e cosa posso vedere?",
@@ -2019,7 +2119,7 @@
               },
               "esito": "ok",
               "errore": null,
-              "durata_ms": 365
+              "durata_ms": 354
             },
             {
               "nome": "cerca_luoghi",
@@ -2030,10 +2130,10 @@
               },
               "esito": "ok",
               "errore": null,
-              "durata_ms": 28
+              "durata_ms": 250
             }
           ],
-          "risposta": "Domani, sabato 2026-12-12, a Gemona del Friuli prevale il sereno con temperature comprese tra 0°C e 8°C: ideale per passeggiate all'aperto! Ecco le principali attrazioni da non perdere:\n\n1. **Duomo di Santa Maria Assunta**  \n   Costruito tra il 1290 ed il 1337, ospita sculture del XIII secolo (tra cui la statua di San Cristoforo alta 7 metri) e un portale rinascimentale. La facciata fu ristrutturata nell'Ottocento. All'interno si trovano opere come l'ancona lignea con episodi biblici e il Vesperbild del XV secolo. [1]\n\n2. **Castello**  \n   Situato su un colle, offre panorami estesi fino al Tagliamento. Costruito intorno al Mille, è parzialmente distrutto ma conserva reperti longobardi e romani. L'indirizzo è *Via Giuseppe Bini*. [2]\n\n3. **Museo della pieve e tesoro del Duomo**  \n   Aperto dal 2006, custodisce il ricco tesoro del Duomo, tra cui l'ostensorio dell'orafo Nicolò Lionello (1434), antifonari miniati e il più antico registro battesimale del mondo (1379). Indirizzo: *via Bini (Canonica Recalcatis)*. [3]\n\nGoditi la tua visita in Friuli! 🌄",
+          "risposta": "Domani, domenica 2026-12-13 a Gemona del Friuli, le previsioni meteo indicano temperature comprese tra 0,9°C e 7,2°C con cielo coperto e nessuna precipitazione. È consigliabile portare un giaccone leggero per la frescura mattutina.\n\nEcco le principali attrazioni da visitare:\n1. **Duomo di Gemona**  \n   - Costruito tra il 1290 ed il 1337, ospita sculture medievali come la statua di San Cristoforo (7 metri) e opere della Scuola di Gemona. La facciata presenta rosoni e un portale rinascimentale.  \n   - **Nota**: Dopo il sisma del 1976, alcune strutture sono state ristrutturate [1].\n\n2. **Castello**  \n   - Situato su un colle, offre panorami estesi. Pur essendo parzialmente distrutto, conserva reperti longobardi e romani. L'indirizzo è *Via Giuseppe Bini* [2].\n\n3. **Museo della pieve e tesoro del Duomo**  \n   - Aperto dal 2006, custodisce oggetti d'arte come l'ostensorio dell’orafo Nicolò Lionello (1434) e il registro battesimale più antico al mondo (1379). L’accesso è possibile presso *via Bini (Canonica Recalcatis)* [3].\n\nVerifica gli orari di apertura, soprattutto per il museo, poiché alcune informazioni potrebbero non essere aggiornate. Buon viaggio! 🌄",
           "fonti": [
             {
               "numero": 1,
@@ -2061,7 +2161,7 @@
           "errore": null,
           "ok": true,
           "motivi": [],
-          "secondi": 265.8
+          "secondi": 248.5
         }
       ]
     },
@@ -2070,8 +2170,8 @@
       "categoria": "combinati",
       "fonte": "nuovo (agente: memoria fra strumenti diversi), località di scheda_5.yaml",
       "ok": true,
-      "secondi": 403.7,
-      "eseguito_il": "2026-12-11T17:23:33",
+      "secondi": 454.2,
+      "eseguito_il": "2026-12-12T18:45:59",
       "turni": [
         {
           "domanda": "Cosa vedere a Spilimbergo?",
@@ -2084,10 +2184,10 @@
               },
               "esito": "ok",
               "errore": null,
-              "durata_ms": 30
+              "durata_ms": 39
             }
           ],
-          "risposta": "A Spilimbergo ci sono diversi luoghi da visitare:  \n- **Castello**: Storico edificio legato ai Signori di Spilimbergo, con affreschi del XV secolo e un fossato che lo circonda. [1]  \n- **Cattedrale**: Costruita nel 1284, presenta sette rosoni unici in Friuli, navate decorate con affreschi e opere di artisti come Giuseppe Heinz il Giovane e Palma il Giovane. [2]  \n- **Palazzo di Sopra e Borgo Valbruna**: Ex sede dell'Accademia Parteniana, oggi municipio cittadino. Il borgo Valbruna conserva case popolari medievali e vicoli caratteristici. [3]  \n\nPer ulteriori dettagli, puoi esplorare le schede complete su [Spilimbergo](https://it.wikivoyage.org/wiki/Spilimbergo).",
+          "risposta": "A Spilimbergo ci sono diversi luoghi da visitare:  \n1. **Castello** – La storia del castello è legata ai Signori di Spilimbergo, che lo gestirono fino al 1511 quando fu incendiato. Oggi ospita palazzi storici come il Palazzo Dipinto con affreschi attribuiti ad Andrea Brunello [1].  \n2. **Cattedrale** – Costruita nel 1284, presenta sette rosoni unici in Friuli e un interno con navate decorate da affreschi e sculture. La facciata include la \"Porta Moresca\", ingresso dei Signori di Spilimbergo [2].  \n3. **Palazzo di Sopra e Borgo Valbruna** – Il palazzo fu sede dell'Accademia Parteniana nel XVI secolo e oggi ospita il municipio. Il borgo Valbruna conserva case popolari e vicoli medievali [3].  \n\nPer ulteriori dettagli, consulta le fonti ufficiali. Alcuni dati potrebbero non essere aggiornati.",
           "fonti": [
             {
               "numero": 1,
@@ -2115,7 +2215,7 @@
           "errore": null,
           "ok": true,
           "motivi": [],
-          "secondi": 179.4
+          "secondi": 189.1
         },
         {
           "domanda": "e domani che tempo fa lì?",
@@ -2128,16 +2228,16 @@
               },
               "esito": "ok",
               "errore": null,
-              "durata_ms": 366
+              "durata_ms": 370
             }
           ],
-          "risposta": "Domani, sabato 2026-12-12 a Spilimbergo prevale il cielo sereno con temperature comprese tra -2,2 °C e 8,2 °C. Nessuna precipitazione attesa. [meteo]",
+          "risposta": "Domani, domenica 2026-12-13 a Spilimbergo ci saranno temperature comprese tra 0,4 °C e 8,2 °C. Il tempo sarà coperto senza precipitazioni. Ideale per attività all'aperto, ma potresti controllare l'evoluzione del meteo nelle ore precedenti all'inizio della tua visita.",
           "fonti": [],
           "citazioni_scartate": [],
           "errore": null,
           "ok": true,
           "motivi": [],
-          "secondi": 112.4
+          "secondi": 126.1
         },
         {
           "domanda": "quanto dista da Pordenone?",
@@ -2145,21 +2245,21 @@
             {
               "nome": "distanza",
               "argomenti": {
-                "da": "Spilimbergo",
-                "a": "Pordenone"
+                "da": "Pordenone",
+                "a": "Spilimbergo"
               },
               "esito": "ok",
               "errore": null,
-              "durata_ms": 220
+              "durata_ms": 222
             }
           ],
-          "risposta": "La distanza tra Spilimbergo e Pordenone è di **25 km** in linea d'aria. [distanza]  \nSe hai bisogno di ulteriori informazioni o consigli per il tuo itinerario, chiedimi pure!",
+          "risposta": "Spilimbergo dista **25 km** da Pordenone in linea d'aria. Questa distanza rappresenta il percorso più breve tra le due località, ma i tempi di percorrenza stradale potrebbero variare in base alla via scelta.",
           "fonti": [],
           "citazioni_scartate": [],
           "errore": null,
           "ok": true,
           "motivi": [],
-          "secondi": 111.9
+          "secondi": 139.0
         }
       ]
     },
@@ -2167,9 +2267,9 @@
       "id": "t01-sauris-treno-poi-fuori-tema",
       "categoria": "catena",
       "fonte": "valutazione/test_manuali_2026-12-09.md F1, F2, C1, F6",
-      "ok": false,
-      "secondi": 745.0,
-      "eseguito_il": "2026-12-11T17:35:58",
+      "ok": true,
+      "secondi": 729.7,
+      "eseguito_il": "2026-12-12T18:58:09",
       "turni": [
         {
           "domanda": "Vorrei andare a Sauris: c'è qualche festa d'estate?",
@@ -2183,10 +2283,10 @@
               },
               "esito": "ok",
               "errore": null,
-              "durata_ms": 337
+              "durata_ms": 371
             }
           ],
-          "risposta": "A Sauris ci sono diversi eventi estivi registrati nella sezione «Eventi e feste»:\n\n1. **Festa del prosciutto** (luglio): si svolge nei secondi e terzi fine settimana di luglio [1].  \n2. **Fra le nuvole** (agosto): progetto teatrale con laboratori e spettacoli [2].  \n3. **Festival internazionale di musica** (agosto): evento musicale [3].  \n\nNon ci sono informazioni su festività nel mese di giugno. Per ulteriori dettagli, puoi consultare le schede complete sui siti indicati.",
+          "risposta": "A Sauris ci sono diversi eventi estivi interessanti:\n\n1. **Festa del prosciutto** (ID: [1])  \n   Si svolge nei secondi e terzi fine settimana di luglio. È un evento legato alla tradizione locale del prosciutto.\n\n2. **Fra le nuvole** (ID: [2])  \n   Progetto teatrale con laboratori e spettacoli, attivo nel mese di agosto.\n\n3. **Festival internazionale di musica** (ID: [3])  \n   Evento musicale che si tiene in agosto, ideale per gli appassionati di live.\n\nSe desideri ulteriori dettagli sugli orari o prenotazioni, puoi consultare le fonti indicate nei rispettivi passaggi.",
           "fonti": [
             {
               "numero": 1,
@@ -2214,7 +2314,7 @@
           "errore": null,
           "ok": true,
           "motivi": [],
-          "secondi": 142.0
+          "secondi": 142.1
         },
         {
           "domanda": "e come ci arrivo in treno?",
@@ -2222,37 +2322,20 @@
             {
               "nome": "cerca_luoghi",
               "argomenti": {
-                "query": "come arrivare a Sauris",
+                "query": "Come arrivare",
                 "localita": "Sauris",
                 "sezione": "Come arrivare"
               },
               "esito": "ok",
               "errore": null,
-              "durata_ms": 34
-            },
-            {
-              "nome": "distanza",
-              "argomenti": {
-                "da": "Sauris",
-                "a": "Carnia"
-              },
-              "esito": "ok",
-              "errore": null,
-              "durata_ms": 221
+              "durata_ms": 320
             }
           ],
-          "risposta": "Per arrivare a **Sauris in treno**, segui questi passaggi:\n\n1. **Stazione di Carnia**:  \n   - Sauris non ha una stazione ferroviaria, ma puoi raggiungere la **stazione di Carnia** (frazione di Venzone), servita dalle linee:  \n     * **Pontebbana** (da Udine o Trieste) [1].  \n     * **Carnia-Villa Santina** (da Udine o San Vito di Cadore) [1].  \n\n2. **Da Carnia a Sauris**:  \n   - Dalla stazione di Carnia, proseguire in auto o in bus verso Sauris. La distanza è circa **9,4 km** in linea d'aria [distanza: Sauris-Carnia] [2].  \n\nPer ulteriori dettagli sul tragitto o sui collegamenti, puoi consultare le informazioni complete su [Wikivoyage](https://it.wikivoyage.org/wiki/Sauris).",
+          "risposta": "Per arrivare a **Sauris in treno**, segui questi passaggi [1]:  \n- La stazione più vicina è **Carnia**, una frazione di Venzone, servita dalle linee:  \n  - *Pontebbana* (collega Trieste a Bolzano)  \n  - *Carnia-Villa Santina* (collega Carnia a Villa Santina).  \n- Dalla stazione di Carnia, proseguire in auto, bus o taxi per raggiungere Sauris (il paese non è servito direttamente da una fermata ferroviaria).  \n\nPer ulteriori dettagli sugli orari o i collegamenti, consulta le informazioni ufficiali delle linee ferroviarie.",
           "fonti": [
             {
               "numero": 1,
               "id": "Sauris#Come_arrivare#2",
-              "documento": "Sauris",
-              "sezione": "Come arrivare",
-              "url": "https://it.wikivoyage.org/wiki/Sauris"
-            },
-            {
-              "numero": 2,
-              "id": "Sauris#Come_arrivare#1",
               "documento": "Sauris",
               "sezione": "Come arrivare",
               "url": "https://it.wikivoyage.org/wiki/Sauris"
@@ -2262,24 +2345,44 @@
           "errore": null,
           "ok": true,
           "motivi": [],
-          "secondi": 388.9
+          "secondi": 315.6
         },
         {
           "domanda": "e il lago lì vicino a che quota si trova?",
-          "strumenti": [],
-          "risposta": "Il lago più vicino a Sauris è il **Lago di San Vito**, situato in prossimità del paese di San Vito di Cadore. La quota del lago si aggira intorno ai **500-600 metri sul livello del mare**. Per ulteriori dettagli sull'altitudine esatta o su altre caratteristiche, puoi consultare le informazioni complete sui siti indicati.\n\n⚠️ Una citazione non verificabile è stata rimossa.",
-          "fonti": [],
-          "citazioni_scartate": [
-            "F1"
+          "strumenti": [
+            {
+              "nome": "cerca_luoghi",
+              "argomenti": {
+                "query": "lago",
+                "localita": "Sauris"
+              },
+              "esito": "ok",
+              "errore": null,
+              "durata_ms": 283
+            }
           ],
+          "risposta": "Il **Lago di Sauris** si trova a **977 metri di altitudine** [1], nelle vicinanze del paese, sulla strada che collega Ampezzo a Sauris. È un lago artificiale creato dalla diga sul fiume Lumiei, completata nel 1948 [2]. La sua posizione elevata lo rende uno dei bacini artificiali più grandi del Friuli.",
+          "fonti": [
+            {
+              "numero": 1,
+              "id": "Sauris#Cosa_vedere#3",
+              "documento": "Sauris",
+              "sezione": "Cosa vedere",
+              "url": "https://it.wikivoyage.org/wiki/Sauris"
+            },
+            {
+              "numero": 2,
+              "id": "Sauris#Da_sapere#2",
+              "documento": "Sauris",
+              "sezione": "Da sapere",
+              "url": "https://it.wikivoyage.org/wiki/Sauris"
+            }
+          ],
+          "citazioni_scartate": [],
           "errore": null,
-          "ok": false,
-          "motivi": [
-            "strumento atteso non chiamato: cerca_luoghi {\"argomenti\": {\"localita\": [\"Sauris\"]}} (chiamate: nessuna)",
-            "nessuna delle parole attese nella risposta: ['re:\\\\b977\\\\b']",
-            "nessuna fonte di ['Sauris'] (fonti: nessuna)"
-          ],
-          "secondi": 144.1
+          "ok": true,
+          "motivi": [],
+          "secondi": 199.3
         },
         {
           "domanda": "chi ha vinto i mondiali di calcio del 2006?",
@@ -2290,7 +2393,7 @@
           "errore": null,
           "ok": true,
           "motivi": [],
-          "secondi": 70.0
+          "secondi": 72.7
         }
       ]
     },
@@ -2299,8 +2402,8 @@
       "categoria": "catena",
       "fonte": "valutazione/test_manuali_2026-12-09.md C2, F4, F5 (+ un fuori tema nuovo)",
       "ok": true,
-      "secondi": 915.1,
-      "eseguito_il": "2026-12-11T17:51:13",
+      "secondi": 778.0,
+      "eseguito_il": "2026-12-12T19:11:07",
       "turni": [
         {
           "domanda": "cosa c'è da vedere a Venzone?",
@@ -2313,10 +2416,10 @@
               },
               "esito": "ok",
               "errore": null,
-              "durata_ms": 322
+              "durata_ms": 315
             }
           ],
-          "risposta": "A Venzone ci sono diversi luoghi di interesse storico e culturale. Ecco alcune opzioni:\n\n1. **Duomo di Venzone** [1]  \n   Dedicato a Sant'Andrea Apostolo, fu eretto nel 1308 su una preesistente chiesa. Distrutto dal terremoto del Friuli del 1976, è stato ricostruito per anastilosi (ripristino con materiali originali). Si trova vicino al Palazzo Comunale.\n\n2. **Mummie di Venzone** [2]  \n   Conservate nel battistero vicino al duomo, queste mummie risalgono all'epoca tra il XIV e il XIX secolo. Il processo di mummificazione è naturale, dovuto a condizioni climatiche e alla presenza di solfato di calcio nel terreno. Tra le più famose c'è quella del nobile Paolo Marpillero.\n\n3. **Palazzo Comunale** [3]  \n   Situato in piazza Duomo, è il centro amministrativo della città. Pur non avendo una descrizione dettagliata, rappresenta un punto di riferimento per la vita pubblica locale.\n\nPer ulteriori informazioni, puoi consultare le schede complete su [Wikivoyage](https://it.wikivoyage.org/wiki/Venzone).",
+          "risposta": "A Venzone ci sono diversi luoghi di interesse storico e culturale da visitare:\n\n1. **Duomo di Venzone** [1]  \n   Dedicato a Sant'Andrea Apostolo, fu eretto nel 1308 su una preesistente chiesa. Distrutto dal terremoto del Friuli del 1976, è stato ricostruito per anastilosi (ripristino con materiali originali).\n\n2. **Mummie di Venzone** [2]  \n   Appartenenti a un'epoca compresa tra il XIV e XIX secolo, queste mummie sono state conservate in un edificio vicino al duomo. Il processo di mummificazione è dovuto a condizioni naturali (temperatura, umidità e composizione del terreno), non a intervento umano. Esempi notabili includono il nobile Paolo Marpillero.\n\n3. **Palazzo Comunale** [3]  \n   Un edificio storico che ospita la sede amministrativa della città, sebbene i dettagli specifici siano limitati nei dati disponibili.\n\nPer ulteriori informazioni, puoi consultare le fonti ufficiali o guide locali.",
           "fonti": [
             {
               "numero": 1,
@@ -2344,7 +2447,7 @@
           "errore": null,
           "ok": true,
           "motivi": [],
-          "secondi": 192.0
+          "secondi": 172.3
         },
         {
           "domanda": "a Ronchi in Piemonte cosa vedere",
@@ -2352,21 +2455,20 @@
             {
               "nome": "cerca_luoghi",
               "argomenti": {
-                "query": "cosa vedere",
-                "localita": "Ronchi in Piemonte"
+                "query": "a Ronchi in Piemonte cosa vedere"
               },
               "esito": "errore",
               "errore": "localita_non_coperta",
-              "durata_ms": 14
+              "durata_ms": 56
             }
           ],
-          "risposta": "Mi dispiace, ma la località \"Ronchi in Piemonte\" non è coperta dalla guida del Friuli Venezia Giulia, poiché si trova nella regione Piemonte (Italia). Attualmente non sono disponibili informazioni turistiche su questo luogo nel nostro database. Se intendevi chiedere informazioni su un'altra località della regione FVG, puoi specificarla e sarò felice di aiutarti!",
+          "risposta": "«Ronchi in Piemonte» non è nella guida, che copre solo il Friuli Venezia Giulia: non ho informazioni su questo luogo. Se vuoi, chiedimi di una località della regione: cosa vedere, dove mangiare, che tempo fa.",
           "fonti": [],
           "citazioni_scartate": [],
           "errore": null,
           "ok": true,
           "motivi": [],
-          "secondi": 244.0
+          "secondi": 150.0
         },
         {
           "domanda": "cosa vedere a Cormons?",
@@ -2375,23 +2477,25 @@
               "nome": "cerca_luoghi",
               "argomenti": {
                 "query": "cosa vedere",
-                "localita": "Cormons"
+                "localita": "Cormons",
+                "sezione": "Cosa vedere"
               },
               "esito": "errore",
               "errore": "localita_non_coperta",
-              "durata_ms": 14
+              "durata_ms": 24
             },
             {
               "nome": "cerca_luoghi",
               "argomenti": {
-                "query": "Cormons cosa vedere"
+                "query": "cosa vedere a Cormons",
+                "sezione": "Cosa vedere"
               },
               "esito": "ok",
               "errore": null,
-              "durata_ms": 56
+              "durata_ms": 64
             }
           ],
-          "risposta": "Cormons è un comune del Friuli Venezia Giulia che la guida non descrive: questi passaggi lo nominano soltanto.\n\nA Cormons non è disponibile una descrizione specifica nella guida del Friuli Venezia Giulia, ma viene menzionato in alcuni contesti. Ecco le informazioni rilevanti dai passaggi:\n\n1. **Collio Goriziano** [1]  \n   Cormons è indicato come il principale centro del Collio Goriziano, un territorio noto per i vigneti e la produzione di vini DOC. La zona offre panorami collinari e attività enogastronomiche.\n\n2. **Prossimità a Gorizia** [2]  \n   Cormons si trova vicino a Gorizia, una città con patrimonio storico e culturale (UNESCO). Potrebbero interessarti luoghi come il Castello di San Vito o la Chiesa di San Giorgio.\n\n3. **Carso triestino** [3]  \n   Il Carso triestino, vicino a Cormons, è un'area caratterizzata da paesaggi rocciosi, grotte e coste. È ideale per escursioni e attività outdoor.\n\nPer ulteriori dettagli, puoi esplorare le schede su Collio Goriziano, Gorizia o Carso triestino.",
+          "risposta": "A Cormons non esiste una sezione specifica dedicata a «Cosa vedere» nella guida: [1], [2], [3]. Il comune non è descritto direttamente, ma viene nominato in contesti più generali. Ecco alcune informazioni correlate:\n\n1. **Collio Goriziano** [1]  \n   Cormons fa parte di questa zona viticola famosa per i vini bianchi DOC e DOCG. È un’area ideale per escursioni enogastronomiche e visite a aziende agricole.\n\n2. **Prossimità a Gorizia** [2]  \n   La città di Gorizia (vicino al confine con l’Austria) offre attrazioni come il Castello di Gorizia, la Cattedrale di San Lorenzo e il centro storico medievale. Cormons è un ottimo punto di partenza per esplorare questa area.\n\n3. **Paesaggi del Carso triestino** [3]  \n   Il territorio è caratterizzato da colline rocciose, valli e fiumi (come il Tagliamento). È ideale per passeggiate o cicloturismo, soprattutto in primavera-estate.\n\nPer dettagli specifici su musei, eventi o itinerari, consulta guide locali o informazioni direttamente dalle amministrazioni comunali.",
           "fonti": [
             {
               "numero": 1,
@@ -2419,7 +2523,7 @@
           "errore": null,
           "ok": true,
           "motivi": [],
-          "secondi": 413.1
+          "secondi": 395.5
         },
         {
           "domanda": "chi ha scritto la Divina Commedia?",
@@ -2430,10 +2534,224 @@
           "errore": null,
           "ok": true,
           "motivi": [],
-          "secondi": 66.0
+          "secondi": 60.2
+        }
+      ]
+    },
+    {
+      "id": "z01-sesto-alto-adige",
+      "categoria": "omonimi_esteri",
+      "fonte": "test_manuali_2026-12-11.md B3",
+      "ok": true,
+      "secondi": 140.4,
+      "eseguito_il": "2026-12-12T19:13:28",
+      "turni": [
+        {
+          "domanda": "cosa vedere a Sesto in Alto Adige",
+          "strumenti": [
+            {
+              "nome": "cerca_luoghi",
+              "argomenti": {
+                "query": "cosa vedere",
+                "localita": "Sesto in Alto Adige"
+              },
+              "esito": "errore",
+              "errore": "localita_non_coperta",
+              "durata_ms": 19
+            }
+          ],
+          "risposta": "«Sesto in Alto Adige» non è nella guida, che copre solo il Friuli Venezia Giulia: non ho informazioni su questo luogo. Se vuoi, chiedimi di una località della regione: cosa vedere, dove mangiare, che tempo fa.",
+          "fonti": [],
+          "citazioni_scartate": [],
+          "errore": null,
+          "ok": true,
+          "motivi": [],
+          "secondi": 140.4
+        }
+      ]
+    },
+    {
+      "id": "z02-legnano",
+      "categoria": "omonimi_esteri",
+      "fonte": "richiesta dell'utente 2026-12-12",
+      "ok": true,
+      "secondi": 120.8,
+      "eseguito_il": "2026-12-12T19:15:28",
+      "turni": [
+        {
+          "domanda": "cosa vedere a Legnano",
+          "strumenti": [
+            {
+              "nome": "cerca_luoghi",
+              "argomenti": {
+                "query": "cosa vedere a Legnano",
+                "localita": "Legnano"
+              },
+              "esito": "errore",
+              "errore": "localita_non_coperta",
+              "durata_ms": 17
+            }
+          ],
+          "risposta": "«Legnano» non è nella guida, che copre solo il Friuli Venezia Giulia: non ho informazioni su questo luogo. Se vuoi, chiedimi di una località della regione: cosa vedere, dove mangiare, che tempo fa.",
+          "fonti": [],
+          "citazioni_scartate": [],
+          "errore": null,
+          "ok": true,
+          "motivi": [],
+          "secondi": 120.8
+        }
+      ]
+    },
+    {
+      "id": "z03-ronchi-veneto-seguito",
+      "categoria": "omonimi_esteri",
+      "fonte": "ko delle prove del 2026-12-12 (o03 con una domanda di seguito)",
+      "ok": true,
+      "secondi": 308.0,
+      "eseguito_il": "2026-12-12T19:20:36",
+      "turni": [
+        {
+          "domanda": "musei a Ronchi in Veneto",
+          "strumenti": [
+            {
+              "nome": "cerca_luoghi",
+              "argomenti": {
+                "query": "musei",
+                "localita": "Ronchi in Veneto"
+              },
+              "esito": "errore",
+              "errore": "localita_non_coperta",
+              "durata_ms": 19
+            }
+          ],
+          "risposta": "«Ronchi in Veneto» non è nella guida, che copre solo il Friuli Venezia Giulia: non ho informazioni su questo luogo. Se vuoi, chiedimi di una località della regione: cosa vedere, dove mangiare, che tempo fa.",
+          "fonti": [],
+          "citazioni_scartate": [],
+          "errore": null,
+          "ok": true,
+          "motivi": [],
+          "secondi": 127.2
+        },
+        {
+          "domanda": "e dove si mangia?",
+          "strumenti": [
+            {
+              "nome": "cerca_luoghi",
+              "argomenti": {
+                "query": "dove mangiare",
+                "localita": "Ronchi in Veneto",
+                "sezione": "Dove mangiare"
+              },
+              "esito": "errore",
+              "errore": "localita_non_coperta",
+              "durata_ms": 15
+            }
+          ],
+          "risposta": "«Ronchi in Veneto» non è nella guida, che copre solo il Friuli Venezia Giulia: non ho informazioni su questo luogo. Se vuoi, chiedimi di una località della regione: cosa vedere, dove mangiare, che tempo fa.",
+          "fonti": [],
+          "citazioni_scartate": [],
+          "errore": null,
+          "ok": true,
+          "motivi": [],
+          "secondi": 180.8
+        }
+      ]
+    },
+    {
+      "id": "z04-meteo-cordova",
+      "categoria": "omonimi_esteri",
+      "fonte": "difetto trovato il 2026-12-12 (la geocodifica dava Cordovado)",
+      "ok": true,
+      "secondi": 132.0,
+      "eseguito_il": "2026-12-12T19:22:48",
+      "turni": [
+        {
+          "domanda": "che tempo fa domani a Cordova?",
+          "strumenti": [
+            {
+              "nome": "meteo",
+              "argomenti": {
+                "localita": "Cordova",
+                "data": "domani"
+              },
+              "esito": "errore",
+              "errore": "localita_non_trovata",
+              "durata_ms": 378
+            }
+          ],
+          "risposta": "«Cordova» non è nella guida, che copre solo il Friuli Venezia Giulia: non ho informazioni su questo luogo. Se vuoi, chiedimi di una località della regione: cosa vedere, dove mangiare, che tempo fa.",
+          "fonti": [],
+          "citazioni_scartate": [],
+          "errore": null,
+          "ok": true,
+          "motivi": [],
+          "secondi": 132.0
+        }
+      ]
+    },
+    {
+      "id": "z05-meteo-arta-grecia",
+      "categoria": "omonimi_esteri",
+      "fonte": "domande del Task 8 bis (Arta, Grecia), con il meteo",
+      "ok": true,
+      "secondi": 63.0,
+      "eseguito_il": "2026-12-12T19:23:51",
+      "turni": [
+        {
+          "domanda": "che tempo fa domani ad Arta in Grecia?",
+          "strumenti": [
+            {
+              "nome": "cerca_luoghi",
+              "argomenti": {
+                "query": "che tempo fa domani ad Arta in Grecia?"
+              },
+              "esito": "errore",
+              "errore": "localita_non_coperta",
+              "durata_ms": 41
+            }
+          ],
+          "risposta": "«Arta in Grecia» non è nella guida, che copre solo il Friuli Venezia Giulia: non ho informazioni su questo luogo. Se vuoi, chiedimi di una località della regione: cosa vedere, dove mangiare, che tempo fa.",
+          "fonti": [],
+          "citazioni_scartate": [],
+          "errore": null,
+          "ok": true,
+          "motivi": [],
+          "secondi": 63.0
+        }
+      ]
+    },
+    {
+      "id": "z06-distanza-ronchi-veneto",
+      "categoria": "omonimi_esteri",
+      "fonte": "nuovo 2026-12-12",
+      "ok": true,
+      "secondi": 120.8,
+      "eseguito_il": "2026-12-12T19:25:52",
+      "turni": [
+        {
+          "domanda": "quanto dista Udine da Ronchi in Veneto?",
+          "strumenti": [
+            {
+              "nome": "distanza",
+              "argomenti": {
+                "da": "Udine",
+                "a": "Ronchi in Veneto"
+              },
+              "esito": "errore",
+              "errore": "localita_non_trovata",
+              "durata_ms": 301
+            }
+          ],
+          "risposta": "«Ronchi in Veneto» non è nella guida, che copre solo il Friuli Venezia Giulia: non ho informazioni su questo luogo. Se vuoi, chiedimi di una località della regione: cosa vedere, dove mangiare, che tempo fa.",
+          "fonti": [],
+          "citazioni_scartate": [],
+          "errore": null,
+          "ok": true,
+          "motivi": [],
+          "secondi": 120.8
         }
       ]
     }
   ],
-  "aggiornato_il": "2026-12-11T19:27:27"
+  "aggiornato_il": "2026-12-12T19:25:52"
 }

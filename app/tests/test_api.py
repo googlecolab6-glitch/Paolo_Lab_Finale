@@ -193,3 +193,31 @@ def test_elimina(tmp_path):
 def test_elimina_inesistente_404(tmp_path):
     client, _ = _client(tmp_path)
     assert client.delete("/api/conversazioni/inesistente").status_code == 404
+
+
+def test_il_browser_ricontrolla_sempre_pagina_e_file(tmp_path):
+    """2026-12-13: dopo l'aggiornamento il browser usava app.js e stile.css vecchi dalla sua cache."""
+    client, _ = _client(tmp_path)
+    for percorso in ["/", "/static/app.js", "/static/stile.css"]:
+        assert client.get(percorso).headers["cache-control"] == "no-cache", percorso
+    etag = client.get("/static/app.js").headers["etag"]
+    assert client.get("/static/app.js", headers={"If-None-Match": etag}).status_code == 304
+    assert "/static/app.js?v=" in client.get("/").text and "/static/stile.css?v=" in client.get("/").text
+
+
+def test_fissa_e_togli(tmp_path):
+    client, _ = _client(tmp_path)
+    prima, seconda = _nuova(client), _nuova(client)
+    risposta = client.patch(f"/api/conversazioni/{prima}", json={"fissata": True})
+    assert risposta.status_code == 200 and risposta.json()["titolo"] == "Nuova conversazione"
+    assert [(c["id"], c["fissata"]) for c in client.get("/api/conversazioni").json()] == [(prima, True), (seconda, False)]
+    client.patch(f"/api/conversazioni/{prima}", json={"titolo": "Gita"})  # la rinomina non toglie la puntina
+    assert client.get("/api/conversazioni").json()[0]["fissata"] is True
+    client.patch(f"/api/conversazioni/{prima}", json={"fissata": False})
+    assert [c["id"] for c in client.get("/api/conversazioni").json()] == [seconda, prima]
+
+
+def test_fissa_richieste_sbagliate(tmp_path):
+    client, _ = _client(tmp_path)
+    assert client.patch("/api/conversazioni/non-esiste", json={"fissata": True}).status_code == 404
+    assert client.patch(f"/api/conversazioni/{_nuova(client)}", json={}).status_code == 422

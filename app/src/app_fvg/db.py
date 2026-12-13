@@ -17,7 +17,8 @@ CREATE TABLE IF NOT EXISTS conversazioni (
     id            TEXT PRIMARY KEY,   -- uuid4
     titolo        TEXT NOT NULL,
     creata_il     TEXT NOT NULL,      -- ISO 8601 UTC
-    aggiornata_il TEXT NOT NULL       -- ISO 8601 UTC, ultima attività
+    aggiornata_il TEXT NOT NULL,      -- ISO 8601 UTC, ultima attività
+    fissata       INTEGER NOT NULL DEFAULT 0  -- 1 = in cima all'elenco
 );
 
 CREATE TABLE IF NOT EXISTS messaggi (
@@ -58,6 +59,9 @@ def inizializza(percorso: Path) -> None:
     try:
         with connessione:
             connessione.executescript(SCHEMA)
+            # I database creati prima delle conversazioni fissate non hanno la colonna: si aggiunge, le chat restano.
+            if "fissata" not in {r["name"] for r in connessione.execute("PRAGMA table_info(conversazioni)")}:
+                connessione.execute("ALTER TABLE conversazioni ADD COLUMN fissata INTEGER NOT NULL DEFAULT 0")
     finally:
         connessione.close()
 
@@ -81,11 +85,13 @@ def elenco_conversazioni(percorso: Path) -> list[ConversazioneBreve]:
     connessione = _connetti(percorso)
     try:
         righe = connessione.execute(
-            "SELECT id, titolo, aggiornata_il FROM conversazioni ORDER BY aggiornata_il DESC, rowid DESC"
+            "SELECT id, titolo, aggiornata_il, fissata FROM conversazioni "
+            "ORDER BY fissata DESC, aggiornata_il DESC, rowid DESC"
         ).fetchall()
     finally:
         connessione.close()
-    return [ConversazioneBreve(id=r["id"], titolo=r["titolo"], aggiornata_il=r["aggiornata_il"]) for r in righe]
+    return [ConversazioneBreve(id=r["id"], titolo=r["titolo"], aggiornata_il=r["aggiornata_il"], fissata=bool(r["fissata"]))
+            for r in righe]
 
 
 def _da_json(valore: str | None, modello) -> list | None:
@@ -186,6 +192,17 @@ def rinomina_conversazione(percorso: Path, id_conversazione: str, titolo: str) -
     try:
         with connessione:
             cursore = connessione.execute("UPDATE conversazioni SET titolo = ? WHERE id = ?", (titolo, id_conversazione))
+    finally:
+        connessione.close()
+    return cursore.rowcount == 1
+
+
+def fissa_conversazione(percorso: Path, id_conversazione: str, fissata: bool) -> bool:
+    """Mette o toglie la puntina; `aggiornata_il` resta com'è. False se non esiste."""
+    connessione = _connetti(percorso)
+    try:
+        with connessione:
+            cursore = connessione.execute("UPDATE conversazioni SET fissata = ? WHERE id = ?", (int(fissata), id_conversazione))
     finally:
         connessione.close()
     return cursore.rowcount == 1

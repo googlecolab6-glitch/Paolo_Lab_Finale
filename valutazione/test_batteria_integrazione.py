@@ -30,7 +30,7 @@ def chiamata(nome, errore=None, **argomenti):
 def test_la_batteria_vera_e_valida_e_copre_ogni_categoria():
     casi = b.carica_batteria()
     turni = sum(len(c["turni"]) for c in casi)
-    assert 40 <= turni <= 70  # 60 al Task 10.8, + 8 turni dei test manuali del 2026-12-10 (casi t01-t02)
+    assert 40 <= turni <= 80  # 60 al Task 10.8, + 8 il 2026-12-10 (t01-t02), + 7 il 2026-12-12 (z01-z06)
     conteggi = {}
     for c in casi:
         conteggi[c["categoria"]] = conteggi.get(c["categoria"], 0) + 1

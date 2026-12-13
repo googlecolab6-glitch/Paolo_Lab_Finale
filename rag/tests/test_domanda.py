@@ -765,8 +765,8 @@ def test_filtro_alias_di_tre_lettere_da_solo_correzioni_incerte():
 
 
 def test_spento_nel_testo_luoghi_esterni_dichiarati():
-    """Con la regola spenta i refusi nel testo si correggono come prima del Task 9 (anche "a Legnano" -> Lignano, come prima: la
-    richiesta dell'utente e' correggere i nomi scritti male), ma il riconoscimento dei luoghi esterni senza preposizione usa
+    """Con la regola spenta i refusi nel testo si correggono come prima del Task 9 (la richiesta dell'utente e' correggere
+    i nomi scritti male), ma il riconoscimento dei luoghi esterni senza preposizione usa
     `risolvi_esatto` (Task 9.3-9.5, dichiarato): "Legnano cosa vedere" e' un luogo esterno, e la ricerca lo dichiara non coperto.
     Il codice del 7bc2821 lo scambiava per Lignano (`risolvi` per somiglianza) e cercava in tutta la guida."""
     corpus = costruisci_corpus([Pagina(n, "{{QuickbarCity | Regione = [[Friuli-Venezia Giulia]] }}\ntesto", None)
@@ -775,5 +775,38 @@ def test_spento_nel_testo_luoghi_esterni_dichiarati():
     correttore = Correttore(["ristorante terme udine gorizia"] * 5)
     assert "legnano" in luoghi_esterni() and corpus.risolvi("legnano") == "Lignano Sabbiadoro"  # la somiglianza li confonde
     assert analizza_domanda("Legnano cosa vedere", corpus, correttore).esterna == "legnano"
-    assert analizza_domanda("cosa vedere a Legnano", corpus, correttore).localita == ["Lignano Sabbiadoro"]  # come prima
+    a = analizza_domanda("cosa vedere a Legnano", corpus, correttore)  # dal 2026-12-12 (richiesta dell'utente) esterna anche qui
+    assert a.localita == [] and a.esterna == "legnano"
     assert analizza_domanda("musei a gorizzia", corpus, correttore).localita == ["Gorizia"]
+
+
+# 2026-12-12 (richiesta dell'utente): un luogo esterno noto dopo una preposizione non diventa una nostra localita' solo perche' le
+# somiglia ("a Legnano" -> Lignano, "a Cordova" -> Cordovado). Resta una correzione se differisce per un solo errore da tastiera: e'
+# cosi' che si scrivono male "Sauris", "Sgonico", "Vivaro" (bloccare ogni luogo esterno perdeva quei refusi, spec §14.10)
+@pytest.fixture(scope="module")
+def corpus_esterni():
+    nomi = ("Lignano Sabbiadoro", "Cordovado", "Sauris", "Sgonico", "Vivaro", "Aviano", "Trieste")
+    corpus = costruisci_corpus([Pagina(n, "{{QuickbarCity | Regione = [[Friuli-Venezia Giulia]] }}\ntesto", None) for n in nomi])
+    corpus.alias["lignano"] = "Lignano Sabbiadoro"
+    return corpus
+
+
+@pytest.mark.parametrize("nome", ["legnano", "cordova", "laviano", "sornico", "triesen"])
+def test_luogo_esterno_nel_testo_non_si_corregge(corpus_esterni, correttore_refusi, nome):
+    for domanda in (f"cosa vedere a {nome}", f"musei a {nome}"):
+        a = analizza_domanda(domanda, corpus_esterni, correttore_refusi)
+        assert a.localita == [] and a.esterna == nome, (domanda, a)
+
+
+@pytest.mark.parametrize("nome, attesa", [("saris", "Sauris"), ("sonico", "Sgonico"), ("vivario", "Vivaro"), ("saviano", "Aviano"),
+                                          ("lignnao", "Lignano Sabbiadoro")])
+def test_refuso_da_tastiera_si_corregge_anche_se_e_un_luogo_esterno(corpus_esterni, correttore_refusi, nome, attesa):
+    assert analizza_domanda(f"cosa vedere a {nome}", corpus_esterni, correttore_refusi).localita == [attesa]
+
+
+@pytest.mark.parametrize("scritta, giusta, atteso", [
+    ("saris", "sauris", True), ("vivario", "vivaro", True), ("gardo", "grado", True), ("grafo", "grado", True),
+    ("legnano", "lignano", False), ("laviano", "aviano", False), ("cordova", "cordovado", False), ("grado", "grado", False)])
+def test_errore_da_tastiera(scritta, giusta, atteso):
+    from rag_fvg.domanda import errore_da_tastiera
+    assert errore_da_tastiera(scritta, giusta) is atteso

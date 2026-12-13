@@ -287,9 +287,9 @@ nessuna eccezione esce dallo strumento; `errore_interno` è l'ultima rete). Dett
 
 | Strumento | Descrizione | Parametri | Risultato | Errori |
 |---|---|---|---|---|
-| `cerca_luoghi` | cerca nella guida Wikivoyage del FVG passaggi su luoghi, attrazioni, cibo, eventi e consigli di viaggio | `query`, `localita` (facoltativo), `sezione` (facoltativo), `k` (facoltativo, 1–20: senza, lo sceglie il RAG) | `risultati`: passaggi con `id`, testo, località, sezione, URL, punteggio | `nessun_risultato`, `localita_non_coperta`, `parametri_non_validi`, `indice_mancante`, `indice_in_preparazione` (una `sezione` sbagliata non è un errore: Task 10.8) |
-| `meteo` | previsione per una località del FVG e una data (Open-Meteo) | `localita`, `data`: `AAAA-MM-GG`, `oggi`, `domani`, `dopodomani` o giorno della settimana (prossima occorrenza, oggi incluso; fuso Europe/Rome) | `localita`, `data`, `giorno`, `temperatura_min`, `temperatura_max`, `probabilita_precipitazione`, `descrizione`, `fonte` | `localita_non_trovata`, `data_non_valida` (fuori dai 16 giorni di previsione, da oggi a oggi + 15), `servizio_non_disponibile`, `parametri_non_validi` |
-| `distanza` | distanza **in linea d'aria** (non stradale) tra due località del FVG, calcolata dal codice (formula dell'emisenoverso) sulle coordinate del geocoding Open-Meteo | `da`, `a` | `da`, `a`, `km` (0,1 km), `tipo` | `localita_non_trovata` (il messaggio dice quale delle due), `servizio_non_disponibile` |
+| `cerca_luoghi` | cerca nella guida Wikivoyage del FVG passaggi su luoghi, attrazioni, cibo, eventi e consigli di viaggio | `query`, `localita` (facoltativo), `sezione` (facoltativo), `k` (facoltativo, 1–20: senza, lo sceglie il RAG), `al_coperto` (facoltativo: vero = senza i posti sicuramente all'aperto) | `risultati`: passaggi con `id`, testo, località, sezione, URL, punteggio | `nessun_risultato`, `localita_non_coperta`, `parametri_non_validi`, `indice_mancante`, `indice_in_preparazione` (una `sezione` sbagliata non è un errore: Task 10.8) |
+| `meteo` | previsione per una località del FVG e una data (Open-Meteo) | `localita`, `data`: `AAAA-MM-GG`, `oggi`, `domani`, `dopodomani` o giorno della settimana (prossima occorrenza, oggi incluso; fuso Europe/Rome) | `localita`, `data`, `giorno`, `temperatura_min`, `temperatura_max`, `probabilita_precipitazione`, `descrizione`, solo per oggi `temperatura_attuale` e `ora_rilevazione`, `modello` (ItaliaMeteo ARPAE ICON 2i, griglia di circa 2 km, finché copre il giorno, circa 3 giorni; poi il globale di Open-Meteo), `fonte` | `localita_non_trovata`, `data_non_valida` (fuori dai 16 giorni di previsione, da oggi a oggi + 15), `servizio_non_disponibile`, `parametri_non_validi` |
+| `distanza` | distanza **in linea d'aria** (non stradale) tra due località del FVG, calcolata dal codice (formula dell'emisenoverso) sulle coordinate del geocoding Open-Meteo | `da`, `a` | `da`, `a`, `km` (0,1 km), `tipo`, `nota` («il percorso su strada è più lungo») | `localita_non_trovata` (il messaggio dice quale delle due), `servizio_non_disponibile` |
 
 `parametri_non_validi` (l'errore torna al modello perché si corregga) nasce in più punti: gli argomenti non conformi allo schema
 (parametro mancante o di tipo sbagliato) sono rifiutati da FastMCP prima che lo strumento giri, e il client MCP dell'agente
@@ -434,6 +434,9 @@ curl -s -X POST localhost:8001/chat -H "Content-Type: application/json" -d '{"id
   «Annulla») ed è bloccata durante un turno; se una conversazione sparisce mentre l'agente risponde, la risposta si scarta.
   API: `PATCH /api/conversazioni/{id}` (`{"titolo": …}`, 1–100 caratteri) e `DELETE /api/conversazioni/{id}` (204), 404 se
   la conversazione non esiste.
+- **Conversazioni fissate** (2026-12-13): la puntina su ogni voce la tiene in cima all'elenco, anche dopo un riavvio; un secondo clic la toglie. Fra le fissate
+  e fra le altre vale l'ordine per ultima attività, e all'avvio si apre sempre l'ultima usata. API: `PATCH /api/conversazioni/{id}` con `{"fissata": true}`. I
+  database già esistenti ricevono la colonna `fissata` al primo avvio, senza perdere le chat.
 - **Pagina d'accoglienza** per la conversazione vuota: cosa sa fare l'assistente e quattro domande d'esempio cliccabili, una per
   strumento (guida, meteo, distanza), scelte tra i casi riusciti della batteria. «Nuova conversazione» non crea doppioni se
   quella aperta è ancora vuota.
@@ -582,10 +585,10 @@ Comandi (dalla radice, Git Bash; `PYTHONIOENCODING=utf-8` serve su Windows per l
 `$env:PYTHONIOENCODING='utf-8'; .venv\Scripts\python -m pytest app/tests -q` (e così per gli altri).
 
 ```bash
-PYTHONIOENCODING=utf-8 .venv/Scripts/python -m pytest contratti/tests strumenti/tests agente/tests -q   # contratti, strumenti, agente: 409
+PYTHONIOENCODING=utf-8 .venv/Scripts/python -m pytest contratti/tests strumenti/tests agente/tests -q   # contratti, strumenti, agente: 510
 PYTHONIOENCODING=utf-8 .venv/Scripts/python -m pytest app/tests -q                                       # sito: 56
 PYTHONIOENCODING=utf-8 .venv/Scripts/python -m pytest valutazione/test_batteria_integrazione.py -q       # controlli della batteria: 50
-cd rag && PYTHONIOENCODING=utf-8 ../.venv/Scripts/python -m pytest -m "not lento"                         # RAG veloci: 652, nessun modello né dump
+cd rag && PYTHONIOENCODING=utf-8 ../.venv/Scripts/python -m pytest -m "not lento"                         # RAG veloci: 689, nessun modello né dump
 cd rag && PYTHONIOENCODING=utf-8 ../.venv/Scripts/python -m pytest -m lento                               # RAG lenti: dump e modelli veri, ~6,5 min
 ```
 
@@ -1383,7 +1386,7 @@ dell'utente come controllo in più sopra l'adiacenza).
     fra quelle che si tolgono dal testo. (4) Seconda revisione: il nome esatto serve solo al campo `omonimo` (nessun passaggio); un
     nome trovato per somiglianza con accanto uno Stato che contiene un luogo con quel nome resta un luogo esterno come prima ("cosa
     vedere a Legnano in Lombardia" → "Legnano non è nel corpus", non Lignano). Aggiunto anche "nelle vicinanze di". Limite già presente
-    prima, non toccato per non cambiare la correzione dei refusi: "cosa vedere a Legnano" senza Stato dà Lignano Sabbiadoro.
+    prima, non toccato allora: "cosa vedere a Legnano" senza Stato dava Lignano Sabbiadoro (corretto il 2026-12-12, voce sotto).
 
   Verificato sul corpus vero con 33 frasi (le 17 della batteria, le 8 della parte D, varianti e controlli come "terme ad Arta",
   "Moggio cosa vedere", "feste a Cormons", "cosa vedere a Bibione"): tutte come atteso. Limite noto, non della (b): se il nome
@@ -1398,7 +1401,7 @@ dell'utente come controllo in più sopra l'adiacenza).
     "in Emilia a Solignano" (Emilia-Romagna) danno la località FVG;
   - le righe di disambigua senza link, dove lo Stato è solo nella bandiera del titolo di sezione (`=={{DJI}}==`): "in Gibuti ad Arta"
     e "ad Arta in Azerbaigian" danno Arta Terme;
-  - le forme corrette dei refusi: "in Argentina a Cordova" dà Cordovado (nessuna Cordova argentina nel dump).
+  - le forme corrette dei refusi: "in Argentina a Cordova" dava Cordovado (nessuna Cordova argentina nel dump); dal 2026-12-12 Cordova resta un luogo esterno.
   Nelle disambigue si prendono tutti i link della riga dopo il nome, anche quelli che non sono contenitori ("al confine tra…", "da non
   confondere con…"): raro, e nei nomi ambigui con il corpus non ne è stato trovato nessuno. "a San Vito in Veneto" e "a Ronchi in Veneto" danno il luogo esterno, perché quei
   luoghi esistono davvero nel Veneto. Il dato vale quanto il dump: un riquadro sbagliato dà un contenitore sbagliato.
@@ -1492,7 +1495,7 @@ correttore porta la parola su un'altra parola qualunque) costava 18 domande.
   ("a Legnano" → Lignano Sabbiadoro, "a Cordova" → Cordovado, "a Polignano" → Lignano Sabbiadoro, "a Sonico" → Sgonico). È il
   comportamento deciso il 2026-12-08 (si correggono come prima del Task 9 anche "a Saris", "a Vivario", "a Sonico"); con il filtro
   `localita` gli stessi nomi danno invece `localita_non_coperta`. Da decidere con l'utente se nel testo un luogo esterno noto
-  ("legnano" e "cordova" sono nell'elenco dei luoghi esterni, "polignano" no) debba fermare la correzione.
+  ("legnano" e "cordova" sono nell'elenco dei luoghi esterni, "polignano" no) debba fermare la correzione (deciso il 2026-12-12: voce "Luoghi esterni che somigliano ai nostri").
 - **Filtro `localita` / `vicino_a`: correzione tenuta, con una protezione leggera.** Una parola vera passata come località non si
   corregge in silenzio: risposta `localita_non_coperta` con la località fra i suggerimenti ("Forse: Trieste"); l'agente può chiedere
   all'utente o ripetere con il nome giusto. Parola vera = italiana o comune ("officina", "triste"), usata dalla guida anche una volta
@@ -1555,6 +1558,216 @@ correttore porta la parola su un'altra parola qualunque) costava 18 domande.
   di 3 lettere ("trs") danno nel filtro solo correzioni incerte ("tris" → "Forse: Aeroporto di Trieste-Ronchi dei Legionari"; "trsv" →
   aeroporto o Trieste): escluderli del tutto perdeva "tsr", "tts", "ts" e portava "trsv" su Trieste (seconda verifica).
 - "a Aquila" e "a Latina" non sono né nostre né esterne (la guida le usa come parole comuni): niente filtro.
+
+### Luoghi esterni che somigliano ai nostri: "a Legnano", "Sesto in Alto Adige" (2026-12-12)
+
+**Problema.** (1) Nel testo "a Legnano" diventava Lignano Sabbiadoro e "a Cordova" Cordovado: risposta su un altro posto. (2) Il filtro
+`localita="Sesto in Alto Adige"` dava un messaggio generico con l'invito a riprovare, con il rischio di finire su Sesto al Reghena.
+
+**Tecnica.** (1) Un luogo esterno noto si corregge solo se dista dal nostro nome **un errore da tastiera** (`errore_da_tastiera`: tasto
+vicino, due lettere scambiate, lettera saltata, lettera ripetuta o vicina aggiunta). (2) Un nome che da noi è solo abbreviato e che il dump
+non conosce altrove, seguito da un'area esterna (`area_indicata`), dà "non coperta" con l'area scritta dall'utente, senza invito a riprovare e senza nomi simili.
+
+**Perché.** (1) Su 5833 luoghi esterni di una parola 13 diventavano località nostre. Il criterio ne ferma 9 (Legnano, Cordova, Laviano,
+Triesen…) e lascia correggere i 4 che sono anche refusi plausibili ("a Saris" → Sauris, Sonico, Vivario, Saviano). (2) Il dump non
+conosce nessun altro "Sesto": non si può affermare che sia fuori regione, ma si può riferire dove l'ha messo l'utente.
+
+**Alternative scartate.** Fermare ogni luogo esterno (perdeva quei refusi, scartata già il 2026-12-08); dire "fuori dal FVG" per ogni
+nome abbreviato con un'area (falso per un errore dell'utente come "Cividale in Slovenia"); applicare il messaggio anche ai nomi che il dump conosce altrove ma non in
+quell'area ("Moggio in Austria": l'errore è nell'area, la batteria si aspetta Moggio Udinese, caso `o05`); aggiungere Sesto a mano (vale per un caso solo).
+
+**Risultato.** Nessun nome del corpus e nessun comune del FVG preso per un luogo fuori regione; 689 test veloci verdi. Confronto
+prima/dopo: ricerca identica; scheda 5 15/15 e 5/5, scheda 6 15/15 e 4/5 (Codroipo, già noto), come prima; nessun refuso vero perso
+(unica differenza: "sornico", luogo esterno, non diventa più Sgonico). Dal sistema completo Legnano e Cordova sono giusti.
+
+**Limiti.** Chi scrive "Legnano" volendo dire Lignano riceve "non è nella guida". Nel dump c'è solo "sudtirol": "Sudtirolo" e
+"Sud Tirolo" sono aggiunti a mano. "a Polignano" diventa ancora Lignano: non è nell'elenco dei luoghi esterni.
+La correzione (2) vale solo se arriva il nome completo, che Qwen3 a volte accorcia: se ne occupa l'agente (voce sotto).
+
+### Agente: la regione tolta dal modello, "musei a Ronchi in Veneto" (2026-12-12)
+
+**Problema.** Il prompt chiede di passare la località con la regione scritta dall'utente, ma Qwen3 8B spesso la toglie: con
+`localita="Ronchi"` il RAG trova Ronchi dei Legionari. Dal sistema completo: "Sesto in Alto Adige" giusto 1 volta su 3, "musei a Ronchi in Veneto" 0 su 3.
+
+**Tecnica.** Prima di `cerca_luoghi`, se nel messaggio dell'utente la località è seguita da una zona ("in", "nel", virgola, parentesi),
+l'agente prova il nome completo (`nomi_con_la_zona`, `_con_la_zona` in `ciclo.py`). Lo tiene **solo se il RAG risponde che è fuori regione**;
+altrimenti resta la chiamata del modello. Nei seguiti vale l'ultimo messaggio dell'utente che nomina la località; il controllo interviene anche se il
+modello completa il nome da solo ("Ronchi dei Legionari") e nella conversazione nessuno l'ha scritto.
+
+**Perché.** Il RAG sa già, dal dump, quali zone sono esterne e se contengono un luogo con quel nome: l'agente non deve duplicarlo. "Moggio in
+Austria" (là non c'è nessun Moggio) resta Moggio Udinese e "Udine in centro" resta Udine.
+
+**Alternative scartate.** Un'altra frase nel prompt (la regola c'è già e non basta); un elenco fisso di regioni e Stati nell'agente
+(duplicato del RAG e con "Moggio in Austria" darebbe un risultato diverso da quello voluto); passare al RAG tutto il messaggio (cambia il contratto dello strumento).
+
+**Risultato.** Su 1597 domande e frasi dei set e delle prove il controllo cambia la località solo dove è davvero fuori regione (nessun falso
+allarme). 27 test nuovi. Dal sistema completo: Sesto 3/3 (prima 1/3), Ronchi in Veneto 3/3 (prima 0/3), "Sesto in Sudtirolo", il seguito "e
+dove si mangia?" dopo Ronchi, Bordano (2 turni), Legnano, Cordova e la catena Venzone–Ronchi–Cormons (4/4 turni) ok. Su Sesto e Sudtirolo
+il controllo è intervenuto 3 volte; in quei 3 giri su Ronchi il modello ha passato da solo il nome completo (il controllo è poi
+intervenuto anche lì nelle prove successive, una volta per giro di prove); sul RAG vero, a parte, 10 casi su 10 giusti. Ko `o05` (Moggio in Austria): distanza inventata dal modello e tolta dalla verifica, difetto già noto; la località era giusta.
+
+**Limiti.** Per `cerca_luoghi` e `meteo` non interviene dopo "da" ("da Ronchi in Veneto": la zona può essere la meta). Riconosce la conferma dal testo
+del messaggio del RAG ("Non proporre località", "copre solo il Friuli Venezia Giulia"): se cambia, va cambiato anche qui.
+
+### Agente: posti inventati dopo una località non coperta, "Ronchi di Pertisa" (2026-12-12)
+
+**Problema.** Per "musei a Ronchi in Veneto" la risposta diceva bene che la località non è coperta, ma in 4 casi su 5 suggeriva un posto che non
+esiste («es. "Ronchi di Calazio"», «**Ronchi di Pertisa**»). La batteria non lo segnalava. Una volta, al turno dopo ("e dove si mangia?"), il modello è
+partito dal posto inventato ed è finito su Ronchi dei Legionari.
+
+**Tecnica.** `senza_esempi_inventati` in `ciclo.py`, solo nei turni con una località non coperta: toglie la parentesi con l'esempio, oppure la frase, se
+contiene un nome che non viene dagli strumenti né dall'utente. Fuori dalle parentesi contano solo gli omonimi della località chiesta ("Ronchi di …").
+
+**Perché.** È una verifica del codice, come quella delle distanze: non costa un'altra chiamata al modello (1–2 minuti su CPU) e non dipende da lui.
+
+**Alternative scartate.** Solo la richiesta di riscrittura già presente (guarda solo il grassetto, e dopo la riscrittura il nome può restare); togliere solo il nome
+(lascia frasi monche); controllare ogni nome proprio della risposta (toglierebbe frasi giuste).
+
+**Risultato.** Provato su 27 risposte vere dopo una località non coperta: tolti tutti i posti inventati con quel nome, frasi leggibili. 20 test. Dal
+sistema completo, con il codice finale, la conversazione "musei a Ronchi in Veneto" → "e dove si mangia?" è giusta 3 volte su 3, senza posti inventati.
+
+**Limiti.** Sparisce anche un esempio giusto che non viene dagli strumenti («es. "Udine", "Trieste"»): la frase resta corretta. Un posto inventato con un nome diverso da
+quello chiesto, fuori dalle parentesi e senza grassetto, passa ancora.
+
+### Agente: luoghi fuori dalla guida, testo fisso e controllo anche per meteo e distanza (2026-12-12)
+
+**Problema.** (1) Anche con il risultato giusto il modello aggiungeva frasi false: su "Sesto in Alto Adige" «in Friuli Venezia Giulia esiste Sesto, ma non in Alto
+Adige». (2) A volte rispondeva senza strumenti, inventando «il comune di Ronchi di Pertisa». (3) `meteo` e `distanza` non sapevano niente della regione, e la
+geocodifica completa i nomi: il meteo di "Cordova" era quello di **Cordovado**.
+
+**Tecnica.** (1) Se **ogni** strumento del turno dice che il luogo è fuori, la risposta è un testo fisso (`risposta_fuori_guida`). (2) Se il modello non ha
+chiamato strumenti, la domanda la passa al RAG il codice (`_cerca_il_luogo`). (3) Il controllo della regione vale per tutti gli strumenti; inoltre, se la
+geocodifica trova un nome diverso da quello chiesto (o niente), decide il RAG (`_luogo_fuori_guida`): se il luogo è fuori, il risultato diventa un errore.
+
+**Perché.** Per un luogo fuori guida c'è una sola risposta giusta: generarla con un modello da 8B aggiunge solo errori. Il RAG è l'unico che sa se un nome è un
+luogo esterno, quindi decide lui per tutti.
+
+**Alternative scartate.** Un'altra regola nel prompt (ce ne sono già, il modello non le segue sempre); testo fisso appena un luogo è fuori (perderebbe le domande su
+due luoghi, "Legnano e Udine"); rifiutare ogni nome che la geocodifica completa (perderebbe "Moggio" → Moggio Udinese e "Camporosso" → Camporosso in Valcanale).
+
+**Risultato.** Su 330 domande dei set passate al RAG senza filtro, 21 riconosciute fuori guida, tutte giuste. Con gli strumenti veri: Cordova, Legnano, Lubiana, Arta in
+Grecia e Ronchi in Veneto fermati anche per meteo e distanza; Udine, Moggio, Camporosso, Codroipo, Cividale e San Daniele invariati.
+
+**Limiti.** Nei turni misti (un luogo fuori e uno coperto) il testo resta del modello. Una ricerca in più, veloce, quando il modello non usa strumenti. Se una
+di queste verifiche non riesce il turno va avanti come prima.
+
+### Agente: via le frasi con distanze e strade inventate (2026-12-12)
+
+**Problema.** Per "come arrivo a Moggio in Austria?" (`o05`) il modello inventava la distanza dall'aeroporto e una strada («SS 485, Strada del Vino»). La verifica
+toglieva solo il numero e lasciava «a [distanza non verificata] da Moggio», una frase inutile.
+
+**Tecnica.** `frasi.py`: si toglie la parentesi o l'inciso, altrimenti la frase, con il punto d'elenco e il titoletto rimasti vuoti. Le strade con un numero (SS, SR, SP, A)
+devono comparire nei risultati degli strumenti o nella conversazione. Se l'utente chiede proprio una distanza, o se non resterebbe niente, vale l'avviso di prima.
+
+**Alternative scartate.** Solo la riscrittura del modello (già presente: su `o05` la distanza inventata tornava); calcolare la distanza al suo posto (non si sa sempre tra quali luoghi).
+
+**Risultato.** Su 110 risposte vere salvate, toccate solo distanze e strade davvero inventate.
+
+**Limiti.** Indicazioni sbagliate senza numeri («prosegui verso sud», «c'è un bus regionale») non si riconoscono. Il controllo automatico della batteria cercava l'avviso:
+ora che la frase sparisce non segnala più quante volte il modello inventa una distanza; resta nel registro dell'agente («Tolte frasi…»).
+
+### Agente: ricerche vuote e località aggiunte dal modello (batteria completa, 2026-12-12)
+
+**Problema.** Per "Quando è aperta la casa di Primo Carnera?" (`s02`) il modello aggiunge `localita="Trieste"`, che nessuno ha nominato: niente risultati, o un passaggio
+di Opicina (la casa è a Sequals). Con tutte le ricerche vuote (`g01`, `r03`) inventa posti: «Museo Civico "Giovanni Fattori"» a Cividale, «Pala Alpina» a Pordenone.
+
+**Tecnica.** (1) Se nessuno ha nominato quella località si cerca anche senza; vale se la prima ricerca è vuota o se il primo passaggio supera l'altro di oltre 0,15
+(`_senza_localita_aggiunta`). (2) Se ogni ricerca del turno è vuota, e non c'è una conversazione prima, il testo è fisso; dal 2026-12-13 dice
+che cosa si è cercato e dove (`risposta_niente_trovato`).
+
+**Perché.** Il margine è lo stesso già misurato per la sezione. Il testo fisso non vale nelle conversazioni perché l'informazione può essere nei messaggi prima.
+
+**Alternative scartate.** Togliere sempre le località non nominate (a volte il modello ci prende: Barcolana → Trieste); togliere solo i nomi inventati (non si riconoscono tutti).
+
+**Risultato.** Su 112 ricerche vere con una località scatta solo nelle 3 di `s02`; il testo fisso tocca solo risposte che già dicevano di non aver trovato niente.
+
+**Limiti.** Se qualche ricerca del turno trova passaggi, il modello può ancora aggiungere posti non citati.
+
+### Agente: gli orari della risposta confrontati con la guida (2026-12-13)
+
+**Problema.** Con il passaggio giusto davanti («Maggio-Ottobre: DOM 15:00-19:00», Villa Carnera) Qwen3 8B risponde «dal 15 maggio all'1 ottobre», «solo il
+sabato», «dal 15 ottobre al 31 maggio» (`s02`: sbagliata 5 volte su 5 fra il 12 e il 13 dicembre). Anche `s01` (telecabina del Lussari) diceva «30 settembre»
+invece di «1 settembre», e la batteria la segnava ok.
+
+**Tecnica.** `orari.py`: in ogni frase sugli orari, giorni, mesi, date e ore devono comparire nel passaggio citato. Se uno non c'è, o se la risposta tace il periodo o
+i giorni che la guida indica, al posto della frase va l'orario della guida con la sua fonte; se non si sa di quale luogo parla, la frase si toglie. Il modello riceve
+i giorni per esteso («domenica», non «DOM»).
+
+**Perché.** È la stessa idea già usata per citazioni e distanze: ciò che si può controllare lo controlla il codice. Il modello inventava anche i giorni del mese,
+quindi sciogliere le sigle non bastava.
+
+**Alternative scartate.** Una regola in più nel prompt (quella sugli orari c'è già e non basta); la riscrittura del modello (può sbagliare di nuovo, costa minuti).
+
+**Risultato.** Su 173 orari veri della guida nessun falso allarme; su 75 risposte salvate della batteria cambia solo quella sbagliata di `s01`. Con il modello
+vero `s02` è giusta 3 volte su 3. Controlli della batteria resi più severi su `s01` e `s02`.
+
+**Limiti.** Si controlla che ogni dato ci sia, non come i dati sono abbinati (due orari scambiati fra due giorni passano). Le date degli eventi non si controllano.
+
+### Agente: ricerche rifatte dal codice nelle conversazioni e con la pioggia (2026-12-13)
+
+**Problema.** Tre errori ripetuti del modello, non del RAG: nei seguiti perde la località (`k01`, «qualche festival a giugno?» dopo Monfalcone cercato in tutta la
+regione); a Tolmezzo trova Palazzo Frisacco invece del museo carnico o ripete una domanda vecchia (`k03`); con la pioggia cerca «attività indoor», che non trova
+niente, e dimentica `meteo` e `distanza` (`g01`).
+
+**Tecnica.** `ricerche.py`, sempre con chiamate normali a `cerca_luoghi`: (1) nel seguito si cerca nell'ultima località nominata dall'utente, riconosciuta dal RAG;
+(2) con il filtro di un paese si prova anche senza «friulano/friulane», e il passaggio nuovo conta solo se ha un punteggio migliore; (3) se l'utente corregge il
+luogo e la ricerca è vuota si ripete la sua ultima domanda nel luogo nuovo; (4) una ricerca sul coperto rimasta vuota diventa «cosa vedere a X se piove»; (5) `meteo`
+con il giorno detto dall'utente e `distanza` da una località entro 25 km si aggiungono se mancano; (6) «tornando al primo posto» è la località
+della prima domanda.
+
+**Perché.** Il modulo RAG non cambia, quindi le sue misure restano valide; il risultato del modello resta quando quello nuovo non è migliore o è vuoto.
+
+**Alternative scartate.** Altre regole nel prompt (le due che servivano ci sono già); abbassare la soglia del RAG (cambierebbe tutte le ricerche); confrontare i
+punteggi con e senza località (non distinguono: 0,89 a Trieste contro 0,43 a Monfalcone, ma la risposta giusta è la seconda).
+
+**Risultato.** Senza modello, sulle conversazioni dei set cambiano 6 seguiti, tutti in meglio; gli altri sono identici. Con il modello vero:
+`k03` 2 su 2, `k01` 4 messaggi su 4, `g01` 1 su 1 negli strumenti (poche prove: conferma nella batteria completa). Le risposte di `cerca_luoghi` a 318
+domande dei set sono identiche a prima.
+
+**Limiti.** Se il seguito riguarda tutta la regione ma non lo dice, si cerca nella località di prima. Le località nominate solo dall'assistente contano solo per «il primo posto». Ogni aiuto
+costa una o più ricerche in più.
+
+### Agente: indirizzi, chiusure, province, metri e ingressi gratuiti inventati (2026-12-13)
+
+**Problema.** Nelle prove vere il modello ha aggiunto dettagli che la guida non dà: «Via San Vito, 12» per il museo di Tolmezzo, «chiuso al pubblico» per il Duomo e il
+Tempietto di Cividale, «Sequals (Trieste)». La sera: a Tolmezzo l'indirizzo del museo di Udine della risposta prima («Via Grazzano 1»), «800 metri di distanza» e
+«accesso gratuito» a Palazzo Pretorio.
+
+**Tecnica.** `togli_dettagli_inventati` e `togli_province` (`frasi.py`): un indirizzo con il numero, una chiusura al pubblico o una provincia fra parentesi restano solo
+se compaiono nei risultati o nella conversazione; altrimenti si toglie la parentesi o la frase. Lo stesso per i metri (solo in una frase che parla di distanza: le altitudini restano) e per l'ingresso gratuito. Se nel turno ci
+sono passaggi nuovi, le risposte precedenti dell'assistente non bastano come prova. Una chiusura settimanale («chiuso il lunedì») non conferma un «chiuso al pubblico».
+
+**Alternative scartate.** Togliere anche «in provincia di X» fuori dalle parentesi: spezzava frasi giuste («Sauris si trova in provincia di Udine»).
+
+**Risultato.** Le risposte vere sono corrette nei test; delle 75 risposte salvate della batteria ne cambia una, a ragione («Accesso gratuito?» ad Aquileia, che la guida non dice).
+Col modello vero `g01` 4 volte su 4 senza «chiuso al pubblico».
+
+**Limiti.** Altri dettagli falsi (stili, opere, servizi) non si riconoscono.
+
+### Filtro `al_coperto` per la pioggia, offerto all'agente (2026-12-13)
+
+**Problema.** Con la pioggia il modello proponeva il Ponte del Diavolo di Cividale «per una passeggiata al coperto». Il motore ha il filtro `al_coperto`, ma lo
+strumento MCP non lo offriva (segnalato anche da Simone).
+
+**Tecnica.** Parametro facoltativo `al_coperto` di `cerca_luoghi`: lo strumento (`strumenti_fvg/rag.py`) toglie i posti classificati «no» e li sostituisce con i successivi della stessa
+ricerca; se ci sono solo posti all'aperto lo dice in `nota`. Se l'utente parla di pioggia e il modello non usa il filtro, la ricerca la rifà il codice (`senza_posti_all_aperto`).
+
+**Alternative scartate.** Passare al motore `al_coperto="sì"`: a Cividale è «sì» solo il Duomo, mentre Tempietto, Ipogeo e Palazzo Pretorio sono «non so»: si perdevano 3 posti buoni su 4.
+
+**Risultato.** `g01` 2 volte su 2 senza il ponte, con Tempietto e Palazzo Pretorio. Il modulo `rag/` non cambia: 318 risposte su 318 identiche a prima.
+
+**Limiti.** La classificazione viene dal nome e dal tipo della scheda: un «non so» all'aperto può restare.
+
+### Meteo dal modello italiano (di Giacomo, unito il 2026-12-13)
+
+**Scelta.** `meteo` usa ItaliaMeteo ARPAE ICON 2i (griglia di circa 2 km) per temperature e descrizione finché copre il giorno (circa 3 giorni), poi il globale di Open-Meteo; la probabilità di pioggia
+viene sempre dal globale, perché il modello italiano non la dà. Per oggi c'è anche la temperatura attuale con l'ora.
+
+### Sito: il browser ricontrolla i file (2026-12-13)
+
+**Problema.** Dopo l'aggiornamento il browser mostrava ancora il sito vecchio: usava `app.js` e `stile.css` dalla sua cache senza chiedere al server.
+**Tecnica.** `Cache-Control: no-cache` su pagina e file (il browser chiede e riceve 304 se non è cambiato niente) e `?v=` negli indirizzi, per chi ha già le copie vecchie.
+**Limiti.** Il valore di `?v=` si cambia a mano; con `no-cache` non è più indispensabile.
 
 ### Valutazione: recall@5 sotto un tetto di latenza
 
@@ -1636,7 +1849,7 @@ connessione in più senza vantaggi per un prototipo.
 Tempietto longobardo primo a Cividale, Udine trovata, Bibione `localita_non_coperta`. Immagine `mcp` da 2,57 GB (torch CPU; con
 CUDA sarebbe di diversi GB in più).
 **Limiti.** Gli strumenti sono funzioni sincrone e motore e modello sono usati da un thread diverso da quello che li ha creati: il
-server regge un utente alla volta. I filtri `vicino_a`, `mese`, `al_coperto` e `raggio_km` del motore non sono esposti all'agente
+server regge un utente alla volta. I filtri `vicino_a`, `mese` e `raggio_km` del motore non sono esposti (`al_coperto` sì, dal 2026-12-13) all'agente
 (lavoro successivo, spec §15.10): l'agente li può ottenere solo scrivendoli nella `query`, da cui il RAG li ricava.
 
 ### Streaming parola per parola, sostituito alla fine dalla versione verificata (Task 10.4–10.5, spec §15.6)
@@ -2040,7 +2253,7 @@ cd agente && ../.venv/Scripts/python -m valutazione.discordanti              # c
 ### Batteria dell'integrazione (Task 10.8)
 
 Il sistema intero da riga di comando: `valutazione/batteria_integrazione.py` manda all'agente vero (`POST /chat`) i casi di
-`valutazione/batteria_integrazione.yaml` (47 casi, 68 turni), turno per turno, con la cronologia come la manda il sito. I casi
+`valutazione/batteria_integrazione.yaml` (53 casi, 75 turni), turno per turno, con la cronologia come la manda il sito. I casi
 coprono domande singole su ogni dettaglio, conversazioni in più turni (memoria, località sottintesa), domande scritte male, frasi
 senza senso e fuori tema, località non coperte, omonimi esteri del Task 8 bis, `meteo` con date relative, `distanza`, domande
 combinate. Per ogni turno registra domanda, strumenti chiamati con gli argomenti, risposta, fonti, esito (ok/ko con i motivi) e
@@ -2069,6 +2282,10 @@ Altre opzioni: `--url` (indirizzo dell'agente, anche con `URL_AGENTE`), `--timeo
 domanda guardando tutto quello che mostra il sito, LM Studio spento, riavvio con le conversazioni conservate) e prove facoltative
 prese dalla batteria, nell'ordine di importanza, finché il tempo lo permette.
 
+Giri successivi di test manuali dal sito, sempre con domande nuove ed esiti verificati sulla guida: `valutazione/test_manuali_2026-12-09.md`
+(esiti del 2026-12-10 e correzioni nella batteria, casi `t01`–`t02`) e `valutazione/test_manuali_2026-12-11.md` (dopo la batteria completa:
+catena su Palmanova, refusi, località non coperte e comuni senza pagina, orari non presenti nella guida, meteo oltre l'orizzonte).
+
 ### Verifica manuale dell'interfaccia (ruolo 3)
 
 Lista di controllo da eseguire prima della consegna, con `docker compose up -d` e http://localhost:8000:
@@ -2090,6 +2307,22 @@ Lista di controllo da eseguire prima della consegna, con `docker compose up -d` 
   e i messaggi sono ancora presenti.
 
 ### Esiti della batteria
+
+**Batteria completa del 2026-12-12** (53 casi, 75 turni; correzioni del 2026-12-12 tranne quelle sulle ricerche vuote, scritte dopo; 16:00–19:26): **48 casi ok su
+53, 69 turni su 75, omonimi esteri 12/12**. Sugli stessi 47 casi del giorno prima: 42 (erano 39). Tempo per turno: mediana 2,5 min, 95° percentile 6,6 min; totale 3 h 26 min.
+Report in `valutazione/risultati/batteria_integrazione.md`. I 5 ko, tutti del modello:
+
+| Caso | Cosa succede | Dopo le ultime correzioni |
+|---|---|---|
+| `s02` Casa di Primo Carnera | località «Trieste» aggiunta | corretto nel codice: luogo e fonte giusti 3 volte su 3, ma il modello riporta male l'orario tutte e 3 le volte (guida: «Maggio-Ottobre: DOM 15:00-19:00»; risposte: sabato, oppure 15 ottobre-31 maggio): il controllo automatico non lo vede |
+| `g01` Cividale, sabato e pioggia | non chiama sempre `meteo` e `distanza`; posti inventati | ancora ko 2 volte su 2; meno invenzioni solo se tutte le ricerche sono vuote |
+| `k01` festival a giugno, dopo Monfalcone | cerca in tutta la regione (risposta vera, ma non su Monfalcone) | ancora ko |
+| `k03` «no scusa, sono a Tolmezzo» | trova Palazzo Frisacco invece del museo carnico | ancora ko |
+| `w03` meteo fra un mese | risposta giusta, ma senza chiamare lo strumento | ok nella ripetizione |
+
+**Verifica finale sul codice definitivo** (stessa sera, 14 casi: `s02` tre volte, tutti i casi `z`, `o03`, `o05`, `c01`, `t02`, `m03`, `w01`, `d01`): tutti ok, omonimi esteri 8/8.
+La batteria completa non è stata ripetuta dopo le correzioni sulle ricerche vuote. `o05` è ok in tutte le 6 prove fatte dopo la pulizia delle frasi.
+
 
 **Batteria completa del 2026-12-11** (47 casi, 68 turni; Qwen3 8B su CPU, LM Studio sull'host, stack Docker sul commit `faefd9c`, con le
 correzioni A–F della revisione della bozza; 14:31–17:51): **39 casi ok su 47, 59 turni ok su 68; omonimi esteri 5/6** (nessun errore
@@ -2240,6 +2473,9 @@ aver citato Moggio Udinese: ok per il controllo automatico (assenza e fonti gius
   un sito che **nel passaggio non ci sono**: la consegna chiede orari, prezzi e recapiti solo se presenti nei passaggi. La verifica
   dell'agente controlla che le citazioni [n] siano fra i risultati, non che ogni dato venga da lì; rimedio da concordare con il gruppo
   (prompt dell'agente più severo sui recapiti, oppure un controllo di numeri di telefono, orari e indirizzi web sul testo dei passaggi).
+- **Orari letti male dal modello.** Anche con il passaggio giusto Qwen3 8B può riportare male giorni e periodi: per la Casa di Primo Carnera la guida
+  dice "Maggio-Ottobre: DOM 15:00-19:00" e le tre risposte del 2026-12-12 dicono "sabato" o "dal 15 ottobre al 31 maggio". Né la verifica
+  dell'agente né la batteria confrontavano gli orari con il passaggio. Dal 2026-12-13 lo fanno (voce «Agente: gli orari della risposta confrontati con la guida»).
 - **Località sottintesa nelle conversazioni lunghe.** Al terzo turno di una conversazione con cambi di luogo Qwen3 8B a volte passa a
   `cerca_luoghi` la regione invece del paese di cui si parla (batteria: Duino → Monfalcone → "qualche festival a giugno?"), e a volte
   indovina un paese sbagliato senza riprovare dopo `nessun_risultato` (Carnera con "Udine": ok in un giro, ko nel successivo).
@@ -2247,18 +2483,20 @@ aver citato Moggio Udinese: ok per il controllo automatico (assenza e fonti gius
   soglia (batteria: "Musei sulle tradizioni friulane a Tolmezzo", 0,476 contro 0,48, mentre "Musei sulle tradizioni" fa 0,544): la
   soglia è tarata sul set di valutazione e si rivede con misure, non a mano sul singolo caso. Misurata il 2026-12-11 una soglia più bassa solo con il filtro `localita`
   (voce "Soglia con il filtro località" nelle scelte tecniche): resta 0,48.
-- **La sezione filtra anche quando nella sezione c'è solo un passaggio debole.** `sezione` si allarga a tutte le sezioni solo se nella
+- **La sezione filtrava anche quando nella sezione c'era solo un passaggio debole (corretto il 2026-12-12).** `sezione` si allargava a tutte le sezioni solo se nella
   sezione non passa nessun passaggio. Se ne passa uno debole, un passaggio molto migliore di un'altra sezione resta fuori (batteria
   del 2026-12-11, `c01`: "Dove vedere farfalle vive" con `sezione="Cosa fare"` dà Trieste a 0,527; senza sezione Bordano a 0,879,
   ko in 3 esecuzioni su 3). Su 54 ricerche con sezione dei giri salvati è l'unico caso con un distacco grande (+0,35; il secondo
-  +0,10). Rimedio proposto e non ancora approvato: rifare la ricerca senza sezione (il vettore della domanda è già in memoria) e
-  usarla quando il suo primo passaggio supera di un margine (per esempio 0,25) il primo della sezione, con una nota per l'agente.
-  Da misurare prima sui set di valutazione: un solo caso non basta a tarare il margine.
+  +0,10). Rimedio adottato: rifare la ricerca senza sezione (il vettore della domanda è già in memoria) e
+  usarla quando il suo primo passaggio supera di un margine (`margine_sezione`) il primo della sezione, con una nota per l'agente.
+  Margine scelto **0,15**. Resta il filtro rigido per le domande generiche ("cosa vedere"), dove i voti non si confrontano. Con la sezione giusta 0 risposte perse su 333 ricerche
+  (a 0,10 una), con quella sbagliata 290 recuperate su 342 (con 0,25 solo 200). Su 104 domande non usate per sceglierlo: 0 perse, 2
+  guadagnate, 58 recuperate su 66 (0,25: 46). Script `esplorazione/sezione_filtro_margine.py` e `sezione_filtro_verifica.py`.
 - **Il filtro fuori tema può respingere una domanda legittima scritta male.** Raro ma possibile: "quado si fa la barcollana" è stata
   respinta una volta nella batteria del 2026-12-11 (8 voti rifatti: 7 OK, 1 FUORI; con il secondo voto circa una volta su 60).
 - **Righe d'errore innocue nel log di `mcp`.** A ogni chiusura di una sessione MCP il log mostra un `ClosedResourceError`, dovuto
   all'SDK `mcp` 1.30: non ha effetti sulle risposte.
-- **Filtri del RAG non esposti all'agente.** `vicino_a`, `raggio_km`, `mese` e `al_coperto` esistono nel motore ma non fra i parametri
+- **Filtri del RAG non esposti all'agente.** `vicino_a`, `raggio_km` e `mese` esistono nel motore ma non fra i parametri
   dello strumento MCP: il RAG li ricava solo dal testo della `query`.
 - **Modello non deterministico.** La stessa domanda può riuscire una volta e fallire la successiva (vedi `--ripetizioni` nella
   valutazione dell'agente).

@@ -104,10 +104,12 @@ def cerca_luoghi(
     localita: str | None = None,
     sezione: str | None = None,
     k: int | None = None,
+    al_coperto: bool | None = None,
 ) -> dict:
+    # Il finto ignora `al_coperto` (i suoi passaggi d'esempio sono pochi e fissi).
     # Letta a ogni chiamata (non all'import), così i test possono cambiarla.
     # Stessi valori accettati dall'agente per i suoi interruttori (AGENTE_FINTO).
     if os.environ.get("CERCA_LUOGHI_FINTO", "1").strip().lower() in ("1", "true", "si"):
         return cerca_luoghi_finto(query, localita, sezione, K_PREDEFINITO if k is None else k)
     # `k=None`: il numero di passaggi lo sceglie il RAG.
-    return motore_rag().cerca(query, localita, sezione, k)
+    return motore_rag().cerca(query, localita, sezione, k, al_coperto)

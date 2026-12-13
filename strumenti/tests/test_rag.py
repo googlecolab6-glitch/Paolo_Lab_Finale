@@ -161,3 +161,45 @@ def test_errore_dei_dati_guasto_subito_senza_ritentare():
     motore = MotoreRag(prepara, dormi=orologio.dormi, orologio=orologio.ora)
     motore._esegui()
     assert motore.stato() == "guasto" and len(tentativi) == 1 and orologio.pause == []
+
+
+class _Cividale:
+    """Le etichette vere di Cividale: con il filtro rigido «sì» resterebbe solo il Duomo."""
+    TUTTI = [{"id": n, "al_coperto": c} for n, c in (("Ponte del Diavolo", "no"), ("Tempietto", "non so"), ("Duomo", "sì"), ("Notizie", None))]
+
+    def __init__(self, tutti=None):
+        self.tutti, self.k = self.TUTTI if tutti is None else tutti, []
+
+    def cerca_luoghi(self, query, localita=None, sezione=None, k=None):
+        self.k.append(k)
+        return {"risultati": self.tutti[:k or 2]} if self.tutti else {"errore": "nessun_risultato", "messaggio": "Niente."}
+
+
+def _pronto(finto):
+    motore = MotoreRag(lambda: finto)
+    motore.avvia()
+    _attendi(motore, "pronto")
+    return motore
+
+
+def test_al_coperto_toglie_solo_i_posti_all_aperto_e_li_rimpiazza():
+    finto = _Cividale()
+    r = _pronto(finto).cerca("cosa vedere", "Cividale del Friuli", None, None, True)
+    assert [p["id"] for p in r["risultati"]] == ["Tempietto", "Duomo"]
+    assert finto.k == [None, 20]
+
+
+def test_senza_al_coperto_o_senza_posti_all_aperto_una_ricerca_sola():
+    finto = _Cividale()
+    assert [p["id"] for p in _pronto(finto).cerca("x", None, None, None)["risultati"]] == ["Ponte del Diavolo", "Tempietto"]
+    finto = _Cividale(_Cividale.TUTTI[1:])
+    assert len(_pronto(finto).cerca("x", None, None, None, True)["risultati"]) == 2 and finto.k == [None]
+
+
+def test_al_coperto_se_c_e_solo_aperto_lo_dice():
+    r = _pronto(_Cividale(_Cividale.TUTTI[:1])).cerca("x", None, None, None, True)
+    assert [p["id"] for p in r["risultati"]] == ["Ponte del Diavolo"] and "all'aperto" in r["nota"]
+
+
+def test_al_coperto_non_cambia_gli_errori():
+    assert _pronto(_Cividale([])).cerca("x", None, None, None, True)["errore"] == "nessun_risultato"

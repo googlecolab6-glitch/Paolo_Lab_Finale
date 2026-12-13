@@ -132,3 +132,35 @@ def test_risposta_di_una_conversazione_eliminata_nel_frattempo_viene_ignorata(pe
     db.elimina_conversazione(percorso_db, conv.id)
     db.salva_risposta(percorso_db, conv.id, esempio)
     assert db.leggi_conversazione(percorso_db, conv.id) is None
+
+
+# --- Conversazioni fissate ----------------------------------------------------------------------------------------
+
+def test_le_fissate_stanno_in_cima_e_restano_ordinate(percorso_db):
+    db.inizializza(percorso_db)
+    prima, seconda, terza = (db.crea_conversazione(percorso_db).id for _ in range(3))
+    assert db.fissa_conversazione(percorso_db, prima, True)
+    assert [(c.id, c.fissata) for c in db.elenco_conversazioni(percorso_db)] == [(prima, True), (terza, False), (seconda, False)]
+    db.salva_messaggio_utente(percorso_db, seconda, "ciao")  # l'attività non supera una fissata
+    assert [c.id for c in db.elenco_conversazioni(percorso_db)] == [prima, seconda, terza]
+    db.fissa_conversazione(percorso_db, prima, False)  # torna al suo posto: fissare non conta come attività
+    assert [c.id for c in db.elenco_conversazioni(percorso_db)] == [seconda, terza, prima]
+
+
+def test_fissa_una_conversazione_inesistente(percorso_db):
+    db.inizializza(percorso_db)
+    assert db.fissa_conversazione(percorso_db, "non-esiste", True) is False
+
+
+def test_un_database_di_prima_si_aggiorna_senza_perdere_le_chat(percorso_db):
+    import sqlite3
+    percorso_db.parent.mkdir(parents=True, exist_ok=True)
+    c = sqlite3.connect(percorso_db)
+    c.execute("DROP TABLE IF EXISTS conversazioni")
+    c.execute("CREATE TABLE conversazioni (id TEXT PRIMARY KEY, titolo TEXT NOT NULL, creata_il TEXT NOT NULL, aggiornata_il TEXT NOT NULL)")
+    c.execute("INSERT INTO conversazioni VALUES ('a', 'Vecchia', '2026-12-01', '2026-12-01')")
+    c.commit()
+    c.close()
+    db.inizializza(percorso_db)
+    db.inizializza(percorso_db)  # due avvii: la colonna si aggiunge una volta sola
+    assert [(x.titolo, x.fissata) for x in db.elenco_conversazioni(percorso_db)] == [("Vecchia", False)]

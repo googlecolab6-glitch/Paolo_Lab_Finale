@@ -167,6 +167,34 @@ def distanza_lettere(a: str, b: str, limite: int = 2) -> int:
     return corrente[-1]
 
 
+_TASTI = {c: (r, i) for r, riga in enumerate(("qwertyuiop", "asdfghjkl", "zxcvbnm")) for i, c in enumerate(riga)}
+
+
+def _tasti_vicini(x: str, y: str) -> bool:
+    if x not in _TASTI or y not in _TASTI or x == y:
+        return False
+    (r1, i1), (r2, i2) = _TASTI[x], _TASTI[y]
+    return abs(r1 - r2) <= 1 and abs(i1 - i2) <= 1
+
+
+def errore_da_tastiera(scritta: str, giusta: str) -> bool:
+    """`scritta` viene da `giusta` con un solo errore plausibile sulla tastiera: un tasto vicino, due lettere vicine scambiate, una
+    lettera saltata, una lettera ripetuta o vicina aggiunta. "saris" da "sauris" si', "legnano" da "lignano" no (la e non e'
+    accanto alla i): chi scrive Legnano vuol dire Legnano."""
+    a, b = scritta, giusta
+    if len(a) == len(b):
+        d = [i for i in range(len(a)) if a[i] != b[i]]
+        if len(d) == 1:
+            return _tasti_vicini(a[d[0]], b[d[0]])
+        return len(d) == 2 and d[1] == d[0] + 1 and a[d[0]] == b[d[1]] and a[d[1]] == b[d[0]]
+    if len(a) == len(b) - 1:
+        return any(a == b[:i] + b[i + 1:] for i in range(len(b)))
+    if len(a) == len(b) + 1:
+        return any(a[:i] + a[i + 1:] == b and any(a[i] == a[j] or _tasti_vicini(a[i], a[j]) for j in (i - 1, i + 1) if 0 <= j < len(a))
+                   for i in range(len(a)))
+    return False
+
+
 def straniera(testo: str) -> bool:
     """Domanda in un'altra lingua: bge-m3 la capisce da solo, le regole sulle parole italiane non valgono."""
     return sum(p in _STRANIERE for p in _PAROLE.findall(normalizza(testo))) >= 2
@@ -366,7 +394,9 @@ def _parola_scritta_male_come_prima(nome: str, corpus: Corpus, correttore: Corre
     2026-12-08): la logica del commit 7bc2821, prima del Task 9. Prima `Corpus.risolvi` (nome esatto, alias, prefisso, somiglianza
     difflib e due lettere scambiate: "manniago", "gorizzia", "gardo", e i refusi che la guida stessa contiene: "Sapada", "Goriza"),
     poi la regola 8.8 sulla prima parola di un nome lungo ("cividal"). Due protezioni del 9.5 che non tolgono refusi veri: il nome
-    degli abitanti ("goriziani" non e' Gorizia) e una parola italiana piu' vicina della localita' ("gradne" e' "grande")."""
+    degli abitanti ("goriziani" non e' Gorizia) e una parola italiana piu' vicina della localita' ("gradne" e' "grande").
+    Dal 2026-12-12 un luogo esterno noto si corregge solo se dista un errore da tastiera (`errore_da_tastiera`): "a Saris" e' Sauris,
+    "a Legnano" e "a Cordova" restano luoghi esterni, non Lignano e Cordovado."""
     nota = correttore.nota(nome)
     loc = None
     if not nota or (not correttore.italiana(nome) and len(corpus.prefissati(nome)) == 1):
@@ -376,7 +406,8 @@ def _parola_scritta_male_come_prima(nome: str, corpus: Corpus, correttore: Corre
             d_loc = min(distanza_lettere(nome, c, len(nome) + len(c)) for c in chiavi)
             corretta = correttore.parola(nome)
             if any(_abitanti(nome, c) for c in chiavi) or ((corretta in COMUNI or correttore.italiana(corretta))
-                                                          and distanza_lettere(nome, corretta) < d_loc):
+                                                          and distanza_lettere(nome, corretta) < d_loc) or (
+                    nome in luoghi_esterni() and not any(errore_da_tastiera(nome, c) for c in chiavi)):
                 loc = None
     if loc is None and not nota and nome not in luoghi_esterni() and _nome_esterno(nome, correttore) not in luoghi_esterni():
         loc = _prima_parola_con_refuso(nome, corpus, correttore)[0].localita
@@ -671,16 +702,38 @@ def fuori_dal_fvg(nome: str, corpus: Corpus) -> bool:
         return False
     if k in aree_esterne():
         return True
+    return any(corpus.risolvi_esatto(prima) is None or area in contenitori_esterni().get(prima, frozenset()) for prima, area in _nome_e_area(k))
+
+
+_NOMI_DEL_SUDTIROLO = frozenset({"sudtirolo", "sud tirolo"})  # nel dump c'e' solo "sudtirol"
+
+
+def _nome_e_area(k: str) -> list[tuple[str, str]]:
+    """(nome, area esterna) di "<nome><separatore><area>" con l'area in fondo ("ronchi in veneto", "arta (grecia)"); `k` normalizzato."""
     t = k.rstrip(" )")
+    coppie = []
     for m in _PAROLE.finditer(t):
         area = t[m.start():]
-        if m.start() == 0 or area not in aree_esterne():
+        if m.start() == 0 or (area not in aree_esterne() and area not in _NOMI_DEL_SUDTIROLO):
             continue
         separatore = _SEPARATORE_AREA.search(t[:m.start()])
         prima = t[:m.start()][:separatore.start()].strip() if separatore else ""
-        if prima and (corpus.risolvi_esatto(prima) is None or area in contenitori_esterni().get(prima, frozenset())):
-            return True
-    return False
+        if prima:
+            coppie.append((prima, area))
+    return coppie
+
+
+def area_indicata(nome: str, corpus: Corpus) -> str | None:
+    """L'area esterna in cui l'utente ha messo un nome che da noi e' solo abbreviato ("Sesto in Alto Adige": da noi Sesto al Reghena),
+    quando il dump non conosce nessun altro luogo con quel nome e quindi non dice niente (`fuori_dal_fvg` falso). Se invece ne conosce
+    e nessuno sta in quell'area ("Moggio in Austria"), l'errore e' nell'area e si resta come prima, come nel testo (batteria, o05).
+    Non si puo' dire "fuori dal FVG", ma nemmeno proporre il nostro. Un nome nostro intero ("Udine in Veneto") no: li' e' sbagliata
+    l'area. Chi chiama controlla prima `fuori_dal_fvg`."""
+    k = normalizza(nome).replace("’", "'").strip()
+    if k in carica_comuni():
+        return None
+    return next((area for prima, area in _nome_e_area(k)
+                 if corpus.risolvi_esatto(prima) is not None and not corpus.e_nome(prima) and prima not in contenitori_esterni()), None)
 
 
 def _nome_nostro(nome: str, corpus: Corpus) -> bool:

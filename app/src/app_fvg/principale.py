@@ -14,10 +14,20 @@ from starlette.concurrency import run_in_threadpool
 
 from app_fvg import client_agente, db
 from app_fvg.config import Impostazioni
-from app_fvg.schemi import Conversazione, ConversazioneBreve, NuovoMessaggio, NuovoTitolo
+from app_fvg.schemi import Conversazione, ConversazioneBreve, ModificaConversazione, NuovoMessaggio
 
 # Relativa al modulo (non alla directory corrente): funziona anche da pacchetto installato.
 CARTELLA_STATICA = Path(__file__).parent / "static"
+# Il browser può tenere i file ma deve chiedere ogni volta se sono cambiati (304 se no): senza, dopo un aggiornamento usava
+# app.js e stile.css vecchi. Per chi li ha già in cache c'è anche «?v=» in index.html: va cambiato quando cambiano i file.
+SENZA_CACHE_CIECA = {"Cache-Control": "no-cache"}
+
+
+class FileStatici(StaticFiles):
+    async def get_response(self, path, scope):
+        risposta = await super().get_response(path, scope)
+        risposta.headers.update(SENZA_CACHE_CIECA)
+        return risposta
 
 
 def crea_app(
@@ -31,7 +41,7 @@ def crea_app(
 
     @app.get("/")
     def pagina_principale() -> FileResponse:
-        return FileResponse(CARTELLA_STATICA / "index.html")
+        return FileResponse(CARTELLA_STATICA / "index.html", headers=SENZA_CACHE_CIECA)
 
     @app.get("/health")
     def health() -> dict[str, str]:
@@ -52,12 +62,18 @@ def crea_app(
             raise HTTPException(status_code=404, detail="Conversazione non trovata")
         return conversazione
 
-    # Rinomina ed eliminazione: estensioni facoltative della traccia.
+    # Rinomina, puntina ed eliminazione: estensioni facoltative della traccia.
     @app.patch("/api/conversazioni/{id_conversazione}")
-    def rinomina(id_conversazione: str, nuovo: NuovoTitolo) -> Conversazione:
-        if not db.rinomina_conversazione(impostazioni.db_percorso, id_conversazione, nuovo.titolo):
+    def modifica(id_conversazione: str, nuova: ModificaConversazione) -> Conversazione:
+        percorso = impostazioni.db_percorso
+        if nuova.titolo is not None:
+            db.rinomina_conversazione(percorso, id_conversazione, nuova.titolo)
+        if nuova.fissata is not None:
+            db.fissa_conversazione(percorso, id_conversazione, nuova.fissata)
+        conversazione = db.leggi_conversazione(percorso, id_conversazione)
+        if conversazione is None:
             raise HTTPException(status_code=404, detail="Conversazione non trovata")
-        return db.leggi_conversazione(impostazioni.db_percorso, id_conversazione)
+        return conversazione
 
     @app.delete("/api/conversazioni/{id_conversazione}", status_code=204)
     def elimina(id_conversazione: str) -> Response:
@@ -97,7 +113,7 @@ def crea_app(
                                  headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
 
     # Montata per ultima: le rotte sopra hanno la precedenza.
-    app.mount("/static", StaticFiles(directory=CARTELLA_STATICA), name="static")
+    app.mount("/static", FileStatici(directory=CARTELLA_STATICA), name="static")
     return app
 
 

@@ -20,6 +20,7 @@ const ICONE = {
   meteo: '<path d="M7 15a4 4 0 0 1-.4-8A5.5 5.5 0 0 1 17 8a3.5 3.5 0 0 1 0 7z"/><path d="M9 18l-1 3M13 18l-1 3M17 18l-1 3"/>',
   distanza: '<circle cx="6" cy="18" r="2"/><circle cx="18" cy="6" r="2"/><path d="M8 18h5a3 3 0 0 0 0-6h-2a3 3 0 0 1 0-6h5"/>',
   rinomina: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>',
+  fissa: '<path d="M9 3h6l-1 7 4 4H6l4-4z"/><path d="M12 14v7"/>',
   elimina: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/>',
   altro: '<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>',
 };
@@ -53,7 +54,7 @@ function mostraErroreApplicazione(errore) {
 }
 
 async function caricaElenco() {
-  const conversazioni = await chiamaApi("/api/conversazioni"); // già ordinate dalla più recente
+  const conversazioni = await chiamaApi("/api/conversazioni"); // già ordinate: prima le fissate, poi dalla più recente
   elenco.replaceChildren(...conversazioni.map(voceElenco));
   return conversazioni;
 }
@@ -80,8 +81,27 @@ function voceElenco(conversazione) {
   apri.addEventListener("click", () => apriConversazione(conversazione.id).catch(mostraErroreApplicazione));
   const elimina = pulsanteAzione("elimina", "Elimina la conversazione", () => chiediConfermaEliminazione(voce, conversazione));
   elimina.disabled = turnoInCorso;
-  voce.append(apri, pulsanteAzione("rinomina", "Rinomina la conversazione", () => avviaRinomina(voce, conversazione)), elimina);
+  const fissa = pulsanteAzione("fissa", conversazione.fissata ? "Togli dalle fissate" : "Fissa in alto",
+    () => cambiaFissata(conversazione).catch(mostraErroreApplicazione));
+  fissa.setAttribute("aria-pressed", String(conversazione.fissata));
+  voce.classList.toggle("fissata", conversazione.fissata);
+  voce.append(apri, fissa, pulsanteAzione("rinomina", "Rinomina la conversazione", () => avviaRinomina(voce, conversazione)), elimina);
   return voce;
+}
+
+async function cambiaFissata(conversazione) {
+  await chiamaApi(`/api/conversazioni/${encodeURIComponent(conversazione.id)}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ fissata: !conversazione.fissata }),
+  });
+  await caricaElenco();
+  elenco.querySelector(`li[data-id="${CSS.escape(conversazione.id)}"] .fissa`)?.focus(); // la voce si è spostata
+}
+
+// La prima dell'elenco può essere una fissata vecchia: per aprire "l'ultima usata" conta la data.
+function piuRecente(conversazioni) {
+  return conversazioni.reduce((a, b) => (b.aggiornata_il > a.aggiornata_il ? b : a));
 }
 
 // Rinomina sul posto: Invio o clic altrove salvano, Esc annulla.
@@ -142,7 +162,7 @@ async function eliminaConversazione(id) {
   if (id !== idAperta) return;
   // Era quella aperta: si passa alla più recente rimasta, o alla pagina d'accoglienza.
   if (conversazioni.length > 0) {
-    await apriConversazione(conversazioni[0].id);
+    await apriConversazione(piuRecente(conversazioni).id);
   } else {
     idAperta = null;
     contenitoreMessaggi.replaceChildren(suggerimento);
@@ -512,7 +532,7 @@ for (const pulsante of suggerimento.querySelectorAll(".esempi button")) {
 // All'avvio si apre la conversazione più recente, se esiste.
 async function avvia() {
   const conversazioni = await caricaElenco();
-  if (conversazioni.length > 0) await apriConversazione(conversazioni[0].id);
+  if (conversazioni.length > 0) await apriConversazione(piuRecente(conversazioni).id);
 }
 
 avvia().catch(mostraErroreApplicazione);

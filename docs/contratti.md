@@ -15,6 +15,7 @@ Definito dal ruolo Documenti e retrieval, vedi `README.md` del branch `feature_r
 - gli errori hanno la forma unica `{"errore": "<codice>", "messaggio": "...", "suggerimenti": [...]}`, da usare
   anche per `meteo` e `distanza`;
 - `k` è facoltativo e senza valore predefinito: se manca, lo sceglie il RAG (1 o 3 passaggi); un `k` passato vince (1–20);
+- `al_coperto` (2026-12-13, facoltativo, da segnalare al gruppo): se vero, toglie i posti sicuramente all'aperto e tiene quelli al chiuso o incerti;
 - codici di errore di `cerca_luoghi` legati all'indice: `indice_mancante` (dati o indice non pronti, il messaggio dice perché)
   e `indice_in_preparazione` (il server è appena partito e sta caricando indice e modello: riprovare fra qualche minuto).
 - campi facoltativi accanto a `risultati` e agli errori (`nessun_risultato`, `localita_non_coperta` quando un altro filtro è

@@ -603,3 +603,69 @@ def test_comune_fvg_senza_pagina_nel_testo_senza_invito(motore):
     """Nella domanda non c'e' un filtro da togliere: niente invito a riprovare senza «localita»."""
     r = motore.cerca_luoghi("cosa vedere a Codroipo")
     assert r["errore"] == "localita_non_coperta" and COMUNE in r["messaggio"] and "«localita»" not in r["messaggio"]
+
+
+# 2026-12-12: "Sesto in Alto Adige" come filtro dava il messaggio generico con l'invito a riprovare (il dump non conosce nessun altro
+# "Sesto", quindi `fuori_dal_fvg` non ha prove) e il modello poteva finire su Sesto al Reghena. Messaggio a parte, vero anche quando
+# l'area e' sbagliata ("Cividale in Slovenia"): dice dove l'ha messo l'utente, non invita a riprovare e non suggerisce nomi simili
+@pytest.mark.parametrize("nome, area", [("Cividale in Austria", "Austria"), ("Cividale, Slovenia", "Slovenia"),
+                                        ("Cividale (Alto Adige)", "Alto Adige")])
+def test_nome_abbreviato_in_un_area_esterna(motore, nome, area):
+    for campo in ("localita", "vicino_a"):
+        r = motore.cerca_luoghi("musei", **{campo: nome})
+        assert r["errore"] == "localita_non_coperta" and f"«{area}»" in r["messaggio"] and FUORI not in r["messaggio"]
+        assert "ripeti la ricerca" not in r["messaggio"] and "Non proporre" in r["messaggio"] and "suggerimenti" not in r
+
+
+def test_nome_intero_in_un_area_esterna_resta_come_prima(motore):
+    """"Udine in Veneto" e' un nome nostro intero: l'errore e' nell'area, l'invito a riprovare resta."""
+    assert "ripeti la ricerca" in motore.cerca_luoghi("musei", localita="Udine in Veneto")["messaggio"]
+
+
+def test_area_indicata_sul_corpus_vero():
+    """I casi veri, e nessun nome del corpus ne' comune del FVG ("Fiume Veneto") preso per un nome messo fuori regione."""
+    from pathlib import Path
+
+    from rag_fvg.corpus import Corpus
+    from rag_fvg.domanda import area_indicata
+    from rag_fvg.geo import carica_comuni
+
+    corpus = Corpus.da_file(Path(__file__).resolve().parents[1] / "indice" / "localita.json")
+    assert [c for c in (*corpus._chiavi(), *carica_comuni()) if area_indicata(c, corpus)] == []
+    assert area_indicata("Sesto in Alto Adige", corpus) == "alto adige"
+    # il dump conosce altri Moggio e Ronchi, nessuno in Austria: l'errore e' nell'area, come nel testo (batteria o05: Moggio Udinese)
+    assert area_indicata("Moggio in Austria", corpus) is None and area_indicata("Ronchi in Austria", corpus) is None
+    assert area_indicata("Udine in Veneto", corpus) is None and area_indicata("Sesto", corpus) is None
+
+
+# 2026-12-12 (batteria, c01): "Dove vedere farfalle vive" con `sezione="Cosa fare"` teneva solo Trieste (0,527) e nascondeva la Casa
+# delle farfalle di Bordano (0,879, "Cosa vedere"). La sezione resta una preferenza: cede se altrove c'e' un passaggio molto migliore
+_FARFALLE = [_c("Trieste", "Cosa fare", "Passeggiata sul lungomare\ndove vedere il tramonto dal molo", "Passeggiata sul lungomare"),
+             _c("Bordano", "Cosa vedere", "Casa delle farfalle\nfarfalle vive tropicali", "Casa delle farfalle")]
+
+
+def test_sezione_cede_a_un_passaggio_molto_migliore(tipo_indice):
+    r = _motore_con(tipo_indice, _FARFALLE).cerca_luoghi("farfalle vive tropicali", sezione="da fare")
+    assert nomi(r)[0] == "Casa delle farfalle"
+    assert r["sezione_ignorata"] == "da fare" and "«da fare»" in r["nota"] and "più pertinente" in r["nota"]
+
+
+def test_sezione_resta_se_il_distacco_e_sotto_il_margine(tipo_indice):
+    m = _motore_con(tipo_indice, _FARFALLE)
+    m.parametri = Parametri(soglia=-1.0, coda=9.0, margine_sezione=9.0)
+    r = m.cerca_luoghi("farfalle vive tropicali", sezione="Cosa fare")
+    assert nomi(r) == ["Passeggiata sul lungomare"] and "sezione_ignorata" not in r
+
+
+def test_sezione_resta_in_una_domanda_generica(tipo_indice):
+    """"cosa vedere": il voto di un elenco riassume descrizione e citazioni, non la somiglianza: i due voti non si confrontano."""
+    m = _motore_con(tipo_indice, _FARFALLE)
+    m.parametri = Parametri(soglia=-1.0, coda=9.0, margine_sezione=-9.0)
+    r = m.cerca_luoghi("cosa vedere", sezione="Cosa fare")
+    assert {x["sezione"] for x in r["risultati"]} == {"Cosa fare"} and "sezione_ignorata" not in r
+
+
+@pytest.mark.parametrize("area", ["Sudtirolo", "Sud Tirolo"])
+def test_sudtirolo_e_un_area_esterna(motore, area):
+    """Nel dump c'e' solo "sudtirol": i nomi italiani si aggiungono a mano (2026-12-12)."""
+    assert f"«{area}»" in motore.cerca_luoghi("musei", localita=f"Cividale in {area}")["messaggio"]

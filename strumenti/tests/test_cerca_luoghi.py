@@ -72,12 +72,12 @@ def test_finto_di_default():
 
 def test_vero_passa_dal_motore_rag(monkeypatch):
     class _Motore:
-        def cerca(self, query, localita, sezione, k):
-            return {"query": query, "localita": localita, "sezione": sezione, "k": k}
+        def cerca(self, query, localita, sezione, k, al_coperto):
+            return {"query": query, "localita": localita, "sezione": sezione, "k": k, "al_coperto": al_coperto}
 
     monkeypatch.setenv("CERCA_LUOGHI_FINTO", "0")
     monkeypatch.setattr(modulo, "motore_rag", lambda: _Motore())
-    assert cerca_luoghi("q", "Udine", None) == {"query": "q", "localita": "Udine", "sezione": None, "k": None}
+    assert cerca_luoghi("q", "Udine", None, al_coperto=True) == {"query": "q", "localita": "Udine", "sezione": None, "k": None, "al_coperto": True}
 
 
 def test_finto_senza_k_usa_il_predefinito():

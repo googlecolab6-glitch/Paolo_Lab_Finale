@@ -145,3 +145,10 @@ async def test_cerca_luoghi_filtri_vuoti_sono_nessun_filtro():
 def test_porta_8002():
     # La 8001 è dell'agente (contratto 2): il server MCP usa la 8002.
     assert server.settings.port == 8002
+
+
+@pytest.mark.anyio
+async def test_cerca_luoghi_offre_al_coperto():
+    strumento = next(s for s in await server.list_tools() if s.name == "cerca_luoghi")
+    assert "al_coperto" in strumento.inputSchema["properties"] and strumento.inputSchema["required"] == ["query"]
+    assert "al_coperto" in strumento.description

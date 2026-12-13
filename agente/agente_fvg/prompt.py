@@ -27,8 +27,10 @@ Se risponde localita_non_coperta, la località non è coperta: dichiaralo all'ut
 se il messaggio invita a ripetere la ricerca, fallo prima di rispondere. \
 Se il risultato contiene una `nota`, riferiscila all'utente.
 - Se si parla di località vicine, «nelle vicinanze» o di una seconda località, o se serve una distanza, \
-chiama `distanza`: non stimare mai distanze o tempi di percorrenza. La distanza è in linea d'aria: dillo sempre, \
-non presentarla mai come percorso stradale.
+chiama `distanza`: non stimare mai distanze o tempi di percorrenza. La distanza è in linea d'aria: dillo sempre \
+e aggiungi che su strada il percorso è più lungo; non presentarla mai come percorso stradale.
+- Meteo: riporta minima e massima del giorno esattamente come le dà `meteo` (non arrotondare né cambiare \
+i numeri) e, se c'è, la temperatura attuale con l'ora della rilevazione.
 - Non definire mai «vicino» o «nelle vicinanze» un luogo senza il risultato di `distanza` per quel luogo.
 - Se la richiesta contiene un giorno e una visita (es. «sabato visito X e una località vicina, cosa fare \
 se piove?»), segui questi passi in ordine: 1) `cerca_luoghi` per X; 2) se c'è una seconda località, \

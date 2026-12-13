@@ -46,12 +46,14 @@ def crea_client_http() -> httpx.Client:
         "«sezione» è facoltativa: per esempio «Cosa vedere», «Cosa fare», «Dove mangiare», "
         "«Dove alloggiare», «Come arrivare»; se non sei sicuro del nome, omettila. Passa «k» (da 1 a 20) "
         "solo se l'utente chiede un numero preciso di risultati: senza, lo strumento sceglie da solo quanti "
-        "darne. Se ricevi un errore, leggi il messaggio e riprova correggendo i parametri. Ogni passaggio "
+        "darne. Metti «al_coperto» a true se piove o se l'utente chiede posti al chiuso: toglie quelli all'aperto. "
+        "Se ricevi un errore, leggi il messaggio e riprova correggendo i parametri. Ogni passaggio "
         "ha un «id» e l'URL della fonte."
     ),
 )
 def strumento_cerca_luoghi(
-    query: str, localita: str | None = None, sezione: str | None = None, k: int | None = None
+    query: str, localita: str | None = None, sezione: str | None = None, k: int | None = None,
+    al_coperto: bool | None = None,
 ) -> dict:
     # I modelli piccoli mandano "" (o solo spazi) per dire «nessun filtro»: lo trattiamo come None,
     # altrimenti si otterrebbe localita_non_coperta «La località «»». Qui nel server, così vale
@@ -59,7 +61,7 @@ def strumento_cerca_luoghi(
     localita = localita if localita and localita.strip() else None
     sezione = sezione if sezione and sezione.strip() else None
     try:
-        return cerca_luoghi(query, localita, sezione, k)
+        return cerca_luoghi(query, localita, sezione, k, al_coperto)
     except Exception:
         return errore_strumento("errore_interno", "Errore interno durante la ricerca nei documenti.")
 
@@ -69,7 +71,8 @@ def strumento_cerca_luoghi(
     description=(
         "Previsione meteo per una località del Friuli Venezia Giulia. «data» può essere "
         "«oggi», «domani», «dopodomani», un giorno della settimana (es. «sabato») oppure una "
-        "data ISO AAAA-MM-GG; sono ammessi solo oggi e i prossimi giorni di previsione."
+        "data ISO AAAA-MM-GG; sono ammessi solo oggi e i prossimi giorni di previsione. "
+        "Dà minima e massima del giorno e, per oggi, anche la temperatura attuale."
     ),
 )
 def strumento_meteo(localita: str, data: str) -> dict:

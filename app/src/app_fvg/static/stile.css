@@ -119,6 +119,8 @@ button:disabled { opacity: 0.5; cursor: default; }
 .elenco li:hover .azione, .elenco li:focus-within .azione, .elenco li.aperta .azione { opacity: 1; }
 .elenco .azione:hover { color: #fff; background: rgba(255, 255, 255, 0.12); }
 .elenco li:is(:hover, :focus-within, .aperta) .azione:disabled { opacity: 0.3; } /* bloccato durante un turno */
+.elenco li.fissata .fissa { opacity: 1; color: var(--oro); } /* la puntina di una fissata si vede sempre */
+.elenco li.fissata .fissa svg { fill: currentColor; }
 .elenco .azione svg { width: 1rem; height: 1rem; }
 
 .elenco .modulo-titolo { flex: 1; padding: 0.25rem; }

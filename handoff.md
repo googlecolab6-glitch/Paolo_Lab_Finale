@@ -1,6 +1,6 @@
 # Handoff — Progetto finale: assistente di viaggio FVG (parte RAG)
 
-Ultimo aggiornamento: 2026-12-09
+Ultimo aggiornamento: 2026-12-13
 
 Questo file serve a riprendere il lavoro da una sessione all'altra. Contiene lo stato attuale, le decisioni prese
 con i motivi e i passi successivi. Va aggiornato alla fine di ogni sessione.
@@ -18,6 +18,117 @@ con i motivi e i passi successivi. Va aggiornato alla fine di ogni sessione.
 
 ## 2. Stato attuale
 
+- **2026-12-13 sera — LE TRE PARTI UNITE (richiesta dell'utente). COMMIT «unione di RAG, agente e sito nuovo» sul ramo di integrazione, con il lavoro del 12 e 13-12; PUSH NON fatto
+  (aspettare il suo sì). Le note più sotto che dicono «non committato» sono di prima.**
+  - Sito nuovo di Simone: ramo locale avanzato a `0dcb78b` (5 commit suoi già su gruppo), il nostro lavoro rimesso sopra, nessun conflitto.
+  - Giacomo: dai 4 commit rimasti su `gruppo/feature/agente-e-strumenti` applicati a mano `ca067f2` (meteo ICON 2i, «su strada è più
+    lungo») e `f23fbeb` (nomi con `_`). Non presi: `bab00a3` (preparazione all'innesto, superata da `strumenti_fvg/rag.py`) e `7c0ba4d` (solo il suo handoff).
+  - Copia del lavoro prima dell'unione: `data/interim/ripresa_2026-12-13/base/lavoro_prima_unione_sera.tgz`.
+  - Terzo giro di revisione (fatto da Claude, non da un revisore indipendente): `togli_dettagli_inventati` si fidava di un «chiuso il lunedì» di un altro
+    posto; `primo_posto` scattava su «quando torno a X, qual è il primo posto da vedere?». Corretti con test.
+  - Filtro `al_coperto` nello strumento MCP (toglie solo i «no») e nell'agente con la pioggia; cache del sito corretta (`principale.py`, `index.html`: DIRE A SIMONE);
+    via indirizzi della risposta prima, metri di distanza e ingressi gratuiti inventati. Scelte nel README.
+  - Test: contratti+strumenti+agente **687**, sito **75**, batteria 50. RAG: 318/318 identiche, due volte. Immagini ricostruite.
+  - Sito, su richiesta dell'utente (DIRE A SIMONE): conversazioni fissate con la puntina (colonna `fissata`, migrazione automatica, `NuovoTitolo` → `ModificaConversazione`).
+  - Giro di test manuali consegnato in chat: `valutazione/test_manuali_2026-12-13.md`; l'utente incolla le chat, io giudico e calcolo i totali per le slide.
+  - Prove col modello vero (file `prove5.txt`, `finale5.txt` in `data/interim/ripresa_2026-12-13/`): `g01` ×2, `s01`, meteo e distanza ok; `k03` rifatto dopo la correzione: ok (museo Gortani, niente indirizzo di Udine).
+  - **PROSSIMI PASSI:** (1) l'utente fa i test manuali e incolla le chat: giudicare sugli esiti attesi, correggere i ko, totali per le slide; (2) push, se lo dice; (3) batteria: decide
+    l'utente fra completa (4–6 h), ridotta (~15 casi, 1–1,5 h, consigliata) e nessuna (allora scrivere nel README che 48/53 è del 12-12, prima delle ultime correzioni); (4) revisione
+    indipendente, se d'accordo; (5) avvisare Simone e Giacomo; (6) unione su `main` col gruppo e prova di avvio da zero su un altro PC; (7) presentazione; Task 12–13 per ultimi o come
+    sviluppo futuro, da decidere.
+  - **Decisione dell'utente:** NON aggiungere la frase «la guida non riporta indirizzo e orari». Per il museo di Tolmezzo (Palazzo Campeis) quei campi sono vuoti anche
+    nella pagina originale di Wikivoyage; solo 11 schede su 161 fra musei, palazzi e castelli hanno gli orari. Si toglie il dato sbagliato e basta.
+  - **Presentazione (quando la chiederà):** due punti sullo streaming (il testo finale può differire dalla bozza ed è voluto; attesa quando il modello riscrive) e tre file .txt
+    «slide N: testo», uno a testa, tutti nella repo; `rag.txt` in copia anche sul Desktop dell'utente.
+  - Revisione indipendente del codice di stasera NON fatta.
+  - `g01` col modello vero, prima di queste correzioni: giro 1 senza «chiuso al pubblico», ma «Ponte del Diavolo… passeggiata al coperto» è sbagliato (modello).
+
+- **2026-12-13, dalle 13:15 — IN CORSO: correzione dei punti imperfetti, via dato dall'utente** (in ordine 1–5, in autonomia finché non dice di
+  fermarsi, con aggiornamenti ogni tanto; niente commit né push senza un suo sì).
+  - **Vincolo dell'utente: il RAG deve continuare a funzionare come prima; se una correzione lo peggiora, non si fa.** Quindi si lavora solo
+    nell'agente, senza toccare `rag/`. Nella scratchpad della sessione (temporanea), cartella `base/`: copia del lavoro, impronte dei file di
+    `rag/` e `strumenti/`, e `rag_prima.json` con le risposte di `cerca_luoghi` a 318 domande dei set, da riconfrontare alla fine.
+  - **Piano deciso con l'utente (14:20):** oggi pausa dalle 16 alle 20 con il PC spento; **stasera dalle 20 solo** prove vere rimaste, correzioni,
+    test, confronto del RAG sulle 318 domande e ricostruzione delle immagini, test manuali dal sito. **Domani 14-12:** batteria completa (4–6 ore al ritmo di oggi),
+    correzione dei ko, recap e messaggio di commit (solo con il suo sì). Alla riaccensione: avviare Docker e LM Studio.
+  - **Stato alle 15:35: punti 1–4 scritti, 645 test verdi (contratti+strumenti+agente), sito 56, batteria 50.** L'immagine `agente` è ancora quella
+    vecchia: il sito non ha queste correzioni. Esiti col modello vero (agente lanciato dal codice, non dal contenitore):
+    1. Orari (`orari.py`): `s02` **3 su 3** (prima 0 su 5). `s01` prezzo giusto, non ha scritto orari: la correzione lì è verificata solo sulla risposta salvata.
+    2. Conversazioni (`ricerche.py`): `k03` **2 su 2** con il codice corretto; `k01` **4 messaggi su 4** (festival a Monfalcone, castello a Duino).
+    3. `g01` **1 su 1** negli strumenti (meteo di sabato, Udine a 15 km, fonti), ma diceva «chiuso al pubblico» di Duomo e Tempietto: inventato.
+    4. Testo delle ricerche vuote: visto giusto 2 volte.
+    Dettagli inventati («chiuso al pubblico», «Via San Vito, 12» a Tolmezzo): ora tolti da `togli_dettagli_inventati` (`frasi.py`), con test, non ancora
+    provato col modello.
+  - **Revisione indipendente, due giri fatti** (9 difetti più minori, poi 3 regressioni e 3 minori: corretti con test). Venuti dopo e NON rivisti:
+    `primo_posto`, `togli_dettagli_inventati`. Limiti accettati: parole comuni simili a un paese («gradi»/Grado), «mar» nelle date abbreviate, periodi
+    diversi non abbinati ai giorni.
+  - **File per riprendere:** `data/interim/ripresa_2026-12-13/` (fuori da Git): `prova.py N uscita.json "domanda"...` (agente dal codice, modello vero),
+    `foto_rag.py` + `base/rag_prima.json` (confronto del RAG), `verifica_orari.py`, `conv.py`, `giro1.txt`/`giro2.txt` (esiti), `base/lavoro_2026-12-13.tgz`
+    (copia del lavoro prima delle correzioni). Sostituisce la scratchpad citata sopra, che un riavvio può cancellare.
+  - **STASERA DALLE 20, richieste dell'utente (13-12, 15:35), in quest'ordine:**
+    1. Docker e LM Studio accesi (`qwen/qwen3-8b`).
+    2. **Il dettaglio inventato di `g01` non deve più comparire** («chiuso al pubblico» per Duomo e Tempietto di Cividale): `togli_dettagli_inventati` è
+       scritto e ha i test, va provato col modello vero (`g01` ×2 almeno) e corretto finché non sparisce. Poi `k03` ×1 e `s01` ×1.
+    3. Terzo giro di revisione su `primo_posto` e `togli_dettagli_inventati`; correzioni, test, riconferma del RAG (318 domande).
+    4. **Sito aggiornato del collega (Simone, `app/`):** `git fetch gruppo`, guardare se ci sono novità e mostrarle all'utente PRIMA di unirle
+       (il lavoro qui non è committato: niente merge o checkout alla cieca).
+    5. Ricostruire le immagini (`docker compose up -d --build`): serve PRIMA dei test manuali, altrimenti il sito usa l'agente vecchio.
+    6. **Test manuali dal sito**: il giro già pronto `valutazione/test_manuali_2026-12-11.md` (20–30 min).
+    Se le novità del collega arrivano dopo, ricostruire di nuovo la sola immagine del sito. Domani la batteria completa.
+- **Elenco dei punti da correggere (richiesta dell'utente, 2026-12-13; promemoria dato, via ricevuto).**
+  Al suo via: correggere e verificare tutto ("controlla tutto"); **solo a lavoro finito** recap e messaggio di commit consigliato. Il commit
+  del lavoro del 2026-12-12 aspetta quel momento: niente commit né push senza un suo sì esplicito. Punti da correggere:
+  1. **Orari riportati male** (Casa Carnera, `s02`, 3 volte su 3): guida «Maggio-Ottobre: DOM 15:00-19:00», risposte «sabato» o «dal 15 ottobre al
+     31 maggio»; una volta anche «provincia di Trieste». La batteria lo segna ok: serve anche un controllo più severo nel caso `s02`.
+  2. **Cividale, sabato e pioggia** (`g01`): `meteo`/`distanza` non sempre chiamati, posti senza fonte se qualche ricerca trova passaggi.
+  3. **Conversazioni lunghe**: `k01` (festival a giugno cercato in tutta la regione, non a Monfalcone), `k03` (a Tolmezzo Palazzo Frisacco
+     invece del museo carnico).
+  4. **Testo fisso generico** per le ricerche vuote: non dice che cosa si è cercato.
+  5. **Verifiche mancanti**: revisione indipendente del codice del 2026-12-12 (con subagenti solo se l'utente è d'accordo) e batteria completa
+     sul codice definitivo (~3 h 30; dopo le ultime due correzioni provati solo 14 casi).
+  Poi: "test manuali" (giro già pronto) e spec dei Task 12–13. Consegna il 16 dicembre.
+- **2026-12-12 (mattina) — FINITO, NON COMMITTATO (serve l'ok dell'utente).** Richiesta: prima le misure, poi le correzioni se convengono, nell'ordine
+  «Sesto in Alto Adige» → filtro della sezione → «a Legnano»/«a Cordova», tutto prima dei test manuali. Recap all'utente alle 13.
+  - **Sesto in Alto Adige: FATTO nel codice.** Il dump non conosce nessun altro «Sesto», quindi `fuori_dal_fvg` non ha prove. Nuova
+    `area_indicata` (domanda.py) e messaggio `IN_UN_AREA_ESTERNA` (ricerca.py): nome da noi solo abbreviato + area esterna → non coperta,
+    senza invito a riprovare né suggerimenti. Solo se il dump non conosce altri luoghi con quel nome: «Moggio in Austria» resta
+    come prima (caso `o05` della batteria, atteso Moggio Udinese; la prima versione lo bloccava, corretta subito). «Sesto in
+    Sudtirolo»: vedi sotto.
+  - **«a Legnano»/«a Cordova»: FATTO nel codice.** Su 5833 luoghi esterni di una parola 13 diventavano località nostre; ora un luogo
+    esterno noto si corregge solo se dista un errore da tastiera (`errore_da_tastiera`): restano Saris, Sonico, Vivario, Saviano.
+  - **Sezione (c01): FATTO nel codice** (`Parametri.margine_sezione`, `cerca_luoghi`). Margine scelto **0,15** (non 0,25): 0 risposte giuste perse su 333 ricerche con la
+    sezione giusta, 290/342 recuperate con quella sbagliata (0,25: 200); su 104 domande nuove 0 perse, 2 guadagnate, 58/66 (0,25: 46).
+    Escluse le domande generiche. Script `esplorazione/sezione_filtro_margine.py`, `sezione_filtro_verifica.py`.
+  - Test veloci del RAG: **685** verdi (prima 652), altri pacchetti 409. Immagine `mcp` ricostruita, casi giusti nel contenitore.
+  - **Verifiche del RAG FATTE:** `misure_ricerca` identico; scheda 5 15/15 e 5/5; scheda 6 15/15 e 4/5 (Codroipo, già approvato);
+    `misure_prodotto --refusi` nessun refuso vero perso (solo «sornico» non diventa più Sgonico); test lenti 9 passati + 1 xfail; batteria 50, app 56.
+  - **Batteria mirata con l'agente:** ok c01 2/2, Legnano, Cordova, o05. **KO Sesto (1 su 3) e o03 «musei a Ronchi in Veneto» (0 su 3):**
+    Qwen3 toglie la regione e passa `localita="Sesto"`/`"Ronchi"`; con il nome completo il RAG risponde giusto.
+  - **Regione tolta dal modello: FATTO in `agente/agente_fvg/ciclo.py` (di Giacomo, approvato dall'utente).** `nomi_con_la_zona` e
+    `_con_la_zona`: prima di `cerca_luoghi` si prova il nome completo scritto dall'utente, tenuto solo se il RAG conferma che è fuori
+    regione («Non proporre località» nel messaggio); «Moggio in Austria» (o05) non cambia. Nessun falso allarme su 1597 frasi dei set.
+    25 test in `agente/tests/test_zona_tolta.py`. Anche «Sesto in Sudtirolo» ora riconosciuto (`_NOMI_DEL_SUDTIROLO`, domanda.py).
+  - Test veloci ora: RAG **689**, contratti+strumenti+agente **434**. Immagini `mcp` e `agente` ricostruite (13:00 circa).
+  - **Prove dal sistema vero FATTE (13:50):** Sesto 3/3, Ronchi in Veneto 3/3 (il modello ha passato da solo il nome intero; controllo
+    verificato a parte sul RAG vero, 10/10), Sudtirolo, seguito su Ronchi, c01, Legnano, Cordova, t02 (4/4) ok. Ko o05: distanza
+    inventata dal modello e tolta dalla verifica (difetto noto, non del controllo).
+  - **Posti inventati dopo «non coperta» («Ronchi di Calazio», «Ronchi di Pertisa»): FATTO (approvato dall'utente).** `senza_esempi_inventati`
+    in `ciclo.py` toglie la parentesi o la frase; il controllo sulla regione vale anche se al seguito il modello passa un nome nostro mai
+    detto. **Prove finali (14:56): conversazione su Ronchi 3/3, Sesto e c01 ok; ko solo o05 (distanza inventata e tolta, 2 ko su 3 oggi).
+** (Ko del giro delle 14:15: «e dove si mangia?» finiva su Ronchi dei Legionari). Test altri pacchetti **456**. Immagine ricostruita 14:27.
+  - **SECONDA PARTE, FATTA dalle 15:05 (richiesta dell'utente: i punti imperfetti vanno corretti; lavoro in autonomia fino alla fine, dalle
+    18 l'utente non risponde; niente commit né push senza un suo sì esplicito).** Tutto in `agente/agente_fvg`, con TDD:
+    (1) o05: la frase con una distanza o una strada che non viene dagli strumenti si toglie intera (nuovo `frasi.py`); se l'utente chiede una
+    distanza resta l'avviso di oggi; (2) luogo fuori guida: risposta fissa del codice quando ogni strumento del turno dice «fuori» (su Sesto il modello
+    aggiungeva frasi false); (3) controllo della regione anche per `meteo` e `distanza`, con conferma del RAG; (4) difetto trovato oggi: meteo
+    per «Cordova» dà Cordovado (la geocodifica completa i nomi). **FATTO** (15:45): anche (5) risposta senza strumenti su un
+    luogo fuori guida → la verifica il codice; test altri pacchetti 500; 6 casi nuovi nella batteria (z01–z06, ora 53); immagine ricostruita; o05 ok 3 volte su 3.
+    L'utente ha detto NO al commit: aspetta il recap.
+    **Batteria completa (16:00–19:26): 48/53 casi, 69/75 turni, omonimi esteri 12/12** (stessi 47 casi di ieri: 42, erano 39). Poi due
+    correzioni: località aggiunta dal modello (s02, margine 0,15) e testo fisso se tutte le ricerche sono vuote. **Verifica finale sul
+    codice definitivo (21:45): 14 casi tutti ok** (s02 ×3). Test altri pacchetti **510**. Ko rimasti, del modello: g01, k01, k03 (README «Esiti»).
+    **LAVORO FINITO. NIENTE COMMIT: l'utente ha detto no; recap consegnato, aspettare il suo ok esplicito.** (2026-12-13: prima si correggono i punti imperfetti, vedi sopra.)
+  - Dopo le correzioni dei punti imperfetti: "test manuali" = giro già pronto `valutazione/test_manuali_2026-12-11.md`; poi spec dei Task 12–13.
 - **2026-12-11 (08:30): piano del giorno deciso dall'utente, a blocchi.** Alle 08:17 immagini ricostruite con A, B, C (build ok,
   stack sano) e test veloci rifatti: 346 + 101 + 652 verdi. Blocchi: (1) t02 + c03 ×3 (in corso dalle 08:17, risultati in file a parte
   nella scratchpad, non nel cumulativo); (2) giro completo della batteria mirata (15 casi del giro 6); (3) ko → correzioni con TDD e
@@ -77,6 +188,17 @@ con i motivi e i passi successivi. Va aggiornato alla fine di ogni sessione.
   limiti nuovi (sezione con un solo passaggio debole: rimedio PROPOSTO, non applicato; filtro fuori tema raro su domande scritte male).
   Test batteria 50. NIENTE commit: resoconto finale all'utente con proposta di commit, decisioni aperte (rimedio sezione, «a Legnano»),
   promemoria test manuali, spec Task 12–13 insieme.
+  **Sera, dopo il resoconto:** l'utente ha approvato: commit **1590b1b** «controllo delle cause dei ko: principalmente derivati dal
+  modello» (senza p.out), **pushato** su gruppo/integrazione-e-avvio-con-docker. Preparato il giro di test manuali dal sito
+  `valutazione/test_manuali_2026-12-11.md` (Palmanova in catena, Muggia con refuso, Sesto in Alto Adige, Bassano, Manzano, Miramare
+  senza orari, frase senza senso, meteo a Capodanno; facoltative; riavvio finale), esiti verificati sul RAG e con `distanza`; non
+  committato. **Prossima sessione (richieste dell'utente):** APPENA ENTRA, PRIMA dei test manuali, ricordargli la decisione sul filtro della
+  sezione (c01: rifare la ricerca senza sezione se il primo passaggio supera di ~0,25 quello della sezione, margine da misurare sui set)
+  e su «Sesto in Alto Adige» nel filtro `localita`, così che i test si facciano sul sistema già sistemato; poi, quando scrive "test manuali" rimandargli ESATTAMENTE quel giro (A6: ricalcolare
+  la prossima domenica se non si prova il 12/12), raccogliere ok/ko e analizzare i ko; da tenere d'occhio B3: con
+  `localita="Sesto in Alto Adige"` il RAG dà il messaggio generico che invita a riprovare senza località (nel testo invece riconosce
+  l'Alto Adige come fuori dal FVG) → rischio Sesto al Reghena. Poi decisioni aperte (rimedio della sezione, «a Legnano») e spec
+  dei Task 12–13 insieme.
   soli casi in cui è scattata la revisione (log `Revisione della bozza` dell'agente) più c03 e t02.
 - **2026-12-10 mattina: test manuali F1–F8 + catene C1–C4 fatti dall'utente** (esiti in `valutazione/test_manuali_2026-12-09.md`).
   Ok: F1, F3, C1–C4, F7, F8 (dettagli C1/C2 verificati sui passaggi). **Ko e cause** (verificate rifacendo le chiamate nel container

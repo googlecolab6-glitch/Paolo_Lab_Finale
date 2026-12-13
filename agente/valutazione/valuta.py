@@ -9,6 +9,7 @@ per caso, quante esecuzioni hanno superato i controlli (es. 2/3).
 import argparse
 import json
 import os
+import re
 from datetime import datetime
 from pathlib import Path
 
@@ -40,6 +41,12 @@ def valuta_caso(caso: dict, risposta: dict) -> dict:
     # La verifica delle distanze dell'agente lascia questa nota quando il modello ha inventato dei km.
     if NOTA_DISTANZA_RIMOSSA in (risposta.get("risposta") or ""):
         dettagli.append("Il modello ha scritto una distanza inventata (rimossa dalla verifica delle distanze).")
+
+    # Un tester ha scambiato i km in linea d'aria per km su strada: se `distanza` è riuscita, la risposta deve dirlo.
+    distanza_riuscita = any(s["nome"] == "distanza" and s.get("esito") == "ok"
+                            for s in risposta.get("strumenti", []))
+    if distanza_riuscita and not re.search(r"linea d['’]aria", (risposta.get("risposta") or "").lower()):
+        dettagli.append("Distanza data senza la dicitura «in linea d'aria».")
 
     return {
         "id": caso["id"],

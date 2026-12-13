@@ -19,7 +19,7 @@ import numpy as np
 
 from rag_fvg.chunking import SEZIONE_EVENTI, Chunk
 from rag_fvg.corpus import PAGINA_REGIONALE, Corpus, normalizza
-from rag_fvg.domanda import (POCO_INDICATIVE, VUOTE, Analisi, Correttore, analizza_domanda, distanza_lettere, fuori_dal_fvg,
+from rag_fvg.domanda import (POCO_INDICATIVE, VUOTE, Analisi, Correttore, analizza_domanda, area_indicata, distanza_lettere, fuori_dal_fvg,
                               localita_scritta_male, luoghi_esterni, straniera)
 from rag_fvg.embedding import Embedder, Vettori, maxsim
 from rag_fvg.geo import carica_comuni, distanza_km
@@ -45,6 +45,9 @@ ALIAS_FILTRO = Path(__file__).resolve().parents[2] / "dati" / "alias_filtro.txt"
 # un'altra regione, quindi l'omonimo del FVG non e' quello che cerca.
 FUORI_DAL_FVG = ("è fuori dal Friuli Venezia Giulia, la guida copre solo il FVG. Non proporre località del Friuli Venezia Giulia "
                  "con un nome simile: l'utente ne ha indicata una di un'altra regione o di un altro Stato.")
+# 2026-12-12: "Sesto in Alto Adige" (da noi solo Sesto al Reghena, il dump non conosce altri Sesto): vero anche se l'area e' sbagliata
+IN_UN_AREA_ESTERNA = ("non è nella guida: l'utente l'ha indicata in «{area}», mentre la guida copre solo il Friuli Venezia Giulia. "
+                      "Non proporre località del Friuli Venezia Giulia con un nome simile.")
 NON_NELLA_GUIDA = "non è nella guida, che copre solo il Friuli Venezia Giulia."
 COMUNE_SENZA_PAGINA = "è un comune del Friuli Venezia Giulia che la guida non descrive."
 RIPROVA_COMUNE = " Altre pagine possono nominarlo: ripeti la ricerca senza «{campo}» con il nome nella «query»."
@@ -115,6 +118,10 @@ class Parametri:
     # un'altra sezione resta solo se e' piu' simile alla domanda (somiglianza pura) del migliore della sezione chiesta.
     # Misurata: fuori tema solo -6% e una colpita persa (q34: "rifugio" indica Dove alloggiare, la scheda e' in Dove mangiare).
     coda_sezione: bool = False
+    # La sezione passata dall'agente cede se senza sezione il primo passaggio la supera di tanto (2026-12-12, batteria c01). 0,15: con la
+    # sezione giusta nessuna risposta persa (a 0,10 una), con quella sbagliata 290 recuperate su 342, con 0,25 solo 200
+    # (esplorazione/sezione_filtro_margine.py; confermato su domande nuove da sezione_filtro_verifica.py)
+    margine_sezione: float = 0.15
     colbert_n: int = 0               # ColBERT riordina i primi N (0 = spento)
     colbert_peso: float | None = None  # None = variante a (solo MaxSim); numero = variante b (punti + peso * MaxSim)
     coda_colbert: float = 0.1        # la coda, nella variante a (la scala del MaxSim e' diversa da quella dei punti)
@@ -504,6 +511,9 @@ class Motore:
             # pagina (Camporosso, Santa Croce; giro 3): messaggio neutro, ma sempre senza invito e senza suggerimenti
             if fuori_dal_fvg(nome, self.corpus):
                 return errore("localita_non_coperta", f"La località '{nome}' non è nel corpus: {FUORI_DAL_FVG}")
+            if area := area_indicata(nome, self.corpus):
+                area = _MAIUSCOLE.sub(lambda m: m.group(0).upper(), area)
+                return errore("localita_non_coperta", f"La località '{nome}' {IN_UN_AREA_ESTERNA.format(area=area)}")
             # Revisione finale: un comune del FVG senza pagina (Codroipo, Tarcento) non e' fuori regione, e altre pagine possono
             # citarlo ("Nei dintorni", eventi della pagina regionale): lo si dice e, se veniva da un filtro, si invita a cercarlo
             # senza filtro (nel testo la ricerca senza filtro tiene solo i passaggi che lo nominano). `campo` None = nome dal testo
@@ -537,7 +547,7 @@ class Motore:
             canonico = self.corpus.risolvi_esatto(nome)
             if canonico is None and campo == "localita":
                 canonico = self.alias_filtro.get(normalizza(nome))  # "Carso" -> "Carso triestino" (rag/dati/alias_filtro.txt)
-            if canonico is None and fuori_dal_fvg(nome, self.corpus):
+            if canonico is None and (fuori_dal_fvg(nome, self.corpus) or area_indicata(nome, self.corpus)):
                 return non_coperta(nome, campo)  # prima della correzione dei refusi: "Arta, Grecia" non e' "Forse: Arta Terme"
             if canonico is None:
                 correzione = localita_scritta_male(nome, self.corpus, self.correttore, nel_filtro=True)
@@ -564,12 +574,13 @@ class Motore:
                 segnalati["sezione_ignorata"] = sezione
                 note.append(f"La sezione «{sezione}» non esiste: ho cercato in tutte le sezioni.")
         risultati, a = self.cerca(query, risolte["localita"], canonica, risolte["vicino_a"], raggio_km, mese, al_coperto, k)
-        if not risultati and canonica:
+        if canonica and not (risultati and a.generica):  # in un elenco generico il voto non e' una somiglianza: non si confronta
             senza, a_senza = self.cerca(query, risolte["localita"], None, risolte["vicino_a"], raggio_km, mese, al_coperto, k)
-            if senza:
+            if senza and (not risultati or senza[0].punteggio - risultati[0].punteggio > self.parametri.margine_sezione):
+                note.append(f"Nessun passaggio nella sezione «{sezione}»: ho cercato in tutte le sezioni." if not risultati else
+                            f"Fuori dalla sezione «{sezione}» c'è un passaggio molto più pertinente: ho cercato in tutte le sezioni.")
                 risultati, a = senza, a_senza
                 segnalati["sezione_ignorata"] = sezione
-                note.append(f"Nessun passaggio nella sezione «{sezione}»: ho cercato in tutte le sezioni.")
         if note:
             segnalati["nota"] = " ".join(note)
         luogo = risolte["localita"] or (a.localita[0] if len(a.localita) == 1 else None)

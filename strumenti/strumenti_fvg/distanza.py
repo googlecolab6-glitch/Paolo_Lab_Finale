@@ -43,4 +43,6 @@ def distanza(da: str, a: str, client: httpx.Client) -> dict:
     km = emisenoverso_km(luogo_da.latitudine, luogo_da.longitudine,
                          luogo_a.latitudine, luogo_a.longitudine)
     return {"da": luogo_da.nome, "a": luogo_a.nome,
-            "km": round(km, 1), "tipo": "in linea d'aria"}
+            "km": round(km, 1), "tipo": "in linea d'aria",
+            # Detto esplicitamente: un tester aveva confrontato i km con un navigatore (strada).
+            "nota": "Distanza in linea d'aria: il percorso su strada è più lungo."}
