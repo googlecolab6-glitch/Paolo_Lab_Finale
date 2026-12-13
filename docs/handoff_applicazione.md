@@ -7,10 +7,10 @@
 | | |
 |---|---|
 | **Ultimo aggiornamento** | 2026-12-13 |
-| **Dove sta il codice del sito oggi** | Ramo **`integrazione-e-avvio-con-docker`** (Elia, ultimo commit `1590b1b` dell'11/12): contiene il sito unito ad agente, strumenti e RAG, con lo streaming aggiunto da Elia. `feature_app` è la **versione vecchia** (senza streaming), utile solo come storia |
+| **Dove sta il codice del sito oggi** | Ramo **`integrazione-e-avvio-con-docker`** (Elia; ultimo commit `d69c934` del 2026-12-13, la nostra correzione del test dello streaming): contiene il sito unito ad agente, strumenti e RAG, con lo streaming aggiunto da Elia. `feature_app` è la **versione vecchia** (senza streaming), utile solo come storia |
 | **Questo file** | Sta su `feature_app`; descrive però il sito com'è sul ramo d'integrazione |
-| **Stato** | Sistema completo avviato e provato il 2026-12-13 con Docker e LM Studio: **il sito funziona**. Un test dello streaming fallisce (§ 6.1); la domanda d'esempio della traccia esce male, ma per cause di agente e RAG (§ 6.2) |
-| **Test (ramo d'integrazione)** | `pytest contratti/tests app/tests` → **87 passati, 1 fallito** (§ 6.1) |
+| **Stato** | Sistema completo avviato e provato il 2026-12-13 con Docker e LM Studio: **il sito funziona**. Test dello streaming corretto il 2026-12-13 con l'ok di Elia (§ 6.1); la domanda d'esempio della traccia esce male, ma per cause di agente e RAG (§ 6.2) |
+| **Test (ramo d'integrazione)** | `pytest contratti/tests app/tests` → **88 passati** (Windows con Python 3.13 e 3.14, Linux con Python 3.12) |
 | **`main`** | Ancora fermo al 24/11: l'unione finale è da decidere col gruppo |
 | **Consegna** | **16 dicembre 2026** |
 | **Repository** | `https://github.com/googlecolab6-glitch/Paolo_Lab_Finale` |
@@ -108,7 +108,7 @@ docs/claude/CLAUDE-applicazione.md   il CLAUDE.md del nostro ruolo (spostato lì
 
 ## 6. Problemi aperti
 
-### 6.1 Test dello streaming che fallisce (nella nostra cartella, scritto da Elia)
+### 6.1 Test dello streaming che falliva — RISOLTO il 2026-12-13 (commit `d69c934`)
 
 `app/tests/test_streaming.py::test_nel_threadpool_chiude_il_generatore_se_la_risposta_e_cancellata` fallisce
 **sempre**: `ValueError: generator already executing`. Succede su Windows con Python 3.13/3.14 e anche in un
@@ -121,9 +121,15 @@ generatore è ancora in esecuzione. Starlette invece, quando il browser si disco
 suo `next()` e poi `close()` funziona. Riprodotto il caso come fa Starlette (task group di anyio + `cancel_scope.cancel()`):
 **il generatore si chiude correttamente**. Quindi il codice di `_nel_threadpool` è giusto e il test è sbagliato.
 
-**Correzione proposta (non ancora fatta):** riscrivere il test con `anyio.create_task_group()` e
-`tg.cancel_scope.cancel()` al posto di `asyncio.create_task()` e `compito.cancel()`. Va solo cambiato il test, non
-il codice. **Da concordare con Elia** prima di toccare il suo ramo.
+**Correzione (fatta con l'ok di Elia, commit `d69c934` sul ramo d'integrazione, pushato):** il test ora cancella
+come Starlette, con `anyio.create_task_group()` e `gruppo.cancel_scope.cancel()`, al posto di
+`asyncio.create_task()` e `compito.cancel()`. Il test tiene un riferimento al generatore, così a chiuderlo può
+essere solo `_nel_threadpool` e non il garbage collector. Controlla che il generatore venga chiuso e che `"c"` non
+venga mai chiesto. Il codice di `_nel_threadpool` **non è cambiato**.
+
+Verifiche: il test passa 5 volte su 5; togliendo per prova `generatore.close()` da `_nel_threadpool` il test
+**fallisce** (`assert [] == [True]`), quindi controlla davvero la chiusura; `pytest contratti/tests app/tests` →
+88 passati su Windows (Python 3.13 e 3.14) e in un container `python:3.12-slim`.
 
 ### 6.2 Domanda d'esempio della traccia (non è del sito)
 
@@ -189,12 +195,11 @@ stata rimossa» (3 citazioni scartate).
 >    sono conflitti in 4 file.
 > 4. **`main`** è ancora vuoto: quando facciamo l'unione finale?
 
-**Risposte: in attesa.**
+**Risposte:** punto 2 → Elia ha dato l'ok, test corretto (§ 6.1). Punti 1, 3 e 4: in attesa.
 
 ## 11. Prossimi passi
 
-1. **Aspettare la risposta di Elia** sul test dello streaming; con il suo ok, correggere il test (§ 6.1) sul ramo
-   d'integrazione con un commit, rilanciare `pytest contratti/tests app/tests` (deve dare 88 passati) e pushare.
+1. ✅ Test dello streaming corretto e pushato sul ramo d'integrazione (`d69c934`, § 6.1), con l'ok di Elia.
 2. **Rifare dal browser la lista «Verifica manuale»** del README con il sistema vero: pannello strumenti con durate,
    fonti cliccabili, bozza che sparisce a fine turno, LM Studio spento → avviso, `docker compose stop agente` →
    avviso «non raggiungibile», conversazioni dopo `down` + `up`, console senza errori. Annotare l'esito qui (§ 5).
