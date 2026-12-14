@@ -779,9 +779,25 @@ copiato, fino all'83%). 250 token sono un compromesso tra precisione (passaggi c
 **Alternative scartate.** Lunghezza fissa per caratteri; chunking semantico con embedding (costoso e meno
 riproducibile); un passaggio per sezione intera (troppo lungo per le pagine grandi come Trieste).
 **Risultato.** 3.597 passaggi prima del dedup (2.340 schede, 1.257 di testo); mediana del testo 30 parole.
-**Da verificare.** I passaggi di testo sono spesso corti perché molte sezioni di Wikivoyage lo sono: si lasciano così e
-si correggono solo se la griglia mostra che peggiorano la ricerca. Le lunghezze 150 / 350 / 700 / 1000 si confrontano
-nella griglia; i token sono contati con il tokenizer del modello di embedding.
+**Unità di misura.** I «250 token» (`RAG_TOKEN`) sono contati **a parole**: in token veri di bge-m3 sono circa 425 (1,7 per parola).
+**Verifica delle lunghezze (2026-12-14, `valutazione/risultati/misure_lunghezza_chunk.md`).** Stesso modello (bge-m3) e stesse domande, cambia
+solo la lunghezza massima del testo libero. Configurazione del prodotto:
+
+| lunghezza (parole) | passaggi | R@1 ufficiale con filtri | R@1 bozza 2 | R@1 bozza 2 con refusi | recall@5 bozza 2 con refusi | parole medie (bozza 2) |
+|---|---|---|---|---|---|---|
+| 150 | 3519 | 0,628 | 0,881 | 0,848 | 0,932 | 114 |
+| **250 (scelta)** | 3351 | 0,628 | 0,929 | 0,871 | 0,944 | 128 |
+| 250 senza sovrapposizione | 3343 | 0,628 | 0,929 | 0,871 | 0,939 | 126 |
+| 350 | 3295 | 0,628 | 0,929 | 0,867 | 0,953 | 140 |
+| 500 | 3273 | 0,628 | 0,929 | 0,871 | 0,953 | 142 |
+| 700 | 3257 | 0,628 | 0,929 | 0,867 | 0,953 | 145 |
+| 1000 | 3252 | 0,628 | 0,929 | 0,871 | 0,953 | 147 |
+
+150 è peggiore; da 250 in su i risultati sono quasi uguali, perché le schede restano intere e metà dei testi liberi non supera 33 parole: fra 350 e
+1000 cambia solo il 2–3% dei passaggi. 500 e 1000 hanno una recall@5 appena più alta e R@1 uguale. **Decisione dell'utente: resta 250**: stessa R@1, passaggi
+più corti per il modello, e soglie e prove del prodotto sono state fatte con questo valore. Togliendo la soglia il quadro non cambia.
+**Limiti.** Il vantaggio di 500 vale pochissime domande, quindi non si può dire che 250 sia il migliore in assoluto; i pesi sono tarati su 250; misurata la
+ricerca, non le risposte scritte dal modello.
 
 ### Dedup delle schede: record linkage deterministico a regole
 
@@ -861,6 +877,8 @@ subito con MiniLM, poi gli altri. Scelto il modello, si provano le lunghezze dei
 prova ogni combinazione modello × lunghezza, perché il modello migliore a 250 token potrebbe non esserlo a 1.000. I
 modelli senza parte sparsa si confrontano con una parte sparsa comune (BM25), per non confrontare "ibrido contro
 solo denso" (*proposta, da decidere al Task 12*).
+**Decisione (2026-12-14, utente): resta bge-m3.** Il confronto con gli altri modelli è sulle caratteristiche della tabella, **non misurato** sulle nostre
+domande (mancava il tempo prima della consegna): non si può dire che sia il migliore, ma che è adatto e verificato nel prodotto. È uno sviluppo futuro.
 **Risultati misurati (Task 7, primo giro, portatile i7-1355U senza GPU, fp32, 10 thread)** in
 `valutazione/risultati/misure_embedding.md`:
 - *Token veri:* i "250 token" del chunking sono contati a parole, e un chunk ha in realtà circa **1,7 token bge-m3
@@ -1878,6 +1896,22 @@ prova in Chrome headless di 4 casi.
 semplice: le tabelle Markdown si vedono formattate solo alla fine. Se l'utente chiude la pagina, l'agente ferma il turno solo al
 prossimo evento (fino a 660 s di attesa).
 
+### Durante il turno «Sto pensando…» e bozza già formattata; il ragionamento dopo, con un pulsante (2026-12-14)
+
+**Problema.** Nei test manuali la bozza mostrava marcatori grezzi («1. **Castello** [F1]») e i passi degli strumenti restavano in vista per
+tutto il turno. Sostituisce due punti della scelta precedente: i passi in diretta e la bozza in testo semplice.
+**Tecnica.** Solo nel browser, contratto invariato. Finché il modello ragiona e usa gli strumenti si vede «Sto pensando…» con il cronometro. La
+bozza passa da `preparaBozza` (`app/src/app_fvg/static/testo.js`), che chiude i grassetti a metà e numera le citazioni in ordine di comparsa, poi
+da Markdown e DOMPurify come la risposta finale. Compare da 60 caratteri in su, così frasi come «Controllo la guida» non si vedono. A risposta
+finita il pulsante «Mostra ragionamento» apre i passi composti da `componiRagionamento`; un tentativo fallito e poi superato non si racconta.
+**Perché.** Il ragionamento interno di Qwen3 è in inglese e si contraddice: i passi si ricavano invece da strumenti, fonti e citazioni tolte, quindi
+dicono solo ciò che è successo. Tutti i tentativi, anche falliti, restano in «Strumenti utilizzati» (richiesto dalla traccia).
+**Alternative scartate.** Mostrare `reasoning_content` grezzo; farlo riassumere al modello (un'altra chiamata, minuti su CPU, e può inventare).
+**Risultato.** 18 prove JavaScript con Node, una delle quali a ogni lettera del testo; in Chrome senza finestra con un agente finto: nessun
+marcatore grezzo, nessun errore nella pagina, pulsante presente solo alla fine.
+**Limiti.** È un resoconto dei passi, non il pensiero del modello, e non dice se la bozza è stata riscritta. I numeri della bozza possono cambiare
+alla fine, se una citazione viene tolta.
+
 ### Timeout fra un evento e il successivo, non sulla durata totale (Task 10.5, spec §15.3)
 
 **Problema.** Il sito aveva un timeout di 120 s sull'intera risposta dell'agente: con Qwen3 8B su CPU quasi ogni risposta (113–242 s
@@ -2171,8 +2205,24 @@ Giro 5, con tutti i controlli: **14/15** (o03, t01, o05 ok). Unico ko t02: «a R
 
 **Correzione G misurata e scartata (2026-12-11).** *Problema:* nel giro 8 il turno su Cormons (località che la guida nomina soltanto) proponeva «**San Vito di Cadore**», che F non controlla perché vale solo per le località non coperte. *Proposta G:* lo stesso controllo dei grassetti anche nei turni con la nota «la guida non descrive». *Misura:* 138 turni veri dei giri salvati (giri 7 e 8, ripetizioni 1–3, batteria completa del 2026-12-09), con le ricerche rifatte sul RAG per avere i testi che il modello aveva davanti; il controllo di F applicato alle risposte com'erano. Turni con la nota: 14, ma su tre sole domande (Tarcento ×6, Cormons ×6, Codroipo ×2). G scatterebbe in 4: uno giusto (San Vito di Cadore) e tre sbagliati, titoletti composti da luoghi veri o da parole comuni («Chiesa di San Daniele a Cavazzo Carnico», «Gorizia e Carso Triestino», «Prossimità a Gorizia»). Una variante che spezza il grassetto su «a», «e»… scatta in 2: uno giusto, uno sbagliato («Prossimità a Gorizia»). *Perché scartata:* precisione da 1 su 4 a 1 su 2 su un campione di tre domande. Le invenzioni di queste risposte stanno soprattutto nel testo normale («il Castello di San Vito», «vicino alla frontiera con l'Austria», «il Parco Naturale del Collio»), che nessun controllo sui grassetti vede: G avrebbe sistemato soprattutto il caso della batteria (dove «San Vito di Cadore» è una parola vietata), cioè avrebbe migliorato la misura più che le risposte. Ogni falso allarme costa una riscrittura (1–3 minuti) che può peggiorare la risposta, e F non entra nel confronto di E. *Limite che resta:* nelle località solo nominate il modello può inventare luoghi e dettagli; la nota in testa avverte l'utente che la guida non le descrive.
 **Limiti.** Riconosce solo violazioni verificabili nel codice: un'informazione inventata senza numeri né etichette (il "Tagliamento"
-nella risposta su Cormons) passa. Il controllo dei siti guarda solo la prima parola del nome: «il sito ufficiale del Comune di
+nella risposta su Cormons) passa, tranne le spiegazioni fra parentesi (voce sotto). Il controllo dei siti guarda solo la prima parola del nome: «il sito ufficiale del Comune di
 Venzone» passa perché "comune" compare quasi sempre nei risultati. La riscrittura è del modello e può sbagliare di nuovo: allora valgono le verifiche di sempre.
+
+### Agente: ricerca aggiunta quando il modello la dimentica, via le spiegazioni inventate (test manuali, 2026-12-14)
+
+**Problema.** Su «ok andiamo a Grado: cosa vedo se piove?» il modello chiamava solo `meteo` e inventava quattro posti con citazioni finte (A7).
+Dei piatti che la guida nomina soltanto scriveva spiegazioni sbagliate: «sardoni in savor (carni arrostite)», «presnitz (biscotti salati)» (S6).
+**Tecnica.** `ricerca_dimenticata` (`ricerche.py`): se nessuno ha cercato nella guida e la domanda chiede luoghi, oppure la bozza cita passaggi mai
+ricevuti, la bozza si butta e il codice chiama `cerca_luoghi` nella località del meteo, una volta sola. `togli_spiegazioni_inventate`
+(`frasi.py`): via le parentesi con una parola che non è nei risultati né nella conversazione, e i «tipo di…» che la guida non scrive.
+`posti_al_chiuso` (`ricerche.py`): se piove, si chiedono posti da vedere e nessun risultato è al chiuso, si cerca «cosa vedere» con `al_coperto`.
+Serve perché alla prima prova vera di A7 la ricerca c'era, ma in «Cosa fare»: venivano proposte spiagge e ciclovia.
+**Perché.** Sono errori riconoscibili dal codice; una regola in più nel prompt non è garantita con un modello da 8B.
+**Alternative scartate.** Chiedere solo la riscrittura della bozza: il modello rivedrebbe i posti inventati.
+**Risultato.** 26 test in più (713); prove col modello vero: A7 2 volte su 2 con posti veri e al chiuso (Basilica di Santa Maria delle Grazie, Battistero), S6 senza spiegazioni inventate, meteo invariato.
+**Limiti.** Senza una chiamata riuscita a `meteo` non si sa dove cercare. Le parentesi con numeri o nomi propri non si controllano; può sparire una
+spiegazione giusta che la guida non dà. Restano possibili le invenzioni fuori dalle parentesi: Portorose detta vicina a Gorizia (S5); nelle
+prove di A7, musei e centri commerciali generici e una visita guidata al Battistero che la guida non riporta. Una prova di A7 è durata 710 s.
 
 ## Valutazione
 
@@ -2293,7 +2343,7 @@ Lista di controllo da eseguire prima della consegna, con `docker compose up -d` 
 - [ ] Requisiti dell'interfaccia 1–7 della traccia: elenco conversazioni dalla più recente con titolo e voce aperta evidenziata;
   messaggi utente e agente distinguibili; indicatore di attesa e invio bloccato durante l'elaborazione; fonti sotto la risposta;
   pannello «Strumenti utilizzati»; campo di testo con pulsante Invia e tasto Invio.
-- [ ] Durante il turno: passi degli strumenti in diretta e testo che si scrive; alla fine sostituito dalla versione verificata.
+- [ ] Durante il turno: «Sto pensando…», poi il testo che si scrive già formattato; alla fine la versione verificata e il pulsante «Mostra ragionamento».
 - [ ] Una risposta con una **tabella Markdown** la mostra resa come tabella.
 - [ ] Le **fonti** sotto la risposta hanno documento, sezione e link funzionante.
 - [ ] Il pannello **«Strumenti utilizzati»** si espande e mostra argomenti, esito e durata.

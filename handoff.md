@@ -1,6 +1,6 @@
 # Handoff — Progetto finale: assistente di viaggio FVG (parte RAG)
 
-Ultimo aggiornamento: 2026-12-13
+Ultimo aggiornamento: 2026-12-14
 
 Questo file serve a riprendere il lavoro da una sessione all'altra. Contiene lo stato attuale, le decisioni prese
 con i motivi e i passi successivi. Va aggiornato alla fine di ogni sessione.
@@ -18,8 +18,25 @@ con i motivi e i passi successivi. Va aggiornato alla fine di ogni sessione.
 
 ## 2. Stato attuale
 
-- **2026-12-13 sera — LE TRE PARTI UNITE (richiesta dell'utente). COMMIT «unione di RAG, agente e sito nuovo» sul ramo di integrazione, con il lavoro del 12 e 13-12; PUSH NON fatto
-  (aspettare il suo sì). Le note più sotto che dicono «non committato» sono di prima.**
+- **2026-12-14 sera — DECISO dall'utente: restano bge-m3 e 250** (Task 12–13 ridotti). Lunghezze misurate con bge-m3
+  (`valutazione/misure_lunghezza_chunk.py`, risultati in `risultati/misure_lunghezza_chunk.md`): 150 peggiore, 250–1000 quasi uguali, 500 appena meglio in
+  recall@5 a pari R@1. Altri modelli confrontati solo sulle caratteristiche; e5-large escluso dall'utente. Scelte nel README.
+  - Su Windows l'ambiente `.venv` non carica più bge-m3: Application Control blocca una DLL di pyarrow. La codifica si fa nel contenitore (`codifica_testi.py`).
+  - Risposte tagliate: nessuna su 2108 generazioni nei log di LM Studio dal 9 al 14-12 (massimo 6945 token su 8192).
+  - **Giro di test manuali fatto dall'utente: 18 ok su 21** (A 7/8, B 5/5, singole 6/8; W1–W5 non riferiti). Ko: A7, S5, S6; esiti in `valutazione/test_manuali_2026-12-13.md`.
+  - **Corretti A7 e S6 nell'agente** (DIRE A GIACOMO; `ricerca_dimenticata`, `posti_al_chiuso`, `togli_spiegazioni_inventate`); S5 resta limite noto. Prove vere: A7 2 volte su 2 con posti veri e al chiuso (Basilica di Santa Maria delle Grazie, Battistero), S6 senza spiegazioni inventate, meteo invariato; restano dettagli imprecisi
+    (musei e centri commerciali generici, visita guidata al Battistero), una prova di 710 s.
+  - **Sito, su richiesta dell'utente (DIRE A SIMONE):** «Sto pensando…», bozza già formattata, pulsante «Mostra ragionamento» (`static/testo.js` nuovo). Niente più passi in diretta.
+  - Test: contratti+strumenti+agente **713**, sito **76** (con Node), batteria 50. `rag/` non toccato. Immagini `web` e `agente` ricostruite.
+  - **Meteo e distanza, cause per Giacomo** (non corrette; misure in `data/interim/ripresa_2026-12-14/`): la geocodifica non trova 12 comuni su 215 (fra cui
+    Gemona del Friuli; «Gemona» sì), scarto mediano 0,26 km ma 5 km per Azzano Decimo: usare `rag/dati/comuni_fvg.json`. Meteo: un solo punto, modello italiano
+    entro 3 giorni e poi globale, che differiscono fino a 4 °C (Grado); probabilità di pioggia dal globale e descrizione dall'italiano possono contraddirsi.
+  - **Presentazione:** solo ciò che è implementato: bge-m3 e 250 con le motivazioni, niente test né scelte aperte (richiesta del 14-12, sostituisce quella di mettere i risultati).
+  - **Niente committato.** Prossimi passi: commit (messaggio scelto dall'utente: «aggiornamento del sito, correzione errori e aggiunta di sto pensando... e tasto per mostrare
+    il thinking»), W1–W5, batteria (decide l'utente), avvisare Simone e Giacomo, `main`, presentazione. `p.out` non va committato.
+
+- **2026-12-13 sera — LE TRE PARTI UNITE (richiesta dell'utente). COMMIT «unione di RAG, agente e sito nuovo» sul ramo di integrazione, con il lavoro del 12 e 13-12; PUSH FATTO su `gruppo` (`0e63cd1`).
+  Le note più sotto che dicono «non committato» sono di prima.**
   - Sito nuovo di Simone: ramo locale avanzato a `0dcb78b` (5 commit suoi già su gruppo), il nostro lavoro rimesso sopra, nessun conflitto.
   - Giacomo: dai 4 commit rimasti su `gruppo/feature/agente-e-strumenti` applicati a mano `ca067f2` (meteo ICON 2i, «su strada è più
     lungo») e `f23fbeb` (nomi con `_`). Non presi: `bab00a3` (preparazione all'innesto, superata da `strumenti_fvg/rag.py`) e `7c0ba4d` (solo il suo handoff).
@@ -32,7 +49,7 @@ con i motivi e i passi successivi. Va aggiornato alla fine di ogni sessione.
   - Sito, su richiesta dell'utente (DIRE A SIMONE): conversazioni fissate con la puntina (colonna `fissata`, migrazione automatica, `NuovoTitolo` → `ModificaConversazione`).
   - Giro di test manuali consegnato in chat: `valutazione/test_manuali_2026-12-13.md`; l'utente incolla le chat, io giudico e calcolo i totali per le slide.
   - Prove col modello vero (file `prove5.txt`, `finale5.txt` in `data/interim/ripresa_2026-12-13/`): `g01` ×2, `s01`, meteo e distanza ok; `k03` rifatto dopo la correzione: ok (museo Gortani, niente indirizzo di Udine).
-  - **PROSSIMI PASSI:** (1) l'utente fa i test manuali e incolla le chat: giudicare sugli esiti attesi, correggere i ko, totali per le slide; (2) push, se lo dice; (3) batteria: decide
+  - **PROSSIMI PASSI:** (1) l'utente fa i test manuali e incolla le chat: giudicare sugli esiti attesi, correggere i ko, totali per le slide; (2) push fatto; (3) batteria: decide
     l'utente fra completa (4–6 h), ridotta (~15 casi, 1–1,5 h, consigliata) e nessuna (allora scrivere nel README che 48/53 è del 12-12, prima delle ultime correzioni); (4) revisione
     indipendente, se d'accordo; (5) avvisare Simone e Giacomo; (6) unione su `main` col gruppo e prova di avvio da zero su un altro PC; (7) presentazione; Task 12–13 per ultimi o come
     sviluppo futuro, da decidere.

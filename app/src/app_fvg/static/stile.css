@@ -259,7 +259,7 @@ button:disabled { opacity: 0.5; cursor: default; }
 .markdown th { background: var(--cielo); }
 
 /* Rimandi [n] nel testo: numeri d'oro che portano alla fonte */
-a.cit {
+.cit {
   display: inline-block;
   min-width: 1.25em;
   padding: 0 0.3em;
@@ -336,38 +336,27 @@ a.cit:hover { background: var(--oro); }
 .esito.errore, .errore-strumento { color: var(--errore-strumento); }
 .scartate { margin: 0.4rem 0 0; color: var(--testo-tenue); }
 
-/* Turno in corso (streaming): passi degli strumenti e bozza del testo, poi sostituiti dalla versione verificata */
+/* Turno in corso (streaming): bozza già formattata, poi sostituita dalla versione verificata */
 .messaggio.in-corso { border-style: dashed; border-color: #a9bdd6; }
 
-/* Finché non arriva il primo evento il riquadro vuoto non si mostra (resta l'indicatore di attesa) */
-.messaggio.in-corso:has(.passi[hidden]):has(.bozza:empty) { display: none; }
+/* Finché il modello ragiona non c'è testo: il riquadro vuoto non si mostra (resta "Sto pensando…") */
+.messaggio.in-corso:has(.bozza:empty) { display: none; }
 
-.passi {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  display: flex;
-  flex-direction: column;
-  gap: 0.35rem;
-  font-size: 0.9em;
+.bozza { color: var(--testo-tenue); }
+
+/* Ragionamento: nascosto finché non si preme il pulsante, solo nelle risposte finite */
+.ragionamento { margin-top: 0.8rem; font-size: 0.9em; }
+.ragionamento button {
+  padding: 0.25rem 0.7rem;
+  border: 1px solid var(--bordo);
+  border-radius: 1rem;
+  background: transparent;
   color: var(--testo-tenue);
+  font: inherit;
+  cursor: pointer;
 }
-
-.passo { display: flex; align-items: flex-start; gap: 0.5rem; }
-.passo .icona { flex: none; margin-top: 0.15rem; color: var(--adriatico); }
-.passo:not([data-esito]) .icona { animation: pulsa 1.2s infinite ease-in-out; } /* strumento ancora in esecuzione */
-.passo .esito-passo { white-space: nowrap; }
-.passo.ok .esito-passo { color: var(--adriatico); }
-.passo.errore .esito-passo { color: var(--errore-strumento); }
-
-.passi:not([hidden]) + .bozza:not(:empty) {
-  margin-top: 0.6rem;
-  padding-top: 0.6rem;
-  border-top: 1px solid var(--bordo);
-}
-
-/* Testo semplice (non Markdown): gli a capo del modello restano visibili */
-.bozza { white-space: pre-wrap; color: var(--testo-tenue); }
+.ragionamento button:hover { color: var(--notte); border-color: var(--adriatico); }
+.ragionamento ol { margin: 0.5rem 0 0; padding-left: 1.4rem; color: var(--testo-tenue); }
 
 /* Indicatore di attesa: tre puntini che pulsano e il cronometro del turno */
 .attesa { margin: 0 1.5rem 0.5rem; color: var(--testo-tenue); }
@@ -394,7 +383,7 @@ a.cit:hover { background: var(--oro); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .puntini span, .passo .icona { animation: none; }
+  .puntini span { animation: none; }
   .fonte a { transition: none; }
 }
 

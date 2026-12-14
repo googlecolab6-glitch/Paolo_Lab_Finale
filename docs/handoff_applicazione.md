@@ -15,6 +15,13 @@
 | **Consegna** | **16 dicembre 2026**, con presentazione ai professori |
 | **Repository** | `https://github.com/googlecolab6-glitch/Paolo_Lab_Finale` (pubblica; in questa cartella il remoto si chiama `origin`) |
 
+## 0-bis. Modifiche di Elia (2026-12-14, non ancora committate)
+
+- Durante il turno si vede solo «Sto pensando…» con il cronometro, non più i passi degli strumenti; la bozza è già formattata.
+- Nelle risposte finite c'è il pulsante «Mostra ragionamento»; «Strumenti utilizzati» resta com'era.
+- Funzioni pure in `static/testo.js`, provate con `node --test app/tests/test_testo.js` (le lancia anche pytest, se c'è Node).
+- Dal 13-12: conversazioni fissate con la puntina e cache di `app.js` e `stile.css` corretta. Contratti invariati.
+
 ## 0. Ripartire da qui (2026-12-13 sera)
 
 **Fatto oggi:**

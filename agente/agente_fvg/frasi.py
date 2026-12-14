@@ -144,3 +144,27 @@ def togli_dettagli_inventati(testo: str, noti: str) -> str:
     nuovo = _PARENTESI.sub(lambda m: "" if inventato(m.group(0)) else m.group(0), testo)
     nuovo = _INCISO_GRATIS.sub(lambda m: "" if inventato(m.group(0)) else m.group(0), nuovo)
     return togli_frasi(nuovo, inventato) or testo
+
+
+# Parentesi che non spiegano un termine: avvertenze e precisazioni che le regole del prompt chiedono di scrivere.
+_AVVERTENZA = re.compile(r"\blinea\s+d|\bstrada\b|\baggiornat|\bverific|\bcontroll|\bconsigli|\bes\.|\besempio\b|\bguida\b|\bfont[ei]\b", re.IGNORECASE)
+_PAROLE_LUNGHE = re.compile(r"[^\W\d_]{4,}")
+
+
+def togli_spiegazioni_inventate(testo: str, noti: str) -> str:
+    """Test manuali del 2026-12-14 (S6): dei piatti che la guida nomina soltanto il modello scriveva «sardoni in savor (carni arrostite)» e
+    «presnitz (biscotti salati)», sbagliati. Via le spiegazioni fra parentesi con una parola che non è nei risultati né nella conversazione
+    (si confrontano le prime 4 lettere, per singolari e plurali). Restano quelle con numeri o nomi propri, che hanno i loro controlli."""
+    note = {p[:4] for p in _PAROLE_LUNGHE.findall(noti.lower())}
+
+    def sostituisci(m: re.Match) -> str:
+        dentro = m.group(0).strip()
+        if m.group(0).startswith("(") and m.start() and testo[m.start() - 1] == "]":  # link Markdown
+            return m.group(0)
+        if re.search(r"\d", dentro) or dentro != dentro.lower() or _AVVERTENZA.search(dentro):
+            return m.group(0)
+        if re.match(r"\((?:un[ao']?\s+)?(?:tipo|specie|sorta)\s+di\b", dentro) and dentro.strip("()") not in noti.lower():
+            return ""  # «putizza (tipo di focaccia)»: la parola c'era, ma per un altro piatto
+        return m.group(0) if all(p[:4] in note for p in _PAROLE_LUNGHE.findall(dentro)) else ""
+
+    return _PARENTESI.sub(sostituisci, testo)

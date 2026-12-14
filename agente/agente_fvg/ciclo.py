@@ -22,12 +22,14 @@ from pydantic import ValidationError
 
 from agente_fvg.citazioni import RegistroFonti
 from agente_fvg.distanze import distanze_non_verificate, km_nel_testo, verifica_distanze
-from agente_fvg.frasi import togli_dettagli_inventati, togli_distanze, togli_frasi, togli_nomi_di_strumenti, togli_province, togli_strade
-from agente_fvg.modello import ChiamataRichiesta, Modello, ModelloLento, ModelloNonRaggiungibile
+from agente_fvg.frasi import (togli_dettagli_inventati, togli_distanze, togli_frasi, togli_nomi_di_strumenti, togli_province,
+                              togli_spiegazioni_inventate, togli_strade)
+from agente_fvg.modello import ChiamataRichiesta, Modello, ModelloLento, ModelloNonRaggiungibile, RispostaModello
 from agente_fvg.orari import SENZA_ORARI, con_giorni_per_esteso, correggi_orari
 from agente_fvg.prompt import prompt_di_sistema
 from agente_fvg.ricerche import (al_coperto, chiamate_mancanti, con_la_localita_del_discorso, corretto_il_luogo, e_nominata,
-                                 giorno_detto, primo_posto, senza_aggettivo_regionale, senza_posti_all_aperto)
+                                 giorno_detto, posti_al_chiuso, primo_posto, ricerca_dimenticata, senza_aggettivo_regionale,
+                                 senza_posti_all_aperto)
 from agente_fvg.strumenti_mcp import Strumenti
 
 RISPOSTA_LIMITE = (
@@ -368,6 +370,14 @@ async def _ciclo(richiesta: RichiestaChat, modello: Modello, strumenti: Strument
         else:
             risposta = await modello.completa(messaggi, elenco, su_testo=su_testo)
 
+        # A7 (2026-12-14): luoghi proposti senza aver cercato nella guida. La bozza si butta e la ricerca la chiede il codice: succede una
+        # volta sola, perché dopo `cerca_luoghi` risulta chiamato.
+        if not risposta.chiamate and bozza is None and giro < max_iterazioni - 1:
+            dimenticata = ricerca_dimenticata(richiesta.messaggio, risposta.testo or "", chiamati)
+            if dimenticata is not None:
+                log.info("Ricerca nella guida aggiunta dal codice: %s", dimenticata["query"])
+                risposta = RispostaModello(None, [ChiamataRichiesta("ricerca_aggiunta", "cerca_luoghi", json.dumps(dimenticata, ensure_ascii=False))])
+
         # Condizione di arresto: nessuna chiamata richiesta = risposta finale.
         # Un eventuale testo accompagnato da chiamate NON è finale (es. "Controllo il meteo").
         if not risposta.chiamate:
@@ -391,6 +401,8 @@ async def _ciclo(richiesta: RichiestaChat, modello: Modello, strumenti: Strument
             detti_prima = [m.testo for m in richiesta.cronologia if m.ruolo == "utente" or not passaggi_visti]
             noti_del_turno = "\n".join([testi_strumenti, richiesta.messaggio, *detti_prima])
             pulito = togli_dettagli_inventati(togli_province(togli_strade(pulito, noti), noti), noti_del_turno)
+            if passaggi_visti:
+                pulito = togli_spiegazioni_inventate(pulito, noti_del_turno)
             if pulito != (risposta.testo or ""):
                 log.info("Tolte frasi con distanze o strade non verificate")
             detto = "\n".join([richiesta.messaggio, *(m.testo for m in richiesta.cronologia)])
@@ -715,6 +727,7 @@ async def _aiuta_la_ricerca(argomenti: dict, risultato: dict, richiesta: Richies
         risultato = await senza_aggettivo_regionale(argomenti, risultato, strumenti)
         risultato = await al_coperto(argomenti, risultato, strumenti)
         argomenti, risultato = await senza_posti_all_aperto(argomenti, risultato, richiesta.messaggio, strumenti)
+        argomenti, risultato = await posti_al_chiuso(argomenti, risultato, richiesta.messaggio, strumenti)
     except Exception:
         log.warning("Ricerca rifatta non riuscita", exc_info=True)
     return argomenti, risultato

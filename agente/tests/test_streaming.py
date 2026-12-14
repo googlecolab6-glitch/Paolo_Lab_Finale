@@ -86,7 +86,7 @@ async def test_testo_prima_di_uno_strumento():
         RispostaModello("Controllo il meteo", [ChiamataRichiesta("a", "meteo", '{"localita": "Udine"}')]),
         RispostaModello("Sereno.", []),
     ]
-    r = await esegui_turno(RichiestaChat.model_validate(RICHIESTA), ModelloFinto(copione),
+    r = await esegui_turno(RichiestaChat.model_validate(RICHIESTA | {"messaggio": "Che tempo fa a Udine?"}), ModelloFinto(copione),
                            StrumentiFinti({"meteo": [{"localita": "Udine", "previsione": "sereno"}]}), 6, OGGI,
                            eventi=raccogli)
     tipi = [e.tipo for e in eventi]

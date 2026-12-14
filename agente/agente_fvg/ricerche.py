@@ -274,6 +274,24 @@ async def senza_posti_all_aperto(argomenti: dict, risultato: dict, messaggio: st
     return nuovi, nuovo
 
 
+async def posti_al_chiuso(argomenti: dict, risultato: dict, messaggio: str, strumenti: Strumenti) -> tuple[dict, dict]:
+    """A7, prova vera del 2026-12-14: «cosa vedo se piove?» a Grado cercato in «Cosa fare» dava spiagge e ciclovia, che nella guida non sono
+    segnate né al chiuso né all'aperto. Se nessun risultato è di sicuro al chiuso si cerca fra i luoghi da vedere; vale solo se lì ce n'è uno."""
+    localita = argomenti.get("localita")
+    if (not localita or not PIOGGIA.search(messaggio) or _NON_PIOVE.search(messaggio) or not _CHIEDE_LUOGHI.search(messaggio)
+            or re.search(r"\bmangi", messaggio, re.IGNORECASE) or any(p.get("al_coperto") == "sì" for p in _primi(risultato))):
+        return argomenti, risultato
+    nuovi = {"query": "cosa vedere", "localita": localita, "al_coperto": True}
+    nuovo = await strumenti.chiama("cerca_luoghi", nuovi)
+    al_chiuso = [p for p in _primi(nuovo) if p.get("al_coperto") == "sì"]
+    if not al_chiuso:
+        return argomenti, risultato
+    if len(al_chiuso) > 1:  # bastano questi: via gli incerti, come la Laguna di Grado
+        nuovo = {**nuovo, "risultati": al_chiuso}
+    log.info("Posti al chiuso cercati fra i luoghi da vedere di %r", localita)
+    return nuovi, nuovo
+
+
 async def chiamate_mancanti(messaggio: str, localita: str, gia_chiamati: set[str], vicina_trovata: bool,
                             strumenti: Strumenti) -> list[tuple[str, dict]]:
     """g01: gli strumenti che la domanda richiede e il modello spesso dimentica: `meteo` se c'è un giorno e si parla del tempo;
@@ -290,3 +308,21 @@ async def chiamate_mancanti(messaggio: str, localita: str, gia_chiamati: set[str
         if altre:
             chiamate += [("cerca_luoghi", argomenti), ("distanza", {"da": localita, "a": altre[0]})]
     return chiamate
+
+
+# «cosa vedo se piove?», «che cosa facciamo», «dove si mangia»: servono i luoghi della guida. «Cosa dice il meteo» e «che tempo fa» no.
+_CHIEDE_LUOGHI = re.compile(r"\bcos[ae]\b[^.?!]{0,25}\b(?:ved\w+|fare|faccio|facciamo|visit\w+)\b|\b(?:dove|cosa)\b[^.?!]{0,25}\bmangi\w+"
+                            r"|\bmuse[oi]\b|\bvisitare\b", re.IGNORECASE)
+_CITA = re.compile(r"\[\s*F\d|\bF\d{1,3}\b")
+
+
+def ricerca_dimenticata(messaggio: str, bozza: str, chiamati: list) -> dict | None:
+    """Test manuali del 2026-12-14 (A7): per «ok andiamo a Grado: cosa vedo se piove?» il modello chiamava solo `meteo` e inventava quattro
+    posti con citazioni finte. Se nessuno ha cercato nella guida e la domanda chiede luoghi, o la bozza cita passaggi mai ricevuti, la
+    ricerca la aggiunge il codice, nella località del meteo. None = non serve o non si sa dove cercare."""
+    if any(c.nome == "cerca_luoghi" for c in chiamati) or not (_CHIEDE_LUOGHI.search(messaggio) or _CITA.search(bozza)):
+        return None
+    luoghi = [str(c.argomenti["localita"]) for c in chiamati if c.nome == "meteo" and c.esito == "ok" and c.argomenti.get("localita")]
+    if not luoghi:
+        return None
+    return {"query": "dove mangiare" if re.search(r"\bmangi", messaggio, re.IGNORECASE) else "cosa vedere", "localita": luoghi[-1]}

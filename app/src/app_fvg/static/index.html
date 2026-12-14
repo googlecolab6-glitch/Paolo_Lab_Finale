@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Assistente di viaggio FVG</title>
-  <link rel="stylesheet" href="/static/stile.css?v=20261213b">
+  <link rel="stylesheet" href="/static/stile.css?v=20261214">
 </head>
 <body>
   <aside class="laterale">
@@ -45,7 +45,7 @@
     </div>
     <div id="attesa" class="attesa" hidden>
       <p><span class="puntini"><span></span><span></span><span></span></span>
-        L'assistente sta lavorando da <time id="cronometro">0:00</time></p>
+        <span id="stato-attesa" role="status">Sto pensando…</span> <time id="cronometro">0:00</time></p>
       <p id="nota-lenta" class="nota-lenta" hidden>Il modello gira su questo computer senza scheda grafica:
         una risposta può richiedere alcuni minuti.</p>
     </div>
@@ -65,6 +65,7 @@
   <!-- Librerie locali (nessuna CDN a runtime): Markdown e sanificazione dell'HTML -->
   <script src="/static/vendor/marked.min.js"></script>
   <script src="/static/vendor/purify.min.js"></script>
-  <script src="/static/app.js?v=20261213b"></script>
+  <script src="/static/testo.js?v=20261214"></script>
+  <script src="/static/app.js?v=20261214"></script>
 </body>
 </html>

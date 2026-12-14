@@ -8,6 +8,7 @@ const suggerimento = contenitoreMessaggi.querySelector(".benvenuto"); // accogli
 const indicatoreAttesa = document.getElementById("attesa");
 const cronometro = document.getElementById("cronometro");
 const notaLenta = document.getElementById("nota-lenta");
+const statoAttesa = document.getElementById("stato-attesa"); // "Sto pensando…" o "Sto scrivendo la risposta…"
 const campoTesto = document.getElementById("testo");
 const pulsanteInvia = document.getElementById("invia");
 
@@ -202,17 +203,14 @@ function mostraMessaggio(messaggio) {
   const riquadro = crea("div", `messaggio ${messaggio.tipo}`);
   if (messaggio.tipo === "assistente") {
     const corpo = crea("div", "markdown");
-    corpo.innerHTML = DOMPurify.sanitize(marked.parse(messaggio.testo));
-    for (const link of corpo.querySelectorAll("a")) {
-      link.target = "_blank";
-      link.rel = "noopener";
-    }
+    scriviMarkdown(corpo, messaggio.testo);
     riquadro.append(corpo);
     const fonti = messaggio.fonti || [];
     const strumenti = messaggio.strumenti || [];
     const scartate = messaggio.citazioni_scartate || [];
     const prefisso = `fonte-${messaggio.id ?? ++contatoreMessaggi}-`; // id delle schede, unico nella pagina
     collegaCitazioni(corpo, fonti, prefisso);
+    riquadro.append(mostraRagionamento(componiRagionamento(strumenti, fonti, scartate)));
     if (fonti.length > 0) riquadro.append(mostraFonti(fonti, prefisso));
     if (strumenti.length > 0 || scartate.length > 0) riquadro.append(mostraStrumenti(strumenti, scartate));
   } else {
@@ -223,6 +221,33 @@ function mostraMessaggio(messaggio) {
 }
 
 let contatoreMessaggi = 0;
+
+// L'unico punto in cui il testo del modello diventa HTML: Markdown sanificato, link in una scheda nuova.
+function scriviMarkdown(elemento, testo) {
+  elemento.innerHTML = DOMPurify.sanitize(marked.parse(testo));
+  for (const link of elemento.querySelectorAll("a")) {
+    link.target = "_blank";
+    link.rel = "noopener";
+  }
+}
+
+// Chiuso all'inizio: si apre con il pulsante. C'è solo nelle risposte finite, mai durante il turno.
+function mostraRagionamento(passi) {
+  const blocco = crea("div", "ragionamento");
+  const pulsante = crea("button", "", "Mostra ragionamento");
+  pulsante.type = "button";
+  pulsante.setAttribute("aria-expanded", "false");
+  const lista = crea("ol");
+  lista.hidden = true;
+  lista.append(...passi.map((passo) => crea("li", "", passo)));
+  pulsante.addEventListener("click", () => {
+    lista.hidden = !lista.hidden;
+    pulsante.setAttribute("aria-expanded", String(!lista.hidden));
+    pulsante.textContent = lista.hidden ? "Mostra ragionamento" : "Nascondi ragionamento";
+  });
+  blocco.append(pulsante, lista);
+  return blocco;
+}
 
 // Trasforma i rimandi "[n]" del testo in numeri cliccabili che portano alla scheda della fonte n.
 // Solo i numeri presenti in `fonti` (verificate dall'agente); il resto resta testo. Si lavora sui nodi di testo
@@ -327,6 +352,10 @@ function mostraStrumenti(strumenti, citazioniScartate) {
 // Le risposte su CPU durano minuti: il cronometro fa vedere che il sistema lavora, e dopo un po' una nota spiega perché.
 const SECONDI_PRIMA_DELLA_NOTA = 45;
 let intervalloCronometro = null;
+const STO_PENSANDO = "Sto pensando…";
+const STO_SCRIVENDO = "Sto scrivendo la risposta…";
+// Prima di usare uno strumento il modello a volte scrive una frase ("Controllo la guida"): non è la risposta, quindi i testi corti aspettano.
+const CARATTERI_PRIMA_DI_MOSTRARE = 60;
 
 function avviaCronometro() {
   const inizio = Date.now();
@@ -346,14 +375,15 @@ function impostaAttesa(attiva) {
   for (const pulsante of elenco.querySelectorAll(".elimina")) pulsante.disabled = attiva;
   for (const pulsante of suggerimento.querySelectorAll("button")) pulsante.disabled = attiva;
   indicatoreAttesa.hidden = !attiva;
+  statoAttesa.textContent = STO_PENSANDO;
   clearInterval(intervalloCronometro);
   if (attiva) avviaCronometro();
   else campoTesto.focus();
 }
 
 // --- Turno in corso (streaming, spec §15.6) ---------------------------------------------------------------------
-// Durante il turno un riquadro "assistente in corso" mostra i passi (strumenti) e una bozza di testo semplice.
-// La bozza NON è la risposta: citazioni non verificate, si svuota a ogni strumento_inizio. Alla fine si rilegge
+// Finché il modello ragiona e usa gli strumenti si vede solo "Sto pensando…"; quando scrive, un riquadro mostra la bozza già
+// formattata (grassetti e numeri delle fonti). La bozza NON è la risposta: citazioni non verificate, si svuota a ogni strumento_inizio. Alla fine si rilegge
 // la conversazione dal server, che mostra la versione verificata con fonti e "Strumenti utilizzati".
 
 const ETICHETTE_STRUMENTI = {
@@ -380,12 +410,6 @@ function argomentiPrincipali(nome, argomenti) {
   return Object.values(a).filter((v) => v !== null && v !== "").map((v) => accorcia(v, 40)).join(", ");
 }
 
-function descriviPasso(nome, argomenti) {
-  const etichetta = ETICHETTE_STRUMENTI[nome] || nome;
-  const dettagli = argomentiPrincipali(nome, argomenti);
-  return dettagli ? `${etichetta}: ${dettagli}…` : `${etichetta}…`;
-}
-
 function formattaDurata(ms) {
   if (ms < 1000) return `${ms} ms`;
   return `${(ms / 1000).toLocaleString("it-IT", { maximumFractionDigits: 1 })} s`;
@@ -402,39 +426,48 @@ function aggiornaRestandoInFondo(modifica) {
 function creaTurnoInCorso() {
   suggerimento.remove();
   const riquadro = crea("div", "messaggio assistente in-corso");
-  const passi = crea("ul", "passi");
-  passi.hidden = true;
-  const bozza = crea("div", "bozza");
-  riquadro.append(passi, bozza);
+  const bozza = crea("div", "bozza markdown");
+  riquadro.append(bozza);
   aggiornaRestandoInFondo(() => contenitoreMessaggi.append(riquadro));
+  let testo = "";
+  let previsto = false; // un solo ridisegno per fotogramma, anche se arrivano molti pezzi insieme
+  const daMostrare = () => testo.trim().length >= CARATTERI_PRIMA_DI_MOSTRARE;
+  function ridisegna() {
+    previsto = false;
+    if (!riquadro.isConnected) return;
+    aggiornaRestandoInFondo(() => {
+      scriviMarkdown(bozza, daMostrare() ? preparaBozza(testo) : "");
+      numeriDellaBozza(bozza);
+    });
+  }
   return {
     riquadro,
     aggiungi(evento) {
-      // Se nel frattempo l'utente ha aperto un'altra conversazione, il riquadro non è più nella pagina.
-      if (!riquadro.isConnected) return;
-      aggiornaRestandoInFondo(() => {
-        if (evento.tipo === "testo") {
-          bozza.textContent += evento.testo; // testo semplice, mai HTML
-        } else if (evento.tipo === "strumento_inizio") {
-          bozza.textContent = ""; // il testo scritto prima di uno strumento non è la risposta
-          const voce = crea("li", "passo");
-          voce.append(icona(evento.nome), crea("span", "", descriviPasso(evento.nome, evento.argomenti)));
-          voce.dataset.nome = evento.nome;
-          passi.append(voce);
-          passi.hidden = false;
-        } else if (evento.tipo === "strumento_fine") {
-          // Il passo è il primo ancora aperto con lo stesso nome (gli strumenti girano uno alla volta).
-          const voce = [...passi.children].find((v) => v.dataset.nome === evento.nome && !v.dataset.esito);
-          if (!voce) return;
-          const riuscito = evento.esito === "ok";
-          voce.dataset.esito = evento.esito;
-          voce.classList.add(riuscito ? "ok" : "errore");
-          voce.append(" ", crea("span", "esito-passo", `${riuscito ? "✓" : "✗"} ${formattaDurata(evento.durata_ms)}`));
-          if (!riuscito && evento.errore) voce.append(crea("div", "errore-strumento", evento.errore.messaggio));
-        }
-      });
+      if (evento.tipo === "testo") {
+        testo += evento.testo;
+      } else if (evento.tipo === "strumento_inizio") {
+        testo = ""; // il testo scritto prima di uno strumento non è la risposta
+      } else {
+        return;
+      }
+      statoAttesa.textContent = daMostrare() ? STO_SCRIVENDO : STO_PENSANDO;
+      if (!previsto) {
+        previsto = true;
+        requestAnimationFrame(ridisegna);
+      }
     },
   };
+}
+
+// "[1]" della bozza con l'aspetto delle citazioni finali, ma senza collegamento: le fonti non sono ancora verificate.
+function numeriDellaBozza(bozza) {
+  const esploratore = document.createTreeWalker(bozza, NodeFilter.SHOW_TEXT);
+  const nodi = [];
+  while (esploratore.nextNode()) nodi.push(esploratore.currentNode);
+  for (const nodo of nodi) {
+    const pezzi = nodo.textContent.split(/\[(\d+)\]/);
+    if (pezzi.length > 1) nodo.replaceWith(...pezzi.map((pezzo, i) => (i % 2 ? crea("span", "cit", pezzo) : pezzo)));
+  }
 }
 
 // Legge la risposta come server-sent events ("data: <json>" + riga vuota) e chiama `suEvento` per ognuno.

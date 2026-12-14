@@ -82,7 +82,8 @@ async def test_testo_con_chiamate_non_e_finale():
         _solo_testo("Sereno."),
     ])
     strumenti = StrumentiFinti({"meteo": [METEO_OK | {"localita": "Udine"}]})
-    r = await _turno(modello, strumenti)
+    richiesta = RichiestaChat(id_conversazione="c1", messaggio="Che tempo fa a Udine?", cronologia=[])
+    r = await esegui_turno(richiesta, modello, strumenti, 6, OGGI)
     assert len(strumenti.chiamate) == 1
     assert r.risposta == "Sereno."
 
