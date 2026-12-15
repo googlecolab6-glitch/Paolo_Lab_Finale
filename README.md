@@ -2338,6 +2338,10 @@ prese dalla batteria, nell'ordine di importanza, finché il tempo lo permette.
 Giri successivi di test manuali dal sito, sempre con domande nuove ed esiti verificati sulla guida: `valutazione/test_manuali_2026-12-09.md`
 (esiti del 2026-12-10 e correzioni nella batteria, casi `t01`–`t02`) e `valutazione/test_manuali_2026-12-11.md` (dopo la batteria completa:
 catena su Palmanova, refusi, località non coperte e comuni senza pagina, orari non presenti nella guida, meteo oltre l'orizzonte).
+`valutazione/test_manuali_2026-12-15.md`: giro veloce dopo la batteria ridotta (seguiti senza località a Venzone e Sacile, orari della Casa
+Carnera, omonimo lombardo, testo senza senso, refuso, meteo). **7 ok su 10 turni**; sui criteri della batteria (strumento, posti, località non
+coperta, meteo, distanza) 10 su 10. I 3 ko sono dettagli inventati dal modello o una conclusione non tratta (voce «Allucinazioni del modello»
+nei limiti noti); la correzione di c02 non è scattata perché il modello ha cercato da solo.
 
 ### Verifica manuale dell'interfaccia (ruolo 3)
 
@@ -2556,6 +2560,17 @@ aver citato Moggio Udinese: ok per il controllo automatico (assenza e fonti gius
   guadagnate, 58 recuperate su 66 (0,25: 46). Script `esplorazione/sezione_filtro_margine.py` e `sezione_filtro_verifica.py`.
 - **Il filtro fuori tema può respingere una domanda legittima scritta male.** Raro ma possibile: "quado si fa la barcollana" è stata
   respinta una volta nella batteria del 2026-12-11 (8 voti rifatti: 7 OK, 1 FUORI; con il secondo voto circa una volta su 60).
+- **Allucinazioni del modello.** Alcune risposte possono contenere dettagli inventati o errori: è il limite di un modello piccolo
+  (Qwen3 8B), scelto perché gira su un portatile senza GPU. Nei test manuali del 2026-12-15 nomi, indirizzi e telefoni dei locali erano
+  giusti (vengono dagli strumenti), ma il modello ha attribuito la pizza a quattro locali di Venzone che nella guida non la citano, ha
+  descritto male dei piatti e detto Cividale «nelle immediate vicinanze» di Sacile (73 km in linea d'aria), e per la Casa Carnera ha scritto
+  «non è specificato se sia aperta a dicembre» mentre la guida dice maggio-ottobre. Il codice dell'agente toglie ciò che sa riconoscere
+  (citazioni, distanze, orari, indirizzi, spiegazioni fra parentesi); una frase inventata senza numeri non si riconosce. Decisione dell'utente
+  (2026-12-15): nessuna correzione a un giorno dalla consegna, il limite si dichiara nella presentazione.
+- **`al_coperto` messo dal modello senza pioggia.** Nei test del 2026-12-15 Qwen3 8B ha passato `al_coperto: true` a `cerca_luoghi` in 3
+  ricerche su 5 senza che si parlasse di pioggia (nella batteria ridotta 2 su 19, in quella del 12-12 nessuna). Lì era innocuo (ristoranti e
+  musei non sono «no»), ma con una domanda su posti all'aperto toglierebbe i risultati giusti. Non provato; la causa probabile è la
+  descrizione dello strumento, che offre il parametro.
 - **Righe d'errore innocue nel log di `mcp`.** A ogni chiusura di una sessione MCP il log mostra un `ClosedResourceError`, dovuto
   all'SDK `mcp` 1.30: non ha effetti sulle risposte.
 - **Filtri del RAG non esposti all'agente.** `vicino_a`, `raggio_km` e `mese` esistono nel motore ma non fra i parametri

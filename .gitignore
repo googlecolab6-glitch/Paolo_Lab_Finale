@@ -38,3 +38,6 @@ Thumbs.db
 
 # Dal ramo feature_app
 /dati/
+
+# presentazione: solo sul PC, non nella repo (richiesta 2026-12-15)
+presentazione/

@@ -21,7 +21,12 @@ con i motivi e i passi successivi. Va aggiornato alla fine di ogni sessione.
 - **2026-12-15 giorno — test manuali veloci dal sito: 7/10** (`valutazione/test_manuali_2026-12-15.md`). Sui criteri della batteria 10/10: la batteria ridotta regge.
   Ko: dettagli inventati dal modello (pizza a locali veri di Venzone, piatti e «Cividale vicina» a Sacile) e «non è specificato» per Villa Carnera a dicembre.
   La correzione di c02 non è scattata (il modello ha cercato da solo). Il modello mette `al_coperto: true` anche senza pioggia (innocuo qui, rischioso per posti all'aperto).
-  **Decisione dell'utente: codice lasciato così.** Alla prossima modifica del ppt: dire che il modello piccolo può dare allucinazioni o errori, e aggiungere un paio di slide su altri dettagli del RAG.
+  **Decisione dell'utente: codice lasciato così.** Commit `9580f6a` pushato su gruppo.
+  - **`main` del gruppo = `9580f6a`** (push in avanti da `integrazione-e-avvio-con-docker`, richiesto dall'utente il 15-12; prima `main` aveva solo i 2 commit iniziali). Da avvisare Simone e Giacomo.
+  - **Presentazione portata a 25 slide (non committata):** slide 11 «Ogni passaggio porta con sé i dati per filtrare e per citare» (metadati, numeri contati su
+    `rag/indice/chunks.jsonl`) e 16 «Che cosa abbiamo provato e scartato» (cross-encoder, ColBERT, DBSF/RRF, HNSW, k fisso, coda, LLM per al coperto; numeri dal README);
+    slide 24 dei limiti: riga «Allucinazioni» e avvertenza in rosso sul modello piccolo, esempi del 15-12 nelle note. Ora 1–8 sito, 9–16 RAG, 17–22 agente, 23–25 fine.
+    pptx e PDF rigenerati e copiati sul Desktop. python-pptx è in `C:\Users\EliaMezzasalma\venv`, non in `.venv`.
 - **2026-12-15 notte — consegna il 16-12, lavoro in autonomia autorizzato dall'utente fino al push** (commit `84a45a5` già pushato su gruppo).
   - **Batteria ridotta FATTA: 14/15 casi, 22/23 turni**, omonimi 2/2 (`valutazione/risultati/batteria_ridotta_2026-12-15.{md,json}`; i 5 ko del 12-12 ora ok).
     Unico ko **c02** (Aquileia, «e per mangiare pesce?»: ristoranti inventati, nessuna ricerca, citazioni «([F])»). Esiti nel README «Esiti della batteria».
