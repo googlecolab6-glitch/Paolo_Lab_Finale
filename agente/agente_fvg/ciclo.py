@@ -373,7 +373,7 @@ async def _ciclo(richiesta: RichiestaChat, modello: Modello, strumenti: Strument
         # A7 (2026-12-14): luoghi proposti senza aver cercato nella guida. La bozza si butta e la ricerca la chiede il codice: succede una
         # volta sola, perché dopo `cerca_luoghi` risulta chiamato.
         if not risposta.chiamate and bozza is None and giro < max_iterazioni - 1:
-            dimenticata = ricerca_dimenticata(richiesta.messaggio, risposta.testo or "", chiamati)
+            dimenticata = ricerca_dimenticata(richiesta.messaggio, risposta.testo or "", chiamati, bool(richiesta.cronologia))
             if dimenticata is not None:
                 log.info("Ricerca nella guida aggiunta dal codice: %s", dimenticata["query"])
                 risposta = RispostaModello(None, [ChiamataRichiesta("ricerca_aggiunta", "cerca_luoghi", json.dumps(dimenticata, ensure_ascii=False))])

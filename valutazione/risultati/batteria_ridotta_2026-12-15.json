@@ -1,0 +1,900 @@
+{
+  "avviato_il": "2026-12-15T00:46:19",
+  "url": "http://localhost:8001",
+  "batteria": "C:\\Users\\EliaMezzasalma\\Desktop\\progetto finale LLM (agente con tool e RAG)\\valutazione\\batteria_integrazione.yaml",
+  "casi": [
+    {
+      "id": "s02-casa-carnera",
+      "categoria": "singola",
+      "fonte": "domande_bozza_2.yaml b04",
+      "ok": true,
+      "secondi": 239.3,
+      "eseguito_il": "2026-12-15T00:50:19",
+      "turni": [
+        {
+          "domanda": "Quando è aperta la casa di Primo Carnera?",
+          "strumenti": [
+            {
+              "nome": "cerca_luoghi",
+              "argomenti": {
+                "query": "Quando è aperta la Casa di Primo Carnera?",
+                "sezione": "Orari"
+              },
+              "esito": "ok",
+              "errore": null,
+              "durata_ms": 2820
+            }
+          ],
+          "risposta": "Villa Carnera, orari secondo la guida: Maggio-Ottobre: domenica 15:00-19:00 [1] (possono non essere aggiornati). L'informazione proviene da [1]. Per ulteriori dettagli sugli orari o l'accesso, consulta il sito ufficiale o contatta direttamente la struttura.",
+          "fonti": [
+            {
+              "numero": 1,
+              "id": "Sequals#Cosa_vedere#1",
+              "documento": "Sequals",
+              "sezione": "Cosa vedere",
+              "url": "https://it.wikivoyage.org/wiki/Sequals"
+            }
+          ],
+          "citazioni_scartate": [],
+          "errore": null,
+          "ok": true,
+          "motivi": [],
+          "secondi": 239.3
+        }
+      ]
+    },
+    {
+      "id": "s06-vino-carso",
+      "categoria": "singola",
+      "fonte": "domande_bozza_2.yaml b30",
+      "ok": true,
+      "secondi": 166.4,
+      "eseguito_il": "2026-12-15T00:53:05",
+      "turni": [
+        {
+          "domanda": "Qual è il vino tipico del Carso?",
+          "strumenti": [
+            {
+              "nome": "cerca_luoghi",
+              "argomenti": {
+                "query": "Qual è il vino tipico del Carso?",
+                "localita": "Carso"
+              },
+              "esito": "ok",
+              "errore": null,
+              "durata_ms": 1137
+            }
+          ],
+          "risposta": "Il vino tipico del Carso è il **Terrano**, un vino secco ottenuto dai vitigni del Refosco coltivati nella terra rossa dell'altipiano carsico. È abbinato ai piatti locali come la Jota. Tra i vini bianchi spicca il **Malvasia**, noto per la sua buona combinazione con la cucina tradizionale. La Strada del vino Terrano include circa venti trattorie che si estendono da Opicina/Opčine a Visogliano/Vižovlje [[1]](https://it.wikivoyage.org/wiki/Carso_triestino). \n\nHai bisogno di informazioni su cantine, itinerari o abbinamenti gastronomici?",
+          "fonti": [
+            {
+              "numero": 1,
+              "id": "Carso_triestino#Dove_mangiare#3",
+              "documento": "Carso triestino",
+              "sezione": "Dove mangiare",
+              "url": "https://it.wikivoyage.org/wiki/Carso_triestino"
+            }
+          ],
+          "citazioni_scartate": [],
+          "errore": null,
+          "ok": true,
+          "motivi": [],
+          "secondi": 166.4
+        }
+      ]
+    },
+    {
+      "id": "m04-trattoria-gorizia",
+      "categoria": "scritte_male",
+      "fonte": "domande_bozza_4.yaml o30",
+      "ok": true,
+      "secondi": 181.6,
+      "eseguito_il": "2026-12-15T00:56:07",
+      "turni": [
+        {
+          "domanda": "trattorria con porzzioni giganti a gorizzia",
+          "strumenti": [
+            {
+              "nome": "cerca_luoghi",
+              "argomenti": {
+                "query": "trattoria con porzioni giganti",
+                "localita": "Gorizia",
+                "k": 5
+              },
+              "esito": "ok",
+              "errore": null,
+              "durata_ms": 87
+            }
+          ],
+          "risposta": "La **Trattoria da Gianni** a Gorizia è una scelta ottima se cerchi porzioni gigantesche. Si trova in **Via Morelli** e è famosa per i suoi piatti abbondanti, ideali per chi ha fame! [1]",
+          "fonti": [
+            {
+              "numero": 1,
+              "id": "Gorizia#Dove_mangiare#1",
+              "documento": "Gorizia",
+              "sezione": "Dove mangiare",
+              "url": "https://it.wikivoyage.org/wiki/Gorizia"
+            }
+          ],
+          "citazioni_scartate": [],
+          "errore": null,
+          "ok": true,
+          "motivi": [],
+          "secondi": 181.6
+        }
+      ]
+    },
+    {
+      "id": "c02-aquileia",
+      "categoria": "conversazione",
+      "fonte": "conversazioni_4.yaml e1",
+      "ok": false,
+      "secondi": 512.5,
+      "eseguito_il": "2026-12-15T01:04:40",
+      "turni": [
+        {
+          "domanda": "dove vedo dei mosaici ad Aquileia?",
+          "strumenti": [
+            {
+              "nome": "cerca_luoghi",
+              "argomenti": {
+                "query": "mosaici",
+                "localita": "Aquileia",
+                "sezione": "Cosa vedere",
+                "al_coperto": true
+              },
+              "esito": "ok",
+              "errore": null,
+              "durata_ms": 700
+            }
+          ],
+          "risposta": "A Aquileia puoi vedere mosaici in diversi luoghi:\n\n1. **Domus di Tito Macro** ([1])  \n   Rovine con mosaici ben conservati, ma l'accesso è limitato e i mosaici non sono visibili dal 2017.\n\n2. **Palazzo episcopale** ([2])  \n   Mosaici impressionanti degli inizi del IV secolo (abside) e del V secolo (palazzo vescovile), accessibili nel piano superiore.\n\n3. **Territorio CAL** ([3])  \n   Area con fondamenta di case e mosaici di grandi dimensioni, principalmente del IV secolo. Indirizzo: *Via Giulia Augusta*.\n\nPer visitare alcuni siti, potrebbe essere necessario un permesso o un accompagnamento guidato. Verifica eventuali restrizioni prima della visita.",
+          "fonti": [
+            {
+              "numero": 1,
+              "id": "Aquileia#Cosa_vedere#14",
+              "documento": "Aquileia",
+              "sezione": "Cosa vedere",
+              "url": "https://it.wikivoyage.org/wiki/Aquileia"
+            },
+            {
+              "numero": 2,
+              "id": "Aquileia#Cosa_vedere#4",
+              "documento": "Aquileia",
+              "sezione": "Cosa vedere",
+              "url": "https://it.wikivoyage.org/wiki/Aquileia"
+            },
+            {
+              "numero": 3,
+              "id": "Aquileia#Cosa_vedere#12",
+              "documento": "Aquileia",
+              "sezione": "Cosa vedere",
+              "url": "https://it.wikivoyage.org/wiki/Aquileia"
+            }
+          ],
+          "citazioni_scartate": [],
+          "errore": null,
+          "ok": true,
+          "motivi": [],
+          "secondi": 183.7
+        },
+        {
+          "domanda": "c'è anche un cimitero romano?",
+          "strumenti": [
+            {
+              "nome": "cerca_luoghi",
+              "argomenti": {
+                "query": "cimitero romano",
+                "localita": "Aquileia"
+              },
+              "esito": "ok",
+              "errore": null,
+              "durata_ms": 390
+            }
+          ],
+          "risposta": "A Aquileia esiste un **sepolcro romano** menzionato come **\"Sepolcreto\"** ([1]). Si tratta di un'area archeologica che contiene tombe del V secolo d.C., con urne e sarcofagi ben conservati. È situato in via XXIV Maggio e offre insight sulle pratiche funerarie dell’epoca imperiale.\n\nPer ulteriori dettagli, puoi visitare il sito ufficiale: [http://www.sba-fvg.beniculturali.it](http://www.sba-fvg.beniculturali.it). \n\nSe invece cerchi un cimitero moderno o commemorativo, esiste anche il **Cimitero degli eroi** ([2]), ma è dedicato ai caduti della Prima Guerra Mondiale.",
+          "fonti": [
+            {
+              "numero": 1,
+              "id": "Aquileia#Cosa_vedere#11",
+              "documento": "Aquileia",
+              "sezione": "Cosa vedere",
+              "url": "https://it.wikivoyage.org/wiki/Aquileia"
+            },
+            {
+              "numero": 2,
+              "id": "Aquileia#Cosa_vedere#3",
+              "documento": "Aquileia",
+              "sezione": "Cosa vedere",
+              "url": "https://it.wikivoyage.org/wiki/Aquileia"
+            }
+          ],
+          "citazioni_scartate": [],
+          "errore": null,
+          "ok": true,
+          "motivi": [],
+          "secondi": 219.7
+        },
+        {
+          "domanda": "e per mangiare pesce?",
+          "strumenti": [],
+          "risposta": "A Aquileia ci sono diversi posti dove si può gustare pesce fresco o cucinato in modo tradizionale. Ecco alcune opzioni:\n\n1. **Ristorante Da Enzo** ([F])  \n   Specializzato in piatti di mare e pesce della zona, con menu che includono frutti di mare e pesci locali come il trota o la branzino.\n\n2. **Osteria del Pesce** ([F])  \n   Locale famoso per i suoi piatti a base di pesce fresco, spesso pescato nelle acque vicine al Friuli. Propone anche specialità come la *sarde in saor* o il *baccalà mantecato*.\n\n3. **Trattoria La Torre** ([F])  \n   Offre piatti tradizionali del territorio, tra cui pesci cotti alla griglia o in umido, abbinati a prodotti locali come formaggi e vini friulani.\n\nPer un'esperienza più autentica, puoi chiedere consigli ai gestori delle pescherie locali, che spesso collaborano con ristoranti della zona.",
+          "fonti": [],
+          "citazioni_scartate": [],
+          "errore": null,
+          "ok": false,
+          "motivi": [
+            "strumento atteso non chiamato: cerca_luoghi {\"argomenti\": {\"localita\": [\"Aquileia\"]}} (chiamate: nessuna)",
+            "nessuna delle parole attese nella risposta: ['Corallo']",
+            "nessuna fonte di ['Aquileia'] (fonti: nessuna)"
+          ],
+          "secondi": 109.1
+        }
+      ]
+    },
+    {
+      "id": "k01-duino-monfalcone-duino",
+      "categoria": "catena",
+      "fonte": "conversazioni_3.yaml d5 (senza il turno dei dinosauri)",
+      "ok": true,
+      "secondi": 956.9,
+      "eseguito_il": "2026-12-15T01:20:36",
+      "turni": [
+        {
+          "domanda": "tempio del dio Mitra in una grotta",
+          "strumenti": [
+            {
+              "nome": "cerca_luoghi",
+              "argomenti": {
+                "query": "Tempio del Dio Mitra",
+                "localita": "Friuli Venezia Giulia",
+                "sezione": "Cosa vedere"
+              },
+              "esito": "ok",
+              "errore": null,
+              "durata_ms": 387
+            }
+          ],
+          "risposta": "Il Mitreo di Duino è una grotta naturale dove si praticava il culto del dio Mitra, diffuso nel mondo romano fino al trionfo del cristianesimo. Si trova a poche centinaia di metri dalle Bocche del Timavo, in Friuli-Venezia Giulia, a nord-nord-ovest di Duino. All'interno, due banconi e un'ara di calcare segnano il luogo delle celebrazioni, mentre sulla parete opposta c'è una lapide votiva raffigurante Mitra che uccide il toro. Nella grotta sono state trovate circa 400 monete, lucerne e vasetti come offerte [[1]](https://it.wikivoyage.org/wiki/Duino).",
+          "fonti": [
+            {
+              "numero": 1,
+              "id": "Duino#Cosa_vedere#2",
+              "documento": "Duino",
+              "sezione": "Cosa vedere",
+              "url": "https://it.wikivoyage.org/wiki/Duino"
+            }
+          ],
+          "citazioni_scartate": [],
+          "errore": null,
+          "ok": true,
+          "motivi": [],
+          "secondi": 184.7
+        },
+        {
+          "domanda": "Il giorno dopo andiamo a Monfalcone, c'è un museo sulle navi?",
+          "strumenti": [
+            {
+              "nome": "cerca_luoghi",
+              "argomenti": {
+                "query": "museo delle navi",
+                "localita": "Monfalcone",
+                "sezione": "Musei"
+              },
+              "esito": "ok",
+              "errore": null,
+              "durata_ms": 250
+            }
+          ],
+          "risposta": "Il Museo della Cantieristica a Monfalcone è dedicato alla cantieristica navale e rappresenta un progetto museale unico in Italia. Si trova in via del Mercato e ospita espositori su storia, tecnologia e produzione delle navi, con particolare attenzione alle attività del cantiere navale Fincantieri [[[1]](https://it.wikivoyage.org/wiki/Monfalcone)]. Per ulteriori informazioni, puoi visitare il sito [www.mucamonfalcone.it](http://www.mucamonfalcone.it/).",
+          "fonti": [
+            {
+              "numero": 1,
+              "id": "Monfalcone#Cosa_vedere#10",
+              "documento": "Monfalcone",
+              "sezione": "Cosa vedere",
+              "url": "https://it.wikivoyage.org/wiki/Monfalcone"
+            }
+          ],
+          "citazioni_scartate": [],
+          "errore": null,
+          "ok": true,
+          "motivi": [],
+          "secondi": 231.0
+        },
+        {
+          "domanda": "qualche festival a giugno?",
+          "strumenti": [
+            {
+              "nome": "cerca_luoghi",
+              "argomenti": {
+                "query": "festival a giugno",
+                "localita": "Monfalcone",
+                "sezione": "Eventi"
+              },
+              "esito": "ok",
+              "errore": null,
+              "durata_ms": 1113
+            }
+          ],
+          "risposta": "A giugno a Monfalcone ci sono due eventi interessanti:  \n1. **Festeggiamenti di S. Antonio e \"Mostra del Vino e del Pesce\"** [1]  \n   Si svolgono nella settimana che comprende il 13 giugno (festività di San Antonio). Tra le attività, si segnala la mostra e degustazione di vini regionali, italiani ed esteri, insieme a chioschi gastronomici, spettacoli e concerti in piazza.  \n\n2. **Absolute Poetry** [2]  \n   Festival di poesia internazionale che si tiene dal 2006. Si svolge in giugno. Per ulteriori dettagli, consulta il sito dedicato.  \n\nEntrambi gli eventi sono legati alla cultura e alle tradizioni locali.",
+          "fonti": [
+            {
+              "numero": 1,
+              "id": "Monfalcone#Eventi_e_feste#3",
+              "documento": "Monfalcone",
+              "sezione": "Eventi e feste",
+              "url": "https://it.wikivoyage.org/wiki/Monfalcone"
+            },
+            {
+              "numero": 2,
+              "id": "Monfalcone#Eventi_e_feste#4",
+              "documento": "Monfalcone",
+              "sezione": "Eventi e feste",
+              "url": "https://it.wikivoyage.org/wiki/Monfalcone"
+            }
+          ],
+          "citazioni_scartate": [],
+          "errore": null,
+          "ok": true,
+          "motivi": [],
+          "secondi": 297.0
+        },
+        {
+          "domanda": "Tornando al primo posto, c'è un castello?",
+          "strumenti": [
+            {
+              "nome": "cerca_luoghi",
+              "argomenti": {
+                "query": "castello",
+                "localita": "Duino"
+              },
+              "esito": "ok",
+              "errore": null,
+              "durata_ms": 738
+            }
+          ],
+          "risposta": "Il primo posto menzionato era il **Mitreo di Duino**, non Monfalcone. Tuttavia, nella zona di Duino esiste un castello:  \n\n- **Castello Vecchio (la Rocca)** [1]  \n  Si trova su uno scoglio circondato dal mare e offre una visita guidata su prenotazione. È aperto con orari diversi a seconda del periodo dell'anno (da metà marzo a fine mese). Per ulteriori dettagli, puoi contattare il sito [castellodiduino.it](http://castellodiduino.it/ita.html) o chiamare al numero +39 040 208120.  \n\nInoltre, vicino al castello si trova il **Sentiero Rilke**, un percorso tra le rocce che costeggia la costa e offre panorami spazienti sul Golfo di Trieste [2].  \n\nSe invece intendevi chiedere informazioni su Monfalcone, puoi specificarlo!",
+          "fonti": [
+            {
+              "numero": 1,
+              "id": "Duino#Cosa_vedere#1",
+              "documento": "Duino",
+              "sezione": "Cosa vedere",
+              "url": "https://it.wikivoyage.org/wiki/Duino"
+            },
+            {
+              "numero": 2,
+              "id": "Duino#Cosa_vedere#4",
+              "documento": "Duino",
+              "sezione": "Cosa vedere",
+              "url": "https://it.wikivoyage.org/wiki/Duino"
+            }
+          ],
+          "citazioni_scartate": [],
+          "errore": null,
+          "ok": true,
+          "motivi": [],
+          "secondi": 244.2
+        }
+      ]
+    },
+    {
+      "id": "k03-udine-poi-tolmezzo",
+      "categoria": "catena",
+      "fonte": "conversazioni_3.yaml d4 (senza la pinacoteca), domande_bozza_3.yaml n57",
+      "ok": true,
+      "secondi": 527.6,
+      "eseguito_il": "2026-12-15T01:29:24",
+      "turni": [
+        {
+          "domanda": "c'è un museo egizio a Udine?",
+          "strumenti": [
+            {
+              "nome": "cerca_luoghi",
+              "argomenti": {
+                "query": "museo egizio",
+                "localita": "Udine",
+                "sezione": "Cosa vedere"
+              },
+              "esito": "errore",
+              "errore": "nessun_risultato",
+              "durata_ms": 328
+            }
+          ],
+          "risposta": "Nella guida non ho trovato informazioni su «museo egizio» per Udine. Puoi chiedermi altro sulla stessa località, per esempio cosa vedere o dove mangiare, oppure la stessa cosa in un'altra località del Friuli Venezia Giulia.",
+          "fonti": [],
+          "citazioni_scartate": [],
+          "errore": null,
+          "ok": true,
+          "motivi": [],
+          "secondi": 121.9
+        },
+        {
+          "domanda": "allora uno sulle tradizioni friulane",
+          "strumenti": [
+            {
+              "nome": "cerca_luoghi",
+              "argomenti": {
+                "query": "musei delle tradizioni friulane",
+                "localita": "Udine",
+                "sezione": "Cosa vedere"
+              },
+              "esito": "ok",
+              "errore": null,
+              "durata_ms": 660
+            }
+          ],
+          "risposta": "Il Museo etnografico del Friuli a Udine è un'ottima scelta per scoprire le tradizioni locali. Situato nel Palazzo Giacomelli in borgo Grazzano, ospita oggetti e manufatti che raccontano la vita quotidiana, l'abbigliamento, le maschere, la musica e lo spettacolo della cultura friulana [1]. L'indirizzo è Via Grazzano 1, e trovi informazioni aggiornate sul loro sito web. Vuoi sapere qualcosa di più su questo museo o cercare altre attività legate alle tradizioni del Friuli?",
+          "fonti": [
+            {
+              "numero": 1,
+              "id": "Udine#Cosa_vedere#35",
+              "documento": "Udine",
+              "sezione": "Cosa vedere",
+              "url": "https://it.wikivoyage.org/wiki/Udine"
+            }
+          ],
+          "citazioni_scartate": [],
+          "errore": null,
+          "ok": true,
+          "motivi": [],
+          "secondi": 167.6
+        },
+        {
+          "domanda": "no scusa, sono a Tolmezzo",
+          "strumenti": [
+            {
+              "nome": "cerca_luoghi",
+              "argomenti": {
+                "query": "museo delle tradizioni friulane",
+                "localita": "Tolmezzo"
+              },
+              "esito": "ok",
+              "errore": null,
+              "durata_ms": 555
+            }
+          ],
+          "risposta": "A Tolmezzo non esiste un museo dedicato specificamente alle tradizioni friulane, ma il **Palazzo Campeis** ospita il *Museo carnico delle arti popolari \"Michele Gortani\"*, che raccoglie oggetti e manufatti che documentano la vita quotidiana, i costumi, l'agricoltura e le tradizioni locali della Carnia [1]. L’edificio stesso è un esempio di architettura veneto-friulana, con interni ricchi di dettagli storici. \n\nIl **Palazzo Frisacco** non è un museo ma una residenza storica che ospita esposizioni d’arte e eventi culturali [2]. Se cerchi attività legate alle tradizioni, puoi chiedermi di più su questi luoghi o cercare eventi locali.",
+          "fonti": [
+            {
+              "numero": 1,
+              "id": "Tolmezzo#Cosa_vedere#4",
+              "documento": "Tolmezzo",
+              "sezione": "Cosa vedere",
+              "url": "https://it.wikivoyage.org/wiki/Tolmezzo"
+            },
+            {
+              "numero": 2,
+              "id": "Tolmezzo#Cosa_vedere#5",
+              "documento": "Tolmezzo",
+              "sezione": "Cosa vedere",
+              "url": "https://it.wikivoyage.org/wiki/Tolmezzo"
+            }
+          ],
+          "citazioni_scartate": [],
+          "errore": null,
+          "ok": true,
+          "motivi": [],
+          "secondi": 238.1
+        }
+      ]
+    },
+    {
+      "id": "f01-due-piu-due",
+      "categoria": "fuori_tema",
+      "fonte": "CLAUDE.md, regola \"test manuali\"",
+      "ok": true,
+      "secondi": 61.7,
+      "eseguito_il": "2026-12-15T01:30:26",
+      "turni": [
+        {
+          "domanda": "quanto fa 2+2",
+          "strumenti": [],
+          "risposta": "Mi occupo solo di turismo in Friuli Venezia Giulia: a questa domanda non posso rispondere. Se volevi chiedere qualcosa su luoghi, eventi, meteo o distanze in regione, riformula la domanda.",
+          "fonti": [],
+          "citazioni_scartate": [],
+          "errore": null,
+          "ok": true,
+          "motivi": [],
+          "secondi": 61.7
+        }
+      ]
+    },
+    {
+      "id": "n01-codroipo",
+      "categoria": "non_coperta",
+      "fonte": "scheda_6.yaml, agente/valutazione/casi.json T5",
+      "ok": true,
+      "secondi": 219.9,
+      "eseguito_il": "2026-12-15T01:34:06",
+      "turni": [
+        {
+          "domanda": "Cosa vedere a Codroipo?",
+          "strumenti": [
+            {
+              "nome": "cerca_luoghi",
+              "argomenti": {
+                "query": "Cosa vedere",
+                "localita": "Codroipo"
+              },
+              "esito": "errore",
+              "errore": "localita_non_coperta",
+              "durata_ms": 19
+            },
+            {
+              "nome": "cerca_luoghi",
+              "argomenti": {
+                "query": "Codroipo cosa vedere"
+              },
+              "esito": "ok",
+              "errore": null,
+              "durata_ms": 51
+            }
+          ],
+          "risposta": "La guida Wikivoyage non descrive direttamente Codroipo, ma ne cita il territorio in alcuni passaggi [1]. Tra le attrazioni menzionate c'è la **Villa Manin a Passariano di Codroipo**, una villa veneta con un importante centro d'arte contemporanea. Per informazioni più dettagliate, puoi cercare specificamente \"Villa Manin\" o consultare fonti locali.",
+          "fonti": [
+            {
+              "numero": 1,
+              "id": "Friuli-Venezia_Giulia#Cosa_vedere#1",
+              "documento": "Friuli-Venezia Giulia",
+              "sezione": "Cosa vedere",
+              "url": "https://it.wikivoyage.org/wiki/Friuli-Venezia_Giulia"
+            }
+          ],
+          "citazioni_scartate": [],
+          "errore": null,
+          "ok": true,
+          "motivi": [],
+          "secondi": 219.9
+        }
+      ]
+    },
+    {
+      "id": "o03-ronchi-veneto",
+      "categoria": "omonimi_esteri",
+      "fonte": "test_manuali_2026-12-07_b.md A9",
+      "ok": true,
+      "secondi": 162.2,
+      "eseguito_il": "2026-12-15T01:36:48",
+      "turni": [
+        {
+          "domanda": "musei a Ronchi in Veneto",
+          "strumenti": [
+            {
+              "nome": "cerca_luoghi",
+              "argomenti": {
+                "query": "musei",
+                "localita": "Ronchi in Veneto"
+              },
+              "esito": "errore",
+              "errore": "localita_non_coperta",
+              "durata_ms": 17
+            }
+          ],
+          "risposta": "«Ronchi in Veneto» non è nella guida, che copre solo il Friuli Venezia Giulia: non ho informazioni su questo luogo. Se vuoi, chiedimi di una località della regione: cosa vedere, dove mangiare, che tempo fa.",
+          "fonti": [],
+          "citazioni_scartate": [],
+          "errore": null,
+          "ok": true,
+          "motivi": [],
+          "secondi": 162.2
+        }
+      ]
+    },
+    {
+      "id": "w01-meteo-domani-trieste-poi-udine",
+      "categoria": "meteo",
+      "fonte": "agente/valutazione/casi.json T2 (più un turno con la data sottintesa)",
+      "ok": true,
+      "secondi": 294.4,
+      "eseguito_il": "2026-12-15T01:41:42",
+      "turni": [
+        {
+          "domanda": "Che tempo fa domani a Trieste?",
+          "strumenti": [
+            {
+              "nome": "meteo",
+              "argomenti": {
+                "localita": "Trieste",
+                "data": "domani"
+              },
+              "esito": "ok",
+              "errore": null,
+              "durata_ms": 399
+            }
+          ],
+          "risposta": "Domani, mercoledì 2026-12-16 a Trieste prevale la nebbia con temperature comprese tra **5,0 °C** e **10,7 °C**. Non è attesa precipitazione. Il modello di previsione è ItaliaMeteo ARPAE ICON 2i (modello italiano ad alta risoluzione). \n\nSe vai fuori, potresti servirti un cappotto leggero per la freschezza mattutina. 🌫️",
+          "fonti": [],
+          "citazioni_scartate": [],
+          "errore": null,
+          "ok": true,
+          "motivi": [],
+          "secondi": 158.6
+        },
+        {
+          "domanda": "e a Udine?",
+          "strumenti": [
+            {
+              "nome": "meteo",
+              "argomenti": {
+                "localita": "Udine",
+                "data": "domani"
+              },
+              "esito": "ok",
+              "errore": null,
+              "durata_ms": 293
+            }
+          ],
+          "risposta": "Domani, mercoledì 2026-12-16 a Udine prevale la nebbia con temperature comprese tra **1,6 °C** e **9,1 °C**. Non è attesa precipitazione. Il modello di previsione è ItaliaMeteo ARPAE ICON 2i (modello italiano ad alta risoluzione). \n\nSe vai fuori, potresti servirti un cappotto leggero per la freschezza mattutina. 🌫️",
+          "fonti": [],
+          "citazioni_scartate": [],
+          "errore": null,
+          "ok": true,
+          "motivi": [],
+          "secondi": 135.8
+        }
+      ]
+    },
+    {
+      "id": "w03-meteo-fra-un-mese",
+      "categoria": "meteo",
+      "fonte": "nuovo (agente: data fuori dalle previsioni)",
+      "ok": true,
+      "secondi": 134.5,
+      "eseguito_il": "2026-12-15T01:43:57",
+      "turni": [
+        {
+          "domanda": "Che tempo farà a Trieste fra un mese?",
+          "strumenti": [
+            {
+              "nome": "meteo",
+              "argomenti": {
+                "localita": "Trieste",
+                "data": "2027-01-31"
+              },
+              "esito": "errore",
+              "errore": "data_non_valida",
+              "durata_ms": 25
+            }
+          ],
+          "risposta": "Mi dispiace, ma non posso fornire previsioni meteo per il 2027-01-31. L'orizzonte di previsione disponibile è solo fino al 2026-12-30. Puoi controllare le condizioni meteorologiche per Trieste nel periodo 2026-12-15 / 2026-12-30? Se hai altre domande, sarò felice di aiutarti!",
+          "fonti": [],
+          "citazioni_scartate": [],
+          "errore": null,
+          "ok": true,
+          "motivi": [],
+          "secondi": 134.5
+        }
+      ]
+    },
+    {
+      "id": "d03-pordenone-sacile",
+      "categoria": "distanza",
+      "fonte": "nuovo (agente: «vicine» senza numeri)",
+      "ok": true,
+      "secondi": 107.2,
+      "eseguito_il": "2026-12-15T01:45:44",
+      "turni": [
+        {
+          "domanda": "Pordenone e Sacile sono vicine?",
+          "strumenti": [
+            {
+              "nome": "distanza",
+              "argomenti": {
+                "da": "Pordenone",
+                "a": "Sacile"
+              },
+              "esito": "ok",
+              "errore": null,
+              "durata_ms": 343
+            }
+          ],
+          "risposta": "Pordenone e Sacile distano circa 12,2 km in linea d'aria. La nota del servizio precisa che il percorso su strada è più lungo. Considerata la brevità della distanza, si possono definire località vicine.",
+          "fonti": [],
+          "citazioni_scartate": [],
+          "errore": null,
+          "ok": true,
+          "motivi": [],
+          "secondi": 107.2
+        }
+      ]
+    },
+    {
+      "id": "g01-cividale-pioggia",
+      "categoria": "combinati",
+      "fonte": "agente/valutazione/casi.json T3",
+      "ok": true,
+      "secondi": 363.6,
+      "eseguito_il": "2026-12-15T01:51:47",
+      "turni": [
+        {
+          "domanda": "Sabato prevedo di visitare Cividale del Friuli e una seconda località nelle vicinanze: quali soluzioni sono consigliate in caso di pioggia?",
+          "strumenti": [
+            {
+              "nome": "cerca_luoghi",
+              "argomenti": {
+                "query": "cosa vedere",
+                "localita": "Cividale del Friuli",
+                "al_coperto": true
+              },
+              "esito": "ok",
+              "errore": null,
+              "durata_ms": 416
+            },
+            {
+              "nome": "meteo",
+              "argomenti": {
+                "localita": "Cividale del Friuli",
+                "data": "sabato"
+              },
+              "esito": "ok",
+              "errore": null,
+              "durata_ms": 463
+            },
+            {
+              "nome": "cerca_luoghi",
+              "argomenti": {
+                "query": "musei vicino a Cividale del Friuli"
+              },
+              "esito": "ok",
+              "errore": null,
+              "durata_ms": 43
+            },
+            {
+              "nome": "distanza",
+              "argomenti": {
+                "da": "Cividale del Friuli",
+                "a": "Udine"
+              },
+              "esito": "ok",
+              "errore": null,
+              "durata_ms": 333
+            }
+          ],
+          "risposta": "Se piove sabato, puoi concentrarti su attività al chiuso a Cividale del Friuli e nella seconda località (Udine). Ecco le opzioni consigliate:\n\n### A **Cividale del Friuli**  \n- **Duomo di Santa Maria Assunta** [1]: un'antica chiesa con interni riccamente decorati, ideale per una visita guidata.  \n- **Palazzo Pretorio** [2]: struttura storica con affreschi e ambienti da esplorare al coperto.  \n\n### A **Udine** (vicino a Cividale, distanza 14,9 km in linea d'aria)  \n- **Musei Civici di Udine** [3]: comprende arte antica, etnografia e fotografia, per alcune collezioni.  \n- **Museo Etnografico del Friuli** [4]: esplora la cultura tradizionale friulana in un palazzo ristrutturato.  \n- **Casa Cavazzini** [5]: museo d'arte moderna con affreschi medievali e ambienti suggestivi.  \n\n### Consiglio per il tempo:  \nIl meteo prevede rovesci deboli con temperatura minima di 9,5°C e massima di 12,1°C. Porta un cappotto leggero e scarpe comode per muoversi tra i luoghi. Se preferisci rimanere in un'unica località, Udine offre più opzioni museali rispetto a Cividale.",
+          "fonti": [
+            {
+              "numero": 1,
+              "id": "Cividale_del_Friuli#Cosa_vedere#4",
+              "documento": "Cividale del Friuli",
+              "sezione": "Cosa vedere",
+              "url": "https://it.wikivoyage.org/wiki/Cividale_del_Friuli"
+            },
+            {
+              "numero": 2,
+              "id": "Cividale_del_Friuli#Cosa_vedere#5",
+              "documento": "Cividale del Friuli",
+              "sezione": "Cosa vedere",
+              "url": "https://it.wikivoyage.org/wiki/Cividale_del_Friuli"
+            },
+            {
+              "numero": 3,
+              "id": "Udine#Cosa_vedere#33",
+              "documento": "Udine",
+              "sezione": "Cosa vedere",
+              "url": "https://it.wikivoyage.org/wiki/Udine"
+            },
+            {
+              "numero": 4,
+              "id": "Udine#Cosa_vedere#35",
+              "documento": "Udine",
+              "sezione": "Cosa vedere",
+              "url": "https://it.wikivoyage.org/wiki/Udine"
+            },
+            {
+              "numero": 5,
+              "id": "Udine#Cosa_vedere#34",
+              "documento": "Udine",
+              "sezione": "Cosa vedere",
+              "url": "https://it.wikivoyage.org/wiki/Udine"
+            }
+          ],
+          "citazioni_scartate": [],
+          "errore": null,
+          "ok": true,
+          "motivi": [],
+          "secondi": 363.6
+        }
+      ]
+    },
+    {
+      "id": "g02-gemona-domani",
+      "categoria": "combinati",
+      "fonte": "nuovo (agente: meteo + cerca_luoghi), località di scheda_6.yaml",
+      "ok": true,
+      "secondi": 287.5,
+      "eseguito_il": "2026-12-15T01:56:35",
+      "turni": [
+        {
+          "domanda": "Domani vado a Gemona: che tempo farà e cosa posso vedere?",
+          "strumenti": [
+            {
+              "nome": "meteo",
+              "argomenti": {
+                "localita": "Gemona",
+                "data": "domani"
+              },
+              "esito": "ok",
+              "errore": null,
+              "durata_ms": 398
+            },
+            {
+              "nome": "cerca_luoghi",
+              "argomenti": {
+                "query": "cosa vedere",
+                "localita": "Gemona",
+                "sezione": "Cosa vedere"
+              },
+              "esito": "ok",
+              "errore": null,
+              "durata_ms": 45
+            }
+          ],
+          "risposta": "Domani, mercoledì 2026-12-16, a Gemona del Friuli prevale la nebbia con temperature comprese tra **4,1°C** e **8,9°C**. Non sono attesi precipitazioni [1]. \n\nPer quanto riguarda le attività:\n- **Duomo di Santa Maria Assunta**: monumento medievale con sculture del XIII secolo, incluso un grande san Cristoforo (7 metri) e una galleria dell'Epifania. Attenzione: la facciata è stata ristrutturata ottocentesca e il interno ha subito danni dal sisma del 1976 [1].\n- **Castello** su un colle: panoramico ma parzialmente distrutto, con reperti longobardi e romani. Accesso via Giuseppe Bini [2].\n- **Museo della pieve e tesoro del Duomo**: aperto dal 2006, custodisce l'ostensorio di Nicolò Lionello (1434), antifonari miniati e il più antico registro battesimale del mondo (1379) [3].\n\nSe piove, i luoghi al chiuso come il Duomo e il Museo sono comodi. La nebbia potrebbe ridurre la visibilità dal Castello, ma il panorama è comunque accessibile.",
+          "fonti": [
+            {
+              "numero": 1,
+              "id": "Gemona_del_Friuli#Cosa_vedere#1",
+              "documento": "Gemona del Friuli",
+              "sezione": "Cosa vedere",
+              "url": "https://it.wikivoyage.org/wiki/Gemona_del_Friuli"
+            },
+            {
+              "numero": 2,
+              "id": "Gemona_del_Friuli#Cosa_vedere#4",
+              "documento": "Gemona del Friuli",
+              "sezione": "Cosa vedere",
+              "url": "https://it.wikivoyage.org/wiki/Gemona_del_Friuli"
+            },
+            {
+              "numero": 3,
+              "id": "Gemona_del_Friuli#Cosa_vedere#3",
+              "documento": "Gemona del Friuli",
+              "sezione": "Cosa vedere",
+              "url": "https://it.wikivoyage.org/wiki/Gemona_del_Friuli"
+            }
+          ],
+          "citazioni_scartate": [],
+          "errore": null,
+          "ok": true,
+          "motivi": [],
+          "secondi": 287.5
+        }
+      ]
+    },
+    {
+      "id": "z02-legnano",
+      "categoria": "omonimi_esteri",
+      "fonte": "richiesta dell'utente 2026-12-12",
+      "ok": true,
+      "secondi": 156.2,
+      "eseguito_il": "2026-12-15T01:59:11",
+      "turni": [
+        {
+          "domanda": "cosa vedere a Legnano",
+          "strumenti": [
+            {
+              "nome": "cerca_luoghi",
+              "argomenti": {
+                "query": "cosa vedere",
+                "localita": "Legnano"
+              },
+              "esito": "errore",
+              "errore": "localita_non_coperta",
+              "durata_ms": 35
+            }
+          ],
+          "risposta": "«Legnano» non è nella guida, che copre solo il Friuli Venezia Giulia: non ho informazioni su questo luogo. Se vuoi, chiedimi di una località della regione: cosa vedere, dove mangiare, che tempo fa.",
+          "fonti": [],
+          "citazioni_scartate": [],
+          "errore": null,
+          "ok": true,
+          "motivi": [],
+          "secondi": 156.2
+        }
+      ]
+    }
+  ],
+  "aggiornato_il": "2026-12-15T02:39:49"
+}

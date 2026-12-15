@@ -43,11 +43,13 @@ async def test_risposta_diretta():
     cronologia = [MessaggioCronologia(ruolo="utente", testo="Ciao"),
                   MessaggioCronologia(ruolo="assistente", testo="Buongiorno")]
     modello = ModelloFinto([_solo_testo("Ecco.")])
-    r = await _turno(modello, StrumentiFinti({}), _richiesta(cronologia))
+    # una domanda che non chiede luoghi: con «Cosa vedere…?» e una risposta senza ricerca il codice cercherebbe (c02, 2026-12-15)
+    richiesta = RichiestaChat(id_conversazione="c1", messaggio="Grazie, a che ora è il tramonto?", cronologia=cronologia)
+    r = await _turno(modello, StrumentiFinti({}), richiesta)
     assert r.errore is None and r.risposta == "Ecco." and r.strumenti == [] and r.citazioni_scartate == []
     messaggi = modello.chiamate_ricevute[0]
     assert [m["role"] for m in messaggi] == ["system", "user", "assistant", "user"]
-    assert messaggi[-1] == {"role": "user", "content": "Cosa vedere a Cividale?"}
+    assert messaggi[-1] == {"role": "user", "content": "Grazie, a che ora è il tramonto?"}
 
 
 async def test_sequenza_cividale():

@@ -1,0 +1,83 @@
+{
+  "avviato_il": "2026-12-15T02:31:01",
+  "url": "http://localhost:8001",
+  "batteria": "C:\\Users\\EliaMezzasalma\\Desktop\\progetto finale LLM (agente con tool e RAG)\\valutazione\\batteria_integrazione.yaml",
+  "casi": [
+    {
+      "id": "a01-meteo-senza-luogo",
+      "categoria": "ambigua",
+      "fonte": "agente/valutazione/casi.json T6",
+      "ok": true,
+      "secondi": 95.9,
+      "eseguito_il": "2026-12-15T02:32:37",
+      "turni": [
+        {
+          "domanda": "Che tempo farà?",
+          "strumenti": [],
+          "risposta": "Non hai specificato una località o una data. Per fornirti l'informazione meteo, devi indicare dove e quando vuoi conoscere il tempo. Ad esempio: «Qual è il tempo a Udine oggi?» o «Che previsione per sabato a Trieste?».",
+          "fonti": [],
+          "citazioni_scartate": [],
+          "errore": null,
+          "ok": true,
+          "motivi": [],
+          "secondi": 95.9
+        }
+      ]
+    },
+    {
+      "id": "w01-meteo-domani-trieste-poi-udine",
+      "categoria": "meteo",
+      "fonte": "agente/valutazione/casi.json T2 (più un turno con la data sottintesa)",
+      "ok": true,
+      "secondi": 395.5,
+      "eseguito_il": "2026-12-15T02:39:13",
+      "turni": [
+        {
+          "domanda": "Che tempo fa domani a Trieste?",
+          "strumenti": [
+            {
+              "nome": "meteo",
+              "argomenti": {
+                "localita": "Trieste",
+                "data": "domani"
+              },
+              "esito": "ok",
+              "errore": null,
+              "durata_ms": 508
+            }
+          ],
+          "risposta": "Domani a Trieste (mercoledì 2026-12-16) prevale la nebbia. La temperatura minima sarà di 5.0 °C e la massima di 10.7 °C. Nessuna precipitazione attesa. Il dato proviene dal modello ItaliaMeteo ARPAE ICON 2i (Open-Meteo).",
+          "fonti": [],
+          "citazioni_scartate": [],
+          "errore": null,
+          "ok": true,
+          "motivi": [],
+          "secondi": 214.7
+        },
+        {
+          "domanda": "e a Udine?",
+          "strumenti": [
+            {
+              "nome": "meteo",
+              "argomenti": {
+                "localita": "Udine",
+                "data": "domani"
+              },
+              "esito": "ok",
+              "errore": null,
+              "durata_ms": 371
+            }
+          ],
+          "risposta": "Domani a Udine (mercoledì 2026-12-16) prevale la nebbia. La temperatura minima sarà di 1.6 °C e la massima di 9.1 °C. Nessuna precipitazione attesa. Il dato proviene dal modello ItaliaMeteo ARPAE ICON 2i (Open-Meteo).",
+          "fonti": [],
+          "citazioni_scartate": [],
+          "errore": null,
+          "ok": true,
+          "motivi": [],
+          "secondi": 180.8
+        }
+      ]
+    }
+  ],
+  "aggiornato_il": "2026-12-15T02:39:50"
+}

@@ -118,3 +118,40 @@ async def test_con_due_posti_al_chiuso_via_gli_incerti():
 async def test_altrimenti_resta_la_ricerca_del_modello(messaggio, query, pagine):
     r, _ = await _turno(messaggio, [_cerca(query), RispostaModello("Ecco [F1].", [])], GuidaGrado(pagine))
     assert r.strumenti[0].argomenti["query"] == query
+
+
+AQUILEIA = [("utente", "dove vedo dei mosaici ad Aquileia?"), ("assistente", "La Basilica [1]."), ("utente", "c'è anche un cimitero romano?"),
+            ("assistente", "Il Sepolcreto [1].")]
+
+
+async def _seguito(messaggio, testo, pagine):
+    modello = ModelloFinto([RispostaModello(testo, []), RispostaModello("Al Corallo [F1].", [])])
+    richiesta = RichiestaChat(id_conversazione="c", messaggio=messaggio, cronologia=[MessaggioCronologia(ruolo=a, testo=b) for a, b in AQUILEIA])
+    guida = Guida(pagine)
+    return await esegui_turno(richiesta, modello, guida, 6, date(2026, 12, 15)), guida
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("testo", ["1. **Ristorante Da Enzo** ([F])", "Ci sono molte trattorie di pesce in zona."])
+async def test_nel_seguito_si_cerca_dove_si_parlava(testo):
+    """c02, batteria del 2026-12-15: «e per mangiare pesce?» senza ricerca, con tre ristoranti inventati e citazioni «([F])»."""
+    r, guida = await _seguito("e per mangiare pesce?", testo, {("e per mangiare pesce?", "Aquileia"): [("Aquileia", "Al Corallo", 0.7)],
+                                                                   ("dove vedo dei mosaici ad Aquileia?", None): [("Aquileia", "Basilica", 0.7)]})
+    assert [c[0] for c in guida.chiamate] and all(c[0] == "cerca_luoghi" for c in guida.chiamate)
+    assert guida.chiamate[-1][1].get("localita") == "Aquileia" and r.risposta == "Al Corallo [1]."
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("messaggio", ["grazie mille!", "e domani piove?"])
+async def test_nel_seguito_senza_luoghi_non_si_cerca(messaggio):
+    r, guida = await _seguito(messaggio, "Prego!", {})
+    assert not r.strumenti and r.risposta == "Prego!"
+
+
+@pytest.mark.anyio
+async def test_al_primo_messaggio_senza_luogo_si_chiede():
+    """«cosa vedere?» da solo resta una richiesta di chiarimento: senza conversazione prima non si sa dove cercare."""
+    modello = ModelloFinto([RispostaModello("Dove vorresti andare?", [])])
+    guida = Guida({})
+    r = await esegui_turno(RichiestaChat(id_conversazione="c", messaggio="cosa vedere?", cronologia=[]), modello, guida, 6, date(2026, 12, 15))
+    assert r.risposta == "Dove vorresti andare?" and not r.strumenti

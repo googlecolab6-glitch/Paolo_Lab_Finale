@@ -15,7 +15,7 @@
 | **Consegna** | **16 dicembre 2026**, con presentazione ai professori |
 | **Repository** | `https://github.com/googlecolab6-glitch/Paolo_Lab_Finale` (pubblica; in questa cartella il remoto si chiama `origin`) |
 
-## 0-bis. Modifiche di Elia (2026-12-14, non ancora committate)
+## 0-bis. Modifiche di Elia (2026-12-14, committate e pushate in 84a45a5)
 
 - Durante il turno si vede solo «Sto pensando…» con il cronometro, non più i passi degli strumenti; la bozza è già formattata.
 - Nelle risposte finite c'è il pulsante «Mostra ragionamento»; «Strumenti utilizzati» resta com'era.

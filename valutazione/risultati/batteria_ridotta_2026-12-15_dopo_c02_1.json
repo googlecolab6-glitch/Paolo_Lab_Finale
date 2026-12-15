@@ -1,0 +1,125 @@
+{
+  "avviato_il": "2026-12-15T02:02:13",
+  "url": "http://localhost:8001",
+  "batteria": "C:\\Users\\EliaMezzasalma\\Desktop\\progetto finale LLM (agente con tool e RAG)\\valutazione\\batteria_integrazione.yaml",
+  "casi": [
+    {
+      "id": "c02-aquileia",
+      "categoria": "conversazione",
+      "fonte": "conversazioni_4.yaml e1",
+      "ok": true,
+      "secondi": 777.8,
+      "eseguito_il": "2026-12-15T02:15:12",
+      "turni": [
+        {
+          "domanda": "dove vedo dei mosaici ad Aquileia?",
+          "strumenti": [
+            {
+              "nome": "cerca_luoghi",
+              "argomenti": {
+                "query": "mosaici",
+                "localita": "Aquileia",
+                "sezione": "Cosa vedere",
+                "al_coperto": true
+              },
+              "esito": "ok",
+              "errore": null,
+              "durata_ms": 184
+            }
+          ],
+          "risposta": "A Aquileia puoi ammirare diversi mosaici in questi luoghi:\n\n1. **Domus di Tito Macro** ([1])  \n   Rovine con mosaici ben conservati, ma l'accesso è limitato e i mosaici non sono visibili dal 2017.\n\n2. **Palazzo episcopale** ([2])  \n   Mosaici impressionanti degli inizi del IV secolo (abside) e del V secolo (palazzo vescovile), accessibili nell'area archeologica aperta al pubblico.\n\n3. **Territorio CAL** ([3])  \n   Ampia area con mosaici di grandi dimensioni, principalmente del IV secolo. Puoi osservarli da vicino scendendo alle fondamenta. Indirizzo: Via Giulia Augusta.\n\nPer visitare questi siti, verifica gli orari di apertura e eventuali restrizioni. Alcuni sono situati in aree archeologiche esterne.",
+          "fonti": [
+            {
+              "numero": 1,
+              "id": "Aquileia#Cosa_vedere#14",
+              "documento": "Aquileia",
+              "sezione": "Cosa vedere",
+              "url": "https://it.wikivoyage.org/wiki/Aquileia"
+            },
+            {
+              "numero": 2,
+              "id": "Aquileia#Cosa_vedere#4",
+              "documento": "Aquileia",
+              "sezione": "Cosa vedere",
+              "url": "https://it.wikivoyage.org/wiki/Aquileia"
+            },
+            {
+              "numero": 3,
+              "id": "Aquileia#Cosa_vedere#12",
+              "documento": "Aquileia",
+              "sezione": "Cosa vedere",
+              "url": "https://it.wikivoyage.org/wiki/Aquileia"
+            }
+          ],
+          "citazioni_scartate": [],
+          "errore": null,
+          "ok": true,
+          "motivi": [],
+          "secondi": 210.9
+        },
+        {
+          "domanda": "c'è anche un cimitero romano?",
+          "strumenti": [
+            {
+              "nome": "cerca_luoghi",
+              "argomenti": {
+                "query": "cimitero romano",
+                "localita": "Aquileia"
+              },
+              "esito": "ok",
+              "errore": null,
+              "durata_ms": 69
+            }
+          ],
+          "risposta": "A Aquileia esiste il **Sepolcreto**, un'area sepolcrale risalente al periodo imperiale (V secolo d.C.), che rappresenta l'unico cimitero ritrovato nella città. È situato in via XXIV Maggio e contiene cinque sepolture con urne e sarcofagi ben conservati, tra cui quattro appartenenti a famiglie romane illustri e una di incerto identificativo. [1]  \n\nPer ulteriori dettagli sugli orari o l'accesso, puoi consultare l'indirizzo specifico o contattare l'ente gestore.",
+          "fonti": [
+            {
+              "numero": 1,
+              "id": "Aquileia#Cosa_vedere#11",
+              "documento": "Aquileia",
+              "sezione": "Cosa vedere",
+              "url": "https://it.wikivoyage.org/wiki/Aquileia"
+            }
+          ],
+          "citazioni_scartate": [],
+          "errore": null,
+          "ok": true,
+          "motivi": [],
+          "secondi": 254.8
+        },
+        {
+          "domanda": "e per mangiare pesce?",
+          "strumenti": [
+            {
+              "nome": "cerca_luoghi",
+              "argomenti": {
+                "query": "Dove mangiare pesce",
+                "localita": "Aquileia",
+                "sezione": "Dove mangiare"
+              },
+              "esito": "ok",
+              "errore": null,
+              "durata_ms": 874
+            }
+          ],
+          "risposta": "A Aquileia puoi provare il **Ristorante Corallo**, un locale specializzato in pesce [1]. Ecco i dettagli:  \n\n- **Indirizzo**: Via Beligna, 3 [1]  \n- **Orari**: 09:00–15:30 e 18:00–22:30 [1]  \n- **Telefono**: +39 0431 91065 [1]  \n- **Sito web**: [www.ristorantecoralloaquileia.it](http://www.ristorantecoralloaquileia.it/) [1]  \n- **Prezzo medio**: Medio (indicato nella sezione \"Prezzi medi\") [1]  \n- **Tipo di ambiente**: Al coperto [1]  \n\nPer ulteriori opzioni, puoi esplorare altre attività gastronomiche nella zona. 🐟",
+          "fonti": [
+            {
+              "numero": 1,
+              "id": "Aquileia#Dove_mangiare#2",
+              "documento": "Aquileia",
+              "sezione": "Dove mangiare",
+              "url": "https://it.wikivoyage.org/wiki/Aquileia"
+            }
+          ],
+          "citazioni_scartate": [],
+          "errore": null,
+          "ok": true,
+          "motivi": [],
+          "secondi": 312.1
+        }
+      ]
+    }
+  ],
+  "aggiornato_il": "2026-12-15T02:15:12"
+}

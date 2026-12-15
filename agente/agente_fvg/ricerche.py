@@ -312,17 +312,20 @@ async def chiamate_mancanti(messaggio: str, localita: str, gia_chiamati: set[str
 
 # «cosa vedo se piove?», «che cosa facciamo», «dove si mangia»: servono i luoghi della guida. «Cosa dice il meteo» e «che tempo fa» no.
 _CHIEDE_LUOGHI = re.compile(r"\bcos[ae]\b[^.?!]{0,25}\b(?:ved\w+|fare|faccio|facciamo|visit\w+)\b|\b(?:dove|cosa)\b[^.?!]{0,25}\bmangi\w+"
-                            r"|\bmuse[oi]\b|\bvisitare\b", re.IGNORECASE)
-_CITA = re.compile(r"\[\s*F\d|\bF\d{1,3}\b")
+                            r"|\bmuse[oi]\b|\bvisitare\b|\bper\s+mangiare\b", re.IGNORECASE)
+# «[F1]», «F2», e anche «([F])» senza numero (batteria del 2026-12-15, c02)
+_CITA = re.compile(r"\[\s*F\s*\d*\s*\]|\[\s*F\d|\bF\d{1,3}\b")
 
 
-def ricerca_dimenticata(messaggio: str, bozza: str, chiamati: list) -> dict | None:
+def ricerca_dimenticata(messaggio: str, bozza: str, chiamati: list, seguito: bool = False) -> dict | None:
     """Test manuali del 2026-12-14 (A7): per «ok andiamo a Grado: cosa vedo se piove?» il modello chiamava solo `meteo` e inventava quattro
     posti con citazioni finte. Se nessuno ha cercato nella guida e la domanda chiede luoghi, o la bozza cita passaggi mai ricevuti, la
-    ricerca la aggiunge il codice, nella località del meteo. None = non serve o non si sa dove cercare."""
+    ricerca la aggiunge il codice, nella località del meteo. Batteria del 2026-12-15 (c02, Aquileia → «e per mangiare pesce?»): senza meteo,
+    in un seguito (`seguito`) si cerca il messaggio senza località, che poi `con_la_localita_del_discorso` prende dalla conversazione.
+    None = non serve o non si sa dove cercare."""
     if any(c.nome == "cerca_luoghi" for c in chiamati) or not (_CHIEDE_LUOGHI.search(messaggio) or _CITA.search(bozza)):
         return None
     luoghi = [str(c.argomenti["localita"]) for c in chiamati if c.nome == "meteo" and c.esito == "ok" and c.argomenti.get("localita")]
     if not luoghi:
-        return None
+        return {"query": messaggio} if seguito else None
     return {"query": "dove mangiare" if re.search(r"\bmangi", messaggio, re.IGNORECASE) else "cosa vedere", "localita": luoghi[-1]}

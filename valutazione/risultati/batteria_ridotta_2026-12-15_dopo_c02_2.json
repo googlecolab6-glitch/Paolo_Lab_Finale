@@ -1,0 +1,140 @@
+{
+  "avviato_il": "2026-12-15T02:15:13",
+  "url": "http://localhost:8001",
+  "batteria": "C:\\Users\\EliaMezzasalma\\Desktop\\progetto finale LLM (agente con tool e RAG)\\valutazione\\batteria_integrazione.yaml",
+  "casi": [
+    {
+      "id": "c02-aquileia",
+      "categoria": "conversazione",
+      "fonte": "conversazioni_4.yaml e1",
+      "ok": true,
+      "secondi": 945.4,
+      "eseguito_il": "2026-12-15T02:30:59",
+      "turni": [
+        {
+          "domanda": "dove vedo dei mosaici ad Aquileia?",
+          "strumenti": [
+            {
+              "nome": "cerca_luoghi",
+              "argomenti": {
+                "query": "mosaici",
+                "localita": "Aquileia",
+                "sezione": "Cosa vedere"
+              },
+              "esito": "ok",
+              "errore": null,
+              "durata_ms": 162
+            }
+          ],
+          "risposta": "A Aquileia puoi vedere mosaici in diversi luoghi:\n\n1. **Domus di Tito Macro** ([[1]](https://it.wikivoyage.org/wiki/Aquileia))  \n   Rovine con mosaici ben conservati, ma l'accesso è limitato e i mosaici non sono visibili al pubblico dal 2017.\n\n2. **Palazzo episcopale** ([[2]](https://it.wikivoyage.org/wiki/Aquileia))  \n   Contiene mosaici impressionanti degli inizi del IV secolo (abside) e del V secolo (palazzo vescovile), accessibili nel piano superiore.\n\n3. **Territorio CAL** ([[3]](https://it.wikivoyage.org/wiki/Aquileia))  \n   Area con mosaici di grandi dimensioni del IV secolo, visibili da vicino sulle fondamenta. Indirizzo: Via Giulia Augusta.\n\nVuoi informazioni su date, orari o come arrivare?",
+          "fonti": [
+            {
+              "numero": 1,
+              "id": "Aquileia#Cosa_vedere#14",
+              "documento": "Aquileia",
+              "sezione": "Cosa vedere",
+              "url": "https://it.wikivoyage.org/wiki/Aquileia"
+            },
+            {
+              "numero": 2,
+              "id": "Aquileia#Cosa_vedere#4",
+              "documento": "Aquileia",
+              "sezione": "Cosa vedere",
+              "url": "https://it.wikivoyage.org/wiki/Aquileia"
+            },
+            {
+              "numero": 3,
+              "id": "Aquileia#Cosa_vedere#12",
+              "documento": "Aquileia",
+              "sezione": "Cosa vedere",
+              "url": "https://it.wikivoyage.org/wiki/Aquileia"
+            }
+          ],
+          "citazioni_scartate": [],
+          "errore": null,
+          "ok": true,
+          "motivi": [],
+          "secondi": 196.2
+        },
+        {
+          "domanda": "c'è anche un cimitero romano?",
+          "strumenti": [
+            {
+              "nome": "cerca_luoghi",
+              "argomenti": {
+                "query": "Cimitero romano",
+                "localita": "Aquileia",
+                "sezione": "Cosa vedere",
+                "al_coperto": false
+              },
+              "esito": "ok",
+              "errore": null,
+              "durata_ms": 137
+            }
+          ],
+          "risposta": "A Aquileia esiste un **sepolcreto** risalente all'epoca romana, che rappresenta l'unico ritrovamento del genere nella città [1]. Si tratta di un'area con sepolture del V secolo d.C., comprensive di urne e sarcofagi ben conservati. Tra le tombe sono presenti anche quelle di membri delle famiglie romane più illustri. Indirizzo: *via XXIV Maggio*.  \n\nIl **Cimitero degli eroi** [2] è un cimitero dei caduti della Prima Guerra Mondiale, ma non risale all'epoca romana. Il **Foro Romano** [3] è invece l'area dedicata agli edifici pubblici romani, sebbene non sia un cimitero.  \n\nSe cerchi luoghi legati alla necropoli romana, il Sepolcreto è il sito principale da visitare. Vuoi informazioni su orari, accesso o come raggiungerlo?",
+          "fonti": [
+            {
+              "numero": 1,
+              "id": "Aquileia#Cosa_vedere#11",
+              "documento": "Aquileia",
+              "sezione": "Cosa vedere",
+              "url": "https://it.wikivoyage.org/wiki/Aquileia"
+            },
+            {
+              "numero": 2,
+              "id": "Aquileia#Cosa_vedere#3",
+              "documento": "Aquileia",
+              "sezione": "Cosa vedere",
+              "url": "https://it.wikivoyage.org/wiki/Aquileia"
+            },
+            {
+              "numero": 3,
+              "id": "Aquileia#Cosa_vedere#5",
+              "documento": "Aquileia",
+              "sezione": "Cosa vedere",
+              "url": "https://it.wikivoyage.org/wiki/Aquileia"
+            }
+          ],
+          "citazioni_scartate": [],
+          "errore": null,
+          "ok": true,
+          "motivi": [],
+          "secondi": 428.9
+        },
+        {
+          "domanda": "e per mangiare pesce?",
+          "strumenti": [
+            {
+              "nome": "cerca_luoghi",
+              "argomenti": {
+                "query": "dove mangiare pesce",
+                "localita": "Aquileia",
+                "sezione": "Dove mangiare"
+              },
+              "esito": "ok",
+              "errore": null,
+              "durata_ms": 121
+            }
+          ],
+          "risposta": "A Aquileia c'è il **Ristorante Corallo**, specializzato in pesce fresco e prodotti locali [1]. Ecco i dettagli:\n\n- **Indirizzo**: Via Beligna, 3  \n- **Orari**: 09:00–15:30 e 18:00–22:30  \n- **Contatto**: ☎️ +39 0431 91065 | 🌐 [Sito ufficiale](http://www.ristorantecoralloaquileia.it/)  \n\nIl ristorante offre una cucina tipica del territorio, con pesce pescato localmente. Non sono disponibili altre informazioni su alternative o menu specifici. Vuoi sapere come arrivare o se ci sono eventi legati alla stagionalità dei prodotti?",
+          "fonti": [
+            {
+              "numero": 1,
+              "id": "Aquileia#Dove_mangiare#2",
+              "documento": "Aquileia",
+              "sezione": "Dove mangiare",
+              "url": "https://it.wikivoyage.org/wiki/Aquileia"
+            }
+          ],
+          "citazioni_scartate": [],
+          "errore": null,
+          "ok": true,
+          "motivi": [],
+          "secondi": 320.3
+        }
+      ]
+    }
+  ],
+  "aggiornato_il": "2026-12-15T02:30:59"
+}

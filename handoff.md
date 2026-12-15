@@ -18,6 +18,18 @@ con i motivi e i passi successivi. Va aggiornato alla fine di ogni sessione.
 
 ## 2. Stato attuale
 
+- **2026-12-15 notte — consegna il 16-12, lavoro in autonomia autorizzato dall'utente fino al push** (commit `84a45a5` già pushato su gruppo).
+  - **Batteria ridotta FATTA: 14/15 casi, 22/23 turni**, omonimi 2/2 (`valutazione/risultati/batteria_ridotta_2026-12-15.{md,json}`; i 5 ko del 12-12 ora ok).
+    Unico ko **c02** (Aquileia, «e per mangiare pesce?»: ristoranti inventati, nessuna ricerca, citazioni «([F])»). Esiti nel README «Esiti della batteria».
+  - **Correzione c02 fatta e nell'immagine `agente`** (ricostruita 02:00): `ricerca_dimenticata` cerca anche nei seguiti senza meteo (località presa dalla
+    conversazione da `con_la_localita_del_discorso`) e riconosce «[F]» senza numero; 5 test nuovi; `test_risposta_diretta` adattato. c02 rifatto: 2/2 ok
+    (ma il modello ha cercato da solo). Giudizio della batteria: segni di chiarimento «non hai specificato», «devi indicare» (a01). Test: 718 + 76 + 51.
+  - Esempio della slide 11 misurato con bge-m3: «dove si mangia?» ~ trattoria 0,50, spiaggia 0,46, museo 0,43, castello 0,37.
+  - **Presentazione FATTA** in `presentazione/` (`presentazione_assistente_FVG.pptx` + `.pdf`, copiati anche sul Desktop): 23 slide per argomento
+    (1–8 sito/back end/architettura, 9–14 RAG, 15–20 agente e strumenti, 21–23 verifiche, limiti, demo), note di ogni slide con «Se chiedono».
+    Si rigenera con `presentazione/crea_presentazione.py` (python-pptx; testi delle note in `testi.py`, numeri di 20–22 letti dai risultati da `numeri.py`;
+    immagini = schermate vere del sito in `immagini/`); PDF e immagini con `esporta.ps1` (PowerPoint). Niente file .txt (decisione dell'utente).
+  - Commit e push su `integrazione-e-avvio-con-docker` autorizzati dall'utente per questa notte.
 - **2026-12-14 sera — DECISO dall'utente: restano bge-m3 e 250** (Task 12–13 ridotti). Lunghezze misurate con bge-m3
   (`valutazione/misure_lunghezza_chunk.py`, risultati in `risultati/misure_lunghezza_chunk.md`): 150 peggiore, 250–1000 quasi uguali, 500 appena meglio in
   recall@5 a pari R@1. Altri modelli confrontati solo sulle caratteristiche; e5-large escluso dall'utente. Scelte nel README.

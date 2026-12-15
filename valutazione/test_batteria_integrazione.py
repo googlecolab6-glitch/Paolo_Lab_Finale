@@ -438,3 +438,9 @@ def test_data_del_meteo_confrontata_come_data():
     assert not b.chiamata_corrisponde({"nome": "meteo", "argomenti": {"localita": "Cividale", "data": "domani"}}, atteso,
                                       date(2026, 12, 10))
     assert b.chiamata_corrisponde({"nome": "meteo", "argomenti": {"data": "2026-12-12"}}, atteso, venerdi)
+
+
+def test_segno_di_chiarimento_non_hai_specificato():
+    # Batteria del 2026-12-15 (a01): richiesta di chiarimento giusta, non riconosciuta.
+    testo = "Non hai specificato una località o una data. Per fornirti l'informazione meteo, devi indicare dove e quando vuoi conoscere il tempo."
+    assert b.valuta_turno({"domanda": "x", "esito": "chiarimento"}, risposta(testo), OGGI) == []

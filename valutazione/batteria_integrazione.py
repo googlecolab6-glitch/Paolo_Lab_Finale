@@ -70,6 +70,7 @@ SEGNI = {
                     "chiarire", "chiarimento", "chiarisci", "maggiori dettagli", "piu dettagli", "quale localita",
                     "quale citta", "quale luogo", "per quale", "di quale", "in quale", "non sembra una domanda",
                     "non sembra avere senso", "non ha senso", "senza senso", "non riconosco",
+                    "non hai specificato", "devi indicare",  # 2026-12-15 (a01)
                     "non e chiara"],  # 2026-12-10 (x02): "la tua richiesta non e' chiara"
 }
 GIORNI = ["lunedi", "martedi", "mercoledi", "giovedi", "venerdi", "sabato", "domenica"]  # indice = date.weekday()

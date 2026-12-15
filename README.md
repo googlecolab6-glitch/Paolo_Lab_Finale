@@ -2219,6 +2219,9 @@ ricevuti, la bozza si butta e il codice chiama `cerca_luoghi` nella località de
 Serve perché alla prima prova vera di A7 la ricerca c'era, ma in «Cosa fare»: venivano proposte spiagge e ciclovia.
 **Perché.** Sono errori riconoscibili dal codice; una regola in più nel prompt non è garantita con un modello da 8B.
 **Alternative scartate.** Chiedere solo la riscrittura della bozza: il modello rivedrebbe i posti inventati.
+**Batteria ridotta del 2026-12-15 (c02).** In una conversazione su Aquileia, «e per mangiare pesce?» riceveva tre ristoranti inventati, senza ricerca e con
+citazioni «([F])»: senza un meteo la regola non sapeva dove cercare. Ora in un seguito si cerca il messaggio e la località si prende dalla conversazione
+(`con_la_localita_del_discorso`); al primo messaggio, senza conversazione, resta la richiesta di chiarimento. Riconosce anche «[F]» senza numero.
 **Risultato.** 26 test in più (713); prove col modello vero: A7 2 volte su 2 con posti veri e al chiuso (Basilica di Santa Maria delle Grazie, Battistero), S6 senza spiegazioni inventate, meteo invariato.
 **Limiti.** Senza una chiamata riuscita a `meteo` non si sa dove cercare. Le parentesi con numeri o nomi propri non si controllano; può sparire una
 spiegazione giusta che la guida non dà. Restano possibili le invenzioni fuori dalle parentesi: Portorose detta vicina a Gorizia (S5); nelle
@@ -2357,6 +2360,15 @@ Lista di controllo da eseguire prima della consegna, con `docker compose up -d` 
   e i messaggi sono ancora presenti.
 
 ### Esiti della batteria
+
+**Batteria ridotta del 2026-12-15** (15 casi, 23 turni, dopo le correzioni A7 e S6; casi scelti: i 5 ko del 12-12 più quelli toccati dalle ultime
+correzioni, quindi **sbilanciata verso i casi difficili**): **14 casi ok su 15, 22 turni su 23, omonimi esteri 2/2**. I 5 ko del 12-12 (`s02`, `g01`, `k01`,
+`k03`, `w03`) ora sono tutti ok. Tempo per turno: mediana 3,0 min, 95° percentile 5,0 min, massimo 6,1 min; totale 73 min. Report in
+`valutazione/risultati/batteria_ridotta_2026-12-15.md`. Unico ko `c02` (Aquileia, «e per mangiare pesce?»: tre ristoranti inventati senza ricerca), corretto
+nell'agente (vedi la scelta sulla ricerca dimenticata) e rifatto 2 volte: ok 2 su 2, ma in entrambe il modello ha cercato da solo, quindi la correzione è
+verificata dai 5 test nuovi e non ancora dal modello vero (`..._dopo_c02_1`, `_2`). Controlli rifatti: `w01` ok, `a01` ok dopo aver aggiunto al giudizio i segni
+«non hai specificato» e «devi indicare» (la risposta chiedeva davvero la località). Rigiudicata con i controlli di oggi, la batteria completa del 12-12
+darebbe 47/53 invece di 48: `s01` ha «30 settembre», vietato da un controllo aggiunto dopo; il report del 12-12 resta quello di allora.
 
 **Batteria completa del 2026-12-12** (53 casi, 75 turni; correzioni del 2026-12-12 tranne quelle sulle ricerche vuote, scritte dopo; 16:00–19:26): **48 casi ok su
 53, 69 turni su 75, omonimi esteri 12/12**. Sugli stessi 47 casi del giorno prima: 42 (erano 39). Tempo per turno: mediana 2,5 min, 95° percentile 6,6 min; totale 3 h 26 min.
