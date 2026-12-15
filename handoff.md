@@ -18,6 +18,10 @@ con i motivi e i passi successivi. Va aggiornato alla fine di ogni sessione.
 
 ## 2. Stato attuale
 
+- **2026-12-15 giorno — test manuali veloci dal sito: 7/10** (`valutazione/test_manuali_2026-12-15.md`). Sui criteri della batteria 10/10: la batteria ridotta regge.
+  Ko: dettagli inventati dal modello (pizza a locali veri di Venzone, piatti e «Cividale vicina» a Sacile) e «non è specificato» per Villa Carnera a dicembre.
+  La correzione di c02 non è scattata (il modello ha cercato da solo). Il modello mette `al_coperto: true` anche senza pioggia (innocuo qui, rischioso per posti all'aperto).
+  **Decisione dell'utente: codice lasciato così.** Alla prossima modifica del ppt: dire che il modello piccolo può dare allucinazioni o errori, e aggiungere un paio di slide su altri dettagli del RAG.
 - **2026-12-15 notte — consegna il 16-12, lavoro in autonomia autorizzato dall'utente fino al push** (commit `84a45a5` già pushato su gruppo).
   - **Batteria ridotta FATTA: 14/15 casi, 22/23 turni**, omonimi 2/2 (`valutazione/risultati/batteria_ridotta_2026-12-15.{md,json}`; i 5 ko del 12-12 ora ok).
     Unico ko **c02** (Aquileia, «e per mangiare pesce?»: ristoranti inventati, nessuna ricerca, citazioni «([F])»). Esiti nel README «Esiti della batteria».
@@ -29,7 +33,8 @@ con i motivi e i passi successivi. Va aggiornato alla fine di ogni sessione.
     (1–8 sito/back end/architettura, 9–14 RAG, 15–20 agente e strumenti, 21–23 verifiche, limiti, demo), note di ogni slide con «Se chiedono».
     Si rigenera con `presentazione/crea_presentazione.py` (python-pptx; testi delle note in `testi.py`, numeri di 20–22 letti dai risultati da `numeri.py`;
     immagini = schermate vere del sito in `immagini/`); PDF e immagini con `esporta.ps1` (PowerPoint). Niente file .txt (decisione dell'utente).
-  - Commit e push su `integrazione-e-avvio-con-docker` autorizzati dall'utente per questa notte.
+  - **Committato e pushato: `ea0272d`** su gruppo / `integrazione-e-avvio-con-docker` (verificato con ls-remote). Fuori dal commit: `p.out` e il PDF (`*.pdf` nel .gitignore; il PDF è sul Desktop).
+  - Prossimo: presentazione il 16-12. Se si vuole, rifare c02 col modello finché la correzione nuova scatta davvero (finora il modello ha cercato da solo); comuni di meteo/distanza per Giacomo ancora da fare.
 - **2026-12-14 sera — DECISO dall'utente: restano bge-m3 e 250** (Task 12–13 ridotti). Lunghezze misurate con bge-m3
   (`valutazione/misure_lunghezza_chunk.py`, risultati in `risultati/misure_lunghezza_chunk.md`): 150 peggiore, 250–1000 quasi uguali, 500 appena meglio in
   recall@5 a pari R@1. Altri modelli confrontati solo sulle caratteristiche; e5-large escluso dall'utente. Scelte nel README.
