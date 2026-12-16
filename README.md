@@ -390,7 +390,8 @@ testo della domanda.
 
 ## Agente
 
-Il ciclo dell'agente (`agente/agente_fvg/ciclo.py`) è scritto a mano, senza LangGraph: un `for` fino a `MAX_ITERAZIONI`. A ogni
+Il ciclo dell'agente è un grafo di **LangGraph** (`agente/agente_fvg/grafo.py`, chiamato da `esegui_turno` in `ciclo.py`): uno
+`StateGraph` con quattro nodi (`modello`, `strumenti`, `verifica`, `limite`), al massimo `MAX_ITERAZIONI` chiamate al modello. A ogni
 giro il modello risponde a parole (fine del turno) oppure chiede strumenti, che l'agente esegue sul server MCP rimandando al
 modello i risultati, errori compresi. Se le iterazioni finiscono, la risposta è un testo fisso che invita a riformulare la domanda
 (non è un errore del turno). L'agente è **senza memoria**: la cronologia gliela manda il sito a ogni turno.
@@ -608,7 +609,7 @@ Ogni scelta del modulo RAG è riportata qui con il motivo, le alternative consid
 della pipeline (dump → corpus → parsing → arricchimento → chunking → dedup → embedding → ricerca → valutazione). Le
 scelte segnate *da verificare* sono decise ma saranno confermate o corrette dai numeri del banco di prova. In fondo
 ci sono le scelte dell'integrazione e dell'avvio con Docker (Task 10, spec §15). Le scelte del ruolo Agente e strumenti e del ruolo
-Applicazione (ciclo scritto a mano, citazioni con etichette brevi, SQLite, pagina senza build...) sono riassunte nelle sezioni
+Applicazione (ciclo come grafo di LangGraph, citazioni con etichette brevi, SQLite, pagina senza build...) sono riassunte nelle sezioni
 [Agente](#agente) e [Interfaccia web](#interfaccia-web); i loro documenti completi sono in `docs/HANDOFF.md`,
 `docs/handoff_applicazione.md` e `docs/claude/`.
 
@@ -2226,6 +2227,31 @@ citazioni «([F])»: senza un meteo la regola non sapeva dove cercare. Ora in un
 **Limiti.** Senza una chiamata riuscita a `meteo` non si sa dove cercare. Le parentesi con numeri o nomi propri non si controllano; può sparire una
 spiegazione giusta che la guida non dà. Restano possibili le invenzioni fuori dalle parentesi: Portorose detta vicina a Gorizia (S5); nelle
 prove di A7, musei e centri commerciali generici e una visita guidata al Battistero che la guida non riporta. Una prova di A7 è durata 710 s.
+
+### Agente: il turno come grafo di LangGraph (2026-12-16)
+
+**Problema.** Il turno dell'agente era un ciclo `for` scritto a mano in `ciclo._ciclo`: funzionava, ma il progetto chiede un agente costruito con un
+framework agentico, e in un unico `for` di quasi 200 righe i passi del turno (modello, strumenti, controlli della risposta, limite) non si vedono.
+**Tecnica.** `grafo.py`: uno `StateGraph` di LangGraph. Lo **stato** è quello che prima erano le variabili del turno (messaggi, strumenti chiamati,
+registro delle fonti, km ammessi, bozza, località cercata…) più il contatore dei giri. **Nodi:** `modello` (una chiamata a Qwen3 in LM Studio, con lo
+streaming; se propone luoghi senza aver cercato, la ricerca la chiede il codice), `strumenti` (chiamate MCP con le correzioni del codice e gli
+strumenti dimenticati), `verifica` (pulizie, citazioni, orari, distanze; risposta finale oppure una richiesta di riscrittura), `limite` (giri finiti:
+vale la bozza se c'è, altrimenti la risposta fissa). **Archi condizionali:** START → `modello`; `modello` → `strumenti` se chiede strumenti, altrimenti
+`verifica`; `strumenti` → `modello`; `verifica` → fine, oppure → `modello` per la riscrittura; verso `limite` quando i giri sono finiti. Nessun
+checkpointer: la memoria della conversazione resta quella del sito (cronologia nel contratto 2). Il limite dei passi di LangGraph (`recursion_limit`)
+è 4 × giri + 5, così il limite vero resta `MAX_ITERAZIONI`.
+**Perché.** Il codice dei nodi è quello del `for`, spostato senza cambiarlo: le correzioni misurate dalle batterie e dai test manuali restano uguali,
+e il turno si legge come un diagramma (nodi e archi) invece che come un ciclo con dei `continue` e `return` in mezzo.
+**Alternative scartate.** `create_react_agent` di LangGraph con `ToolNode`, `ChatOpenAI` e gli adattatori MCP di LangChain: più breve e più
+idiomatico, ma il ciclo sarebbe quello generico del framework, senza i controlli fra un giro e l'altro (zona rimessa nella località, ricerca
+dimenticata, revisione della bozza, luoghi fuori guida), cioè con risposte diverse da quelle misurate, il giorno della consegna.
+**Risultato.** Gli stessi 718 test di prima passano senza modifiche, più 8 test del grafo (nodi e archi, limite di giri, limite durante la revisione,
+30 giri senza fermarsi per `recursion_limit`, errori del modello che arrivano a `esegui_turno` senza essere avvolti). Una revisione indipendente ha
+confrontato vecchio e nuovo su 6000 turni casuali (risposta, messaggi al modello, chiamate agli strumenti, eventi di streaming): 0 differenze.
+Col sistema vero in Docker, 3 casi della batteria (s02, o03, w01): 3/3 casi e 4/4 turni (`valutazione/risultati/batteria_langgraph_2026-12-16.md`).
+**Limiti.** Il grafo è "fedele", non idiomatico: i nodi sono grandi quanto i rami del `for`, e lo stato passa oggetti non serializzabili (client,
+registro, callback dello streaming), quindi un checkpointer di LangGraph non si potrebbe aggiungere senza riscriverlo. Il controllo del fuori tema
+resta prima del grafo, in `esegui_turno`.
 
 ## Valutazione
 

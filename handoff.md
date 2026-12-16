@@ -1,6 +1,6 @@
 # Handoff — Progetto finale: assistente di viaggio FVG (parte RAG)
 
-Ultimo aggiornamento: 2026-12-14
+Ultimo aggiornamento: 2026-12-16
 
 Questo file serve a riprendere il lavoro da una sessione all'altra. Contiene lo stato attuale, le decisioni prese
 con i motivi e i passi successivi. Va aggiornato alla fine di ogni sessione.
@@ -18,6 +18,18 @@ con i motivi e i passi successivi. Va aggiornato alla fine di ogni sessione.
 
 ## 2. Stato attuale
 
+- **2026-12-16 (giorno della consegna) — agente con LangGraph: FATTO, committato e pushato su `main`** (design `docs/superpowers/specs/2026-12-16-agente-langgraph-design.md`,
+  piano `docs/superpowers/plans/2026-12-16-agente-langgraph.md`, eseguito in sessione).
+  - `agente/agente_fvg/grafo.py` nuovo: `StateGraph` con nodi `modello`, `strumenti`, `verifica`, `limite` e archi condizionali; il codice dei nodi è quello
+    del `for`, spostato senza cambiarlo. `ciclo._ciclo` prepara lo stato e chiama `grafo.GRAFO.ainvoke` (`recursion_limit` = 4 × giri + 5). Import di
+    `grafo` in fondo a `ciclo.py` (import circolare). `langgraph>=1.3,<2` nel `pyproject.toml` (provato con 1.3.3, anche nell'immagine).
+  - Test: **726** (718 di prima invariati + 8 in `agente/tests/test_grafo.py`). Revisione indipendente: confronto vecchio/nuovo su 6000 turni casuali
+    (risposta, messaggi al modello, chiamate agli strumenti, eventi di streaming): **0 differenze**; unica nota (liste modificate in `verifica` non restituite) corretta.
+  - Immagine `agente` ricostruita. Prova vera con 3 casi della batteria (s02, o03, w01): **3/3 casi, 4/4 turni**, omonimi 1/1, mediana 2,6 min per turno (`valutazione/risultati/batteria_langgraph_2026-12-16.*`).
+  - Documenti: README «Agente» e scelta tecnica «Agente: il turno come grafo di LangGraph», `docs/claude/CLAUDE-agente-e-strumenti.md` (regole),
+    slide 17 e nota cambiate solo nella copia locale di `presentazione/` (23 slide, fuori da Git dal 15-12). La versione da 25 slide fatta sull'altro PC dice ancora «scritto a mano, un solo for»: da correggere (forse è `C:\Users\cap\Downloads\ppt progetto finale.pptx`, richiesta dell'utente in sospeso).
+  - Su questo PC (utente `cap`) il `.venv` è Python 3.13 con contratti, agente, strumenti (compat), pytest, langgraph, python-pptx, pyflakes.
+  - Prossimo: aggiornare la presentazione da 25 slide (slide dell'agente); avvisare Giacomo.
 - **2026-12-15 giorno — test manuali veloci dal sito: 7/10** (`valutazione/test_manuali_2026-12-15.md`). Sui criteri della batteria 10/10: la batteria ridotta regge.
   Ko: dettagli inventati dal modello (pizza a locali veri di Venzone, piatti e «Cividale vicina» a Sacile) e «non è specificato» per Villa Carnera a dicembre.
   La correzione di c02 non è scattata (il modello ha cercato da solo). Il modello mette `al_coperto: true` anche senza pioggia (innocuo qui, rischioso per posti all'aperto).

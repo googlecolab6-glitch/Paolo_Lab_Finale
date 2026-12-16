@@ -52,7 +52,8 @@ i contratti** (`docs/contratti.md`); finché i loro moduli non sono pronti si us
   documento (sezione «Modifiche»), definizione condivisa, esempi e test.
 
 ## Regole non negoziabili
-- Ciclo agente scritto a mano (niente LangChain/LangGraph), arresto esplicito quando il modello non
+- Ciclo agente come grafo di LangGraph (`grafo.py`, dal 2026-12-16, richiesta del gruppo; prima scritto a mano), senza
+  `create_react_agent`/LangChain; arresto esplicito quando il modello non
   chiede strumenti, **numero massimo di iterazioni configurabile**; al limite risposta controllata fissa.
 - **Citazioni verificate nel codice**: etichette `F1`, `F2`… sui risultati di `cerca_luoghi` del turno;
   le fonti mostrate vengono solo da quei risultati; citazioni non riscontrabili rimosse con nota.

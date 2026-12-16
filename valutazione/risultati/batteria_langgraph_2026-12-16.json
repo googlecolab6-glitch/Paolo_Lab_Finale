@@ -1,0 +1,132 @@
+{
+  "avviato_il": "2026-12-16T10:02:35",
+  "url": "http://localhost:8001",
+  "batteria": "C:\\Users\\cap\\Desktop\\Paolo_Lab_Finale\\valutazione\\batteria_integrazione.yaml",
+  "casi": [
+    {
+      "id": "s02-casa-carnera",
+      "categoria": "singola",
+      "fonte": "domande_bozza_2.yaml b04",
+      "ok": true,
+      "secondi": 215.0,
+      "eseguito_il": "2026-12-16T10:06:10",
+      "turni": [
+        {
+          "domanda": "Quando è aperta la casa di Primo Carnera?",
+          "strumenti": [
+            {
+              "nome": "cerca_luoghi",
+              "argomenti": {
+                "query": "Quando è aperta la Casa di Primo Carnera?"
+              },
+              "esito": "ok",
+              "errore": null,
+              "durata_ms": 916
+            }
+          ],
+          "risposta": "Villa Carnera, orari secondo la guida: Maggio-Ottobre: domenica 15:00-19:00 [1] (possono non essere aggiornati). L'ingresso è gratuito. Si trova a Sequals, in Via Roma. Per ulteriori dettagli, puoi visitare il sito [villacarnera.com](http://villacarnera.com) o contattare il numero +39 0427 789111 [1].",
+          "fonti": [
+            {
+              "numero": 1,
+              "id": "Sequals#Cosa_vedere#1",
+              "documento": "Sequals",
+              "sezione": "Cosa vedere",
+              "url": "https://it.wikivoyage.org/wiki/Sequals"
+            }
+          ],
+          "citazioni_scartate": [],
+          "errore": null,
+          "ok": true,
+          "motivi": [],
+          "secondi": 215.0
+        }
+      ]
+    },
+    {
+      "id": "o03-ronchi-veneto",
+      "categoria": "omonimi_esteri",
+      "fonte": "test_manuali_2026-12-07_b.md A9",
+      "ok": true,
+      "secondi": 84.6,
+      "eseguito_il": "2026-12-16T10:07:34",
+      "turni": [
+        {
+          "domanda": "musei a Ronchi in Veneto",
+          "strumenti": [
+            {
+              "nome": "cerca_luoghi",
+              "argomenti": {
+                "query": "musei a Ronchi in Veneto"
+              },
+              "esito": "errore",
+              "errore": "localita_non_coperta",
+              "durata_ms": 27
+            }
+          ],
+          "risposta": "«Ronchi in Veneto» non è nella guida, che copre solo il Friuli Venezia Giulia: non ho informazioni su questo luogo. Se vuoi, chiedimi di una località della regione: cosa vedere, dove mangiare, che tempo fa.",
+          "fonti": [],
+          "citazioni_scartate": [],
+          "errore": null,
+          "ok": true,
+          "motivi": [],
+          "secondi": 84.6
+        }
+      ]
+    },
+    {
+      "id": "w01-meteo-domani-trieste-poi-udine",
+      "categoria": "meteo",
+      "fonte": "agente/valutazione/casi.json T2 (più un turno con la data sottintesa)",
+      "ok": true,
+      "secondi": 311.8,
+      "eseguito_il": "2026-12-16T10:12:46",
+      "turni": [
+        {
+          "domanda": "Che tempo fa domani a Trieste?",
+          "strumenti": [
+            {
+              "nome": "meteo",
+              "argomenti": {
+                "localita": "Trieste",
+                "data": "domani"
+              },
+              "esito": "ok",
+              "errore": null,
+              "durata_ms": 619
+            }
+          ],
+          "risposta": "Domani a Trieste, giovedì 2026-12-17, si prevede una temperatura minima di 8,6 °C e massima di 11,2 °C. Probabilità di pioggia debole al 23%. I dati provengono dal modello ItaliaMeteo ARPAE ICON 2i (modello italiano ad alta risoluzione) su Open-Meteo.",
+          "fonti": [],
+          "citazioni_scartate": [],
+          "errore": null,
+          "ok": true,
+          "motivi": [],
+          "secondi": 160.2
+        },
+        {
+          "domanda": "e a Udine?",
+          "strumenti": [
+            {
+              "nome": "meteo",
+              "argomenti": {
+                "localita": "Udine",
+                "data": "domani"
+              },
+              "esito": "ok",
+              "errore": null,
+              "durata_ms": 598
+            }
+          ],
+          "risposta": "Domani a Udine, giovedì 2026-12-17, si prevede una temperatura minima di 4,7 °C e massima di 9,3 °C. Probabilità di pioggia debole al 33%. I dati provengono dal modello ItaliaMeteo ARPAE ICON 2i (modello italiano ad alta risoluzione) su Open-Meteo.",
+          "fonti": [],
+          "citazioni_scartate": [],
+          "errore": null,
+          "ok": true,
+          "motivi": [],
+          "secondi": 151.6
+        }
+      ]
+    }
+  ],
+  "aggiornato_il": "2026-12-16T10:12:46"
+}

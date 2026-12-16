@@ -1,6 +1,6 @@
 """Il ciclo dell'agente: il modello chiede strumenti, noi li eseguiamo, finché risponde a parole.
 
-Un turno = un solo `for`. Il ciclo si ferma in due soli modi, entrambi espliciti:
+Un turno = un grafo di LangGraph (`grafo.py`, dal 2026-12-16; prima un solo `for`). Si ferma in due soli modi, entrambi espliciti:
   1. il modello risponde senza chiedere strumenti  -> risposta del modello;
   2. sono finite le `max_iterazioni`                -> risposta controllata fissa (RISPOSTA_LIMITE).
 Il contratto 2 non distingue i due casi con un campo: il limite non è un errore del turno
@@ -14,21 +14,18 @@ from collections.abc import Awaitable, Callable
 from datetime import date
 from typing import Literal
 
-from contratti_fvg.modelli import (ChiamataStrumento, CodiceErrore, ErroreStrumento, Evento, EventoStrumentoFine,
-                                   EventoStrumentoInizio, EventoTesto, RichiestaChat, RispostaChat,
-                                   risposta_di_errore)
+from contratti_fvg.modelli import (ChiamataStrumento, CodiceErrore, ErroreStrumento, Evento, EventoTesto, RichiestaChat,
+                                   RispostaChat, risposta_di_errore)
 from contratti_fvg.strumenti import e_errore, errore_strumento
 from pydantic import ValidationError
 
 from agente_fvg.citazioni import RegistroFonti
-from agente_fvg.distanze import distanze_non_verificate, km_nel_testo, verifica_distanze
-from agente_fvg.frasi import (togli_dettagli_inventati, togli_distanze, togli_frasi, togli_nomi_di_strumenti, togli_province,
-                              togli_spiegazioni_inventate, togli_strade)
-from agente_fvg.modello import ChiamataRichiesta, Modello, ModelloLento, ModelloNonRaggiungibile, RispostaModello
-from agente_fvg.orari import SENZA_ORARI, con_giorni_per_esteso, correggi_orari
+from agente_fvg.distanze import distanze_non_verificate, km_nel_testo
+from agente_fvg.frasi import togli_frasi
+from agente_fvg.modello import ChiamataRichiesta, Modello, ModelloLento, ModelloNonRaggiungibile
 from agente_fvg.prompt import prompt_di_sistema
 from agente_fvg.ricerche import (al_coperto, chiamate_mancanti, con_la_localita_del_discorso, corretto_il_luogo, e_nominata,
-                                 giorno_detto, posti_al_chiuso, primo_posto, ricerca_dimenticata, senza_aggettivo_regionale,
+                                 giorno_detto, posti_al_chiuso, primo_posto, senza_aggettivo_regionale,
                                  senza_posti_all_aperto)
 from agente_fvg.strumenti_mcp import Strumenti
 
@@ -359,163 +356,20 @@ async def _ciclo(richiesta: RichiestaChat, modello: Modello, strumenti: Strument
     completata = False  # gli strumenti dimenticati si aggiungono una volta sola per turno
     non_coperta_nel_turno = False  # `cerca_luoghi` ha risposto localita_non_coperta (controllo dei luoghi proposti)
 
-    async def su_testo(pezzo: str) -> None:
-        await eventi(EventoTesto(testo=pezzo))
-
-    # Il limite: al massimo `max_iterazioni` giri. Ogni giro è una chiamata al modello.
-    for giro in range(max_iterazioni):
-        # La riscrittura non si trasmette: l'interfaccia accoderebbe il testo alla bozza; arriva con l'evento `fine`.
-        if eventi is None or bozza is not None:
-            risposta = await modello.completa(messaggi, elenco)  # come prima dello streaming
-        else:
-            risposta = await modello.completa(messaggi, elenco, su_testo=su_testo)
-
-        # A7 (2026-12-14): luoghi proposti senza aver cercato nella guida. La bozza si butta e la ricerca la chiede il codice: succede una
-        # volta sola, perché dopo `cerca_luoghi` risulta chiamato.
-        if not risposta.chiamate and bozza is None and giro < max_iterazioni - 1:
-            dimenticata = ricerca_dimenticata(richiesta.messaggio, risposta.testo or "", chiamati, bool(richiesta.cronologia))
-            if dimenticata is not None:
-                log.info("Ricerca nella guida aggiunta dal codice: %s", dimenticata["query"])
-                risposta = RispostaModello(None, [ChiamataRichiesta("ricerca_aggiunta", "cerca_luoghi", json.dumps(dimenticata, ensure_ascii=False))])
-
-        # Condizione di arresto: nessuna chiamata richiesta = risposta finale.
-        # Un eventuale testo accompagnato da chiamate NON è finale (es. "Controllo il meteo").
-        if not risposta.chiamate:
-            if not chiamati:  # ha risposto senza strumenti: se il luogo della domanda è fuori guida lo dice il RAG
-                verifica = await _cerca_il_luogo(richiesta.messaggio, strumenti)
-                if verifica is not None:
-                    chiamati.append(verifica[0])
-                    fuori_guida.append(verifica[1])
-            if chiamati and len(fuori_guida) == len(chiamati):  # solo luoghi fuori guida: risponde il codice
-                return RispostaChat(risposta=risposta_fuori_guida(fuori_guida), fonti=[], strumenti=list(chiamati),
-                                    citazioni_scartate=[], errore=None)
-            if (chiamati and not richiesta.cronologia
-                    and all(x.errore is not None and x.errore.errore == "nessun_risultato" for x in chiamati)):
-                # in una conversazione no: l'informazione può essere nei messaggi prima
-                return RispostaChat(risposta=risposta_niente_trovato(chiamati), fonti=[], strumenti=list(chiamati),
-                                    citazioni_scartate=[], errore=None)
-            # Distanze e strade inventate: via la frase (o05), prima delle citazioni così le fonti restano quelle del testo
-            pulito = togli_distanze(risposta.testo or "", km_ammessi, richiesta.messaggio)
-            noti = "\n".join([testi_strumenti, richiesta.messaggio, *(m.testo for m in richiesta.cronologia)])
-            # Con passaggi nuovi le risposte di prima non valgono: k03 dava al museo di Tolmezzo l'indirizzo di quello di Udine
-            detti_prima = [m.testo for m in richiesta.cronologia if m.ruolo == "utente" or not passaggi_visti]
-            noti_del_turno = "\n".join([testi_strumenti, richiesta.messaggio, *detti_prima])
-            pulito = togli_dettagli_inventati(togli_province(togli_strade(pulito, noti), noti), noti_del_turno)
-            if passaggi_visti:
-                pulito = togli_spiegazioni_inventate(pulito, noti_del_turno)
-            if pulito != (risposta.testo or ""):
-                log.info("Tolte frasi con distanze o strade non verificate")
-            detto = "\n".join([richiesta.messaggio, *(m.testo for m in richiesta.cronologia)])
-            corretto = correggi_orari(pulito, registro.passaggi(), detto) or (SENZA_ORARI if pulito else "")  # s02: orari letti male dal modello
-            if corretto != pulito:
-                log.info("Orari diversi da quelli della guida: messi quelli della guida")
-            testo, fonti, scartate = registro.verifica(togli_nomi_di_strumenti(corretto))
-            verificato = verifica_distanze(testo, km_ammessi)  # i km devono venire dagli strumenti
-            verificato = _con_le_note(verificato, note_da_riferire)
-            if non_coperta_nel_turno:
-                verificato = senza_esempi_inventati(verificato, testi_strumenti, richiesta.messaggio, localita_non_coperta)
-            finale = RispostaChat(risposta=verificato, fonti=fonti, strumenti=list(chiamati),
-                                  citazioni_scartate=scartate, errore=None)
-            problemi = _problemi_della_bozza(risposta.testo or "", km_ammessi, passaggi_visti, fonti, note_da_riferire)
-            problemi += _altri_problemi(risposta.testo or "", cerca_chiamato, riprova_chiesta, testi_strumenti, bool(chiamati))
-            problemi += _problema_del_seguito(richiesta, cerca_chiamato and cerca_senza_luogo, {f.documento for f in fonti})
-            problemi += _luoghi_proposti_inventati(risposta.testo or "", non_coperta_nel_turno, testi_strumenti, richiesta.messaggio)
-            # Giro 7 (o05): la riscrittura può essere peggiore della bozza (via la distanza inventata, ma anche ogni citazione).
-            # Contano i problemi che il codice NON corregge da solo (distanze e note le sistemano già le verifiche): se la
-            # riscrittura ne ha più della bozza, vale la bozza, già verificata.
-            residui = len(_problemi_residui(problemi))
-            # Quarta verifica del revisore: se la bozza non aveva cercato e la riscrittura sì, la bozza non poteva avere i problemi
-            # che nascono dai risultati (etichette, siti): vale la riscrittura.
-            if bozza is not None and residui > residui_bozza and not (cerca_chiamato and not cerca_alla_bozza):
-                log.info("Riscrittura peggiore della bozza (%d problemi contro %d): vale la bozza", residui, residui_bozza)
-                return bozza
-            if not revisione_bozza or bozza is not None or giro == max_iterazioni - 1 or not problemi:
-                return finale
-            bozza, residui_bozza, cerca_alla_bozza = finale, residui, cerca_chiamato
-            log.info("Revisione della bozza: %s", " | ".join(problemi))
-            messaggi.append({"role": "assistant", "content": risposta.testo or ""})
-            messaggi.append({"role": "user", "content": RICHIESTA_REVISIONE + "\n- " + "\n- ".join(problemi)})
-            continue
-
-        chieste = risposta.chiamate
-        if sum(c.nome == "meteo" for c in chieste) == 1:  # con più giorni chiesti insieme decide il modello
-            chieste = [_col_giorno_detto(c, richiesta.messaggio, oggi) for c in chieste]
-        chiamate = [await _con_la_zona(c, richiesta, strumenti) for c in chieste]
-        lotti = [chiamate]
-        for n, lotto in enumerate(lotti):  # il secondo lotto, se serve, lo aggiunge il codice: gli strumenti dimenticati (g01)
-            messaggi.append({
-                "role": "assistant", "content": risposta.testo if n == 0 else None,
-                "tool_calls": [{"id": c.id, "type": "function",
-                                "function": {"name": c.nome, "arguments": c.argomenti_grezzi}}
-                               for c in lotto],
-            })
-            for c in lotto:
-                if eventi is not None:
-                    letti = _argomenti(c)  # `{}` è valido: si confronta con None, non con la verità
-                    await eventi(EventoStrumentoInizio(
-                        nome=c.nome, argomenti=letti if letti is not None else {"grezzi": c.argomenti_grezzi}))
-                inizio = time.perf_counter()
-                argomenti, risultato = await _esegui(c, nomi_validi, strumenti)
-                argomenti, risultato = await _senza_localita_aggiunta(c.nome, argomenti, risultato, richiesta, strumenti)
-                if c.nome == "cerca_luoghi":
-                    argomenti, risultato = await _aiuta_la_ricerca(argomenti, risultato, richiesta, strumenti)
-                risultato, fuori = await _luogo_fuori_guida(c.nome, argomenti, risultato, richiesta.messaggio, strumenti)
-                if fuori:
-                    fuori_guida.append(fuori)
-                durata_ms = int(round((time.perf_counter() - inizio) * 1000))
-                testi_strumenti += "\n" + json.dumps(risultato, ensure_ascii=False)
-                if c.nome == "cerca_luoghi":
-                    cerca_chiamato = True
-                    if not e_errore(risultato) and argomenti.get("localita"):
-                        localita_cercata = localita_cercata or str(argomenti["localita"])
-                    if argomenti.get("localita") or argomenti.get("vicino_a"):
-                        cerca_senza_luogo = False
-                    if e_errore(risultato) and risultato.get("errore") == "localita_non_coperta":
-                        testo_errore = str(risultato.get("messaggio", ""))
-                        if not any(x in testo_errore for x in ("ripeti la ricerca", "Forse:", "riprova")):
-                            non_coperta_nel_turno = True
-                            localita_non_coperta = str(argomenti.get("localita") or "")
-                    elif not e_errore(risultato):
-                        non_coperta_nel_turno = False  # una ricerca riuscita dopo: si risponde su quella
-                    riprova_chiesta = e_errore(risultato) and "ripeti la ricerca" in str(risultato.get("messaggio", ""))
-                    risultato = registro.etichetta_risultato(risultato)  # il modello vede F1, F2…
-                    if not e_errore(risultato):
-                        risultato = con_giorni_per_esteso(risultato)
-                        for passaggio in risultato.get("risultati", []):
-                            km_ammessi += km_nel_testo(passaggio.get("testo", ""))
-                        passaggi_visti += len(risultato.get("risultati", []))
-                        nota = risultato.get("nota") or ""
-                        if "non descrive" in nota and nota not in note_da_riferire:
-                            note_da_riferire.append(nota)
-                if (c.nome == "distanza" and not e_errore(risultato)
-                        and isinstance(risultato.get("km"), (int, float))):
-                    km_ammessi.append(float(risultato["km"]))
-                    vicina_trovata = vicina_trovata or 0 < float(risultato["km"]) <= KM_VICINO
-                messaggi.append({"role": "tool", "tool_call_id": c.id,
-                                 "content": json.dumps(risultato, ensure_ascii=False)})
-                if c.nome in nomi_validi:
-                    chiamati.append(_registra(c.nome, argomenti, risultato, durata_ms))
-                else:
-                    # Il contratto 2 ammette in `strumenti[].nome` solo gli strumenti previsti: uno inventato
-                    # dal modello riceve l'errore (così si corregge) ma resta solo nel log.
-                    log.warning("Il modello ha chiesto uno strumento inesistente: %s", c.nome)
-                if eventi is not None:
-                    # Stesso esito ed errore che finiscono in `strumenti` (anche per uno strumento inesistente).
-                    esito, errore = _esito(risultato)
-                    await eventi(EventoStrumentoFine(nome=c.nome, esito=esito, durata_ms=durata_ms, errore=errore))
-            if not completata and localita_cercata:
-                completata = True
-                mancanti = await _strumenti_dimenticati(richiesta.messaggio, localita_cercata, {c.nome for c in chiamati},
-                                                        vicina_trovata, strumenti)
-                if mancanti:
-                    lotti.append(mancanti)
-
-    # Il `for` è finito senza una risposta: limite raggiunto, ci fermiamo noi.
-    if bozza is not None:  # la riscrittura non è finita in tempo: vale la bozza, già verificata
-        return bozza
-    log.info("Limite di %d iterazioni raggiunto: risposta controllata", max_iterazioni)
-    return RispostaChat(risposta=RISPOSTA_LIMITE, fonti=[], strumenti=chiamati,
-                        citazioni_scartate=[], errore=None)
+    # Il turno è un grafo di LangGraph (`grafo.py`): nodi modello, strumenti, verifica e limite. Al massimo `max_iterazioni`
+    # giri, ogni giro è una chiamata al modello.
+    stato = await grafo.GRAFO.ainvoke({
+        "richiesta": richiesta, "modello": modello, "strumenti": strumenti, "max_iterazioni": max_iterazioni, "oggi": oggi,
+        "eventi": eventi, "revisione_bozza": revisione_bozza, "elenco": elenco, "nomi_validi": nomi_validi, "registro": registro,
+        "giro": 0, "risposta": None, "finale": None,
+        "messaggi": messaggi, "km_ammessi": km_ammessi, "chiamati": chiamati, "passaggi_visti": passaggi_visti,
+        "note_da_riferire": note_da_riferire, "bozza": bozza, "residui_bozza": 0, "cerca_alla_bozza": False,
+        "cerca_chiamato": cerca_chiamato, "riprova_chiesta": riprova_chiesta, "testi_strumenti": testi_strumenti,
+        "cerca_senza_luogo": cerca_senza_luogo, "fuori_guida": fuori_guida, "localita_non_coperta": localita_non_coperta,
+        "localita_cercata": localita_cercata, "vicina_trovata": vicina_trovata, "completata": completata,
+        "non_coperta_nel_turno": non_coperta_nel_turno,
+    }, config={"recursion_limit": grafo.limite_di_ricorsione(max_iterazioni)})
+    return stato["finale"]
 
 
 # La zona scritta dopo una località: «in Veneto», «nel Veneto», «, Veneto», «(Veneto)», nella stessa frase e al massimo tre parole
@@ -781,3 +635,7 @@ def _esito(risultato: dict) -> tuple[Literal["ok", "errore"], ErroreStrumento | 
 def _registra(nome: str, argomenti: dict, risultato: dict, durata_ms: int) -> ChiamataStrumento:
     esito, errore = _esito(risultato)
     return ChiamataStrumento(nome=nome, argomenti=argomenti, esito=esito, errore=errore, durata_ms=durata_ms)
+
+
+# In fondo: `grafo` usa gli helper di questo modulo (import circolare risolto all'uso, non al caricamento).
+from agente_fvg import grafo  # noqa: E402
